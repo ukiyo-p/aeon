@@ -3,3 +3,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-11-22,install-skill,gpt-6-luna,27240,1234,141696,0
 2026-11-24,aeon-update,gpt-6-luna,65977,1888,204928,0
 2026-11-29,prd-issues,gpt-6-luna,16809,1390,165120,0
+2026-11-29,prd-issues,gpt-6-luna,51017,1907,215168,0
