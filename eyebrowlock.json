@@ -3619,6 +3619,26 @@
       ],
       "contentHash": "sha256-4bbd12ab4df65420dd5dd8907bbe0eec9337e93318e07928a6f4874a2637c06b",
       "discoveredFrom": "skills/icp-mcp/SKILL.md"
+    },
+    {
+      "id": "47727a74fca5dc0c",
+      "tool": "aeon",
+      "scope": "project:.",
+      "type": "skill",
+      "name": "prd-issues",
+      "source": {
+        "kind": "local",
+        "ref": "skills/prd-issues"
+      },
+      "capabilities": {},
+      "files": [
+        {
+          "path": "SKILL.md",
+          "hash": "627f9ea7745a6f90598cea9a96d52bb33d10a0391f1d3c92d8dcf1077d7eacd9"
+        }
+      ],
+      "contentHash": "sha256-932a9f5bb8afd777a5168b0925f5a26c0741c9ef7204bd72c3cd1d2f2426a3f3",
+      "discoveredFrom": "skills/prd-issues/SKILL.md"
     }
   ]
 }
