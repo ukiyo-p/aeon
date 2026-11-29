@@ -302,7 +302,7 @@
       },
       "capabilities": {
         "network": [
-          "<NETWORK>.g.alchemy.com",
+          "\u003cNETWORK\u003e.g.alchemy.com",
           "api.coingecko.com",
           "api.etherscan.io",
           "rpc.mainnet.chain.robinhood.com"
@@ -708,7 +708,7 @@
           "owasp": "ASK-06",
           "file": "run.mjs",
           "line": 10,
-          "snippet": ".flatMap((key) => process.env[key] === undefined ? [] : [[key, process.env[key]]]),",
+          "snippet": ".flatMap((key) =\u003e process.env[key] === undefined ? [] : [[key, process.env[key]]]),",
           "explanation": "references sensitive credential or secret paths"
         }
       ],
@@ -1726,7 +1726,7 @@
           "owasp": "ASK-06",
           "file": "hook-deploy.sh",
           "line": 213,
-          "snippet": "[ -f hook.env ] && . ./hook.env",
+          "snippet": "[ -f hook.env ] \u0026\u0026 . ./hook.env",
           "explanation": "references sensitive credential or secret paths"
         },
         {
@@ -2625,7 +2625,7 @@
       },
       "capabilities": {
         "network": [
-          "<ALCHEMY_NETWORK>.g.alchemy.com",
+          "\u003cALCHEMY_NETWORK\u003e.g.alchemy.com",
           "api.coingecko.com",
           "api.dexscreener.com",
           "api.geckoterminal.com",
@@ -3503,20 +3503,10 @@
       "scope": "project:.",
       "type": "skill",
       "name": "github-filing-registry",
-      "source": {
-        "kind": "local",
-        "ref": "skills/github-filing-registry"
-      },
-      "capabilities": {
-        "network": [
-          "api.github.com"
-        ]
-      },
+      "source": {"kind": "local", "ref": "skills/github-filing-registry"},
+      "capabilities": {"network": ["api.github.com"]},
       "files": [
-        {
-          "path": "SKILL.md",
-          "hash": "b95b9c6d984ff6eb0404559092b2d20d089986784255df96b86fefaa9f87c8a0"
-        }
+        {"path": "SKILL.md", "hash": "b95b9c6d984ff6eb0404559092b2d20d089986784255df96b86fefaa9f87c8a0"}
       ],
       "contentHash": "sha256-b95b9c6d984ff6eb0404559092b2d20d089986784255df96b86fefaa9f87c8a0",
       "discoveredFrom": "skills/github-filing-registry/SKILL.md"
