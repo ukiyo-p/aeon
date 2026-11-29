@@ -1,2 +1,2 @@
 # Watched Repos
-- ukiyo-p/aeon
+- ukiyo-p/ukiyo
