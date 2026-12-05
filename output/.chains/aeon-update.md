@@ -1,3 +1,3 @@
-`aeon-update` completed with `AEON_UPDATE_IN_SYNC`. Upstream `aeonfun/aeon` is at `f94f39e`, matching the stored baseline; the planner confirmed there are no pending conflicts. No PR or notification was needed.
+⚠️ Aeon update blocked
 
-I recorded the run in [2026-11-24.md](/home/runner/work/aeon/aeon/memory/logs/2026-11-24.md). The planner needed `RUNNER_TEMP=/tmp` because its default scratch directory was read-only.
+aeon-update - 2026-12-05: found 34 upstream commits (`f94f39e..842b757`), but could not create the sync branch because `.git` is read-only in this workspace. No files were applied and no PR was opened. Planner found 249 clean candidates, 3 conflicts, and 2 operator-owned changes. Re-run in a workspace where git refs are writable.
