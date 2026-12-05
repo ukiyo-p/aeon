@@ -1,9 +1,12 @@
 {
   "skill": "aeon-update",
-  "last_analyzed": "2026-11-24T07:06:07Z",
-  "quality_score": 3,
-  "assessment": "Reports a plausible, verifiable no-op: upstream matches the stored baseline, so no merge or PR was needed. The output is concise but provides little supporting detail.",
-  "flags": [],
+  "last_analyzed": "2026-12-05T13:23:30Z",
+  "quality_score": 2,
+  "assessment": "The update did not create a sync branch, apply changes, or open a PR; the commit and planner counts are specific but unsupported by evidence in the output.",
+  "flags": [
+    "low_quality",
+    "unverifiable_claim"
+  ],
   "avg_score": 2,
   "history": [
     {
@@ -17,6 +20,13 @@
       "date": "2026-11-24",
       "score": 3,
       "ts": "2026-11-24T07:06:07Z",
+      "harness": "codex",
+      "model": "gpt-6-luna"
+    },
+    {
+      "date": "2026-12-05",
+      "score": 2,
+      "ts": "2026-12-05T13:23:30Z",
       "harness": "codex",
       "model": "gpt-6-luna"
     }
