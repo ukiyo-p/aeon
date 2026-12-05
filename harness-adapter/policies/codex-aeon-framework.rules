@@ -1,0 +1,20 @@
+# Aeon's framework entrypoints. These rules let Codex call the helpers without
+# prompting or applying its command sandbox to them. Keep this list explicit:
+# allowing a shell interpreter or the whole scripts/ directory would be too broad.
+prefix_rule(
+    pattern = ["./notify"],
+    decision = "allow",
+    justification = "Aeon notification helper",
+)
+
+prefix_rule(
+    pattern = ["./secretcurl"],
+    decision = "allow",
+    justification = "Aeon secret-safe HTTP helper",
+)
+
+prefix_rule(
+    pattern = ["./scripts/skill-runs"],
+    decision = "allow",
+    justification = "Aeon run-history helper",
+)

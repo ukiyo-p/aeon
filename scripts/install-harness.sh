@@ -171,6 +171,13 @@ case "$H" in
     # needs a postinstall binary fetch, drop this flag (keep the pin).
     npm install -g --ignore-scripts @openai/codex@0.159.3
     mkdir -p "$HOME/.codex"
+    # Codex's `approval_policy=never` still rejects commands its dangerous
+    # command classifier flags. Allow only Aeon's stable, purpose-built runtime
+    # helpers through execpolicy; all other commands retain Codex's normal
+    # sandbox and approval handling.
+    mkdir -p "$HOME/.codex/rules"
+    cp "${GITHUB_WORKSPACE:-$(pwd)}/harness-adapter/policies/codex-aeon-framework.rules" \
+      "$HOME/.codex/rules/aeon-framework.rules"
     case "$AUTH_MODE" in
       native-oauth)
         # Restore the ChatGPT login captured by `aeon auth --harness codex`
