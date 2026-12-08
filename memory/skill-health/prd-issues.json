@@ -1,8 +1,8 @@
 {
   "skill": "prd-issues",
-  "last_analyzed": "2026-11-30T17:22:18Z",
+  "last_analyzed": "2026-12-08T11:50:45Z",
   "quality_score": 2,
-  "assessment": "Brief summary with no issue titles, descriptions, prioritization, dependency order, or evidence that the linked issues match the PRD; the filing claim is not verifiable from the output.",
+  "assessment": "The output names one concrete issue, but provides no issue body or evidence that the other PRD requirements were mapped to existing issues; the claim that the queue covers them is unverifiable.",
   "flags": [
     "low_quality",
     "unverifiable_claim"
@@ -27,6 +27,13 @@
       "date": "2026-11-30",
       "score": 2,
       "ts": "2026-11-30T17:22:18Z",
+      "harness": "codex",
+      "model": "gpt-6.1-sol"
+    },
+    {
+      "date": "2026-12-08",
+      "score": 2,
+      "ts": "2026-12-08T11:50:45Z",
       "harness": "codex",
       "model": "gpt-6.1-sol"
     }

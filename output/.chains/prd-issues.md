@@ -1,1 +1,5 @@
-Filed 7 PRD issues in [ukiyo-p/ukiyo](https://github.com/ukiyo-p/ukiyo/issues): #17-#23 cover encryption, albums, media upload/browsing, search, automatic phone upload, shared family access, and future-only revocation. Existing issues #9-#16 already cover all 12 explicit storage requirements, so no storage duplicates were created. No filing failures.
+# PRD issues filed
+
+Created [#25: Add a simulated storage backend for fault and latency testing](https://github.com/ukiyo-p/ukiyo/issues/25) in `ukiyo-p/ukiyo` from `docs/product/PRD.md`.
+
+The open queue already covered the other PRD requirements. The new issue is P2 (estimated), complexity M (estimated), and depends on #9 and #10. No duplicates or failures.
