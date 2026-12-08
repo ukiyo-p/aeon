@@ -1,0 +1,1 @@
+🟡 WATCH: `prd-issues` last succeeded 2026-11-30 17:22 UTC, beyond its daily schedule window. No open PRs or urgent issues found.
