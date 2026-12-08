@@ -1,3 +1,1 @@
-⚠️ Aeon update blocked
-
-aeon-update - 2026-12-05: found 34 upstream commits (`f94f39e..842b757`), but could not create the sync branch because `.git` is read-only in this workspace. No files were applied and no PR was opened. Planner found 249 clean candidates, 3 conflicts, and 2 operator-owned changes. Re-run in a workspace where git refs are writable.
+aeon-update - 2026-12-08: upstream aeonfun/aeon is 41 commits ahead (f94f39e..df2c899). The plan found 272 clean changes, 3 conflicts, and 2 operator-owned changes. No files were applied: .git/refs/heads is read-only, so branch creation and PR opening failed. Conflicts: .github/README.md, CLAUDE.md, docs/assets/hero-animated.svg. Operator-owned changes: aeon.yml, catalog/skills.json.
