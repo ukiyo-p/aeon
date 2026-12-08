@@ -1,12 +1,10 @@
 {
   "skill": "aeon-update",
-  "last_analyzed": "2026-12-08T04:40:49Z",
-  "quality_score": 2,
-  "assessment": "Reports a specific upstream range and conflict summary, but the skill did not apply changes or open the required PR; the claimed read-only Git refs are not verifiable from this output.",
-  "flags": [
-    "unverifiable_claim"
-  ],
-  "avg_score": 2,
+  "last_analyzed": "2026-12-08T05:11:22Z",
+  "quality_score": 3,
+  "assessment": "Reports a concrete 41-commit sync, names the conflicts and operator-owned files, and provides a branch link. PR creation was blocked by a stated 403, so the update is not fully delivered as a reviewable PR.",
+  "flags": [],
+  "avg_score": 2.2,
   "history": [
     {
       "date": "2026-11-22",
@@ -33,6 +31,13 @@
       "date": "2026-12-08",
       "score": 2,
       "ts": "2026-12-08T04:40:49Z",
+      "harness": "codex",
+      "model": "gpt-6-luna"
+    },
+    {
+      "date": "2026-12-08",
+      "score": 3,
+      "ts": "2026-12-08T05:11:22Z",
       "harness": "codex",
       "model": "gpt-6-luna"
     }
