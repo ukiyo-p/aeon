@@ -1,0 +1,20 @@
+{
+  "skill": "feature",
+  "last_analyzed": "2026-12-08T05:17:34Z",
+  "quality_score": 2,
+  "assessment": "The output reports a plausible reason for skipping, but gives no evidence that the watched repo was checked or why no feature was suitable, so the result is not verifiable.",
+  "flags": [
+    "low_quality",
+    "unverifiable_claim"
+  ],
+  "avg_score": 2,
+  "history": [
+    {
+      "date": "2026-12-08",
+      "score": 2,
+      "ts": "2026-12-08T05:17:34Z",
+      "harness": "codex",
+      "model": "gpt-6-luna"
+    }
+  ]
+}
