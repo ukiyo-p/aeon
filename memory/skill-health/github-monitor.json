@@ -1,11 +1,11 @@
 {
   "skill": "github-monitor",
-  "last_analyzed": "2026-12-08T05:11:19Z",
+  "last_analyzed": "2026-12-08T11:49:44Z",
   "quality_score": 2,
-  "assessment": "Reports a limited scan, but the release check failed, leaving one of the monitor’s key views incomplete; no verification details are provided.",
+  "assessment": "Reports a clean scan, but provides no repository names, counts, links, or query window beyond the past 24 hours, so the claims are difficult to verify.",
   "flags": [
-    "api_error",
-    "low_quality"
+    "low_quality",
+    "unverifiable_claim"
   ],
   "avg_score": 2,
   "history": [
@@ -13,6 +13,13 @@
       "date": "2026-12-08",
       "score": 2,
       "ts": "2026-12-08T05:11:19Z",
+      "harness": "codex",
+      "model": "gpt-6-luna"
+    },
+    {
+      "date": "2026-12-08",
+      "score": 2,
+      "ts": "2026-12-08T11:49:44Z",
       "harness": "codex",
       "model": "gpt-6-luna"
     }
