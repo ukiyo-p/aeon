@@ -90,6 +90,12 @@ if [ "${RH_MODE:-write}" = "read-only" ]; then
   ARGS+=(--sandbox danger-full-access)
 else
   ARGS+=(--sandbox workspace-write -c 'sandbox_workspace_write.network_access=true')
+  # Git operations in workspace-write need to create refs, the index and
+  # objects under .git. Codex otherwise leaves that metadata read-only, so
+  # skills such as aeon-update can edit files but cannot create their branch.
+  if [ -n "${GITHUB_WORKSPACE:-}" ] && [ -d "$GITHUB_WORKSPACE/.git" ]; then
+    ARGS+=(--add-dir "$GITHUB_WORKSPACE/.git")
+  fi
   # aeon stages notifications outside the checkout so post-run delivery survives.
   [ -n "${AEON_PENDING_DIR:-}" ] && ARGS+=(--add-dir "$AEON_PENDING_DIR")
 fi
