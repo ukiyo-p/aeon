@@ -59,7 +59,7 @@ jobs:
 
       - name: Determine and dispatch scheduled skills
         env:
-          GH_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           STATE_BACKEND: ${{ vars.STATE_BACKEND }}
           BREAKER_THRESHOLD_OVERRIDE: ${{ vars.BREAKER_THRESHOLD }}
           BREAKER_COOLDOWN_OVERRIDE: ${{ vars.BREAKER_COOLDOWN_MIN }}
