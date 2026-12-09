@@ -1,8 +1,8 @@
 {
   "skill": "prd-issues",
-  "last_analyzed": "2026-12-08T11:50:45Z",
+  "last_analyzed": "2026-12-09T23:24:06Z",
   "quality_score": 2,
-  "assessment": "The output names one concrete issue, but provides no issue body or evidence that the other PRD requirements were mapped to existing issues; the claim that the queue covers them is unverifiable.",
+  "assessment": "The output claims the open queue covers the PRD but gives no issue list, requirement-to-issue mapping, or evidence to verify that conclusion; the lone simulator reference is insufficient.",
   "flags": [
     "low_quality",
     "unverifiable_claim"
@@ -34,6 +34,13 @@
       "date": "2026-12-08",
       "score": 2,
       "ts": "2026-12-08T11:50:45Z",
+      "harness": "codex",
+      "model": "gpt-6.1-sol"
+    },
+    {
+      "date": "2026-12-09",
+      "score": 2,
+      "ts": "2026-12-09T23:24:06Z",
       "harness": "codex",
       "model": "gpt-6.1-sol"
     }
