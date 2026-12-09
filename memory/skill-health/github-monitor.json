@@ -1,13 +1,10 @@
 {
   "skill": "github-monitor",
-  "last_analyzed": "2026-12-08T11:49:44Z",
-  "quality_score": 2,
-  "assessment": "Reports a clean scan, but provides no repository names, counts, links, or query window beyond the past 24 hours, so the claims are difficult to verify.",
-  "flags": [
-    "low_quality",
-    "unverifiable_claim"
-  ],
-  "avg_score": 2,
+  "last_analyzed": "2026-12-09T23:23:58Z",
+  "quality_score": 3,
+  "assessment": "Reports a plausible clean scan with specific threshold-based findings and a repo count; the output is concise but offers little detail to independently verify the scan.",
+  "flags": [],
+  "avg_score": 2.33,
   "history": [
     {
       "date": "2026-12-08",
@@ -20,6 +17,13 @@
       "date": "2026-12-08",
       "score": 2,
       "ts": "2026-12-08T11:49:44Z",
+      "harness": "codex",
+      "model": "gpt-6-luna"
+    },
+    {
+      "date": "2026-12-09",
+      "score": 3,
+      "ts": "2026-12-09T23:23:58Z",
       "harness": "codex",
       "model": "gpt-6-luna"
     }
