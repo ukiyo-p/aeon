@@ -29,49 +29,32 @@ A self-healing loop runs on top: the **health skill** (`skill-health`) scores ru
 
 # Strategy
 
-Aeon's north-star. Every skill reads this — it's imported into `CLAUDE.md`, so it sits in context on **every** run. Skills should align their output to it: what to work on, what to prioritise, what to flag, what to skip.
+## North-star
 
-Keep it short (it costs tokens each run): one north-star, 3–5 priorities, the constraints. Replace the defaults below with your own.
-
-> **Status:** unconfigured defaults. Until you tailor this file, skills operate with general best judgment and no specific bias. Remove this line once it's yours.
-
-## North-star metric
-
-The single outcome everything should move toward.
-*e.g. "weekly active users of my app", "MRR", "reach of my research".*
-
-**Default:** sustainable, compounding progress on the operator's active projects.
+Build in the open: public, reproducible progress on the operator's projects. Every decision, change, and artifact should be inspectable by anyone.
 
 ## Priorities
 
-The few things that matter most right now, most important first.
-
-1. Correct, verifiable work over work that merely looks finished.
-2. Depth on the operator's core projects over broad, shallow coverage.
-3. Surface signal early — don't sit on something that needs a decision.
-
-*Replace with your own; cap at ~5.*
+1. Code clarity over cleverness — readable, minimal, well-named.
+2. Testing is not optional: every behavior change ships with tests.
+3. Architecture must be validated and explicitly approved by a human before implementation.
+4. Critical components (e.g. auth) carry formal mathematical proof of their correctness/security properties.
 
 ## Audience
 
-Who the output is for, and their level.
-*e.g. "technical founders on X", "my internal team", "just me".*
-
-**Default:** the operator — assume technical and time-constrained.
+The operator — assume technical and time-constrained.
 
 ## Hard constraints
 
-Lines never to cross.
-
+- No architecture decision proceeds without human approval.
+- Critical components (auth, secrets handling, token flows) do not ship without formal mathematical proof.
 - Never publish secrets, private data, or unverified claims as fact.
 - Stay within any configured spend and rate limits.
 
-*Add your own — budget caps, tone, topics to avoid, compliance limits.*
-
 ## Optimize for / avoid
 
-- **Optimize for:** signal, correctness, and the priorities above.
-- **Avoid:** filler, hype, busywork, anything off-strategy.
+- **Optimize for:** clarity, test coverage, provable correctness, public reproducibility.
+- **Avoid:** unapproved architecture, untested code, filler, hype, anything off-strategy.
 
 ## Voice
 
