@@ -1,21 +1,19 @@
 *Feature Built - 2026-12-12 - ukiyo-p/ukiyo*
 
-Independent replica health statuses
-The storage model now records whether each replica has been verified, whether its contents are healthy, and whether it is currently available. Durability counts now include only replicas that pass all three checks, so a previously verified copy that is unavailable or corrupt cannot make the archive appear safer than it is.
+Durable storage job journal
+The scheduler can now record job progress in a durable, append-only journal and restore it after a process restarts. Repeating the same checkpoint is safe, and an interrupted final write is discarded during recovery so completed records remain usable.
 
 Why this matters:
-Issue #10 called out that a successful verification does not prove a copy is still readable or uncorrupted. Operators and placement decisions can now distinguish those conditions, and the policy reports a deficit when a copy fails any one of them.
+Issue #11 calls for storage operations to survive process interruption without losing progress or repeating unsafe work. The repository had an empty scheduler boundary, so this adds the durable record and replay foundation on which job execution can build.
 
 What was built:
-- crates/storage/storage-model/src/lib.rs: added explicit verification, integrity, and availability statuses to replica records.
-- crates/storage/storage-policy/src/lib.rs: requires verified, healthy, and available status before counting a replica toward durability.
-- crates/storage/storage-core: added verification transition validation and tests for failed verification and unavailable replicas; declared the model dependency needed by its public re-export.
-- docs/architecture/storage-resilience-core.md: documented how the independent facts affect durability accounting.
+- `crates/storage/storage-scheduler/src/lib.rs`: versioned journal events, ordered replay, durable appends, idempotent event IDs, transition validation, and torn-final-record recovery.
+- `docs/architecture/storage-resilience-core.md`: persistence contract, safe checkpoint guidance, and current limits.
 
 How it works:
-Replica lifecycle remains available for workflow transitions, while verification, integrity, and availability are represented as separate enums. Policy evaluation now checks each fact alongside lifecycle state and resource eligibility. The core transition rules allow failed verification to be retried, but require a new pending attempt before it can succeed. Tests also cover unavailable replica recovery and deletion, and ensure failed, corrupt, or unavailable replicas do not count.
+Each event is stored as a versioned line with a sequence number and event ID. Appends are synchronized before returning; replay validates event order and state transitions. Retrying an identical event ID returns its original sequence, while conflicting reuse fails. Recovery truncates only an incomplete final line and rejects malformed complete records.
 
 What's next:
-Storage adapters and reconciliation can populate these statuses as they perform read-back verification, integrity scrubs, and availability checks.
+The journal is a single-process persistence primitive. Job execution, cross-process coordination, operation-specific side-effect reconciliation, and end-to-end failure injection remain follow-up work, so this PR relates to #11 without closing it.
 
-PR: https://github.com/ukiyo-p/ukiyo/pull/26
+PR: https://github.com/ukiyo-p/ukiyo/pull/27
