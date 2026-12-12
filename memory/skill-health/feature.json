@@ -1,10 +1,12 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-08T05:53:32Z",
-  "quality_score": 3,
-  "assessment": "A clear, plausible no-op: it identifies the watched repo and issue, explains why no PR was opened, and reports the skip. The coverage claim is not independently verifiable from the output, but there is no clear sign it is invented.",
-  "flags": [],
-  "avg_score": 2.67,
+  "last_analyzed": "2026-12-12T12:57:11Z",
+  "quality_score": 2,
+  "assessment": "The feature summary is specific and plausible, but the output provides no verifiable evidence that the changes or linked PR exist; its detailed claims therefore remain unverified.",
+  "flags": [
+    "unverifiable_claim"
+  ],
+  "avg_score": 2.5,
   "history": [
     {
       "date": "2026-12-08",
@@ -24,6 +26,13 @@
       "date": "2026-12-08",
       "score": 3,
       "ts": "2026-12-08T05:53:32Z",
+      "harness": "codex",
+      "model": "gpt-6.1-sol"
+    },
+    {
+      "date": "2026-12-12",
+      "score": 2,
+      "ts": "2026-12-12T12:57:11Z",
       "harness": "codex",
       "model": "gpt-6.1-sol"
     }
