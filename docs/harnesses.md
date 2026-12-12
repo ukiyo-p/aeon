@@ -84,7 +84,7 @@ login locally, store the session as a repo secret, restore it on the runner):
 | `cursor` | Cursor API key | `aeon auth --harness cursor --key <key>` -> `CURSOR_API_KEY`; headless entry point is `agent -p --trust` because every CI run starts with a fresh home. `--force` remains write-mode only. |
 | `hermes` | Nous Portal OAuth | `aeon auth --harness hermes` → `HERMES_AUTH`; the adapter restores `~/.hermes/auth.json`. |
 | `droid` | Factory API key | `aeon auth --harness droid --key <key>` → `FACTORY_API_KEY`; headless entry point is `droid exec -o json -f <file>`. `--auto high` is write-mode only; read-only is the default. No OpenRouter fallback. |
-| `qwen` | Qwen Token Plan API key | `aeon auth --harness qwen --key <key>` → `QWEN_API_KEY`; headless entry point is `qwen -p <prompt> --output-format json`. The adapter maps the key onto `OPENAI_API_KEY` + `OPENAI_BASE_URL` (Token Plan endpoint, overridable via `QWEN_BASE_URL`) at run time. `--yolo` is write-mode only; read-only holds via the wrapper OS sandbox. No OpenRouter fallback. |
+| `qwen` | Qwen Token Plan API key | `aeon auth --harness qwen --key <key>` → `QWEN_API_KEY`; headless entry point is `qwen -p <prompt> --output-format json --auth-type openai` (0.29.10 headless mode requires the explicit auth-type selection). The adapter maps the key onto `OPENAI_API_KEY` + `OPENAI_BASE_URL` (Token Plan endpoint, overridable via `QWEN_BASE_URL`) at run time. `--yolo` is write-mode only; read-only holds via the wrapper OS sandbox. No OpenRouter fallback. |
 
 Which one runs is decided at dispatch by **which secret is set**, native first,
 OpenRouter last (`authSecretsForHarness` / the `HARNESS_AUTH` registry in

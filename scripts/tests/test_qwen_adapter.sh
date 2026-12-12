@@ -22,7 +22,9 @@ bad() { echo "FAIL - $1"; fail=1; }
 
 # Fake qwen: records argv + the env the adapter mapped, counts invocations,
 # replays $QWEN_FIXTURE (or $QWEN_FIXTURE_RETRY on the second call), and can
-# exit non-zero with a stderr detail via $QWEN_RC.
+# exit non-zero via $QWEN_RC — with a stderr detail, or (when $QWEN_RC_FIXTURE
+# is set) with that JSON fixture on stdout and an empty stderr, the real
+# headless failure shape.
 cat > "$TMP/bin/qwen" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$QWEN_ARGS"
@@ -33,7 +35,11 @@ printf '%s\n' "$@" > "$QWEN_ARGS"
 } > "$QWEN_ENV"
 echo x >> "$QWEN_CALLS"
 if [ "${QWEN_RC:-0}" != 0 ]; then
-  echo "fake qwen stderr detail" >&2
+  if [ -n "${QWEN_RC_FIXTURE:-}" ]; then
+    cat "$QWEN_RC_FIXTURE"
+  else
+    echo "fake qwen stderr detail" >&2
+  fi
   exit "$QWEN_RC"
 fi
 if [ -n "${QWEN_FIXTURE_RETRY:-}" ] && [ "$(wc -l < "$QWEN_CALLS")" -gt 1 ]; then
@@ -57,6 +63,9 @@ JSON
 cat > "$TMP/noresult.json" <<'JSON'
 [{"type":"system","subtype":"init"}]
 JSON
+cat > "$TMP/autherr.json" <<'JSON'
+[{"type":"system","subtype":"init"},{"type":"result","subtype":"error_during_execution","is_error":true,"error":{"message":"No auth type is selected. Please configure an auth type (e.g. via settings or `--auth-type`) before running in non-interactive mode."},"session_id":"err"}]
+JSON
 printf 'this is not json\n' > "$TMP/raw.txt"
 cat > "$TMP/badjson.json" <<'JSON'
 [{"type":"result","is_error":false,"result":"not json","usage":{"input_tokens":10,"output_tokens":5},"session_id":"qwen-test"}]
@@ -73,7 +82,7 @@ JSON
 SCHEMA='{"type":"object","required":["score"]}'
 
 # run_qwen NAME [MODE] -> envelope on stdout, adapter rc. Fixture/env knobs
-# (QWEN_FIXTURE, QWEN_FIXTURE_RETRY, QWEN_RC, QWEN_BASE_URL, RH_MODEL,
+# (QWEN_FIXTURE, QWEN_FIXTURE_RETRY, QWEN_RC, QWEN_RC_FIXTURE, QWEN_BASE_URL, RH_MODEL,
 # RH_MAX_TURNS, RH_COMPAT_RULES, RH_APPEND_SYSTEM_PROMPT, RH_JSON_SCHEMA,
 # RH_MCP_CONFIG) are passed as prefix assignments on the call.
 run_qwen() {
@@ -82,7 +91,8 @@ run_qwen() {
   : > "$TMP/calls"
   QWEN_ARGS="$TMP/$name.args" QWEN_ENV="$TMP/$name.env" QWEN_CALLS="$TMP/calls" \
     QWEN_FIXTURE="${QWEN_FIXTURE:-$TMP/success.json}" QWEN_FIXTURE_RETRY="${QWEN_FIXTURE_RETRY:-}" \
-    QWEN_RC="${QWEN_RC:-0}" QWEN_API_KEY="${QWEN_API_KEY:-qk-test-dummy}" \
+    QWEN_RC="${QWEN_RC:-0}" QWEN_RC_FIXTURE="${QWEN_RC_FIXTURE:-}" \
+    QWEN_API_KEY="${QWEN_API_KEY:-qk-test-dummy}" \
     QWEN_BASE_URL="${QWEN_BASE_URL:-}" \
     PATH="$TMP/bin:$PATH" \
     RH_LIB="$ROOT/harness-adapter/lib" RH_TMPDIR="$tmpd" RH_PROMPT_FILE="$TMP/prompt" \
@@ -108,6 +118,8 @@ grep -qx -- '-p' "$TMP/success.args" && ok "prompt passed via -p" || bad "-p mis
   && ok "-p carries the prompt verbatim" || bad "prompt arg: $(sed -n '2p' "$TMP/success.args")"
 grep -qx -- '--output-format' "$TMP/success.args" && grep -qx -- 'json' "$TMP/success.args" \
   && ok "--output-format json requested" || bad "--output-format json missing"
+[ "$(grep -A1 -x -- '--auth-type' "$TMP/success.args" | tail -1)" = openai ] \
+  && ok "--auth-type openai passed (headless rejects env-only auth)" || bad "--auth-type: $(grep -A1 -x -- '--auth-type' "$TMP/success.args")"
 grep -qx -- '--yolo' "$TMP/success.args" && ok "write mode passes --yolo" || bad "write mode omitted --yolo"
 grep -qx -- '-m' "$TMP/success.args" && bad "empty model must not pass -m" || ok "no model override -> no -m"
 grep -qx -- '--append-system-prompt' "$TMP/success.args" && bad "empty prefix must not pass --append-system-prompt" \
@@ -126,6 +138,8 @@ grep -qx "HOME=$TMP/success-tmp/qwen-home" "$TMP/success.env" \
 # --- 2. read-only holds --yolo back ------------------------------------------
 run_qwen readonly read-only >/dev/null
 grep -qx -- '--yolo' "$TMP/readonly.args" && bad "read-only run received --yolo" || ok "read-only mode omits --yolo"
+[ "$(grep -A1 -x -- '--auth-type' "$TMP/readonly.args" | tail -1)" = openai ] \
+  && ok "read-only also passes --auth-type openai" || bad "read-only --auth-type: $(grep -A1 -x -- '--auth-type' "$TMP/readonly.args")"
 
 # --- 3. model forwarding ------------------------------------------------------
 RH_MODEL=qwen3-coder-plus run_qwen model write >/dev/null
@@ -161,6 +175,14 @@ rc=$?
 [ "$rc" = 7 ] && ok "CLI exit code propagated (7)" || bad "exit7 rc=$rc, want 7"
 grep -q "qwen exited 7" "$TMP/stderr" && grep -q "fake qwen stderr detail" "$TMP/stderr" \
   && ok "non-zero exit reports the stderr tail" || bad "exit7 stderr: $(cat "$TMP/stderr")"
+
+# Headless failure shape: JSON error on stdout, empty stderr (the live CI
+# "qwen exited 1: " blind spot) — the adapter must surface the stdout error.
+QWEN_RC=1 QWEN_RC_FIXTURE="$TMP/autherr.json" run_qwen rcstdout write >/dev/null
+rc=$?
+[ "$rc" = 1 ] && ok "stdout-only JSON error propagates the exit code (1)" || bad "rcstdout rc=$rc, want 1"
+grep -q "qwen exited 1" "$TMP/stderr" && grep -q "No auth type is selected" "$TMP/stderr" \
+  && ok "stdout JSON error text surfaced on stderr despite empty CLI stderr" || bad "rcstdout stderr: $(cat "$TMP/stderr")"
 
 QWEN_FIXTURE="$TMP/raw.txt" run_qwen raw write >/dev/null
 rc=$?

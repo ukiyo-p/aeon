@@ -73,7 +73,7 @@ The two newer adapters are:
 | cursor | `agent -p --trust --output-format json` | `CURSOR_API_KEY` | provider output only; zero when Cursor omits usage |
 | hermes | `hermes -z --usage-file <path>` | `HERMES_AUTH` (Nous Portal OAuth archive) or OpenRouter | usage/session from the usage file |
 | droid | `droid exec -o json -f <promptfile>` | `FACTORY_API_KEY` | full (input/output/cache); no USD cost |
-| qwen | `qwen -p <prompt> --output-format json` | `QWEN_API_KEY` (Token Plan; env-mapped to `OPENAI_API_KEY` + `OPENAI_BASE_URL`) | full (input/output/cache); no USD cost |
+| qwen | `qwen -p <prompt> --output-format json --auth-type openai` | `QWEN_API_KEY` (Token Plan; env-mapped to `OPENAI_API_KEY` + `OPENAI_BASE_URL`) | full (input/output/cache); no USD cost |
 
 ¹ grok reports usage **only** on `--output-format streaming-json`, whose terminal
 `{"type":"end"}` event carries usage, `total_cost_usd` and `sessionId`; the adapter

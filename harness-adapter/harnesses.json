@@ -9,7 +9,7 @@
       "124": "timeout"
     }
   },
-  "generated": "2026-12-12T23:00:15Z",
+  "generated": "2026-12-12T23:47:05Z",
   "count": 11,
   "harnesses": [
     {
@@ -500,7 +500,7 @@
         "bin": "qwen",
         "min_version": "0.29.10"
       },
-      "invoke": "qwen -p <prompt> --output-format json",
+      "invoke": "qwen -p <prompt> --output-format json --auth-type openai",
       "round_trip": true,
       "token_usage": "full",
       "cost": false,

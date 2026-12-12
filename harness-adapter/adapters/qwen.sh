@@ -5,7 +5,7 @@
 #   "id": "qwen",
 #   "label": "Qwen Code",
 #   "cli": { "install": "npm install -g --ignore-scripts @qwen-code/qwen-code@0.29.10", "bin": "qwen", "min_version": "0.29.10" },
-#   "invoke": "qwen -p <prompt> --output-format json",
+#   "invoke": "qwen -p <prompt> --output-format json --auth-type openai",
 #   "round_trip": true,
 #   "token_usage": "full",
 #   "cost": false,
@@ -40,7 +40,8 @@ BASE="$(cat "$RH_PROMPT_FILE")"; PREFIX="${RH_COMPAT_RULES:-}"
 [ -n "${RH_APPEND_SYSTEM_PROMPT:-}" ] && PREFIX="${PREFIX:+$PREFIX$'\n'}${RH_APPEND_SYSTEM_PROMPT}"
 # qwen has a native --append-system-prompt, so the compat preamble + operator
 # append ride there instead of being prepended to the prompt.
-ARGS=(--output-format json)
+# 0.29.10 headless mode rejects env-only auth ("No auth type is selected") without an explicit --auth-type.
+ARGS=(--output-format json --auth-type openai)
 [ -n "$PREFIX" ] && ARGS+=(--append-system-prompt "$PREFIX")
 # "default" means "let Qwen Code use its own default" and is not forwarded.
 [ -n "${RH_MODEL:-}" ] && [ "$RH_MODEL" != "default" ] && ARGS+=(-m "$RH_MODEL")
@@ -98,7 +99,10 @@ PROMPT="$BASE"
 run_once "$PROMPT"
 rc=$?
 if [ $rc -ne 0 ]; then
-  echo "qwen exited $rc: $(tail -c 4000 "$RH_TMPDIR/qwen.err" | tr '\n' ' ')" >&2
+  # Headless errors arrive as JSON on stdout (stderr can be empty), so tail both.
+  msg="$(tail -c 4000 "$RH_TMPDIR/qwen.err" | tr '\n' ' ')"
+  [ -s "$OUT" ] && msg="$msg $(tail -c 2000 "$OUT" | tr '\n' ' ')"
+  echo "qwen exited $rc: $msg" >&2
   exit $rc
 fi
 
