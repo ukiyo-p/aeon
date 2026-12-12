@@ -77,6 +77,12 @@ export const BUILTIN_SECRETS: Omit<Secret, 'isSet'>[] = [
       'Factory API key for the Droid CLI harness. Set it here or with `aeon auth --harness droid --key`; the key is stored as a GitHub Actions secret and never committed. Create one at app.factory.ai/settings/api-keys.',
   },
   {
+    name: 'QWEN_API_KEY',
+    group: 'Core',
+    description:
+      'Qwen Token Plan API key for the Qwen Code CLI harness. Set it here or with `aeon auth --harness qwen --key`; the key is stored as a GitHub Actions secret and never committed. See docs.qwencloud.com/token-plan/overview for how to get one.',
+  },
+  {
     name: 'GLM_API_KEY',
     group: 'Core',
     description:

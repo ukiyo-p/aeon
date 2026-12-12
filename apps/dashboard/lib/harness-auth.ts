@@ -123,6 +123,10 @@ const HARNESS_AUTH_SPECS = {
     authSecrets: ['FACTORY_API_KEY'],
     apiKey: { secret: 'FACTORY_API_KEY', placeholder: 'Factory API key' },
   },
+  qwen: {
+    authSecrets: ['QWEN_API_KEY'],
+    apiKey: { secret: 'QWEN_API_KEY', placeholder: 'Qwen Token Plan API key' },
+  },
   hermes: {
     authSecrets: ['HERMES_AUTH', 'OPENROUTER_API_KEY'],
     oauth: {

@@ -120,6 +120,15 @@ export const HERMES_MODELS = [
 // can still override per-skill with a non-claude-* id or vars.HARNESS_MODEL).
 export const DROID_MODELS = [{ id: 'default', label: 'Droid default' }]
 
+// qwen defaults to `default`: the Qwen Code CLI runs on its own configured
+// model (the qwen3-coder tier by default). resolve-harness.sh treats `default`
+// as "no override" and the qwen adapter omits -m for it, so Qwen Code uses its
+// built-in default. Any model id the Token Plan endpoint serves can be passed
+// via -m, but aeon-native claude-* ids are skipped by the model resolver for
+// non-claude harnesses, so `default` is the only dashboard choice (the operator
+// can still override per-skill with a non-claude-* id or vars.HARNESS_MODEL).
+export const QWEN_MODELS = [{ id: 'default', label: 'Qwen default' }]
+
 // Harnesses (agent CLIs). `claude` = Claude Code (default, AI Gateway), labelled
 // "Anthropic"; `grok` = Grok Build (own X-account/API-key auth, own models),
 // "xAI". codex/pi/vibe/kimi run through harness-adapter's run-harness on a
@@ -141,6 +150,7 @@ export const HARNESSES = [
   { id: 'cursor', label: 'Cursor' },
   { id: 'hermes', label: 'Hermes' },
   { id: 'droid', label: 'Droid' },
+  { id: 'qwen', label: 'Qwen Code' },
 ] as const satisfies readonly { id: Harness; label: string }[]
 
 // Labels for ids no longer offered in any picker but still valid dispatch
@@ -186,6 +196,7 @@ export function pickerOptions(list: readonly { id: string; label: string }[], cu
     CURSOR_MODELS,
     HERMES_MODELS,
     DROID_MODELS,
+    QWEN_MODELS,
   ]
     .flat()
     .find(m => m.id === current)
@@ -202,6 +213,7 @@ export function modelsForHarness(harness: string) {
   if (harness === 'cursor') return CURSOR_MODELS
   if (harness === 'hermes') return HERMES_MODELS
   if (harness === 'droid') return DROID_MODELS
+  if (harness === 'qwen') return QWEN_MODELS
   return MODELS
 }
 

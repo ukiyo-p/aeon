@@ -215,6 +215,11 @@ grep -qx -- '--ignore-scripts' "$PKG_LOG" \
 run vibe AUTH_MODE=native-key
 grep -q 'mistral-vibe==[0-9]' "$PKG_LOG" \
   && pass "vibe: install is version-pinned" || bad "vibe pin missing"
+run qwen QWEN_API_KEY=qk-test AUTH_MODE=native-key
+grep -q '@qwen-code/qwen-code@[0-9]' "$PKG_LOG" \
+  && pass "qwen: install is version-pinned" || bad "qwen pin missing"
+grep -qx -- '--ignore-scripts' "$PKG_LOG" \
+  && pass "qwen: --ignore-scripts (no postinstall)" || bad "qwen --ignore-scripts missing"
 
 # --- 5. missing credential fails closed, and names the secret ---------------
 # Found writing these tests. `set -u` + an unbound key killed the script
@@ -237,6 +242,14 @@ if run codex AUTH_MODE=native-oauth; then
 else
   grep -q "needs CODEX_AUTH" "$H_DIR/out.txt" \
     && pass "missing OAuth capture: error names the secret" || bad "CODEX_AUTH error message"
+fi
+# qwen has no OpenRouter fallback: without QWEN_API_KEY the install must fail
+# closed rather than stage a CLI that is guaranteed to fail at run time.
+if run qwen AUTH_MODE=native-key QWEN_API_KEY=; then
+  bad "qwen with no QWEN_API_KEY should fail"
+else
+  grep -q "needs QWEN_API_KEY" "$H_DIR/out.txt" \
+    && pass "qwen: missing key fails closed, names the secret" || bad "qwen missing-key error message"
 fi
 
 # --- 6. third-party installers: pinned, checksum-gated, credential-free -------
