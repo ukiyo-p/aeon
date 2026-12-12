@@ -1,1 +1,57 @@
-{"baseline_sha":"f94f39e80a790e0f8b379434862d64b79e55f9ff","upstream":"aeonfun/aeon","last_run":"2026-11-22","last_pr":null,"pending_conflicts":[],"keep_local":[]}
+{
+  "baseline_sha": "d18f17c0a628adbbfbf7887c57f1d7a9f6e72813",
+  "upstream": "aeonfun/aeon",
+  "last_run": "2026-12-12",
+  "last_pr": null,
+  "pending_conflicts": [
+    {
+      "path": ".github/workflows/ci-readme-catalog.yml",
+      "reason": "deleted-locally",
+      "upstream_commits": [
+        "5634eac"
+      ]
+    },
+    {
+      "path": "scripts/tests/test_verify_pack_claims.py",
+      "reason": "local-collision",
+      "upstream_commits": [
+        "39f740c",
+        "5ff405b"
+      ]
+    },
+    {
+      "path": "scripts/verify-pack-claims.py",
+      "reason": "local-collision",
+      "upstream_commits": [
+        "39f740c",
+        "5ff405b"
+      ]
+    },
+    {
+      "path": ".github/README.md",
+      "reason": "deleted-locally",
+      "upstream_commits": [
+        "f99eabb",
+        "343d4c6",
+        "e9efb1b",
+        "5634eac",
+        "d6c66c0",
+        "db0a5f7"
+      ]
+    },
+    {
+      "path": "CLAUDE.md",
+      "reason": "deleted-locally",
+      "upstream_commits": [
+        "d6c66c0"
+      ]
+    }
+  ],
+  "keep_local": [],
+  "applied": {
+    "added": 7,
+    "updated": 24,
+    "merged": 3,
+    "deleted": 0
+  }
+}
