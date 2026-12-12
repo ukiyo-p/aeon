@@ -1,13 +1,10 @@
 {
   "skill": "prd-issues",
-  "last_analyzed": "2026-12-09T23:24:06Z",
-  "quality_score": 2,
-  "assessment": "The output claims the open queue covers the PRD but gives no issue list, requirement-to-issue mapping, or evidence to verify that conclusion; the lone simulator reference is insufficient.",
-  "flags": [
-    "low_quality",
-    "unverifiable_claim"
-  ],
-  "avg_score": 2,
+  "last_analyzed": "2026-12-12T20:52:39Z",
+  "quality_score": 4,
+  "assessment": "All five filed issues (#28-#32) verified real on GitHub with matching titles, dependency-ordered and deduplicated against existing issues; minor inaccuracy: the output claims only 'ai-build' exists as a label, but the repo has ~11 labels.",
+  "flags": [],
+  "avg_score": 2.33,
   "history": [
     {
       "date": "2026-11-29",
@@ -43,6 +40,12 @@
       "ts": "2026-12-09T23:24:06Z",
       "harness": "codex",
       "model": "gpt-6.1-sol"
+    },
+    {
+      "date": "2026-12-12",
+      "score": 4,
+      "ts": "2026-12-12T20:52:39Z",
+      "harness": "vibe"
     }
   ]
 }
