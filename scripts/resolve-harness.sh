@@ -193,7 +193,7 @@ case "$HARNESS" in
   hermes) DEFAULT_HM="default" ;;
   cursor) DEFAULT_HM="auto" ;;                         # Cursor's router (CURSOR_MODELS[0])
   droid) DEFAULT_HM="default" ;;                        # Droid's own default (claude-opus-5-5; DROID_MODELS[0])
-  qwen) DEFAULT_HM="default" ;;                         # Qwen Code's own default (qwen3-coder tier; QWEN_MODELS[0])
+  qwen) DEFAULT_HM="default" ;;                         # Qwen Code's own default (qwen3.7-max via openai auth; QWEN_MODELS[0])
   *)     DEFAULT_HM="openai/gpt-5-mini" ;;              # generic fallback: only claude/grok hit it (and don't consume it)
 esac
 HM="${HARNESS_MODEL:-${REQ_MODEL:-$DEFAULT_HM}}"

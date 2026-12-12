@@ -121,7 +121,7 @@ export const HERMES_MODELS = [
 export const DROID_MODELS = [{ id: 'default', label: 'Droid default' }]
 
 // qwen defaults to `default`: the Qwen Code CLI runs on its own configured
-// model (the qwen3-coder tier by default). resolve-harness.sh treats `default`
+// model (qwen3.7-max by default on openai auth). resolve-harness.sh treats `default`
 // as "no override" and the qwen adapter omits -m for it, so Qwen Code uses its
 // built-in default. Any model id the Token Plan endpoint serves can be passed
 // via -m, but aeon-native claude-* ids are skipped by the model resolver for
