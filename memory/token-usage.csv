@@ -26,3 +26,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-13,github-monitor,vibe-default,378887,1791,344448,0
 2026-12-13,prd-issues,vibe-default,572307,5521,423936,0
 2026-12-13,heartbeat,vibe-default,959725,4396,908928,0
+2026-12-13,aeon-doctor,vibe-default,1230110,7634,1177344,0
