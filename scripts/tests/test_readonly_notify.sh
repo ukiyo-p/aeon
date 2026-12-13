@@ -95,13 +95,15 @@ done
 [ "$n" -gt 0 ] && pass "all $n read-only skills that call ./notify get the stdin note" || bad "found no read-only skill calling ./notify"
 
 # --- 3. both dispatch paths pass the note ------------------------------------
-grep -q 'skill_mode.sh run-notes "\$SKILL_MODE"' .github/workflows/aeon.yml \
-  && grep -q 'RH_ARGS+=(--append-system-prompt "\$RUN_NOTES")' .github/workflows/aeon.yml \
-  && pass "aeon.yml appends run-notes on the run-harness call" || bad "aeon.yml appends run-notes on the run-harness call"
+# The Run-step body lives in scripts/run-skill.sh (moved out of aeon.yml, which
+# runs it from the pristine GITHUB_SHA copy), so these guards target the script.
+grep -q 'skill_mode.sh run-notes "\$SKILL_MODE"' scripts/run-skill.sh \
+  && grep -q 'RH_ARGS+=(--append-system-prompt "\$RUN_NOTES")' scripts/run-skill.sh \
+  && pass "run-skill.sh appends run-notes on the run-harness call" || bad "run-skill.sh appends run-notes on the run-harness call"
 grep -q 'skill_mode.sh" run-notes "\$mode"' scripts/dry-run.sh \
   && pass "dry-run.sh appends the same run-notes" || bad "dry-run.sh appends the same run-notes"
-grep -q "grep '^::warning::claude denied' /tmp/harness-stderr.txt" .github/workflows/aeon.yml \
-  && pass "aeon.yml re-emits the adapter's denial warning" || bad "aeon.yml re-emits the adapter's denial warning"
+grep -q "grep '^::warning::claude denied' /tmp/harness-stderr.txt" scripts/run-skill.sh \
+  && pass "run-skill.sh re-emits the adapter's denial warning" || bad "run-skill.sh re-emits the adapter's denial warning"
 
 # --- 4. claude adapter warns on permission_denials ---------------------------
 mkdir -p "$TMP/bin"

@@ -259,7 +259,7 @@ picks them. Per entry:
 | `aeon_cmd` | the local command that obtains and stores it (optional) |
 | `cred_paths` | `$HOME`-relative files captured, for `oauth_capture` |
 | `expires` / `refresh` | lifetime and how to renew (optional notes) |
-| `aux_secrets` | extra secrets the credential needs to stay alive (grok: `GH_SECRETS_PAT` or `GH_GLOBAL` to persist the rotated refresh token) |
+| `aux_secrets` | extra secrets the credential needs to stay alive (grok: `GH_SECRETS_PAT` or `GH_GLOBAL` to persist the rotated refresh token; in App mode `GH_GLOBAL` is not ambient, so `GH_SECRETS_PAT` is needed if the PAT secret is removed) |
 
 The older `auth` summary (`native_oauth` / `native_key` / `openrouter`) is
 derived from that list by the generator. `default_model` mirrors resolve-harness.sh's

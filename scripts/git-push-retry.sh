@@ -196,7 +196,7 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
   push_status=$?
   if [ "$push_status" -eq 0 ]; then
     echo "Pushed successfully on attempt $i"
-    bash "${AEON_AUDIT_SCRIPT:-scripts/audit.sh}" "git.push" "${GITHUB_REPOSITORY:-}@$(git rev-parse --abbrev-ref HEAD)" 0 "GH_GLOBAL" || true
+    bash "${AEON_AUDIT_SCRIPT:-scripts/audit.sh}" "git.push" "${GITHUB_REPOSITORY:-}@$(git rev-parse --abbrev-ref HEAD)" 0 "AEON_GH_TOKEN" || true
     exit 0
   fi
   report_push_error "$push_output"

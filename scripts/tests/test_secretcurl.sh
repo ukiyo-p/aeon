@@ -246,16 +246,17 @@ fi
 rm -f "$AUDIT_FILE"
 
 rm -f "$REQLOG"
-# the workflow must hand the declared list to the run, or the check above never applies
-if grep -q 'export AEON_SECRETCURL_ALLOW=.*skill_requires.sh' .github/workflows/aeon.yml; then
-  pass "aeon.yml exports the skill's declared names as AEON_SECRETCURL_ALLOW"
+# the Run-step body (scripts/run-skill.sh) must hand the declared list to the run,
+# or the check above never applies
+if grep -q 'export AEON_SECRETCURL_ALLOW=.*skill_requires.sh' scripts/run-skill.sh; then
+  pass "run-skill.sh exports the skill's declared names as AEON_SECRETCURL_ALLOW"
 else
-  bad "aeon.yml no longer exports AEON_SECRETCURL_ALLOW"
+  bad "run-skill.sh no longer exports AEON_SECRETCURL_ALLOW"
 fi
-if grep -q 'export AEON_SECRETCURL_ALLOW="$(\[ "$SHADOW_MODE" = "1" \] ||' .github/workflows/aeon.yml; then
-  pass "aeon.yml leaves the declared list empty in shadow mode"
+if grep -q 'export AEON_SECRETCURL_ALLOW="$(\[ "$SHADOW_MODE" = "1" \] ||' scripts/run-skill.sh; then
+  pass "run-skill.sh leaves the declared list empty in shadow mode"
 else
-  bad "aeon.yml hands the declared list to shadow runs"
+  bad "run-skill.sh hands the declared list to shadow runs"
 fi
 
 echo "---"

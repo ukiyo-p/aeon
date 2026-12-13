@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-WF="$ROOT/.github/workflows/aeon.yml"
+RUN_SH="$ROOT/scripts/run-skill.sh"   # Run-step body, extracted from the workflow
 SKILL="$ROOT/skills/vuln-scanner/SKILL.md"
 CAPS="$ROOT/scripts/resolve-riva-capabilities.sh"
 
@@ -14,13 +14,13 @@ run_resolver() {
     SKILL_NAME=vuln-scanner
     SKILL_VAR="$selector"
     GITHUB_ENV="$envfile"
-    ALL_SECRETS=secret GH_GLOBAL=secret GH_TOKEN=secret GITHUB_TOKEN=secret
+    ALL_SECRETS=secret GH_GLOBAL=secret GH_TOKEN=secret GITHUB_TOKEN=secret AEON_GH_TOKEN=secret
     RESEND_API_KEY=secret RESEND_FROM=secret RESEND_REPLY_TO=secret XAI_API_KEY=secret
     source "$CAPS"
     [ "$SHADOW_MODE" = 1 ]
     [ "$SKILL_MODE" = read-only ]
     [[ "$-" != *u* ]]
-    for key in ALL_SECRETS GH_GLOBAL GH_TOKEN GITHUB_TOKEN RESEND_API_KEY RESEND_FROM RESEND_REPLY_TO XAI_API_KEY; do
+    for key in ALL_SECRETS GH_GLOBAL GH_TOKEN GITHUB_TOKEN AEON_GH_TOKEN RESEND_API_KEY RESEND_FROM RESEND_REPLY_TO XAI_API_KEY; do
       ! declare -p "$key" >/dev/null 2>&1 || exit 22
     done
     ! grep -q '^RIVA_SHADOW_MODE=' "$envfile"
@@ -45,8 +45,8 @@ done
   [ -n "${GH_TOKEN:-}" ]
 )
 
-grep -q 'resolve-riva-capabilities.sh' "$WF"
-grep -q 'SHADOW_MODE.*!=.*1' "$WF"
+grep -q 'resolve-riva-capabilities.sh' "$RUN_SH"
+grep -q 'SHADOW_MODE.*!=.*1' "$RUN_SH"
 grep -q 'If `KERNEL=shadow`' "$SKILL"
 grep -q 'do not execute A5' "$SKILL"
 echo "ok - Riva shadow mode is workflow-isolated and comparison-only"

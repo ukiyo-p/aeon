@@ -133,7 +133,7 @@ dcase = re.search(r'case "\$HARNESS" in\n(.*?)\nesac\nHM=', resolve_src, re.S)
 check(dcase is not None, "resolve-harness.sh: could not find the DEFAULT_HM case block")
 defaults = dict(re.findall(r'^\s*([a-z0-9]+)\)\s*DEFAULT_HM="([^"]+)"', dcase.group(1), re.M)) if dcase else {}
 claude_default = re.search(r'CONFIG_MODEL:-(claude-[a-z0-9-]+)\}', resolve_src)
-grok_default = re.search(r'case "\$MODEL" in claude-\*\|default\|""\) MODEL="([^"]+)"', read(".github/workflows/aeon.yml"))
+grok_default = re.search(r'case "\$MODEL" in claude-\*\|default\|""\) MODEL="([^"]+)"', read("scripts/run-skill.sh"))
 for h, spec in H.items():
     want = spec["default_model"]
     if h in defaults:
@@ -142,10 +142,10 @@ for h, spec in H.items():
         check(claude_default and want == claude_default.group(1),
               f"claude: default_model {want} != resolve-harness.sh claude fallback {claude_default and claude_default.group(1)}")
     elif h == "grok":
-        # grok never consumes DEFAULT_HM: aeon.yml's Run step swaps a claude-* id
-        # for grok's own default.
+        # grok never consumes DEFAULT_HM: the Run step body (scripts/run-skill.sh)
+        # swaps a claude-* id for grok's own default.
         check(grok_default and want == grok_default.group(1),
-              f"grok: default_model {want} != aeon.yml grok fallback {grok_default and grok_default.group(1)}")
+              f"grok: default_model {want} != run-skill.sh grok fallback {grok_default and grok_default.group(1)}")
     else:
         # Not in the case block -> the generic fallback, which the harness never
         # consumes (MODEL_ARG stays empty), so the harness's own default runs.

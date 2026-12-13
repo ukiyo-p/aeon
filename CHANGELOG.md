@@ -11,6 +11,13 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
+- **The `aeon.yml` Run step body moved to `scripts/run-skill.sh`.** Inline, its `run:` scalar hit
+  GitHub's 21,000-character expression limit and the whole workflow failed at parse time (zero
+  jobs). The step is now a one-liner — `bash <(git show "$GITHUB_SHA:scripts/run-skill.sh")` —
+  executing the pristine copy at the run's starting commit (bash reads scripts incrementally, so
+  a working-tree file could be rewritten mid-step; same rationale as `git-config-guard.sh`), with
+  all inputs still on the step's `env:` block. The local run-expression guard returns to 20,500
+  for the remaining inline steps and now checks the harness-call shape against the script file.
 - **`validate-pack` checks whether a skill ships a secret off-box.** A new advisory step answers the one
   question a correct capability declaration cannot: does a secret *value* leave the box? A skill can honestly
   declare `external_api`, pass the claim-vs-code check, and still exfiltrate a signing key
@@ -193,6 +200,18 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Added
 
+- **GitHub App token auth for the `aeon.yml` run job (fallback-gated).** When the repo secrets
+  `GH_APP_ID` + `GH_APP_PRIVATE_KEY` are set, the run job mints a 1-hour GitHub App installation
+  token (`actions/create-github-app-token`, SHA-pinned) and routes checkout, the run's
+  `GITHUB_TOKEN`/`GH_TOKEN`, `Lock git config`, and the notification step through it instead of
+  the ambient classic PAT — so arbitrary skill code no longer runs with a long-lived, cross-repo
+  credential. `GH_APP_ID` unset means byte-identical previous behavior (the resolver chain
+  degrades to `GH_GLOBAL || GITHUB_TOKEN`). A classic-PAT escape hatch inside the Run step restores
+  the PAT for skills that declare `requires: GH_GLOBAL` (advisories / PVR), the secrets-writeback
+  step deliberately stays on `GH_GLOBAL` (App tokens cannot write repo secrets), and
+  `AEON_GH_TOKEN` joins the Riva-shadow unset so shadow runs carry no GitHub credential.
+  Regression tests: `scripts/tests/test_app_token_fallback.sh`; the Run-step char guard moves
+  20500 → 20850 to absorb the escape hatch (+307 chars, ≥150 under the 21000 hard limit).
 - **Run visibility + automatic failure notification.** A timed-out skill run used to show 30 minutes of
   silence and then delete every scrap of evidence, with no notification (notifications are agent-initiated,
   and a killed agent never queues one). Now: `run-harness` emits a liveness heartbeat

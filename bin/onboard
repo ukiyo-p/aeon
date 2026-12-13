@@ -355,11 +355,13 @@ fi
 
 if has_secret GH_GLOBAL; then
   emit pass "GH_GLOBAL (cross-repo PAT)" "configured" ""
+elif has_secret GH_APP_ID; then
+  emit pass "GitHub App mode (GH_APP_ID)" "configured — runs authenticate with short-lived App installation tokens (cross-repo skills still want GH_GLOBAL)" ""
 else
   case "$?" in
     1)
       emit warn "GH_GLOBAL (cross-repo PAT)" "not configured (optional)" \
-        "Needed for skills that reach other repos (github-monitor, pr-review, feature) and to save refreshed logins (grok, MCP OAuth). ./aeon auth --github copies your gh token (needs scopes repo + workflow), or add a classic PAT with repo + workflow: ./aeon secrets set GH_GLOBAL --stdin"
+        "Needed for skills that reach other repos (github-monitor, pr-review, feature) and to save refreshed logins (grok, MCP OAuth). ./aeon auth --github copies your gh token (needs scopes repo + workflow), or add a classic PAT with repo + workflow: ./aeon secrets set GH_GLOBAL --stdin. Alternative (recommended): GitHub App mode — create an App with Contents/PRs/Issues R+W, Workflows W, Metadata R, install it on this repo, then ./aeon secrets set GH_APP_ID --stdin and ./aeon secrets set GH_APP_PRIVATE_KEY --stdin"
       ;;
     *)
       :  # gh unavailable — skip silently to avoid noise

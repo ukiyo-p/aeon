@@ -76,10 +76,11 @@ quiet=$(printf '%s' '{"model":"gpt-6-sol"}' | bash "$SCRIPT" codex claude-opus-4
 warns=$(for e in '{"result":"ok"}' '{"model":"gpt-6-sol"}'; do printf '%s' "$e" | bash "$SCRIPT" pi claude-opus-4-8 "" 2>&1 >/dev/null; done | grep -c '^::warning::')
 if [ "$note" = 1 ] && [ "$quiet" = 0 ] && [ "$warns" = 0 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL: no-model notice only when no model reported, never a warning (note=$note quiet=$quiet warns=$warns)"; fi
 
-# The workflow must call the helper with the harness, base model and model arg,
-# and append its output to GITHUB_OUTPUT. Pull that call out of aeon.yml and run
-# it, so a change to either side is caught here.
-WF="$ROOT/.github/workflows/aeon.yml"
+# The Run-step body (scripts/run-skill.sh, executed from the pristine GITHUB_SHA
+# copy by aeon.yml) must call the helper with the harness, base model and model
+# arg, and append its output to GITHUB_OUTPUT. Pull that call out and run it, so
+# a change to either side is caught here.
+WF="$ROOT/scripts/run-skill.sh"
 CALL=$(grep -F 'bash scripts/effective-model.sh' "$WF" | sed 's/^ *//')
 if [ "$(printf '%s\n' "$CALL" | grep -c .)" != 1 ]; then
   fail=$((fail+1)); echo "FAIL: expected exactly one effective-model.sh call in aeon.yml"
