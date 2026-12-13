@@ -36,16 +36,17 @@
     "last_failed": "2026-12-12T20:37:49Z"
   },
   "github-monitor": {
-    "last_status": "success",
+    "last_status": "failed",
     "last_success": "2026-12-09T23:24:01Z",
-    "total_runs": 3,
+    "total_runs": 4,
     "total_successes": 3,
-    "total_failures": 0,
-    "consecutive_failures": 0,
-    "success_rate": 1,
-    "last_error": null,
+    "total_failures": 1,
+    "consecutive_failures": 1,
+    "success_rate": 0.75,
+    "last_error": "vibe: vibe exited 1: Error: Completed public history entry is frozen: 173fc5cb-1e85-48cb-9d90-517d0b067c44",
     "last_quality_score": 3,
-    "last_dispatch": "2026-12-09T23:22:43Z"
+    "last_dispatch": "2026-12-09T23:22:43Z",
+    "last_failed": "2026-12-13T10:46:41Z"
   },
   "feature": {
     "last_status": "failed",
