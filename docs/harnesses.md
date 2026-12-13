@@ -217,10 +217,20 @@ exposes differs:
   first call succeeds. If that second call fails for any reason, the run still
   succeeds with its real output — usage just reports as `0/0/0/0` for that run
   rather than failing the whole thing over a usage lookup.
-- **kimi and vibe** expose **no** usage field (kimi's `stream-json` and vibe's
-  `--output json` carry none — verified live), so their adapters fall back to a
-  transparent `char/4` **estimate** of the assembled input + result rather than a
-  misleading `0/0/0`; real counts always win if a future build emits them.
+- **kimi** exposes **no** usage field (its `stream-json` carries none — verified
+  live), so its adapter falls back to a transparent `char/4` **estimate** of the
+  assembled input + result rather than a misleading `0/0/0`; real counts always
+  win if a future build emits them.
+- **vibe** reports real counts, but not inline: like fx, its `--output json`
+  message array carries none, so the adapter passes `--output-dir` and reads the
+  `export.json` that vibe 3.x writes on **every** exit (failures included) for
+  `input_tokens`/`output_tokens`/`cached_input_tokens` and the authoritative
+  `session_id`. The `char/4` estimate survives as the fallback for a missing
+  export or a run that failed before any model call (`"usage": null`). Cost is
+  forwarded only when vibe actually measured one: a model config that omits
+  `input_price`/`output_price` has them defaulted to `0.0`, so aeon's staged
+  OpenRouter config reports `cost_usd: 0.0` — *unpriced*, not *free* — and the
+  adapter drops it rather than publish `$0.00` for every run.
 
 The captured OAuth sessions (grok's `GROK_CREDENTIALS`, codex's `CODEX_AUTH`) rotate
 their refresh tokens. **grok's session is kept durable automatically** (mirroring the

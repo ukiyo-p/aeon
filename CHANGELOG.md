@@ -144,6 +144,32 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 - **Claude Code plugin renamed to `aeon-agent` ("Aeon Agent").** The Claude plugin directory refuses the name "aeon" (it matches a brand another listing owns), so the Claude manifest and marketplace entry now use `aeon-agent`, author `aeonfun`. Install with `/plugin install aeon-agent@aeon`; if you installed `aeon@aeon`, uninstall it and install the new name. The marketplace name (`aeon`) and the Codex plugin (`aeon@aeon`) are unchanged.
 
+- **Mistral Vibe bumped to 3.2.3, its first Rust-CLI major.** `install-harness.sh` pins `mistral-vibe==3.2.3`
+  (was 2.25.8) and `adapters/vibe.sh` absorbs the two breaking changes. 3.x removed `--legacy-harness`, which
+  the adapter passed unconditionally to pin 2.25's Python harness and which now fails every run with
+  `unexpected argument` (exit 1); and it gained a documented `--model <ALIAS>`, so model selection moves off
+  the `VIBE_ACTIVE_MODEL` env override, which 3.x still honours but no longer lists in `--help`. Both take a
+  config alias rather than a raw provider id, so `resolve-harness.sh` still forwards no `--model` for vibe and
+  the staged `~/.vibe/config.toml` decides. Unchanged in 3.x and verified against the real CLI: the
+  `[[models]]` array config form, the `--output json` message array the envelope parser reads, the
+  `write_file`/`edit` tool names read-only mode drops, and `VIBE_HOME` for MCP injection.
+
+- **The vibe adapter now reports real token usage, and hands vibe its prompt in a file.** `adapters/vibe.sh`
+  passes `--output-dir` and reads the `export.json` that 3.x writes on every exit — failures included — for
+  `usage.input_tokens`/`output_tokens`/`cached_input_tokens` (the last into the envelope's
+  `cache_read_input_tokens`) plus its `session_id`, replacing the char/4 estimate as the primary source. The
+  estimate survives as the fallback for a missing export or `"usage": null` (what a run that failed before any
+  model call writes), still disclosed on stderr. `cost_usd` is forwarded only when vibe actually measured one:
+  a model config that omits `input_price`/`output_price` has them defaulted to `0.0`, so aeon's staged
+  OpenRouter config reports `cost_usd: 0.0` — "unpriced", not "free" — and the adapter drops it instead of
+  publishing `$0.00` for every run. The capability manifest's `token_usage` therefore moves from `none` to
+  `full` while `cost` stays `false`. The prompt reaches vibe through `--prompt-file` on a fixed scratch path —
+  rewritten per call, so the schema-retry path still works — instead of through argv, whose size limit the
+  assembled prompt (compat preamble + operator append + base + schema suffix) can exceed. And `--model` is now
+  withheld, with a warning on stderr, when `RH_MODEL` contains a `/`: vibe takes a config *alias* and exits 1
+  with `Unknown model` on a raw provider id, which `install-harness.sh` already stages into
+  `~/.vibe/config.toml`, so dropping it loses nothing.
+
 ### Fixed
 
 - **`run-harness` scratch cleanup no longer races dying children.** The EXIT trap's `rm -rf` could report
