@@ -64,6 +64,8 @@ const DOMAINS: Record<string, string> = {
   GH_GLOBAL: 'github.com',
   GH_READ_PAT: 'github.com',
   GH_SECRETS_PAT: 'github.com',
+  GH_APP_ID: 'github.com',
+  GH_APP_PRIVATE_KEY: 'github.com',
   BASE_RPC_URL: 'base.org',
   PAGESPEED_API_KEY: 'google.com',
   // Observability

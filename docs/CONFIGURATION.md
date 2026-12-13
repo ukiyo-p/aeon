@@ -136,7 +136,7 @@ A skill run has push credentials, so the steps after it treat what it left behin
 - **Concurrent pushes retry ref races.** The push helper retries GitHub's inline `cannot lock ref ... is at ... but expected ...` rejection when another run moved the branch. Authentication failures, hook failures and unrelated remote rejections still stop immediately. (#1270)
 - **`./secretcurl` fills only declared secrets.** A placeholder is substituted only when the skill lists that name in `requires:` (`GH_TOKEN` and `GITHUB_TOKEN` are always allowed); curl runs with a stripped environment and options that make it read env vars or `/proc` are refused. A refused call leaves an audit record with names only. (#1215, #1216)
 
-These are backstops, not a hard boundary: a write-mode run still has `GH_GLOBAL` in its env.
+These are backstops, not a hard boundary: a write-mode run still has its GitHub credential in its env — `GH_GLOBAL` (classic mode) or a 1-hour GitHub App installation token (app mode, see [GitHub App mode](#github-app-mode-recommended)).
 
 ## Dry-run gate for self-authored skills
 
@@ -178,6 +178,27 @@ Instances set up with [Aeon Connect](https://www.aeon.fun/connect) don't need it
 **`GH_SECRETS_PAT` is optional.** The two paths that write rotated logins back as secrets (MCP OAuth refresh, grok's X login) try `GH_SECRETS_PAT` first and fall back to `GH_GLOBAL`. Set it only to keep that secrets-write power on a separate token (a fine-grained PAT with **Secrets: read/write** on this repo).
 
 `read:org` and `admin:org` are **not** needed - listing an org's repos (e.g. fleet KPIs) works on `repo` scope plus org membership, and nothing administers an org. If your org enforces SAML SSO, authorize the token for the org from the token page. **Classic** (not fine-grained) is recommended: the repository-advisories / PVR API is unreliable with fine-grained PATs.
+
+## GitHub App mode (recommended)
+
+A long-lived classic PAT in every run's environment is the instance's biggest blast radius. **App mode** replaces the run job's ambient credential with a **1-hour GitHub App installation token** (`ghs_…`, scoped to this repo, auto-revoked when the job ends). It's fallback-gated: unset `GH_APP_ID` and every run behaves exactly as in classic mode.
+
+To turn it on:
+
+1. Create a GitHub App (suggest name `aeon-runner`) under your account/org: github.com/settings/apps -> New GitHub App. Repository permissions: **Contents: Read & write**, **Pull requests: Read & write**, **Issues: Read & write**, **Metadata: Read-only**, **Workflows: Read & write** (skills push workflow edits; same scope need as the PAT's `workflow`).
+2. Install the App on **this repository only**.
+3. Generate a private key (.pem) on the App's settings page.
+4. Store both, stdin-only (never argv, never chat): `./aeon secrets set GH_APP_ID --stdin` (the App ID) and `./aeon secrets set GH_APP_PRIVATE_KEY --stdin` (the full PEM block including the BEGIN/END lines).
+
+The run workflow then mints a token per run and routes checkout, git pushes, `gh` calls and the notification step through it. Keep `GH_GLOBAL` **set** during rollout and afterwards if you use the skills below — the Run step keeps a classic-PAT escape hatch: a skill that declares `requires: GH_GLOBAL` (advisories / PVR) gets the PAT back as its ambient `GITHUB_TOKEN`/`GH_TOKEN` for that run. A malformed PEM fails the job closed (no silent fallback to the PAT).
+
+Known constraints of app mode:
+
+1. **Single-repo scope.** Cross-repo skills (`github-monitor`, `pr-review`, `feature` external mode, `changelog` push-to, fleet private reads) degrade unless the App is installed on those repos too and the mint step gains a `repositories:` input — or the skill keeps `requires: GH_GLOBAL?` and runs in classic mode.
+2. **App tokens cannot write repository secrets.** The Grok / MCP-OAuth refresh writeback needs a secrets-write PAT: `GH_SECRETS_PAT` is **effectively required** if you ever remove `GH_GLOBAL` (it is tried before `GH_GLOBAL` already).
+3. **Advisories / PVR identity.** The disclosure skills' escape hatch works only while the `GH_GLOBAL` secret exists — and vuln-tracker needs the PAT's *reporter identity* for advisory attribution.
+4. **Branch protection.** The App bot gets no admin bypass. If `main` is protected, add the App to the bypass list (cron write-skills push directly to main) or expect PR-only pushes.
+5. **Rollback** is one command: `gh secret delete GH_APP_ID`.
 
 ## Durable state without the churn
 

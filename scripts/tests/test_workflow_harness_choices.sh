@@ -25,11 +25,14 @@ run_text = None
 for job_name, job in workflow.get("jobs", {}).items():
     for step in job.get("steps", []):
         run = step.get("run") if isinstance(step, dict) else None
-        if isinstance(run, str) and len(run) > 20_500:
+        # Guard raised 20500 -> 20850 for the app-token classic-PAT escape hatch
+        # (+307 chars in the Run step); keeps a >=150-char margin under the
+        # 21000 hard limit so unrelated steps can't trip it by accident.
+        if isinstance(run, str) and len(run) > 20_850:
             name = step.get("name", "unnamed")
             raise SystemExit(
                 f"workflow run expression too large: {job_name}/{name} "
-                f"is {len(run)} characters (limit 21000, guard 20500)"
+                f"is {len(run)} characters (limit 21000, guard 20850)"
             )
         if isinstance(step, dict) and step.get("id") == "run":
             run_text = run

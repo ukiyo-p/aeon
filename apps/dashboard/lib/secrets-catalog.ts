@@ -239,6 +239,18 @@ export const BUILTIN_SECRETS: Omit<Secret, 'isSet'>[] = [
       "GitHub token with cross-repo WRITE access - cross-repo skills & deploys (changelog push-to, feature external, deploy-prototype, vuln-scanner). Auto-promoted to the run's GITHUB_TOKEN. Easiest: click Connect (copies this machine's gh login). Or paste a classic PAT from github.com/settings/tokens",
   },
   {
+    name: 'GH_APP_ID',
+    group: 'Skill Keys',
+    description:
+      "GitHub App ID - optional. Switches the run job's auth from the ambient GH_GLOBAL PAT to a short-lived (1-hour) App installation token for checkout, git pushes, gh calls and notifications. Create an App (suggested name aeon-runner) with Contents / Pull requests / Issues: Read & write, Workflows: write, Metadata: read, Install it on THIS repo only, then paste its App ID here. Pair with GH_APP_PRIVATE_KEY; unset GH_APP_ID and runs fall back to today's PAT behaviour",
+  },
+  {
+    name: 'GH_APP_PRIVATE_KEY',
+    group: 'Skill Keys',
+    description:
+      "GitHub App private key - the .pem from the App's 'Private keys' settings: the FULL PEM block (BEGIN/END lines included), never just the body. Only the workflow's token-mint step reads it; it is never injected into a skill run and never leaves the runner. Set with ./aeon secrets set GH_APP_PRIVATE_KEY --stdin (stdin only, never argv or chat)",
+  },
+  {
     name: 'GH_READ_PAT',
     group: 'Skill Keys',
     description:

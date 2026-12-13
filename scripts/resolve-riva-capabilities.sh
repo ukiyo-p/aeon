@@ -14,7 +14,7 @@ if [ "$(bash scripts/skill_mode.sh is-shadow "${SKILL_NAME:-}" "${SKILL_VAR:-}")
   SKILL_MODE=read-only
   # Fail closed at the capability boundary, before MCP and declared-secret
   # setup. The workflow repeats this unset as defense in depth.
-  unset ALL_SECRETS GH_GLOBAL GH_TOKEN GITHUB_TOKEN RESEND_API_KEY RESEND_FROM RESEND_REPLY_TO XAI_API_KEY
+  unset ALL_SECRETS GH_GLOBAL GH_TOKEN GITHUB_TOKEN AEON_GH_TOKEN RESEND_API_KEY RESEND_FROM RESEND_REPLY_TO XAI_API_KEY
   echo "Riva shadow mode: forcing read-only capability tier"
 else
   SKILL_MODE=$(bash scripts/skill_mode.sh mode "${SKILL_NAME:-}" "${SKILL_VAR:-}")

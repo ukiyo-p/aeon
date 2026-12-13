@@ -140,12 +140,12 @@ secrets.
 - Arbitrary command/code execution beyond a skill's intended behavior.
 - Prompt injection that crosses the trust boundary above (untrusted content
   causing the agent to act on embedded instructions).
-- Unauthorized cross-repo writes via `GH_GLOBAL` or `GITHUB_TOKEN`.
+- Unauthorized cross-repo writes via `GH_GLOBAL`, the GitHub App installation token, or `GITHUB_TOKEN`.
 - Dashboard API access from an unauthorized origin or host.
 
 **Out of scope:**
 
-- Misconfiguration in your own fork (over-scoped `GH_GLOBAL`, a public repo
+- Misconfiguration in your own fork (over-scoped `GH_GLOBAL` or an over-permissioned GitHub App, a public repo
   holding private data, secrets committed by hand).
 - Vulnerabilities in GitHub Actions, the Claude API, or third-party gateways/MCP
   servers — report those to the respective vendor.

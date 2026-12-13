@@ -123,7 +123,8 @@ or the local dashboard, and `./aeon init`, walk you through the same list; `bin/
 | `vibe` | 1. `MISTRAL_API_KEY` - Mistral API key (API key; [get](https://console.mistral.ai/api-keys), `./aeon auth --harness vibe --key <key>`)<br>2. `OPENROUTER_API_KEY` - OpenRouter key (one key covers most harnesses) (API key; [get](https://openrouter.ai/settings/keys), `./aeon secrets set OPENROUTER_API_KEY --stdin`) | `mistralai/mistral-medium-3-5` |
 
 Notes: `GROK_CREDENTIALS` needs `GH_GLOBAL` (or the optional `GH_SECRETS_PAT`) to save its
-rotating refresh token after each run (see Token accounting below). `cursor`, `fx`,
+rotating refresh token after each run (see Token accounting below) — in App mode `GH_GLOBAL`
+is not ambient, so the writeback needs `GH_SECRETS_PAT` once the PAT secret is removed. `cursor`, `fx`,
 `droid` and `qwen` have no OpenRouter fallback; with no key `cursor`, `droid` and
 `qwen` report `AUTH_MODE=none` and stop at install.
 
@@ -241,10 +242,13 @@ has been revoked"), so a *static* capture self-destructs ~6h after Connect. To f
 that, `scripts/run-grok.sh` (§2b) refreshes the access token from the refresh token
 before each run and **persists the rotated `auth.json` back to the `GROK_CREDENTIALS`
 secret**. Persisting a secret needs a secrets-write credential - the default
-`GITHUB_TOKEN` cannot - so set `GH_GLOBAL` (the instance's classic PAT with `repo` +
+`GITHUB_TOKEN` cannot (nor can an App installation token - App tokens can't write repo
+secrets; the writeback step binds `GH_GLOBAL` directly, independent of App mode) - so set
+`GH_GLOBAL` (the instance's classic PAT with `repo` +
 `workflow`, see [Cross-repo access](CONFIGURATION.md#cross-repo-access); `./aeon init`
 sets it from your gh login). `GH_SECRETS_PAT` is optional and tried first, for
-keeping secrets-write on its own token. Without either, grok
+keeping secrets-write on its own token - in App mode with the PAT removed it is the
+only option. Without either, grok
 warns loudly and auth breaks one run after the first post-expiry refresh. **After
 adding the PAT, re-connect the X account once** to seed a valid refresh token (a token
 already consumed by a prior run can't be revived by the PAT alone). Concurrent grok
