@@ -1,5 +1,8 @@
-GitHub Monitor — 1 repo scanned, 0 items need action.
+*GitHub Monitor* - 1 repo scanned, 0 need action
 
-The open PR was updated about 41 hours ago, so it did not meet the monitor’s 48-hour stale threshold. The only recently opened issue was more than 24 hours old, and there were no recent releases. No notification was sent.
+▶ INFO
+  • Note ukiyo-p/ukiyo#35 - new issue with enhancement label, opened 6m ago - https://github.com/ukiyo-p/ukiyo/issues/35
+  • Note ukiyo-p/ukiyo#34 - CI passing, 23h idle - https://github.com/ukiyo-p/ukiyo/pull/34
+  • Note ukiyo-p/ukiyo#33 - CI passing, 35h idle - https://github.com/ukiyo-p/ukiyo/pull/33
 
-Logged the clean run in [2026-12-09.md](/home/runner/work/aeon/aeon/memory/logs/2026-12-09.md).
+sources: ukiyo-p/ukiyo=ok
