@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-WF="$ROOT/.github/workflows/aeon.yml"
+RUN_SH="$ROOT/scripts/run-skill.sh"   # Run-step body, extracted from the workflow
 SKILL="$ROOT/skills/vuln-scanner/SKILL.md"
 CAPS="$ROOT/scripts/resolve-riva-capabilities.sh"
 
@@ -45,8 +45,8 @@ done
   [ -n "${GH_TOKEN:-}" ]
 )
 
-grep -q 'resolve-riva-capabilities.sh' "$WF"
-grep -q 'SHADOW_MODE.*!=.*1' "$WF"
+grep -q 'resolve-riva-capabilities.sh' "$RUN_SH"
+grep -q 'SHADOW_MODE.*!=.*1' "$RUN_SH"
 grep -q 'If `KERNEL=shadow`' "$SKILL"
 grep -q 'do not execute A5' "$SKILL"
 echo "ok - Riva shadow mode is workflow-isolated and comparison-only"

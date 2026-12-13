@@ -15,6 +15,7 @@
 set -uo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WF="$REPO/.github/workflows/aeon.yml"
+SK="$REPO/scripts/run-skill.sh"
 RPS="$REPO/scripts/resolve-riva-capabilities.sh"
 GPR="$REPO/scripts/git-push-retry.sh"
 
@@ -30,11 +31,12 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 # --- workflow structure (PyYAML) ---------------------------------------------
-python3 - "$WF" "$TMP" <<'PY' > "$TMP/checks.out" 2>&1
+python3 - "$WF" "$TMP" "$SK" <<'PY' > "$TMP/checks.out" 2>&1
 import re, sys, yaml
 
 wf = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))
 tmp = sys.argv[2]
+script_text = open(sys.argv[3], encoding="utf-8").read()
 steps = wf["jobs"]["run"]["steps"]
 names = [s.get("name") for s in steps if isinstance(s, dict)]
 
@@ -69,6 +71,7 @@ emit("mint uses pinned action",
 withm = mint.get("with") or {}
 emit("mint with: app-id", withm.get("app-id") == "${{ secrets.GH_APP_ID }}")
 emit("mint with: private-key", withm.get("private-key") == "${{ secrets.GH_APP_PRIVATE_KEY }}")
+emit("mint with: owner defaults to the repo owner (org)", withm.get("owner") == "${{ github.repository_owner }}")
 emit("mint has no continue-on-error", mint.get("continue-on-error") is not True)
 
 # 4. regression guard: the secrets context is NOT available in step-level if:
@@ -113,8 +116,15 @@ emit("ALL_SECRETS keeps GH_GLOBAL", '"GH_GLOBAL"' in blob)
 emit("ALL_SECRETS excludes app secrets",
      "GH_APP_ID" not in blob and "GH_APP_PRIVATE_KEY" not in blob)
 
-# 9. Run step text: escape hatch after the requires-loop and after the shadow unset.
-run_text = step("Run")["run"]
+# 9. The Run step's one-liner executes scripts/run-skill.sh from the pristine
+# GITHUB_SHA copy and carries NO inline expressions (the 21000-char parse bug).
+run_one = step("Run")["run"]
+emit("Run step run: has no inline ${{ expressions", "${{" not in run_one)
+emit('Run step runs scripts/run-skill.sh at GITHUB_SHA',
+     'git show "$GITHUB_SHA:scripts/run-skill.sh"' in run_one)
+
+# Run step script: escape hatch after the requires-loop and after the shadow unset.
+run_text = script_text
 hatch = 'if [ -n "${GH_GLOBAL:-}" ]; then export GITHUB_TOKEN="$GH_GLOBAL" GH_TOKEN="$GH_GLOBAL"; fi'
 emit("escape hatch present", hatch in run_text)
 emit("escape hatch after requires loop",
@@ -123,11 +133,12 @@ emit("escape hatch after shadow unset",
      run_text.index("unset ALL_SECRETS GH_GLOBAL") < run_text.index(hatch))
 emit("shadow unset includes AEON_GH_TOKEN",
      "unset ALL_SECRETS GH_GLOBAL GH_TOKEN GITHUB_TOKEN AEON_GH_TOKEN" in run_text)
-open(f"{tmp}/run-step.sh", "w", encoding="utf-8").write(
-    re.sub(r"\$\{\{.*?\}\}", "EXPR", run_text, flags=re.S))  # ${{ }} is GH-side-substituted
+emit("script binds WF_SKILL_NAME (no leftover expressions)",
+     '"$WF_SKILL_NAME"' in run_text and "${{" not in run_text)
+open(f"{tmp}/run-step.sh", "w", encoding="utf-8").write(run_text)
 
-# char guard sanity: the raise this change ships must stay under the hard limit.
-emit("run step within 20850 guard", len(run_text) <= 20_850)
+# char guard sanity: the workflow run: scalars must stay under the hard limit.
+emit("run step within 20850 guard", len(run_one) <= 20_850)
 PY
 while IFS= read -r line; do
   case "$line" in

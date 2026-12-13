@@ -11,6 +11,13 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
+- **The `aeon.yml` Run step body moved to `scripts/run-skill.sh`.** Inline, its `run:` scalar hit
+  GitHub's 21,000-character expression limit and the whole workflow failed at parse time (zero
+  jobs). The step is now a one-liner — `bash <(git show "$GITHUB_SHA:scripts/run-skill.sh")` —
+  executing the pristine copy at the run's starting commit (bash reads scripts incrementally, so
+  a working-tree file could be rewritten mid-step; same rationale as `git-config-guard.sh`), with
+  all inputs still on the step's `env:` block. The local run-expression guard returns to 20,500
+  for the remaining inline steps and now checks the harness-call shape against the script file.
 - **`validate-pack` checks whether a skill ships a secret off-box.** A new advisory step answers the one
   question a correct capability declaration cannot: does a secret *value* leave the box? A skill can honestly
   declare `external_api`, pass the claim-vs-code check, and still exfiltrate a signing key
