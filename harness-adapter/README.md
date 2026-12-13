@@ -40,6 +40,20 @@ exit    0 ok · 3 abnormal model stop with no output · 124 timeout · other = e
 An abnormal stop (grok `stopReason=Cancelled`, codex `turn.failed`, …) with no
 output **fails the run** — partial or empty results are never emitted as success.
 
+### Run visibility (stderr)
+
+- **Liveness heartbeat**: every `RH_HEARTBEAT` seconds (default 60, `0` disables)
+  a long run emits
+  `rh-heartbeat: <harness> still running, <age>s/<timeout>s budget[ (last scratch write Ns ago)]`.
+  The scratch-write age is the hung-vs-working signal; short runs emit nothing.
+- **Failure evidence**: adapters register paths in `$RH_TMPDIR/rh-debug-files`
+  (one per line, **before** the CLI invocation). A directory entry means "newest
+  regular file beneath" — e.g. qwen's chat JSONL, whose session id is only
+  minted at runtime. On any non-zero exit, `run-harness` dumps a bounded tail of
+  each registered file to stderr, every line prefixed `rh-debug: `, **before**
+  the canonical error line (which stays last). The dump lands in the
+  secret-masked job log; the scratch dir is still removed on exit.
+
 ## The eleven harnesses
 
 | | claude | grok | codex | pi | vibe | kimi |

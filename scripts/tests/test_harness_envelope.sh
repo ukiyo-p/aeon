@@ -116,6 +116,90 @@ rc=$?
   && ok "TERM-ignoring harness is killed and reported as timeout 124" \
   || bad "TERM-ignoring harness: expected 124 within 15s, got rc=$rc after $((SECONDS - t0))s"
 
+# ── liveness heartbeat ───────────────────────────────────────────────────────
+# A long run must show it is alive: RH_HEARTBEAT=1 on a 3s hang emits at least
+# one heartbeat naming the harness and the wall-clock budget.
+echo "prompt" | RH_HEARTBEAT=1 RH_KILL_AFTER=1 bash "$HA/run-harness" stubhang --mode write --timeout 3 >/dev/null 2>"$RH_TMPDIR/hb.err"
+rc=$?
+[ $rc -eq 124 ] \
+  && ok "heartbeat run still reports timeout 124" \
+  || bad "heartbeat run: expected 124, got $rc"
+grep -Eq 'rh-heartbeat: stubhang still running, [0-9]+s/3s budget' "$RH_TMPDIR/hb.err" \
+  && ok "heartbeat lines name the harness and the budget" \
+  || bad "no heartbeat line with budget text: $(cat "$RH_TMPDIR/hb.err")"
+
+echo "prompt" | RH_HEARTBEAT=0 RH_KILL_AFTER=1 bash "$HA/run-harness" stubhang --mode write --timeout 2 >/dev/null 2>"$RH_TMPDIR/hb-off.err"
+rc=$?
+if [ $rc -eq 124 ] && ! grep -q 'rh-heartbeat:' "$RH_TMPDIR/hb-off.err"; then
+  ok "RH_HEARTBEAT=0 disables the heartbeat"
+else
+  bad "RH_HEARTBEAT=0: rc=$rc stderr=$(cat "$RH_TMPDIR/hb-off.err")"
+fi
+
+# A short successful run emits zero heartbeat lines (default interval 60s).
+printf 'echo '\''{"result":"ok","usage":{"input_tokens":1,"output_tokens":1,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}'\''\n' > "$HA/adapters/stubok.sh"
+echo "prompt" | bash "$HA/run-harness" stubok --mode write --timeout 30 >/dev/null 2>"$RH_TMPDIR/ok.err"
+rc=$?
+if [ $rc -eq 0 ] && ! grep -q 'rh-heartbeat:' "$RH_TMPDIR/ok.err"; then
+  ok "short successful run emits no heartbeat"
+else
+  bad "short success: rc=$rc stderr=$(cat "$RH_TMPDIR/ok.err")"
+fi
+
+# ── failure-evidence dump (rh-debug-files) ───────────────────────────────────
+# The core "evidence survives timeout" contract: a registered scratch file is
+# dumped to stderr (rh-debug: prefixed) BEFORE the scratch dir is deleted.
+cat > "$HA/adapters/stubreg.sh" <<'STUB'
+printf 'sentinel-evidence-XYZ\n' > "$RH_TMPDIR/evidence.txt"
+printf '%s\n' "$RH_TMPDIR/evidence.txt" >> "$RH_TMPDIR/rh-debug-files"
+trap "" TERM
+sleep 30
+STUB
+mkdir -p "$RH_TMPDIR/tmpdir"
+echo "prompt" | TMPDIR="$RH_TMPDIR/tmpdir" RH_KILL_AFTER=1 bash "$HA/run-harness" stubreg --mode write --timeout 2 >/dev/null 2>"$RH_TMPDIR/reg.err"
+rc=$?
+[ $rc -eq 124 ] \
+  && ok "registered-evidence hang reports timeout 124" \
+  || bad "stubreg timeout: expected 124, got $rc"
+grep -q 'rh-debug:' "$RH_TMPDIR/reg.err" && grep -q 'sentinel-evidence-XYZ' "$RH_TMPDIR/reg.err" \
+  && ok "timeout dumps the registered evidence file (rh-debug: prefixed)" \
+  || bad "evidence missing from timeout stderr: $(cat "$RH_TMPDIR/reg.err")"
+# The canonical error line stays LAST so the workflow's ::error:: tail and
+# gateway-error.sh's last-line fallback keep working.
+[ "$(tail -n 1 "$RH_TMPDIR/reg.err")" = "error: harness run exceeded --timeout 2s" ] \
+  && ok "canonical error line stays the last stderr line after the dump" \
+  || bad "last stderr line: $(tail -n 1 "$RH_TMPDIR/reg.err")"
+# Scratch cleanup: no run-harness.* dir left under the run's TMPDIR.
+if [ -z "$(find "$RH_TMPDIR/tmpdir" -maxdepth 1 -name 'run-harness.*')" ]; then
+  ok "scratch tmpdir removed after the failed run"
+else
+  bad "run-harness.* scratch dir left behind in $RH_TMPDIR/tmpdir"
+fi
+
+# Any non-zero rc dumps, not just timeouts (covers OOM-137 / external kills).
+cat > "$HA/adapters/stubreg7.sh" <<'STUB'
+printf 'sentinel-exit7-ABC\n' > "$RH_TMPDIR/evidence.txt"
+printf '%s\n' "$RH_TMPDIR/evidence.txt" >> "$RH_TMPDIR/rh-debug-files"
+exit 7
+STUB
+echo "prompt" | bash "$HA/run-harness" stubreg7 --mode write --timeout 30 >/dev/null 2>"$RH_TMPDIR/reg7.err"
+rc=$?
+[ $rc -eq 7 ] && grep -q 'rh-debug:' "$RH_TMPDIR/reg7.err" && grep -q 'sentinel-exit7-ABC' "$RH_TMPDIR/reg7.err" \
+  && ok "non-timeout failure (exit 7) also dumps the evidence" \
+  || bad "stubreg7: rc=$rc stderr=$(cat "$RH_TMPDIR/reg7.err")"
+
+# Directory entry = newest regular file beneath (qwen's session id is unknown
+# pre-run, so only the parent dir can be registered).
+mkdir -p "$RH_TMPDIR/chats"
+printf 'old-session-content\n' > "$RH_TMPDIR/chats/old.jsonl"
+printf 'new-session-content\n' > "$RH_TMPDIR/chats/new.jsonl"
+touch -d '2020-01-01 00:00:00' "$RH_TMPDIR/chats/old.jsonl"
+printf '%s\n' "$RH_TMPDIR/chats" > "$RH_TMPDIR/rh-debug-files"
+rh_dump_debug_files 2>"$RH_TMPDIR/dir.err"
+grep -q 'new-session-content' "$RH_TMPDIR/dir.err" && ! grep -q 'old-session-content' "$RH_TMPDIR/dir.err" \
+  && ok "directory entry dumps only the newest file beneath" \
+  || bad "directory entry dump: $(cat "$RH_TMPDIR/dir.err")"
+
 echo "---"
 [ $fail -eq 0 ] && echo "All harness envelope tests passed." || echo "FAILURES"
 exit $fail

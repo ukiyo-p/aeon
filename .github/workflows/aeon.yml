@@ -1197,21 +1197,22 @@ jobs:
               if [ "$cand" = "${CANDIDATES%% *}" ]; then echo "Routing attempt via '$cand'"; else echo "::notice::Failing over to '$cand'"; fi
               rm -f /tmp/harness-stderr.txt; RC=0; ATTEMPT=$((ATTEMPT + 1))
               CLAUDE_OUTPUT=$(
+                set -o pipefail   # step bash -e lacks pipefail; local to $()
                 GATEWAY="$cand"
                 MODEL="$BASE_MODEL"
                 export AEON_GATEWAY_ATTEMPT="$ATTEMPT"
                 source "$GW" >&2
                 source "$LF" >&2   # optional Langfuse tracing (no-op unless LANGFUSE_* set)
-                echo "$PROMPT" | bash "$RH" claude --model "$MODEL" "${RH_ARGS[@]}" 2>/tmp/harness-stderr.txt
+                # fd swap: stderr to tee (live+file), stdout stays captured; tee joins before reads.
+                { echo "$PROMPT" | bash "$RH" claude --model "$MODEL" "${RH_ARGS[@]}" 2>&1 1>&3 \
+                    | tee /tmp/harness-stderr.txt >&2; } 3>&1
               ) || RC=$?
               # The adapter's permission-denial warning; stderr is only dumped on failure.
               grep '^::warning::claude denied' /tmp/harness-stderr.txt 2>/dev/null || true
               if [ "$RC" -eq 0 ]; then
                 USED_GATEWAY="$cand"; CLAUDE_OK=1; break
               fi
-              # Full stderr to the log; the summary keeps each attempt's own reason
-              # ("<provider>: <result text>", scripts/gateway-error.sh), not a stderr tail.
-              tail -c 4000 /tmp/harness-stderr.txt >&2 || true
+              # stderr streamed live via tee; summary keeps each attempt's reason ("<provider>: <result text>").
               WHY=$(bash scripts/gateway-error.sh "$cand" "$RC" /tmp/harness-stderr.txt || echo "$cand: exit $RC")
               FAILS="${FAILS:+$FAILS | }$WHY"
               echo "::warning::provider failed: $WHY"
@@ -1253,14 +1254,15 @@ jobs:
             # telemetry is configured, and `|| true` so it never fails the run.
             AEON_OTEL_COMPONENT=harness source "$LF" >&2 || true
             RH_RC=0
-            if CLAUDE_OUTPUT=$(echo "$PROMPT" | bash "$RH" "$HARNESS" "${RH_MODEL_ARGS[@]}" "${RH_ARGS[@]}" 2>/tmp/harness-stderr.txt); then
+            if CLAUDE_OUTPUT=$(
+                 set -o pipefail   # local pipefail
+                 { echo "$PROMPT" | bash "$RH" "$HARNESS" "${RH_MODEL_ARGS[@]}" "${RH_ARGS[@]}" 2>&1 1>&3 | tee /tmp/harness-stderr.txt >&2; } 3>&1
+               ); then
               CLAUDE_OK=1
             else
               RH_RC=$?
             fi
-            # run-harness's diagnostics are the only signal when a harness stalls;
-            # surface them in the step log either way, not just on failure.
-            tail -c 4000 /tmp/harness-stderr.txt >&2 || true
+            # diagnostics stream live via tee; file kept for the reads below.
             # An unparseable adapter response is rejected by run-harness with
             # exit 3, and its output is withheld from the successful envelope.
             # Keep surfacing the marker so the failure has a concise harness-
@@ -2098,6 +2100,41 @@ jobs:
             tail -n 200 "$f"
           done
           if [ "$found" -eq 0 ]; then echo "No claude-code-router logs found (gateway was not a sidecar provider, or it never started)."; fi
+
+      - name: Queue failure notification
+        # A failed run must notify on its own: notifications are agent-initiated
+        # (./notify), so a killed/timed-out agent never queues anything and the
+        # delivery step below printed "No pending notifications". This queues a
+        # failure card through the SAME notify-queue machinery (no new secrets).
+        # Same branch/mode gates as delivery so a queued card is always
+        # deliverable; failure() also covers later-step failures (signature
+        # fallback below). Cancelled is excluded, like delivery.
+        if: ${{ failure() && !cancelled() && steps.work.outputs.mode != '' && (github.ref_name == github.event.repository.default_branch || vars.NOTIFY_ON_BRANCH == '1') }}
+        env:
+          NOTIFY_ON_FAILURE: ${{ vars.NOTIFY_ON_FAILURE }}
+          SKILL: ${{ steps.skill.outputs.name }}
+          RUN_HARNESS: ${{ steps.run.outputs.HARNESS }}
+          SKILL_MODEL: ${{ steps.run.outputs.SKILL_MODEL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          # Default-on; opt out with repo var NOTIFY_ON_FAILURE=0. Checked HERE in
+          # bash, NOT in the step if:: an unset GitHub var coerces to 0 in if:
+          # comparisons, so `vars.NOTIFY_ON_FAILURE != '0'` would be FALSE when
+          # unset (same trap as HEALTH_ISSUES below).
+          if [ "${NOTIFY_ON_FAILURE:-1}" = "0" ]; then echo "failure notify disabled (NOTIFY_ON_FAILURE=0)"; exit 0; fi
+          Q="${AEON_PENDING_DIR:-${RUNNER_TEMP:-/tmp}/aeon-pending}/notify-queue"; mkdir -p "$Q"
+          SIG=""; [ -f "${SKILL_ERROR_FILE:-/tmp/skill-error.txt}" ] && SIG=$(cat "${SKILL_ERROR_FILE:-/tmp/skill-error.txt}")
+          [ -n "$SIG" ] || SIG="workflow failed before/without harness output"
+          TITLE="Skill run failed: ${SKILL:-unknown}"
+          BODY="Harness: ${RUN_HARNESS:-unknown} · model: ${SKILL_MODEL:-unknown}
+          Error: $SIG"
+          HASH=$(printf '%s' "$TITLE|critical|$BODY" | sha256sum | awk '{print $1}')
+          jq -n --arg title "$TITLE" --arg severity critical --arg body "$BODY" \
+            --arg plain "$BODY" --arg link "$RUN_URL" --arg skill "${SKILL:-}" --arg hash "$HASH" \
+            '{title:$title,severity:$severity,body:$body,plain:$plain,link:$link,skill_name:$skill,hash:$hash,reply_markup:null}' \
+            > "$Q/$(date -u +%s)-workflow-failure.json"
+          echo "queued workflow failure card (${HASH:0:8})"
 
       - name: Send pending notifications
         # !cancelled() (NOT a bare `mode != ''`, which GitHub implies success() onto

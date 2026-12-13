@@ -52,6 +52,16 @@ long=$(printf 'x%.0s' $(seq 1 300))
 got=$(printf '{"result":"%s"}\n' "$long" > "$T/err.txt"; bash scripts/gateway-error.sh claude 1 "$T/err.txt")
 [ "${#got}" -eq $((8 + 140)) ] && pass "reason cut to 140 characters" || bad "reason length ${#got}"
 
+# Heartbeat / failure-dump lines are log annotations, never the error signature
+# (an externally killed run can end on them with no canonical error line).
+why "qwen: error: harness qwen exited 1" "heartbeat/debug lines never become the reason" qwen 1 'error: harness qwen exited 1
+rh-heartbeat: qwen still running, 1740s/1800s budget (last scratch write 900s ago)
+rh-debug: tail of /tmp/run-harness.X/qwen.err
+rh-debug: {"type":"assistant","content":"still working"}'
+why "qwen: exit 1" "dump-only stderr falls back to the exit code" qwen 1 'rh-heartbeat: qwen still running, 60s/1800s budget
+rh-debug: tail of /tmp/run-harness.X/qwen-out.json
+rh-debug: {"type":"system","subtype":"init"}'
+
 # Optional envelope file (non-claude path): its error text wins over stderr.
 printf 'some stderr line\n' > "$T/err.txt"
 printf '{"is_error":true,"result":"quota exceeded"}' > "$T/out.json"

@@ -45,7 +45,7 @@ if [ -z "${reason//[[:space:]]/}" ] && [ "$rc" = 124 ]; then
   reason="timeout"
 fi
 if [ -z "${reason//[[:space:]]/}" ] && [ -s "$err" ]; then
-  reason=$(grep -vE '^[[:space:]]*(\[claude-code:|::|read-only: )' "$err" 2>/dev/null |
+  reason=$(grep -vE '^[[:space:]]*(\[claude-code:|::|read-only: |rh-heartbeat:|rh-debug:)' "$err" 2>/dev/null |
     grep -E '[^[:space:]]' | tail -n 1 || true)
 fi
 if [ -z "${reason//[[:space:]]/}" ]; then

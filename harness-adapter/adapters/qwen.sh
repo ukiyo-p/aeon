@@ -51,6 +51,11 @@ ARGS=(--output-format json --auth-type openai)
 [ "${RH_MODE:-write}" != "read-only" ] && ARGS+=(--yolo)
 
 OUT="$RH_TMPDIR/qwen-out.json"
+# Failure evidence for run-harness's timeout dump (scratch is deleted on EXIT).
+# Registered BEFORE the CLI call; the projects entry is a DIRECTORY because the
+# chat JSONL's session id is minted at runtime ("newest file beneath" wins).
+# Chat recording is on by default in 0.29.10 — no --debug needed.
+printf '%s\n' "$RH_TMPDIR/qwen.err" "$OUT" "$QWEN_HOME/.qwen/projects" >> "$RH_TMPDIR/rh-debug-files"
 run_once() {  # run_once PROMPT -> sets RESULT/usage/SID; returns qwen's rc
   qwen -p "$1" "${ARGS[@]}" > "$OUT" 2>"$RH_TMPDIR/qwen.err"
   local rc=$?

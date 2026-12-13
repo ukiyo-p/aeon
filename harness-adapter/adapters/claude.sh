@@ -117,6 +117,9 @@ if [[ "${AEON_GATEWAY_ATTEMPT:-1}" =~ ^[0-9]+$ ]] && [ "${AEON_GATEWAY_ATTEMPT:-
 fi
 
 OUT="$RH_TMPDIR/claude-out.json"
+# stderr is live, but on a wrapper timeout the raw output file is the only
+# evidence — register it for run-harness's failure dump BEFORE the invocation.
+printf '%s\n' "$OUT" >> "$RH_TMPDIR/rh-debug-files"
 claude "${ARGS[@]}" < "$RH_PROMPT_FILE" > "$OUT"
 rc=$?
 
