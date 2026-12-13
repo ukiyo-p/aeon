@@ -100,6 +100,9 @@ run_once() {  # run_once PROMPT -> sets RESULT/SID; returns kimi's rc
 PROMPT="$BASE"
 [ -n "${RH_JSON_SCHEMA:-}" ] && PROMPT="${PROMPT}$(schema_prompt_suffix "$RH_JSON_SCHEMA")"
 
+# Both CLI streams redirect to scratch, so a wrapper timeout shows nothing;
+# register them for run-harness's failure dump BEFORE the invocation.
+printf '%s\n' "$RH_TMPDIR/kimi.err" "$RH_TMPDIR/kimi-events.jsonl" >> "$RH_TMPDIR/rh-debug-files"
 run_once "$PROMPT"
 rc=$?
 if [ $rc -ne 0 ] && [ -z "$RESULT" ]; then

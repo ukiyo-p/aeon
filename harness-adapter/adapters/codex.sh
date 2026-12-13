@@ -148,6 +148,9 @@ ${PROMPT}"
 ${PROMPT}"
 
 EVENTS="$RH_TMPDIR/codex-events.jsonl"
+# stderr is live, but on a wrapper timeout the events file is the only evidence
+# — register it for run-harness's failure dump BEFORE the invocation.
+printf '%s\n' "$EVENTS" >> "$RH_TMPDIR/rh-debug-files"
 run_codex() {
   printf '%s' "$PROMPT" | codex "${ARGS[@]}" ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} ${MCP_ARGS[@]+"${MCP_ARGS[@]}"} - > "$EVENTS"
 }

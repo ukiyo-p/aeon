@@ -54,3 +54,30 @@ wrap_raw_output() {
   fi
   return 3
 }
+
+# Failure-evidence dump: adapters register paths in $RH_TMPDIR/rh-debug-files
+# (one per line, BEFORE the CLI invocation) so a timeout still shows WHY the run
+# stalled before the EXIT trap deletes the scratch dir. A directory entry means
+# "newest regular file beneath" — qwen's chat JSONL session id is minted at
+# runtime, so only its parent dir is knowable up front. Bounded and
+# schema-agnostic; every line is prefixed rh-debug: so gateway-error.sh can
+# exclude the whole dump from the saved error signature. Job-log stderr is
+# secret-masked by the runner; artifacts are NOT — hence no artifact upload.
+rh_dump_debug_files() {
+  local reg="${RH_TMPDIR:-}/rh-debug-files" f newest
+  [ -f "$reg" ] || return 0
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    if [ -d "$f" ]; then
+      newest=$(find "$f" -type f -printf '%T@\t%p\n' 2>/dev/null | sort -n | tail -1 | cut -f2-)
+      [ -n "$newest" ] || continue; f="$newest"
+    fi
+    [ -f "$f" ] || continue
+    echo "rh-debug: tail of $f" >&2
+    case "$f" in
+      *.jsonl) tail -n 30 "$f" | cut -c1-400 | sed 's/^/rh-debug: /' >&2 ;;
+      *)       tail -c 4000 "$f" | sed 's/^/rh-debug: /' >&2 ;;
+    esac
+  done < "$reg"
+  return 0
+}

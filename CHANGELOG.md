@@ -146,6 +146,9 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **`run-harness` scratch cleanup no longer races dying children.** The EXIT trap's `rm -rf` could report
+  `Directory not empty` when a harness child re-created a file between unlink passes after timeout's KILL;
+  cleanup now retries once after a second and suppresses the noise.
 - **Community-pack installs work in Actions.** `scripts/skill_mode.sh` now allows `bin/install-skill-pack` and
   the two catalog regenerators on the write tier, so `install-skill` can run its own installer on the claude
   harness; installed packs also get their skill icons and a `skills.lock` entry. (#1387)
@@ -164,6 +167,18 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Added
 
+- **Run visibility + automatic failure notification.** A timed-out skill run used to show 30 minutes of
+  silence and then delete every scrap of evidence, with no notification (notifications are agent-initiated,
+  and a killed agent never queues one). Now: `run-harness` emits a liveness heartbeat
+  (`rh-heartbeat: <harness> still running, <age>s/<timeout>s budget`, every `RH_HEARTBEAT` seconds, default
+  60, `0` off) with the last scratch-write age as the hung-vs-working signal; adapters register failure
+  evidence in `$RH_TMPDIR/rh-debug-files` (qwen's stderr/stdout + chat-JSONL projects dir, kimi's two
+  redirected streams, claude/codex/droid raw output), and on any non-zero exit a bounded `rh-debug: `-prefixed
+  tail of each is dumped to the secret-masked job log before the canonical error line and scratch cleanup.
+  `aeon.yml` streams harness stderr live at both Run invocation sites via an fd-swapped `tee` with
+  subshell-local `pipefail` (the exit code is unchanged), and a new "Queue failure notification" step queues
+  a critical card through the existing notify delivery machinery on any failed run — default-on, opt out
+  with repo var `NOTIFY_ON_FAILURE=0`. Timeouts (1800s run / 50min job) are unchanged.
 - **Eleventh harness: Qwen Code CLI (`qwen`).** The `qwen` harness runs the Qwen Code CLI in its documented headless mode `qwen -p <prompt> --output-format json --auth-type openai` (0.29.10 requires the explicit auth-type selection in non-interactive mode), authenticating with `QWEN_API_KEY` (a Qwen Token Plan API key — see docs.qwencloud.com/token-plan/overview; `aeon auth --harness qwen --key <key>`). At run time the adapter maps the secret onto `OPENAI_API_KEY` + `OPENAI_BASE_URL` (the Token Plan compatible-mode endpoint, overridable via the `QWEN_BASE_URL` repo var); no credentials are written to disk. Write mode passes `--yolo`; read-only holds entirely via the wrapper OS sandbox. The adapter runs under a scratch HOME like cursor/droid, mirrors the expanded MCP config into `~/.qwen/settings.json`, parses the last `{type:"result"}` element of the CLI's JSON array into the standard envelope (usage + session_id), and treats `is_error: true` as a failure. Structured output is a prompt-shim with one corrective retry; a result carrying no usage gets a transparent char/4 estimate. Default model is `default` (Qwen Code's own default for OpenAI-compatible auth — `qwen3.7-max` in 0.29.10, which Token Plan serves). No OpenRouter fallback, like cursor, fx and droid. The CLI is version-pinned (`npm install -g --ignore-scripts @qwen-code/qwen-code@0.29.10`), the same supply-chain hardening as codex/pi/kimi. Verified against a stubbed CLI (`scripts/tests/test_qwen_adapter.sh`); a live dispatch with a real key is still pending.
 
 - **`sc-audit` on-chain mode reads Robinhood Chain (4663).** `robinhood:0x<address>` (or `rhc:`) now maps

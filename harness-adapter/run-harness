@@ -73,7 +73,10 @@ if [ -z "$MODE" ]; then
 fi
 
 RH_TMPDIR=$(mktemp -d "${TMPDIR:-/tmp}/run-harness.XXXXXX")
-trap 'rm -rf "$RH_TMPDIR"' EXIT
+# Retry once: children still dying after timeout's KILL can re-create files
+# between rm's unlink passes ("Directory not empty"); suppress that noise.
+rh_cleanup() { rm -rf "$RH_TMPDIR" 2>/dev/null && return 0; sleep 1; rm -rf "$RH_TMPDIR" 2>/dev/null || true; }
+trap 'rh_cleanup' EXIT
 cat > "$RH_TMPDIR/prompt.txt"
 
 # ${VAR}-expand .mcp.json once, for every adapter
@@ -183,20 +186,51 @@ OUT="$RH_TMPDIR/envelope.json"
 # claude: root span ids + TRACEPARENT for Claude Code; the root span (with the
 # run's token usage) is sent on EXIT, so a failed or timed-out run still gets one.
 rh_trace_begin
-trap 'rh_trace_end "$?" "$OUT" "$RH_TMPDIR/claude-out.json"; rm -rf "$RH_TMPDIR"' EXIT
+# rh_trace_end must stay FIRST so it sees the run's $? intact; the heartbeat
+# kill is belt-and-braces (the normal path already joined it after wait).
+trap 'rh_trace_end "$?" "$OUT" "$RH_TMPDIR/claude-out.json"; [ -n "${HB_PID:-}" ] && kill "$HB_PID" 2>/dev/null; rh_cleanup' EXIT
 RH_SPAN_START=$(_rh_now)
 RH_T0=$SECONDS
-"${CMD[@]}" > "$OUT"
-rc=$?
+# Liveness heartbeat: a long run otherwise shows nothing between the banner and
+# the timeout. The scratch-write age is the hung-vs-working signal; GNU find
+# -printf is best-effort (BSD find: silently omitted). The TERM trap kills the
+# in-flight sleep so no orphan outlives the run.
+RH_HEARTBEAT="${RH_HEARTBEAT:-60}"   # seconds; 0=off
+HB_PID=""
+if [ "$RH_HEARTBEAT" -gt 0 ] 2>/dev/null; then
+  ( SLP=""
+    trap '[ -n "$SLP" ] && kill "$SLP" 2>/dev/null; exit 0' TERM
+    while :; do
+      sleep "$RH_HEARTBEAT" & SLP=$!; wait "$SLP"
+      age=$((SECONDS - RH_T0)); idle=""
+      last=$(find "$RH_TMPDIR" -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -1)
+      case "$last" in ''|*[!0-9.]*) ;; *) idle=" (last scratch write $(( $(date +%s) - ${last%.*} ))s ago)" ;; esac
+      echo "rh-heartbeat: $HARNESS still running, ${age}s/${TIMEOUT}s budget${idle}" >&2
+    done ) &
+  HB_PID=$!
+fi
+# Backgrounded + wait (not foreground): wait is TERM-interruptible and lets the
+# heartbeat run alongside. No -e here, so a non-zero wait is safe; stdin was
+# already consumed into prompt.txt, so backgrounding's /dev/null stdin is moot.
+"${CMD[@]}" > "$OUT" &
+CMD_PID=$!
+wait "$CMD_PID"; rc=$?
+[ -n "$HB_PID" ] && { kill "$HB_PID" 2>/dev/null; wait "$HB_PID" 2>/dev/null; }
 RH_SPAN_END=$(_rh_now)
 # timeout -k reports 137 when the TERM was ignored and it had to KILL; that is
 # still the wall-clock guard firing, so report it as the timeout (124) callers key on.
 if [ $rc -eq 137 ] && [ $((SECONDS - RH_T0)) -ge "$TIMEOUT" ]; then rc=124; fi
+# Evidence dump BEFORE the error echoes: the canonical error line must stay the
+# LAST stderr line (the workflow's ::error:: tail and gateway-error.sh key on it).
+[ $rc -ne 0 ] && rh_dump_debug_files
 if [ $rc -eq 124 ]; then
   echo "error: harness run exceeded --timeout ${TIMEOUT}s" >&2
   exit 124
 fi
-[ $rc -ne 0 ] && exit $rc
+if [ $rc -ne 0 ]; then
+  echo "error: harness $HARNESS exited $rc" >&2
+  exit $rc
+fi
 
 if validate_envelope < "$OUT"; then
   cat "$OUT"

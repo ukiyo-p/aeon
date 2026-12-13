@@ -34,6 +34,14 @@ printf '%s\n' "$@" > "$QWEN_ARGS"
   printf 'HOME=%s\n' "$HOME"
 } > "$QWEN_ENV"
 echo x >> "$QWEN_CALLS"
+# QWEN_CHAT=1: mimic 0.29.10's default chat recording under the scratch HOME,
+# and snapshot the debug-file registry AS SEEN AT CLI TIME (pins that the
+# adapter registers its evidence BEFORE the invocation, not after).
+if [ "${QWEN_CHAT:-0}" = 1 ]; then
+  mkdir -p "$HOME/.qwen/projects/fake-proj/chats"
+  printf '{"type":"user","message":"fake chat event"}\n' > "$HOME/.qwen/projects/fake-proj/chats/fake-session.jsonl"
+  cat "$RH_TMPDIR/rh-debug-files" > "$QWEN_ARGS.prereg" 2>/dev/null || : > "$QWEN_ARGS.prereg"
+fi
 if [ "${QWEN_RC:-0}" != 0 ]; then
   if [ -n "${QWEN_RC_FIXTURE:-}" ]; then
     cat "$QWEN_RC_FIXTURE"
@@ -91,7 +99,7 @@ run_qwen() {
   : > "$TMP/calls"
   QWEN_ARGS="$TMP/$name.args" QWEN_ENV="$TMP/$name.env" QWEN_CALLS="$TMP/calls" \
     QWEN_FIXTURE="${QWEN_FIXTURE:-$TMP/success.json}" QWEN_FIXTURE_RETRY="${QWEN_FIXTURE_RETRY:-}" \
-    QWEN_RC="${QWEN_RC:-0}" QWEN_RC_FIXTURE="${QWEN_RC_FIXTURE:-}" \
+    QWEN_RC="${QWEN_RC:-0}" QWEN_RC_FIXTURE="${QWEN_RC_FIXTURE:-}" QWEN_CHAT="${QWEN_CHAT:-0}" \
     QWEN_API_KEY="${QWEN_API_KEY:-qk-test-dummy}" \
     QWEN_BASE_URL="${QWEN_BASE_URL:-}" \
     PATH="$TMP/bin:$PATH" \
@@ -258,6 +266,28 @@ env PATH="$TMP/emptybin" QWEN_API_KEY=qk-test-dummy RH_LIB="$ROOT/harness-adapte
 rc=$?
 [ "$rc" = 1 ] && grep -q "not found" "$TMP/stderr" \
   && ok "missing qwen binary exits 1 with install hint" || bad "nobin rc=$rc stderr=$(cat "$TMP/stderr")"
+
+# --- 12. failure-evidence registration (rh-debug-files) -----------------------
+# A wrapper timeout deletes the scratch dir; the registry is what lets
+# run-harness dump the CLI's stderr/stdout and the chat JSONL first. The
+# projects entry must be the DIRECTORY (session id is minted at runtime).
+QWEN_CHAT=1 run_qwen debugreg write >/dev/null
+REG="$TMP/debugreg-tmp/rh-debug-files"
+if [ -f "$REG" ] && grep -qx "$TMP/debugreg-tmp/qwen.err" "$REG" \
+  && grep -qx "$TMP/debugreg-tmp/qwen-out.json" "$REG" \
+  && grep -qx "$TMP/debugreg-tmp/qwen-home/.qwen/projects" "$REG"; then
+  ok "rh-debug-files registers qwen.err, qwen-out.json and the projects dir"
+else
+  bad "rh-debug-files wrong or missing: $(cat "$REG" 2>/dev/null)"
+fi
+if [ "$(wc -l < "$TMP/debugreg.args.prereg" | tr -d ' ')" = 3 ]; then
+  ok "registration precedes the CLI invocation (registry already full at CLI time)"
+else
+  bad "registry at CLI time: $(cat "$TMP/debugreg.args.prereg" 2>/dev/null)"
+fi
+[ -f "$TMP/debugreg-tmp/qwen-home/.qwen/projects/fake-proj/chats/fake-session.jsonl" ] \
+  && ok "chat JSONL lands under the registered projects dir (scratch HOME)" \
+  || bad "fake chat JSONL missing under scratch HOME"
 
 [ "$fail" -eq 0 ] && echo "all qwen adapter checks passed"
 exit "$fail"
