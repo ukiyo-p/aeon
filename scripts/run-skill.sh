@@ -77,7 +77,7 @@ export AEON_AUDIT_LOG
 # Name the running skill in every audit record (audit.sh reads AEON_SKILL).
 # Without this the notify/secretcurl subprocesses don't see $SKILL and each
 # record's skill field falls back to "unknown".
-AEON_SKILL="$WF_SKILL_NAME"
+AEON_SKILL="$SKILL_NAME"
 echo "AEON_SKILL=$AEON_SKILL" >> "$GITHUB_ENV"
 export AEON_SKILL
 
@@ -158,7 +158,6 @@ export AEON_SECRETCURL_ALLOW="$([ "$SHADOW_MODE" = "1" ] || bash scripts/skill_r
 
 unset ALL_SECRETS   # drop the secrets blob before any skill/Claude code runs
 
-SKILL_NAME="$WF_SKILL_NAME"
 VAR="$SKILL_VAR"
 
 # Inject path-contained chain context when present. (GHSA-cqvj-gr78-24mc)

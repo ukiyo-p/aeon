@@ -133,8 +133,11 @@ emit("escape hatch after shadow unset",
      run_text.index("unset ALL_SECRETS GH_GLOBAL") < run_text.index(hatch))
 emit("shadow unset includes AEON_GH_TOKEN",
      "unset ALL_SECRETS GH_GLOBAL GH_TOKEN GITHUB_TOKEN AEON_GH_TOKEN" in run_text)
-emit("script binds WF_SKILL_NAME (no leftover expressions)",
-     '"$WF_SKILL_NAME"' in run_text and "${{" not in run_text)
+emit("script reuses env SKILL_NAME (no leftover expressions)",
+     'AEON_SKILL="$SKILL_NAME"' in run_text and "${{" not in run_text)
+run_step = next(s for s in steps if isinstance(s, dict) and s.get("id") == "run")
+emit("Run step env binds SKILL_NAME from the skill step output",
+     str((run_step.get("env") or {}).get("SKILL_NAME")) == "${{ steps.skill.outputs.name }}")
 open(f"{tmp}/run-step.sh", "w", encoding="utf-8").write(run_text)
 
 # char guard sanity: the workflow run: scalars must stay under the hard limit.

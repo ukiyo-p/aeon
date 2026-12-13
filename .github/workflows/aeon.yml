@@ -821,7 +821,7 @@ jobs:
       # incrementally and the agent could otherwise rewrite the file mid-step
       # (same reason as "Lock git config" / git-config-guard.sh). Process
       # substitution, not `| bash`, so the script body does not eat the step's
-      # stdin. All inputs ride the env: block below (incl. WF_SKILL_NAME);
+      # stdin. All inputs ride the env: block below (incl. SKILL_NAME);
       # chain context stays path-contained under output/.chains/ (GHSA note).
       - name: Run
         id: run
@@ -951,7 +951,6 @@ jobs:
           YOUCOM_LIVECRAWL: ${{ vars.YOUCOM_LIVECRAWL }}
           SKILL_VAR: ${{ inputs.var }}
           SKILL_NAME: ${{ steps.skill.outputs.name }}
-          WF_SKILL_NAME: ${{ steps.skill.outputs.name }}
           INPUT_MODEL: ${{ inputs.model }}
           RESOLVED_HARNESS: ${{ steps.harness.outputs.HARNESS }}
           RH_MODEL_ARG: ${{ steps.harness.outputs.MODEL_ARG }}
