@@ -1,31 +1,24 @@
-**Execution mode: create** (`var=--create`), watched repos checked: `ukiyo-p/ukiyo`.
+ℹ️ prd-issues: 11 issues filed for ukiyo-p/ukiyo
 
-**PRD source:** `docs/product/PRD.md` on `main` — read completely. It defines a private, E2E-encrypted photo/memory archive with 12 explicit storage requirements (REQ-STO-001..012), security goals, user stories, and initial acceptance criteria.
+## prd-issues: 11 issues filed for ukiyo-p/ukiyo
 
-**Coverage audit — the PRD is already fully ticketed.** The repo carries 21 open issues (filed by prior prd-issues runs on 2026-12-12 and earlier) plus closed foundations #9–#11, #24, #26, #27, and two open PRs (#33 closing #12, #34 relating to #28). Every requirement maps to existing work:
+Source: `docs/product/PRD.md`. Existing issues #9-#35 cover the outcome-level requirements; this run filed the missing foundational slices (crypto crate, replication worker, contract-suite CI, and enforcement/rotation mechanisms).
 
-| PRD area | Covered by |
-|---|---|
-| REQ-STO-001/002/008 policy, verified counting, failure domains | #9, #10 (closed, done) |
-| REQ-STO-005 journaled/idempotent jobs | #11, #27 (closed, done) |
-| REQ-STO-003/009 integrity, scrub, repair | #14 |
-| REQ-STO-004/011 migration, drain, retire | #12 (PR #33 open), #31 |
-| REQ-STO-006/007 deficits, ephemeral exclusion | #13 |
-| REQ-STO-010 hysteresis/budgets | #15 |
-| REQ-STO-012 inventory/recovery export | #16 |
-| Initial acceptance: contract tests, local-fs, simulator, fault injection, restore drills | #28 (PR #34), #29, #25, #30, #32 |
-| Goals/security/stories: encryption, upload/browse, albums, shared families, revocation, phone upload, search | #17–#23 |
+**Crypto & keys**
+- [#37](https://github.com/ukiyo-p/ukiyo/issues/37) Vetted crypto primitives layer - P0/L
+- [#38](https://github.com/ukiyo-p/ukiyo/issues/38) Metadata leakage & key-boundary docs - P1/M
+- [#39](https://github.com/ukiyo-p/ukiyo/issues/39) Key hierarchy + versioned epochs - P0/M (blocked by #37)
+- [#40](https://github.com/ukiyo-p/ukiyo/issues/40) Future-only epoch rotation on membership change - P0/M (blocked by #39, #22)
 
-**Result: 0 issues created, 0 deferred.** No gaps remained, so filing anything would have duplicated existing work — explicitly excluded by the skill's constraints.
+**Storage resilience**
+- [#41](https://github.com/ukiyo-p/ukiyo/issues/41) Policy-based placement engine - P1/M
+- [#42](https://github.com/ukiyo-p/ukiyo/issues/42) Deterministic replication planner - P1/M (blocked by #41)
+- [#43](https://github.com/ukiyo-p/ukiyo/issues/43) Replication-worker reconciliation service - P1/M (blocked by #42)
+- [#44](https://github.com/ukiyo-p/ukiyo/issues/44) Quarantine corrupt copies, preserve verified count - P1/S (blocked by #14)
+- [#47](https://github.com/ukiyo-p/ukiyo/issues/47) Verify replica integrity before commit - P1/M
 
-**One human-review flag:** issue #16 ("Export archive inventory and recovery metadata") covers REQ-STO-012 by meaning but its body omits the requirement ID and lists closed #10/#11 as dependencies. I left it untouched per the no-edit rule; worth confirming at triage.
+**Client & CI**
+- [#45](https://github.com/ukiyo-p/ukiyo/issues/45) Automatic phone backup client - P1/M (blocked by #19, #17)
+- [#46](https://github.com/ukiyo-p/ukiyo/issues/46) Storage contract suite runs in CI - P1/S (blocked by #28)
 
-No notification sent (nothing created, no failures). Logged to `memory/logs/2026-12-13.md` under `### prd-issues`.
-
-## Summary
-
-- Ran prd-issues in create mode against the sole watched repo `ukiyo-p/ukiyo`.
-- Read the PRD in full, enumerated all 12 REQs plus goals/acceptance, and cross-matched them against 21 open issues, closed issues, and 2 open PRs.
-- Planned 0 / created 0 / skipped 0 duplicates — full coverage confirmed, no PRD-derived work remains unfilmed.
-- Files modified: `memory/logs/2026-12-13.md` (log entry only).
-- Follow-up: human to confirm #16 covers REQ-STO-012 explicitly.
+Suggested start: #37 (crypto) and #41/#46 (storage/CI) - no unmet dependencies. Possible overlap with #14, #17, #21, #23, #28 worth a human skim.
