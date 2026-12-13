@@ -2,11 +2,14 @@
 # vibe adapter — Mistral Vibe (vibe) behind the Claude Code contract.
 #
 # vibe quirks this adapter absorbs:
-#   * `vibe -p <text> --output json` prints a JSON ARRAY of all session messages
-#     at the end -> .result is the last assistant message's text content (a
-#     string on 2.20, an array of {type:"text"} parts on 2.25; never reasoning).
-#   * json mode exposes no token usage -> counts normalize to 0 (vibe meters cost
-#     internally for --max-price but does not emit it here).
+#   * `vibe --prompt-file <path> --output json` prints a JSON ARRAY of all session
+#     messages at the end -> .result is the last assistant message's text content
+#     (a string on 2.20, an array of {type:"text"} parts from 2.25 through 3.x;
+#     never reasoning). --prompt-file reads the prompt from a file INSTEAD of
+#     -p TEXT or stdin and implies headless mode on its own (3.x).
+#   * that json array still exposes no token usage; the real counts come from the
+#     export.json that --output-dir writes on every exit (3.x), with a char/4
+#     estimate kept as the fallback.
 #   * native --max-turns is honored. vibe loads the repo AGENTS.md only for a
 #     trusted folder, so the adapter passes `--trust` (this invocation only, not
 #     persisted to trusted_folders.toml).
@@ -23,10 +26,10 @@
 # {
 #   "id": "vibe",
 #   "label": "Mistral Vibe",
-#   "cli": { "install": "pipx install mistral-vibe==2.25.8", "bin": "vibe", "min_version": "2.25.8" },
-#   "invoke": "vibe -p --trust --output json",
+#   "cli": { "install": "pipx install mistral-vibe==3.2.3", "bin": "vibe", "min_version": "3.2.3" },
+#   "invoke": "vibe --prompt-file --trust --output json",
 #   "round_trip": true,
-#   "token_usage": "none",
+#   "token_usage": "full",
 #   "cost": false,
 #   "read_only": "sandbox",
 #   "structured_output": "shim",
@@ -48,21 +51,25 @@ set -uo pipefail
 
 command -v vibe >/dev/null 2>&1 || { echo "vibe CLI not found" >&2; exit 1; }
 
-# --legacy-harness: 2.25 can switch programmatic runs to its native "Unified
-# Harness" from a cached feature-flag rollout (it needs a Mistral key, so the
-# native-key path is the one exposed); pin the Python harness the adapter's output
-# parsing is written against.
-ARGS=(--output json --legacy-harness)
+ARGS=(--output json)
 # --trust: vibe gates every project-level file on folder trust, including the repo
 # AGENTS.md (the generated copy of CLAUDE.md that non-claude harnesses read).
 # Untrusted, vibe ran with no operating manual at all. Trust also enables a repo
 # .vibe/ dir and .agents/skills/, neither of which aeon ships; it grants no write
 # access (the wrapper OS sandbox and --disabled-tools still apply).
 ARGS+=(--trust)
-# vibe has no --model flag (neither 2.20 nor 2.25; argparse exits 2 on it). The
-# model is a config alias, selected through vibe's VIBE_* env settings layer.
+# --model takes a config ALIAS, never a raw provider id: 3.2.3 exits 1 with
+# `Unknown model: <id>. Available: ...` on anything it does not recognise, and an
+# alias never contains a `/` while every aeon model id does. install-harness.sh
+# stages the config's [[models]] `name` from that same $HM, so dropping a raw id
+# loses nothing — the staged config already selects it. resolve-harness.sh
+# deliberately forwards no --model for vibe, so this branch only fires on a
+# direct `run-harness vibe --model <raw id>` call.
 if [ -n "${RH_MODEL:-}" ] && [ "${RH_MODEL}" != "default" ]; then
-  export VIBE_ACTIVE_MODEL="$RH_MODEL"
+  case "$RH_MODEL" in
+    */*) echo "warning: vibe selects models by config alias, not provider id — not forwarding '$RH_MODEL'; the staged ~/.vibe/config.toml decides" >&2 ;;
+    *)   ARGS+=(--model "$RH_MODEL") ;;
+  esac
 fi
 # --auto-approve in BOTH modes. It means "approve all tool calls without
 # prompting" — withholding it headless does not restrict writes, it strands
@@ -77,6 +84,24 @@ ARGS+=(--auto-approve)
 # a write attempted through it hits the sandbox.
 [ "${RH_MODE:-write}" = "read-only" ] && ARGS+=(--disabled-tools write_file --disabled-tools edit)
 [ -n "${RH_MAX_TURNS:-}" ] && ARGS+=(--max-turns "$RH_MAX_TURNS")
+# --output-dir: on EVERY exit, failures included, 3.x writes <DIR>/export.json
+# (plus a session/ journal copy) carrying the run's real token counts, cost and
+# session id. The dir is created by vibe itself. Measured on 3.2.3: usage =
+# {input_tokens, output_tokens, cached_input_tokens, total_tokens} propagated
+# from the upstream response, and "usage": null on a run that failed before any
+# model call. Reusing one dir across invocations is fine — the schema retry
+# below simply overwrites it, matching the run it reports on.
+VIBE_EXPORT="$RH_TMPDIR/vibe-export"
+ARGS+=(--output-dir "$VIBE_EXPORT")
+# --prompt-file, not -p TEXT: the assembled prompt (compat preamble + operator
+# append + base + schema suffix) can run to hundreds of KB and argv has a hard
+# size limit; verified on 3.2.3 with a 200 KB prompt, alongside --output json
+# --trust --auto-approve --output-dir. A FIXED path because run_once is called
+# twice on the schema-retry path with different text — rewriting the same file
+# per call is correct and keeps the flag on an ARGS line, where
+# harness_cli_smoke.sh's flag scrape can still check it against --help.
+VIBE_PROMPT_FILE="$RH_TMPDIR/vibe-prompt.txt"
+ARGS+=(--prompt-file "$VIBE_PROMPT_FILE")
 
 # vibe has no --append-system-prompt -> prepend compat preamble + operator append
 BASE="$(cat "$RH_PROMPT_FILE")"
@@ -104,7 +129,8 @@ if [ -n "${RH_MCP_CONFIG:-}" ] && [ -f "${RH_MCP_CONFIG:-}" ]; then
 fi
 
 run_once() {  # run_once PROMPT -> sets RESULT/BADSHAPE; returns vibe's rc
-  vibe -p "$1" "${ARGS[@]}" > "$RH_TMPDIR/vibe-out.json" 2>"$RH_TMPDIR/vibe.err"
+  printf '%s' "$1" > "$VIBE_PROMPT_FILE"
+  vibe "${ARGS[@]}" > "$RH_TMPDIR/vibe-out.json" 2>"$RH_TMPDIR/vibe.err"
   local rc=$?
   if jq -e 'type == "array"' "$RH_TMPDIR/vibe-out.json" >/dev/null 2>&1; then
     # 2.20 dumped {role, content:"<string>"}; 2.25 dumps history entries
@@ -159,16 +185,50 @@ if [ -n "${RH_JSON_SCHEMA:-}" ]; then
   fi
 fi
 
-# TOKEN USAGE: vibe's --output json carries none (it meters cost internally for
-# --max-price but does not emit token counts in the message array). Prefer real
-# usage if a build ever emits it; otherwise fall back to a transparent char/4
-# ESTIMATE from the assembled input (BASE) and the result, rather than reporting a
-# misleading 0/0/0. (kimi's identical claim was verified live; vibe's is guarded
-# here so real counts always win if present.)
-VIN=$(jq -r '[.[] | (.usage.input_tokens // .usage.prompt_tokens // .input_tokens // empty)] | add // 0' "$RH_TMPDIR/vibe-out.json" 2>/dev/null || echo 0)
-VOUT=$(jq -r '[.[] | (.usage.output_tokens // .usage.completion_tokens // .output_tokens // empty)] | add // 0' "$RH_TMPDIR/vibe-out.json" 2>/dev/null || echo 0)
-if [ "${VIN:-0}" = "0" ] && [ "${VOUT:-0}" = "0" ]; then
-  VIN=$(( ${#BASE} / 4 )); VOUT=$(( ${#RESULT} / 4 ))
-  echo "note: vibe exposes no token usage — reporting a char/4 estimate (in~$VIN out~$VOUT)" >&2
+# TOKEN USAGE: --output-dir's export.json is the source on 3.x; the --output json
+# message array still carries no counts (vibe meters cost internally for
+# --max-price but does not emit it there). cost_usd is a real measurement only
+# when the model config prices the model: measured on 3.2.3, a config that omits
+# input_price/output_price gets them DEFAULTED TO 0.0 (not null), so cost_usd
+# comes back 0.0 — which is what aeon's staged OpenRouter config produces. A 0
+# there means "unpriced", not "free", so it is dropped rather than published as
+# $0.00; that is why the manifest keeps "cost": false. A priced config does
+# report a float (measured 0.0000128 at 0.4/1.2), and that is forwarded.
+# export.json's session_id is the authoritative one; the array-scraped SID is the
+# fallback for a build that stops writing the export.
+VX="$VIBE_EXPORT/export.json"
+EUSED="" EIN="" EOUT="" ECR="" VCOST="" ESID=""
+if [ -f "$VX" ]; then
+  EXPLINE=$(jq -r '(if (.usage | type) == "object" then 1 else 0 end),
+                   (.usage.input_tokens // 0), (.usage.output_tokens // 0),
+                   (.usage.cached_input_tokens // 0),
+                   (.cost_usd | if (type == "number" and . > 0) then tostring else "" end),
+                   (.session_id // "")' "$VX" 2>/dev/null) || EXPLINE=""
+  # One value per line, NOT @tsv: tab is IFS whitespace, so bash's read would
+  # collapse the empty cost_usd field (empty on aeon's unpriced config, the
+  # normal case) and shift session_id into it.
+  { IFS= read -r EUSED; IFS= read -r EIN; IFS= read -r EOUT
+    IFS= read -r ECR; IFS= read -r VCOST; IFS= read -r ESID; } <<<"$EXPLINE"
 fi
-emit_envelope "$RESULT" "$VIN" "$VOUT" 0 0 "" "${SID:-}"
+[ -n "$ESID" ] && SID="$ESID"
+if [ "${EUSED:-0}" = 1 ]; then
+  VIN="$EIN"; VOUT="$EOUT"; VCR="$ECR"
+else
+  # No export.json, or its usage is null (measured: a run that failed before any
+  # model call writes the file with "usage": null). Keep the pre-3.x behaviour —
+  # probe the array in case a build ever emits counts there, else fall back to a
+  # transparent char/4 ESTIMATE of the assembled input (BASE) and the result,
+  # rather than reporting a misleading 0/0/0.
+  VCR=0
+  VIN=$(jq -r '[.[] | (.usage.input_tokens // .usage.prompt_tokens // .input_tokens // empty)] | add // 0' "$RH_TMPDIR/vibe-out.json" 2>/dev/null || echo 0)
+  VOUT=$(jq -r '[.[] | (.usage.output_tokens // .usage.completion_tokens // .output_tokens // empty)] | add // 0' "$RH_TMPDIR/vibe-out.json" 2>/dev/null || echo 0)
+  if [ "${VIN:-0}" = "0" ] && [ "${VOUT:-0}" = "0" ]; then
+    VIN=$(( ${#BASE} / 4 )); VOUT=$(( ${#RESULT} / 4 ))
+    echo "note: vibe reported no token usage — reporting a char/4 estimate (in~$VIN out~$VOUT)" >&2
+  fi
+fi
+# Fixed-point, not jq's number printing: jq 1.7 renders a cost like 0.0000128 as
+# 1.28e-05, which emit_envelope's decimal check drops as "no cost" (the trap
+# pi.sh's pi_cost_fmt exists for).
+[ -n "$VCOST" ] && VCOST=$(awk -v c="$VCOST" 'BEGIN { s = sprintf("%.10f", c); sub(/0+$/, "", s); sub(/\.$/, "", s); print s }')
+emit_envelope "$RESULT" "${VIN:-0}" "${VOUT:-0}" "${VCR:-0}" 0 "$VCOST" "${SID:-}"

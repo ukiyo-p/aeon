@@ -9,7 +9,7 @@
       "124": "timeout"
     }
   },
-  "generated": "2026-12-12T23:47:05Z",
+  "generated": "2026-12-13T11:45:28Z",
   "count": 11,
   "harnesses": [
     {
@@ -533,13 +533,13 @@
       "id": "vibe",
       "label": "Mistral Vibe",
       "cli": {
-        "install": "pipx install mistral-vibe==2.25.8",
+        "install": "pipx install mistral-vibe==3.2.3",
         "bin": "vibe",
-        "min_version": "2.25.8"
+        "min_version": "3.2.3"
       },
-      "invoke": "vibe -p --trust --output json",
+      "invoke": "vibe --prompt-file --trust --output json",
       "round_trip": true,
-      "token_usage": "none",
+      "token_usage": "full",
       "cost": false,
       "read_only": "sandbox",
       "structured_output": "shim",

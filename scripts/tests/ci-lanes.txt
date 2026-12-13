@@ -37,6 +37,7 @@
 7 | qwen adapter tests | bash scripts/tests/test_qwen_adapter.sh
 9 | codex adapter model + token tests | bash scripts/tests/test_codex_adapter.sh
 9 | pi adapter MCP tests | bash scripts/tests/test_pi_adapter_mcp.sh
+9 | vibe adapter usage + prompt-file tests | bash scripts/tests/test_vibe_adapter.sh
 1 | harness capability manifest tests | bash scripts/tests/test_generate_harnesses_json.sh
 8 | harness resolution tests | bash scripts/tests/test_resolve_harness.sh
 # harnesses.json credentials/default_model + gateways.json mirror code in

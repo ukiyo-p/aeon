@@ -361,7 +361,9 @@ case "$H" in
     sed -i.bak "s#https://openrouter.ai/api/v1#$FAKE_URL/api/v1#" "$HOME/.vibe/config.toml"
     grep -q "$FAKE_URL" "$HOME/.vibe/config.toml" || die "could not repoint the vibe config"
     run_harness > "$ENV_OUT"
-    check_envelope "$ENV_OUT" 0
+    # 1, not 0: since 3.x the adapter reads real counts from the export.json that
+    # --output-dir writes, so the fake upstream's usage must reach the envelope.
+    check_envelope "$ENV_OUT" 1
     check_attribution
     run_harness_ro ;;
   pi)

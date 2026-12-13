@@ -301,11 +301,14 @@ TOML
     esac
     ;;
   vibe)
-    # PINNED: 2.20.0 verified live 2026-07-22; 2.25.8 since 2026-10-01 (it ships
-    # only cp312 abi3 wheels, manylinux_2_28 on Linux, no sdist: fine on
-    # ubuntu-latest's Python 3.12). (pipx/pip has no clean per-package
-    # --ignore-scripts equivalent, so the pin is the guard here.)
-    pipx install mistral-vibe==2.25.8
+    # PINNED: 2.20.0 verified live 2026-07-22; 2.25.8 2026-10-01; 3.2.3 since
+    # 2026-12-13. 3.x is a major: the CLI is now a Rust binary (vibe/_bin/vibe-rs)
+    # and --legacy-harness is gone, leaving the one harness path adapters/vibe.sh
+    # parses. Still cp312 abi3 wheels (manylinux_2_28 on Linux), now with an sdist
+    # as well; requires-python >=3.12, fine on ubuntu-latest's Python 3.12.
+    # (pipx/pip has no clean per-package --ignore-scripts equivalent, so the pin
+    # is the guard here.)
+    pipx install mistral-vibe==3.2.3
     [ -n "${GITHUB_PATH:-}" ] && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
     if [ "$AUTH_MODE" = "native-key" ]; then
       # MISTRAL_API_KEY set → vibe's DEFAULT provider IS Mistral; it runs straight

@@ -59,7 +59,7 @@ output **fails the run** — partial or empty results are never emitted as succe
 | | claude | grok | codex | pi | vibe | kimi |
 |---|---|---|---|---|---|---|
 | Round-trip envelope | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Token usage | ✅ + cost | ✅ + cost¹ | ✅ | ✅ + cost | 0² | 0² |
+| Token usage | ✅ + cost | ✅ + cost¹ | ✅ | ✅ + cost | ✅ | 0² |
 | Read-only enforcement | ✅ sandbox | ✅ sandbox³ | ✅ native | ✅ sandbox | ✅ sandbox⁴ | ✅ sandbox⁴ |
 | Structured output | native | native | native | shim⁵ | shim⁵ | shim⁵ |
 | MCP tool call (live) | ✅ | ✅ needs `--trust`⁷ | ✅⁶ | ✅ CI (fake model)⁹ | ✅ | ✅ needs overlay⁸ |
@@ -67,7 +67,7 @@ output **fails the run** — partial or empty results are never emitted as succe
 
 The six in this table round-trip the contract on real CLIs (claude ≥2.1, grok 0.2.101,
 codex-cli 0.144.6, pi 0.80.9, vibe 2.20.0, kimi 0.28.0; live runs on real models). The
-current pins (claude 2.1.301, grok 1.0.46, codex-cli 0.159.3, pi 0.99.2, vibe 2.25.8,
+current pins (claude 2.1.301, grok 1.0.46, codex-cli 0.159.3, pi 0.99.2, vibe 3.2.3,
 kimi 2.1.1) are checked on every change by `.github/workflows/ci-harness-cli.yml`:
 each CLI is installed at its pin, its `--help` must still list every flag its
 adapter passes, and a prompt goes through `run-harness` against a local fake model
@@ -93,11 +93,11 @@ The two newer adapters are:
 `{"type":"end"}` event carries usage, `total_cost_usd` and `sessionId`; the adapter
 builds `.result` from `type=="text"` chunks only — never the interleaved
 `type=="thought"` chain-of-thought.
-² vibe and kimi expose no token counts in their `-p`/json modes → usage normalizes
-to 0 (vibe meters cost server-side; kimi's stream carries none).
+² kimi exposes no token counts in its `-p`/json mode → usage normalizes to 0 (its
+stream carries none).
 ³ grok's own `--sandbox read-only` is a silent no-op on 0.2.101 (writes still land),
 so grok is write-locked by the dispatcher's wrapper sandbox instead.
-⁴ vibe and kimi `-p` modes have no permission-layer gate of their own; read-only
+⁴ vibe and kimi headless modes have no permission-layer gate of their own; read-only
 holds entirely via the dispatcher's OS sandbox (`sandbox-exec` on macOS, `bwrap` on
 Linux) mounting the workspace read-only.
 ⁵ prompt-shim (`lib/schema-retry.sh`): the schema is appended to the prompt, the
@@ -153,9 +153,9 @@ ones by name. Proven in CI against a fake model and a fake stdio server (fast,
 
 | Layer | claude | grok | codex | pi | vibe | kimi |
 |---|---|---|---|---|---|---|
-| Invoke | `claude -p -` | `grok -p --output-format streaming-json` | `codex exec --json -` | `pi -p --mode json` | `vibe -p --trust --output json` | `kimi -p --output-format stream-json` |
+| Invoke | `claude -p -` | `grok -p --output-format streaming-json` | `codex exec --json -` | `pi -p --mode json` | `vibe --prompt-file --trust --output json` | `kimi -p --output-format stream-json` |
 | Result | envelope passthrough | `type=="text"` chunks (never `thought`) | last `agent_message` | last assistant `message_end` | last assistant `content` (never `reasoning_content`) | last assistant `content` |
-| Usage | native + cost | streaming `end` event → cost | sum of `turn.completed.usage` | per-message usage + cost | none → 0 | none → 0 |
+| Usage | native + cost | streaming `end` event → cost | sum of `turn.completed.usage` | per-message usage + cost | `export.json` from `--output-dir` → tokens; no cost (the staged config prices nothing) | none → 0 |
 | Read-only | `--allowedTools` + wrapper sandbox | `bypassPermissions` + wrapper sandbox | `--sandbox read-only` (native) | `--tools` subset + wrapper sandbox | wrapper sandbox only | wrapper sandbox only |
 | MCP | `--mcp-config` | native `.mcp.json` + `MCPTool(...)` allows + `--trust`⁷ | `-c mcp_servers.*` (TOML inline tables⁶) | `{mcpServers}` + `exposure: direct` in temp `PI_CODING_AGENT_DIR`⁹ | `config.toml [[mcp_servers]]` in temp `VIBE_HOME` | `{mcpServers}` in temp `KIMI_CODE_HOME` + sandbox overlay⁸ |
 | CLAUDE.md | native + `@imports` | native (no imports) | via `project_doc_fallback_filenames` | native | native | native |
@@ -167,7 +167,7 @@ kernel sandbox that actually holds; every other harness — claude, grok, pi, vi
 kimi, fx — runs read-only under `sandbox-exec` (macOS) or `bwrap` (Linux) with the
 workspace mounted read-only, so `--mode read-only` means the same thing on all eleven:
 *the repo physically cannot be mutated*, regardless of the model or its permission
-config. (vibe and kimi lean on this entirely — their `-p` modes have no
+config. (vibe and kimi lean on this entirely — their headless modes have no
 permission-layer gate of their own.)
 
 **Denied-tool semantics** are normalized to *deny-and-continue*: claude and codex
@@ -211,7 +211,7 @@ Only the harnesses you actually dispatch need to be installed.
 | Grok Build | `npm i -g @xai-official/grok@1.0.46` | `grok login` (SuperGrok / X Premium+) or `XAI_API_KEY` |
 | Codex CLI | `brew install codex` or `npm i -g @openai/codex@0.159.3` | `codex login` (any ChatGPT plan) or `OPENAI_API_KEY` |
 | Pi | `npm i -g --ignore-scripts @earendil-works/pi-coding-agent@0.99.2` | provider env keys or `/login` OAuth in the TUI |
-| Mistral Vibe | `pipx install mistral-vibe==2.25.8` (or the Vibe installer → `~/.local/bin/vibe`) | `vibe --setup` (Mistral API key) |
+| Mistral Vibe | `pipx install mistral-vibe==3.2.3` (or the Vibe installer → `~/.local/bin/vibe`) | `vibe --setup` (Mistral API key) |
 | Kimi Code | `npm i -g --ignore-scripts @moonshot-ai/kimi-code@2.1.1` (or `brew install kimi-code`) | `kimi login` (Moonshot) or a provider in `~/.kimi-code/config.toml` |
 | Cursor CLI | `curl -fsSL https://cursor.com/install | bash` | `CURSOR_API_KEY` for headless runs |
 | Hermes Agent | `curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash` | `hermes setup --portal`; archive as `HERMES_AUTH` for CI |
