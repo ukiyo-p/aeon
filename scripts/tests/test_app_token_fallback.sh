@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# The "Mint app token" / "Resolve GitHub token" steps of aeon.yml gate GitHub App
-# mode on the GH_APP_ID secret: set => the run job authenticates through a 1-hour
-# installation token (AEON_GH_TOKEN); unset => the resolver chain degrades to
-# today's GH_GLOBAL || GITHUB_TOKEN byte-for-byte. Pins the step order, the mint
-# gate + SHA-pinned uses + inputs, the resolver chain, the five consumer swaps,
+# The "Check app mode" / "Mint app token" / "Resolve GitHub token" steps of aeon.yml
+# gate GitHub App mode on the GH_APP_ID secret (via an app-check step output, since
+# the secrets context is unavailable in step-level if:): set => the run job
+# authenticates through a 1-hour installation token (AEON_GH_TOKEN); unset => the
+# resolver chain degrades to today's GH_GLOBAL || GITHUB_TOKEN byte-for-byte. Pins
+# the step order, the mint gate + SHA-pinned uses + inputs, the app-check bind,
+# a regression guard against secrets.* in any step-level if:, the resolver chain, the five consumer swaps,
 # the deliberate GH_GLOBAL survivors (secrets-writeback step + ALL_SECRETS blob —
 # the App secrets must NEVER appear there), the classic-PAT escape hatch position
 # inside the Run step, the shadow unset mirror, and the push-error redaction of
@@ -42,16 +44,26 @@ def emit(label, good):
 def step(name):
     return next(s for s in steps if isinstance(s, dict) and s.get("name") == name)
 
-# 1. step order: Mint, Resolve, then the pre-existing first step.
-emit("steps[0] is 'Mint app token'",
-     names[0] == "Mint app token" and steps[0].get("id") == "app-token")
-emit("steps[1] is 'Resolve GitHub token'", names[1] == "Resolve GitHub token")
-emit("both precede 'Early checkout'",
-     names[2] == "Early checkout" and names[3] == "Determine skill")
+# 1. step order: Check, Mint, Resolve, then the pre-existing first step.
+emit("steps[0] is 'Check app mode'",
+     names[0] == "Check app mode" and steps[0].get("id") == "app-check")
+emit("steps[1] is 'Mint app token'",
+     names[1] == "Mint app token" and steps[1].get("id") == "app-token")
+emit("steps[2] is 'Resolve GitHub token'", names[2] == "Resolve GitHub token")
+emit("all precede 'Early checkout'",
+     names[3] == "Early checkout" and names[4] == "Determine skill")
 
-# 2. mint gate + inputs (the SHA-pin + '# v' comment is grep-checked by bash).
-mint = steps[0]
-emit("mint if: gates on GH_APP_ID", "secrets.GH_APP_ID != ''" in str(mint.get("if", "")))
+# 2. app-check gate: binds the secret via env (allowed) and writes the output.
+check = steps[0]
+emit("check binds secrets.GH_APP_ID via env",
+     (check.get("env") or {}).get("GH_APP_ID") == "${{ secrets.GH_APP_ID }}")
+emit("check writes enabled output to $GITHUB_OUTPUT",
+     'enabled=true' in str(check.get("run", "")) and '>> "$GITHUB_OUTPUT"' in str(check.get("run", "")))
+
+# 3. mint gate + inputs (the SHA-pin + '# v' comment is grep-checked by bash).
+mint = steps[1]
+emit("mint if: gates on app-check output",
+     str(mint.get("if", "")).strip() == "steps.app-check.outputs.enabled == 'true'")
 emit("mint uses pinned action",
      re.match(r"^actions/create-github-app-token@[0-9a-f]{40}$", str(mint.get("uses", ""))))
 withm = mint.get("with") or {}
@@ -59,13 +71,25 @@ emit("mint with: app-id", withm.get("app-id") == "${{ secrets.GH_APP_ID }}")
 emit("mint with: private-key", withm.get("private-key") == "${{ secrets.GH_APP_PRIVATE_KEY }}")
 emit("mint has no continue-on-error", mint.get("continue-on-error") is not True)
 
-# 3. resolver chain writes GITHUB_ENV.
+# 4. regression guard: the secrets context is NOT available in step-level if:
+# expressions — GitHub rejects the whole workflow file at parse time (exactly the
+# bug that broke CI on the PR #6 push). Scan every step of every job.
+offenders = [
+    f"{jid}#{s.get('name') or s.get('id') or i}"
+    for jid, job in (wf.get("jobs") or {}).items()
+    for i, s in enumerate(job.get("steps") or [])
+    if isinstance(s, dict) and "secrets." in str(s.get("if", ""))
+]
+emit(f"no step-level if: references secrets.{'' if not offenders else ' -> ' + ', '.join(offenders)}",
+     not offenders)
+
+# 5. resolver chain writes GITHUB_ENV.
 want = 'AEON_GH_TOKEN=${{ steps.app-token.outputs.token || secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}'
 writer = step("Resolve GitHub token").get("run", "")
 emit("writer has full fallback chain", want in writer)
 emit('writer appends to "$GITHUB_ENV"', '>> "$GITHUB_ENV"' in writer)
 
-# 4. consumers use env.AEON_GH_TOKEN, never secrets.GH_GLOBAL.
+# 6. consumers use env.AEON_GH_TOKEN, never secrets.GH_GLOBAL.
 def envval(name, key, attr="env"):
     return str((step(name).get(attr) or {}).get(key, ""))
 consumers = [
@@ -79,17 +103,17 @@ for name, key, attr in consumers:
     emit(f"{name}/{key} uses env.AEON_GH_TOKEN",
          "env.AEON_GH_TOKEN" in v and "secrets.GH_GLOBAL" not in v)
 
-# 5. secrets-writeback step stays on the PAT (App tokens cannot write secrets).
+# 7. secrets-writeback step stays on the PAT (App tokens cannot write secrets).
 emit("Install harness CLI keeps GH_GLOBAL bind",
      step("Install harness CLI")["env"].get("GH_GLOBAL") == "${{ secrets.GH_GLOBAL }}")
 
-# 6. ALL_SECRETS blob: PAT yes, both App secrets never.
+# 8. ALL_SECRETS blob: PAT yes, both App secrets never.
 blob = step("Run")["env"]["ALL_SECRETS"]
 emit("ALL_SECRETS keeps GH_GLOBAL", '"GH_GLOBAL"' in blob)
 emit("ALL_SECRETS excludes app secrets",
      "GH_APP_ID" not in blob and "GH_APP_PRIVATE_KEY" not in blob)
 
-# 7. Run step text: escape hatch after the requires-loop and after the shadow unset.
+# 9. Run step text: escape hatch after the requires-loop and after the shadow unset.
 run_text = step("Run")["run"]
 hatch = 'if [ -n "${GH_GLOBAL:-}" ]; then export GITHUB_TOKEN="$GH_GLOBAL" GH_TOKEN="$GH_GLOBAL"; fi'
 emit("escape hatch present", hatch in run_text)

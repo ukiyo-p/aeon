@@ -188,12 +188,21 @@ jobs:
       # GitHub App mode (fallback-gated): when GH_APP_ID + GH_APP_PRIVATE_KEY are
       # set, mint a 1-hour installation token and every consumer below authenticates
       # through AEON_GH_TOKEN. GH_APP_ID unset => the mint step skips, the chain
-      # degrades to today's GH_GLOBAL/GITHUB_TOKEN byte-for-byte. No
+      # degrades to today's GH_GLOBAL/GITHUB_TOKEN byte-for-byte. The gate goes
+      # through "Check app mode" because the secrets context is unavailable in
+      # step-level if: expressions (env: can read it, if: cannot). No
       # continue-on-error: a bad PEM fails the job closed. "Install harness CLI"
       # stays on GH_GLOBAL deliberately — App tokens cannot write repo secrets.
+      - name: Check app mode
+        id: app-check
+        env:
+          GH_APP_ID: ${{ secrets.GH_APP_ID }}
+        run: |
+          if [ -n "$GH_APP_ID" ]; then echo "enabled=true"; else echo "enabled=false"; fi >> "$GITHUB_OUTPUT"
+
       - name: Mint app token
         id: app-token
-        if: ${{ secrets.GH_APP_ID != '' }}
+        if: steps.app-check.outputs.enabled == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ secrets.GH_APP_ID }}
