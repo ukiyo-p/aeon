@@ -1,0 +1,17 @@
+{
+  "skill": "aeon-doctor",
+  "last_analyzed": "2026-12-13T00:01:56Z",
+  "quality_score": 4,
+  "assessment": "Thorough 12-check config lint with specific, plausible numbers (94 skills, 43 requires entries, 5 enabled skills), well-structured table output, and correct adherence to the silence-on-clean reporting contract.",
+  "flags": [],
+  "avg_score": 4,
+  "history": [
+    {
+      "date": "2026-12-13",
+      "score": 4,
+      "ts": "2026-12-13T00:01:56Z",
+      "harness": "qwen",
+      "model": "default"
+    }
+  ]
+}
