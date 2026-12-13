@@ -448,6 +448,13 @@ TOML
       echo "hermes: OpenRouter fallback via OPENROUTER_API_KEY"
     fi
     ;;
+  qwen)
+    # PINNED + --ignore-scripts: same supply-chain hardening as codex/pi/kimi.
+    # Auth is env-only at run time (adapters/qwen.sh maps QWEN_API_KEY onto
+    # OPENAI_API_KEY + OPENAI_BASE_URL), so nothing is staged here.
+    npm install -g --ignore-scripts @qwen-code/qwen-code@0.29.10
+    need QWEN_API_KEY "a Qwen Token Plan API key (set it with: ./aeon secrets set QWEN_API_KEY --stdin)"
+    echo "qwen: API key provided via QWEN_API_KEY (env-mapped at run time)" ;;
   *)
     echo "::error::no install recipe for harness '$H'"; exit 1 ;;
 esac

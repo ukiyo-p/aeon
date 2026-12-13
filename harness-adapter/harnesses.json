@@ -9,8 +9,8 @@
       "124": "timeout"
     }
   },
-  "generated": "2026-11-26T14:44:36Z",
-  "count": 10,
+  "generated": "2026-12-12T23:47:05Z",
+  "count": 11,
   "harnesses": [
     {
       "id": "claude",
@@ -490,6 +490,43 @@
           "OPENAI_API_KEY"
         ],
         "openrouter": true
+      }
+    },
+    {
+      "id": "qwen",
+      "label": "Qwen Code",
+      "cli": {
+        "install": "npm install -g --ignore-scripts @qwen-code/qwen-code@0.29.10",
+        "bin": "qwen",
+        "min_version": "0.29.10"
+      },
+      "invoke": "qwen -p <prompt> --output-format json --auth-type openai",
+      "round_trip": true,
+      "token_usage": "full",
+      "cost": false,
+      "read_only": "sandbox",
+      "structured_output": "shim",
+      "mcp": "native+overlay",
+      "max_turns": "native",
+      "claude_md": "native",
+      "default_model": "default",
+      "credentials": [
+        {
+          "secret": "QWEN_API_KEY",
+          "kind": "api_key",
+          "auth_mode": "native-key",
+          "label": "Qwen Token Plan API key",
+          "get_url": "https://docs.qwencloud.com/token-plan/overview",
+          "aeon_cmd": "./aeon auth --harness qwen --key <key>"
+        }
+      ],
+      "native_control_path": "run-harness",
+      "auth": {
+        "native_oauth": [],
+        "native_key": [
+          "QWEN_API_KEY"
+        ],
+        "openrouter": false
       }
     },
     {
