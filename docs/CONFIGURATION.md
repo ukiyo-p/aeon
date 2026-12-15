@@ -194,7 +194,7 @@ The run workflow then mints a token per run and routes checkout, git pushes, `gh
 
 Known constraints of app mode:
 
-1. **Single-repo scope.** Cross-repo skills (`github-monitor`, `pr-review`, `feature` external mode, `changelog` push-to, fleet private reads) degrade unless the App is installed on those repos too and the mint step gains a `repositories:` input — or the skill keeps `requires: GH_GLOBAL?` and runs in classic mode.
+1. **Single-repo scope.** Cross-repo skills (`github-monitor`, `pr-review`, `feature` external mode, `changelog` push-to, fleet private reads) degrade unless the App is installed on those repos too and the mint step gains a `repositories:` input — or the skill keeps `requires: GH_GLOBAL?` and runs in classic mode. `feature` declares no `GH_GLOBAL`, so in App mode it reaches only repos the App is installed on.
 2. **App tokens cannot write repository secrets.** The Grok / MCP-OAuth refresh writeback needs a secrets-write PAT: `GH_SECRETS_PAT` is **effectively required** if you ever remove `GH_GLOBAL` (it is tried before `GH_GLOBAL` already).
 3. **Advisories / PVR identity.** The disclosure skills' escape hatch works only while the `GH_GLOBAL` secret exists — and vuln-tracker needs the PAT's *reporter identity* for advisory attribution.
 4. **Branch protection.** The App bot gets no admin bypass. If `main` is protected, add the App to the bypass list (cron write-skills push directly to main) or expect PR-only pushes.

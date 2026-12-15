@@ -10,8 +10,6 @@ metadata:
   permissions:
     - contents:write
     - pull-requests:write
-  requires:
-    - GH_GLOBAL?
   tags:
     - dev
     - build
@@ -270,7 +268,7 @@ After iterating every repo, end with a `## Summary` listing each watched repo an
 
 ## §B — External branch (best single enhancement on one repo)
 
-Runs when `${var}` starts with `external`. Ships **one** enhancement PR to **one** repo per run. Needs cross-repo access — `GH_GLOBAL` must be present.
+Runs when `${var}` starts with `external`. Ships **one** enhancement PR to **one** repo per run. Needs cross-repo access — the run's GitHub token must be able to push and open PRs on the target repo.
 
 ### B1. Read context
 
@@ -588,7 +586,7 @@ Notify only on signal. The **watched** branch sends one rich per-repo message pe
 
 ## Network Note
 
-All GitHub operations go through the `gh` CLI — it handles auth internally via `GITHUB_TOKEN`/`GH_GLOBAL`, so no env-var-authenticated curl from bash is needed. `./notify` / `./notify -f` deliver reliably. For the one public-network exception — `curl -o` of a governance-file body (§A6/§B4) — if `curl` fails intermittently, that specific fetch is the only case where you may retry; do NOT route governance-file bodies through WebFetch (see §A6 for why).
+All GitHub operations go through the `gh` CLI — it handles auth internally via `GH_TOKEN`/`GITHUB_TOKEN`, so no env-var-authenticated curl from bash is needed. `./notify` / `./notify -f` deliver reliably. For the one public-network exception — `curl -o` of a governance-file body (§A6/§B4) — if `curl` fails intermittently, that specific fetch is the only case where you may retry; do NOT route governance-file bodies through WebFetch (see §A6 for why).
 
 **No compound bash — one operation per call.** Branches work inside per-repo temp dirs, so the natural reflex is `cd /tmp/feature-build-x && git grep ...`. The non-interactive sandbox **auto-denies** any call chaining `&&`, `||`, `;`, or pipes (`|`) — it's rejected before it runs, burning a turn each. The working directory **persists across Bash calls**, so:
 - Run `cd /tmp/feature-build-${repo-name}` (or `/tmp/external-work`, `/tmp/repo-revive-${name}`) as its own call, then run each subsequent command separately.
@@ -597,8 +595,7 @@ All GitHub operations go through the `gh` CLI — it handles auth internally via
 
 ## Environment Variables
 
-- `GH_TOKEN` / `GITHUB_TOKEN` — required (available by default in Actions). Powers `gh` for all branches.
-- `GH_GLOBAL` — required for the **external** branch and for any **watched**/**dormant** target you don't own: the token needs permission to fork/push/PR across every targeted repo. Optional when only working repos the default token already covers.
+- `GH_TOKEN` / `GITHUB_TOKEN` — required. Set by the workflow from `AEON_GH_TOKEN` (the GitHub App installation token in App mode, otherwise `GH_GLOBAL`, otherwise the default `GITHUB_TOKEN`). Powers `gh` for all branches. The skill declares no secrets of its own, so it never gets the classic PAT back in App mode: every targeted repo (watched, external, dormant) must be one the run's token can push to and open PRs on — in App mode, that means the App is installed on it.
 
 ## Guidelines
 
