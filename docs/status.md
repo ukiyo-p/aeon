@@ -6,8 +6,8 @@ permalink: /status/
 
 # Agent Status
 
-**Overall:** 🔴 DEGRADED
-**Updated:** 2026-12-15 07:36 UTC
+**Overall:** 🟢 OK
+**Updated:** 2026-12-15 15:45 UTC
 **Open issues:** 0
 **Next scheduled run:** prd-issues at 08:00 UTC
 
@@ -21,12 +21,14 @@ _No recent token data (latest report none)._
 
 | Skill | Last run | Status | Success rate | Consecutive failures |
 |-------|----------|--------|-------------:|---------------------:|
-| heartbeat | 2026-12-15 07:36 UTC | 🟢 success | 100% | 0 |
-| prd-issues | 2026-12-13 12:38 UTC | ✅ success | 87% | 0 |
-| github-monitor | 2026-12-13 12:32 UTC | ✅ success | 67% | 0 |
-| feature | 2026-12-13 12:19 UTC | ✅ success | 86% | 0 |
-| aeon-update | 2026-12-12 20:20 UTC | ✅ success | 75% | 0 |
+| feature | 2026-12-15 14:48 UTC | ✅ success | 75% | 0 |
+| pr-review | 2026-12-15 13:20 UTC | ✅ success | 100% | 0 |
+| github-monitor | 2026-12-15 07:42 UTC | ✅ success | 75% | 0 |
+| prd-issues | 2026-12-15 07:42 UTC | ✅ success | 90% | 0 |
+| heartbeat | 2026-12-15 07:37 UTC | ✅ success | 100% | 0 |
+| aeon-update | 2026-12-15 07:42 UTC | ✅ success | 78% | 0 |
 | install-skill | 2026-11-22 14:44 UTC | ✅ success | 100% | 0 |
+| aeon-doctor | 2026-12-13 12:55 UTC | ✅ success | 100% | 0 |
 
 ## Open issues
 
