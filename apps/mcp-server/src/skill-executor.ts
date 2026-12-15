@@ -343,9 +343,9 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
 
 /**
  * Per-run budget in seconds, passed to run-harness as --timeout. Matches the
- * `--timeout 1800` aeon.yml passes on a scheduled run.
+ * `--timeout 3600` aeon.yml passes on a scheduled run.
  */
-export const RUN_TIMEOUT_SECONDS = 1800;
+export const RUN_TIMEOUT_SECONDS = 3600;
 
 /**
  * How long the Node timer gives run-harness before killing it. run-harness

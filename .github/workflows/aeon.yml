@@ -182,7 +182,7 @@ jobs:
   run:
     if: github.event_name != 'issues' || github.event.label.name == 'ai-build'
     runs-on: ${{ vars.AEON_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 50
+    timeout-minutes: 120
 
     steps:
       # GitHub App mode (fallback-gated): when GH_APP_ID + GH_APP_PRIVATE_KEY are
