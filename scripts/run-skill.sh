@@ -201,7 +201,7 @@ fi
 # OS sandbox — vital for grok (bypassPermissions, no allowlist): writes are refused outright.
 CLAUDE_OK=0
 RH=$(bash scripts/harness-adapter-snapshot.sh)
-RH_ARGS=(--mode "$SKILL_MODE" --allowed-tools "$ALLOWED" --timeout 1800)
+RH_ARGS=(--mode "$SKILL_MODE" --allowed-tools "$ALLOWED" --timeout 3600)
 # Tier notes (skill_mode.sh run-notes): notify, shell shape, keys set.
 RUN_NOTES=$(bash scripts/skill_mode.sh run-notes "$SKILL_MODE" "$SKILL_NAME")
 if [ -n "$RUN_NOTES" ]; then RH_ARGS+=(--append-system-prompt "$RUN_NOTES"); fi
