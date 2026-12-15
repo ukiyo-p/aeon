@@ -32,3 +32,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-13,github-monitor,vibe-default,519603,10128,411840,0
 2026-12-13,feature,qwen3.8-max,4427643,44260,4328038,0
 2026-12-15,heartbeat,vibe-default,426705,3455,349632,0
+2026-12-15,aeon-update,vibe-default,627556,3466,569088,0
