@@ -1,10 +1,10 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-15T08:12:29Z",
+  "last_analyzed": "2026-12-15T14:48:28Z",
   "quality_score": 5,
-  "assessment": "Shipped a real, verified feature PR (ukiyo-p/ukiyo#51, live and matching every claim: deterministic planner, 13 new tests, fmt/clippy/test results) with substantive design rationale, mutation-test evidence, coordination notes on in-flight PRs, and clear next steps.",
+  "assessment": "Shipped a real PR (ukiyo-p/ukiyo#53) verified live: title, open state, both files, and the exact 105/0 diff stat with six named tests all match the report, plus mutation-check results, root-caused CI-workflow and gate-script blockers, and actionable follow-ups.",
   "flags": [],
-  "avg_score": 3.38,
+  "avg_score": 3.56,
   "history": [
     {
       "date": "2026-12-08",
@@ -59,6 +59,13 @@
       "date": "2026-12-15",
       "score": 5,
       "ts": "2026-12-15T08:12:29Z",
+      "harness": "qwen",
+      "model": "qwen3.8-max"
+    },
+    {
+      "date": "2026-12-15",
+      "score": 5,
+      "ts": "2026-12-15T14:48:28Z",
       "harness": "qwen",
       "model": "qwen3.8-max"
     }
