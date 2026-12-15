@@ -1,12 +1,10 @@
-ℹ️ prd-issues: no new issues for ukiyo-p/ukiyo
+✅ prd-issues: 1 new issue filed
 
-# prd-issues run (create mode)
+# PRD to Issues - ukiyo-p/ukiyo
 
-Repo **ukiyo-p/ukiyo** - PRD source `docs/product/PRD.md` (default branch `main`).
+**Mode:** create (`--create`) · 2026-12-15
 
-- Planned new issues: 0
-- Created: 0
-- Skipped as duplicates: all candidate requirements (30 open + 3 closed issues already cover every PRD requirement)
-- Partial failures: none
+PRD `docs/product/PRD.md` reviewed against 29 open + 4 closed issues. Nearly all requirements (REQ-STO-001..010, 012, security, membership, media, recovery) already have issues - excluded as duplicates.
 
-The storage-resilience backlog (REQ-STO-001 through REQ-STO-012) and the security/crypto, media, membership, and recovery tracks are each tracked by an existing open issue; REQ-STO-001/002/003/005 are completed (closed #9, #10, #11 plus successors). No gaps left to file this run.
+**One gap filed (REQ-STO-011):**
+- #54 - Implement safe drain and retirement for storage resources - https://github.com/ukiyo-p/ukiyo/issues/54 (P1 est., M est., depends on #12/#28)
