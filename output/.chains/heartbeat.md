@@ -1,10 +1,11 @@
-**HEARTBEAT_OK · STATUS_PAGE=WATCH** — Self-check warning already logged, status page regenerated. No new findings since yesterday's heartbeat run.
+ℹ️ Fleet Health Alert - DEGRADED
 
-## Summary
+🔴 FAILED: (none)
+🔴 STUCK: aeon-update (dispatched 9h ago, last success 2026-12-12T20:20:26Z), prd-issues (dispatched 9h ago, last success 2026-12-13T13:17:35Z), github-monitor (dispatched 9h ago, last success 2026-12-13T12:32:00Z), feature (dispatched 9h ago, last success 2026-12-13T12:19:00Z)
+🟡 STALLED: (none)
+🔵 MEMORY: (none)
+🟡 MISSING: aeon-update (schedule: weekly Mon 11:00 UTC, last success 2026-12-12T20:20:26Z - >2x schedule interval)
 
-- **End-state:** `HEARTBEAT_OK` with `STATUS_PAGE=WATCH` (self-check warning already reported in today's previous run)
-- **Checks run:** P0-P3 fleet checks completed, no new issues found
-- **Status page:** Regenerated `docs/status.md` with updated timestamp `2026-12-13 13:16 UTC`
-- **Notification:** No (same finding as previous run today - deduped)
-- **Files created/modified:** `docs/status.md` (updated timestamp)
-- **Follow-up actions needed:** None - self-check warning is informational, no action required
+---
+
+*Fleet Status: 4 skills stuck (dispatched >45min with prior completed runs), 1 skill overdue (aeon-update weekly)*
