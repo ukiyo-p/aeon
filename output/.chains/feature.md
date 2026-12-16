@@ -1,23 +1,25 @@
-✅ Feature Built - ukiyo-p/ukiyo
+✅ Feature built: ukiyo-p/ukiyo
 
-*Feature Built - 2026-12-15 - ukiyo-p/ukiyo*
+*Feature Built - 2026-12-16 - ukiyo-p/ukiyo*
 
-**OKF producer validation no longer rejects the PR that fixes the document**
+**Safe resource drain and retirement**
 
-Ukiyo's docs carry an "OKF" provenance header - a small YAML block at the top of each file recording who wrote it, which version it is, and whether a human has reviewed it. A CI check enforces the rules around that header on every PR touching `docs/`. The check was reading the *old* copy of each changed file with the same rulebook it applies to the new copy, so any file predating OKF was reported as "missing YAML frontmatter" - against the very PR that adds the header. Thirteen of the sixteen docs in the repo are in that state, which meant every documentation PR was guaranteed to fail before anyone read it.
+A storage resource - a disk, a host, a provider account - can now be taken out of service without putting the archive at risk. `mark_draining` stops it receiving new copies, `plan_drain` works out which copies have to move and where they can go, and `retire_resource` refuses to switch the resource off until nothing is left on it.
 
-Why this matters:
-Documentation work is stuck behind that false failure. Issue #38 (metadata leakage and client-side key boundaries) has to edit the security architecture and threat model docs; #32 (restore drills) and #16 (export and recovery metadata) touch the recovery playbook and the data model. All four files are legacy docs with no header, so all three issues are unshippable no matter how good the writing is. The fix is three lines and clears the whole category at once.
+**Why this matters:**
+The model already declared `Draining` and `Disabled` resource states, but no code in the workspace ever put a resource into either one, so decommissioning hardware had no code path at all - the only option was to delete the resource from the inventory and hope. REQ-STO-011 (safe drain and retirement) was the one P1 requirement filed yesterday whose dependency is already closed, and it was unimplemented rather than half-done.
 
-What was built:
-- `.github/workflows/okf-producer-validation.yml`: records the error count before parsing the base revision of each changed doc and discards whatever that parse appended. Three added lines, one file, no validation rule changed or relaxed.
+**What was built:**
+- `crates/storage/storage-migration/src/drain.rs` (new): `mark_draining`, `plan_drain`, `retire_resource`, `DrainPlan`, and a `DrainError` where every refusal carries its reason. `DrainPlan::job_id` gives each copy a stable journal identity; `DrainPlan::pending` reports what a restarted drain still has to move.
+- `crates/storage/storage-migration/src/lib.rs`: module wiring and crate-root re-exports; `migratable` became `pub(crate)` so the drain reuses the existing single definition of "can this copy seed a migration".
+- 15 new tests, including one that runs a whole drain end to end through the existing `MigrationJob` and then retires the resource.
 
-How it works:
-The workflow's inline Python keeps a single shared `errors` list and calls the same `parse()` on both revisions. `parse()` reports defects as a side effect, so base-revision defects were indistinguishable from head-revision ones. Marking the list length before the base call and truncating back to it afterwards separates the two without touching any rule: a document that already has a header produces no base errors, so its version-increase, timestamp-advance and certification-reset comparisons run exactly as before. Verified by extracting the workflow's own script from the YAML and executing it against scratch commits - adding a compliant header to a legacy doc went from fail to pass, while five genuine defects (claiming prior review, missing `id`, date-only timestamp, version decrease, version bump without resetting certification) still fail. Two false positives removed, six true positives kept.
+**How it works:**
+The plan is built against a simulated copy of the snapshot - each copy lands as a verified replica and its source is deleted as the plan grows - so free capacity and same-blob collisions are accounted across the whole drain instead of one copy at a time, and the durability policy is then evaluated against the state the drain would actually produce. If that end state is not compliant the plan is refused outright with the policy report attached: a blob with a single copy cannot be drained onto one destination, that is replication's job first. Copies that are in flight, corrupt, quarantined or unreadable halt the plan rather than being skipped, because skipping one would delete a copy the policy counts. Destinations stay an input rather than a call into `storage_placement`, which keeps this clear of the placement rewrite in flight as PR #48, and each copy still executes through `MigrationJob` so the existing copy-verify-commit gates and journal recovery apply unchanged.
 
-What's next:
-#38 becomes buildable and is the only open P1 with no dependencies. The push also settles a stale assumption: this run's GitHub App token *can* write `.github/workflows/` files, so #35 (release workflow) and #46 (contract suite in CI) are no longer blocked on token scope. Separately, PR #34 is now conflicting and gates five issues - rebasing it is the highest-leverage human action on the repo right now.
+**What's next:**
+#54 stays open - its last criterion wants drain scenarios in the backend contract suite, which needs the contract crate from PR #34, still the highest-leverage unmerged PR on the repo (it gates five issues). One question is flagged for review in the PR body: marking a resource draining drops its copies from the counted total immediately, so if REQ-STO-002 constrains counted replicas rather than physically present copies, the eligibility rule is what has to change.
 
-PR: https://github.com/ukiyo-p/ukiyo/pull/55
+PR: https://github.com/ukiyo-p/ukiyo/pull/56
 
-🔗 https://github.com/ukiyo-p/ukiyo/pull/55
+🔗 https://github.com/ukiyo-p/ukiyo/pull/56
