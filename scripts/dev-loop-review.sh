@@ -3,7 +3,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 parse <owner/repo#pr> <40-char-head-sha> <review-body-file> | verify|body|reviewed <owner/repo#pr> <40-char-head-sha>" >&2
+  echo "usage: $0 parse|submit <owner/repo#pr> <40-char-head-sha> <review-body-file> [comments.json] | verify|body|reviewed <owner/repo#pr> <40-char-head-sha>" >&2
   exit 64
 }
 
@@ -127,6 +127,28 @@ receipt_count() {
   [ "$count" -ge 1 ]
 }
 
+# Submit findings and the marker together, bound to the reviewed revision.
+submit_review() {
+  local target="$1" sha="$2" body="$3" comments="${4:-/dev/null}"
+  local endpoint="repos/${target%#*}/pulls/${target##*#}" head rc
+  parse_body "$target" "$sha" "$body" >/dev/null
+  head=$(gh api "$endpoint" --jq .head.sha)
+  if [ "$head" != "$sha" ]; then
+    echo "dev-loop review: head changed, skipping $target" >&2
+    return 3
+  fi
+  if receipt_count "$target" "$sha" >/dev/null; then
+    echo "dev-loop review: already reviewed $target at $sha" >&2
+    return 3
+  else
+    rc=$?
+    [ "$rc" -eq 1 ] || return "$rc"
+  fi
+  jq -n --arg sha "$sha" --rawfile body "$body" --slurpfile inline "$comments" '
+    {commit_id: $sha, event: "COMMENT", body: $body, comments: ($inline[0] // [])}
+  ' | gh api "$endpoint/reviews" --method POST --input - --jq .html_url
+}
+
 fetch_verified_body() {
   local target="$1" sha="$2" repo number actor current_sha reviews count
   validate_target "$target" || return $?
@@ -156,6 +178,10 @@ case "${1:-}" in
   parse)
     [ "$#" -eq 4 ] || usage
     parse_body "$2" "$3" "$4"
+    ;;
+  submit)
+    [ "$#" -eq 4 ] || [ "$#" -eq 5 ] || usage
+    submit_review "${@:2}"
     ;;
   reviewed)
     [ "$#" -eq 3 ] || usage
