@@ -92,6 +92,10 @@ if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/pulls/42' ]; then
   printf '%s\n' "${TEST_HEAD_SHA:-0123456789abcdef0123456789abcdef01234567}"
   exit 0
 fi
+if [ "$*" = 'api repos/acme/demo/pulls/42/reviews --method POST --input - --jq .html_url' ]; then
+  cat > "$TEST_POST"
+  exit 0
+fi
 if [ "$1" = api ] && [ "$2" = --paginate ] && [ "$3" = 'repos/acme/demo/pulls/42/reviews' ]; then
   [ -n "${TEST_REVIEWS_FAIL:-}" ] && exit 1
   if [ -n "${TEST_REVIEWS:-}" ]; then printf '%s\n' "$TEST_REVIEWS"; exit 0; fi
@@ -115,6 +119,38 @@ if TEST_HEAD_SHA=ffffffffffffffffffffffffffffffffffffffff \
   echo 'review unexpectedly verified after PR head changed' >&2
   exit 1
 fi
+
+# First run posts inline findings and a SHA-bound marker together. A rerun
+# must skip even if another run finished between discovery and submission.
+(
+  export PATH="$TMP/bin:$PATH" TEST_POST="$TMP/post.json" TEST_REVIEWS='[]'
+  echo '[{"path":"src/cache.ts","line":19,"side":"RIGHT","body":"[ISSUE] stale entries"}]' > "$TMP/comments.json"
+  submit() {
+    bash "$CHECK" submit "$TARGET" "$SHA" "$TMP/verified-body.md" "$@"
+  }
+  submit "$TMP/comments.json"
+  jq -e --arg sha "$SHA" --rawfile body "$TMP/verified-body.md" '
+    .event == "COMMENT" and .commit_id == $sha and .body == $body and .comments[0].line == 19
+  ' "$TEST_POST" >/dev/null
+  TEST_REVIEWS=$(jq '[. + {user:{login:"aeonframework"}}]' "$TEST_POST")
+  TEST_POST="$TMP/repeat.json"
+  rc=0
+  submit || rc=$?
+  [ "$rc" = 3 ] && [ ! -e "$TEST_POST" ] || exit 1
+  # A new head is eligible despite the prior receipt.
+  next_sha=ffffffffffffffffffffffffffffffffffffffff
+  sed "s/$SHA/$next_sha/g" "$TMP/verified-body.md" > "$TMP/updated.md"
+  TEST_HEAD_SHA="$next_sha" TEST_POST="$TMP/updated.json" \
+    bash "$CHECK" submit "$TARGET" "$next_sha" "$TMP/updated.md"
+  jq -e --arg sha "$next_sha" '.commit_id == $sha and .comments == []' "$TMP/updated.json" >/dev/null
+  TEST_REVIEWS='[]'
+  rc=0
+  TEST_HEAD_SHA=ffffffffffffffffffffffffffffffffffffffff submit || rc=$?
+  [ "$rc" = 3 ] && [ ! -e "$TEST_POST" ] || exit 1
+  rc=0
+  TEST_REVIEWS_FAIL=1 submit || rc=$?
+  [ "$rc" = 2 ] && [ ! -e "$TEST_POST" ] || exit 1
+)
 
 # reviewed: pr-review asks GitHub, not its logs, whether it already reviewed this commit.
 out=$(PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") || { echo 'reviewed missed an existing receipt' >&2; exit 1; }

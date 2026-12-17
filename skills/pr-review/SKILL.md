@@ -44,10 +44,19 @@ Noise is the documented failure mode of automated PR review. Every finding emitt
 
 ## For each repo
 
+For a repo scan, check every page so unchanged PRs cannot crowd out updated ones.
+For an exact PR use `gh pr view NUMBER -R owner/repo --json number,state,title,author,isDraft,labels,headRefOid` instead and require `OPEN`.
+
 ```bash
-gh pr list -R owner/repo --state open --limit 20 \
-  --json number,title,author,isDraft,labels,headRefOid,updatedAt
+gh api --paginate 'repos/owner/repo/pulls?state=open&per_page=100' \
+  --jq '.[] | {number,title,author:.user,isDraft:.draft,labels,headRefOid:.head.sha}'
 ```
+
+The GitHub review receipt marks this PR as reviewed at one full head SHA for
+this account. Apply the same check in every scope **before fetching files or
+diffs**. Review new eligible PRs and previously unseen heads (including rebases
+and force-pushes). Ignore changes to `updatedAt` alone, including our own
+comments. Skips and failed submissions remain eligible on the next run.
 
 ### Skip rules
 
@@ -74,6 +83,7 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    gh pr view NUMBER -R owner/repo \
      --json title,body,headRefOid,baseRefName,files,additions,deletions
    ```
+   If the head differs from the checked SHA, skip as `head-changed` until the next run.
    If the `body` contains `Fixes #N` or `Closes #N`, fetch the linked issue for context:
    ```bash
    gh issue view N -R owner/repo --json title,body,labels
@@ -108,28 +118,23 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    - `blocked: <one-phrase reason>` — at least one CRITICAL
    - `discussion-needed` — ISSUE findings but no CRITICAL
 
-6. **Post the review**. Send **both** a consolidated summary comment *and* inline line-specific comments — inline for precision, summary for consumers that parse review bodies.
-
-   For each line-specific finding:
-   ```bash
-   gh api repos/owner/repo/pulls/NUMBER/comments \
-     -f body="[SEVERITY] finding text — why it matters" \
-     -f path="path/to/file" \
-     -f commit_id="$HEAD_SHA" \
-     -F line=LINE_NUMBER \
-     -f side="RIGHT"
+6. **Mark the checked commit as reviewed**. Prepare a JSON array of inline
+   findings in a temporary file under `/tmp` using changed lines on the right:
+   ```json
+   [{"path":"src/cache.ts","line":19,"side":"RIGHT","body":"[ISSUE] Stale entries survive invalidation, so callers read outdated data."}]
    ```
 
-   Then the consolidated summary as a review — include the verdict **and** a bulleted recap of every inline finding (severity + `file:line` + one-sentence rationale), so downstream body-parsers don't miss them:
-   ```bash
-   gh pr review NUMBER -R owner/repo --comment --body "**Verdict**: <verdict>
+   Write the consolidated Markdown to a separate temporary file. Include every
+   inline finding for downstream readers. Keep the receipt on its own unindented line.
+   ```text
+**Verdict**: <verdict>
 <one-line rationale if blocked or discussion-needed; omit if approve-ready>
 
 **Findings** (mirrored as inline comments):
 - [CRITICAL] path/to/file:LINE — why it matters
 - [ISSUE] path/to/file:LINE — why it matters
 
-<!-- aeon-review:{"schema":1,"target":"owner/repo#N","sha":"<full-headRefOid>","verdict":"blocked|discussion-needed","critical":N,"issues":M} -->"
+<!-- aeon-review:{"schema":1,"target":"owner/repo#N","sha":"<full-headRefOid>","verdict":"blocked|discussion-needed","critical":N,"issues":M} -->
    ```
 
    If there are no CRITICAL/ISSUE findings, skip inline comments and post the
@@ -148,7 +153,19 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
 
    For trivial-PR early-exits (step 3), post the category line — `Docs-only change — no blockers.` / `Dependency-bump — no review needed.` / `Test-only change — no production code touched.` — followed by the same approve-ready receipt from above. A trivial PR is reviewed, not skipped; omitting its receipt makes the dev-loop fail closed because it cannot distinguish an approval from an incomplete review.
 
-   **Fallback**: if inline-comment creation fails (missing permissions, commit_id mismatch), consolidate all findings into the review body, preserving the severity tags and `file:line` refs. Do not silently drop findings.
+   Submit once for every verdict, including trivial changes. Use the checked
+   SHA and omit the final argument when there are no inline comments.
+   ```bash
+   ./scripts/dev-loop-review.sh submit "owner/repo#NUMBER" "$HEAD_SHA" "$BODY_FILE" "$COMMENTS_FILE"
+   ```
+   The helper validates the receipt, rechecks the head and prior reviews, then
+   posts one COMMENT review with the receipt and inline findings together.
+   Only count success as reviewed. Exit 3 means skip (duplicate or changed
+   head). Log other failures and let the next run check GitHub again.
+
+   **Fallback**: only if GitHub explicitly rejects inline locations, retry
+   through `submit` without the comments file. Keep all findings in the body
+   and remove the claim that they were mirrored inline.
 
 ## Notify and log (REVIEW branch)
 
