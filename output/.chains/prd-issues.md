@@ -1,34 +1,49 @@
-## prd-issues run report
+# prd-issues run — 2026-12-17
 
-**Mode:** create (`--create`) · **Watched repos:** ukiyo-p/ukiyo · **PRD source:** `docs/product/PRD.md` (default branch `main`, read in full)
+**Mode:** `--create`. Watched repos: `ukiyo-p/ukiyo` (default branch `main`). PRD source: `docs/product/PRD.md` — the only document under `docs/prd/` or `docs/product/`.
 
-**Result: PRD_ISSUES_PLAN_ONLY — 0 new issues filed; every requirement already tracked.**
+## Result: no new issues filed — complete coverage, nothing to file
 
-### Dedup analysis (open + closed queue, matched by meaning)
+Every requirement in the PRD already maps to an existing issue (rechecked open + closed immediately before filing, per step 7). Filing anything would have duplicated the queue, which the skill's constraints forbid.
 
-The queue holds 29 open and 4 closed issues; all PRD requirements map to existing work:
+### Requirement coverage map (all verified against live issues)
 
-- **REQ-STO-001/-008** (durability policy, failure domains) → #9 (closed)
-- **REQ-STO-002/-003** (verified-replica counting, independent statuses) → #10 (closed), #47 (integrity-before-commit enforcement)
-- **REQ-STO-004** (copy-verify-commit-retire) → #12 (closed)
-- **REQ-STO-005** (idempotent, journaled, crash-recoverable jobs) → #11 (closed)
-- **REQ-STO-006/-007** (visible deficits, ephemeral exclusion) → #13 (closed), #54
-- **REQ-STO-009** (scrub and repair) → #14
-- **REQ-STO-010** (hysteresis, budgets, concurrency) → #15
-- **REQ-STO-011** (safe drain and retirement) → #54 (filed by the previous run on 2026-12-15)
-- **REQ-STO-012** (exportable inventory/recovery metadata) → #16
-- **Security** (client-side keys, DEKs, versioned wrapping, no custom crypto) → #17, #37, #38
-- **Future-only revocation / membership epochs** → #22, #23, #39, #40
-- **Policy-based placement and replication** → #41, #42, #43, #44
-- **Initial acceptance** (contract suite, simulated fault backend, deterministic planning, restore drills) → #28, #29, #25, #30, #31, #32, #42, #46
-- **Media goals** (upload, browse, albums, search, phone backup) → #18, #19, #20, #21, #45
+| PRD item | Existing issue(s) | State |
+|---|---|---|
+| REQ-STO-001 replica/failure-domain config | #9 | closed |
+| REQ-STO-003 integrity vs availability tracking | #10 | closed |
+| REQ-STO-005 journaled crash-recoverable jobs | #11 | closed |
+| REQ-STO-004 copy-verify-commit-retire migration | #12 | closed |
+| REQ-STO-006 deficit visibility / no silent relaxation; REQ-STO-007 ephemeral exclusion | #13 | closed |
+| REQ-STO-008 failure-domain model / placement | #41, #9 | closed |
+| REQ-STO-010 hysteresis/budgets/concurrency | #15, #42 | open |
+| REQ-STO-002 verified-only replicas at commit | #47 | open |
+| REQ-STO-009 scrub and repair (+ quarantine #44) | #14 | open |
+| REQ-STO-011 safe drain and retirement | #54 | open |
+| REQ-STO-012 exportable inventory/recovery metadata | #16 | open |
+| Initial acceptance: contract tests, fault backend, deterministic planning, reconciliation | #28, #29, #25, #42, #30, #31, #46 | open |
+| Documented restore drills | #32 (+#16) | open |
+| Crypto/security goals (client-side keys, versioned wrapping, epochs, no custom crypto, leakage docs) | #17, #37, #38, #39, #40, #23 | open |
+| User stories: upload/browse/search, albums, shared membership, phone auto-upload | #18–#22, #45 | open |
+| Release artifacts | #35 | open |
 
-### Plan
+Adjacent support work (#43 replication-worker reconciliation) is also already queued. I considered splitting #41's scope around the newly closed placement engine, but its dependents (#15, #42, #47, #54) all exist with dependencies intact — so no gap there either.
 
-Empty. No gaps to file; creating anything would duplicate an existing issue. This matches the two prior prd-issues runs (the 2026-12-15 run found the single gap, #54, which is now open).
+### Plan preview
 
-### Actions taken
+Empty set of genuinely-new tasks; topological plan would be ∅. No repos without PRDs (single watched repo had a readable PRD). No deferred items beyond the cap — total warranted new work was 0, well under 25.
 
-- No GitHub writes (correct for a zero-gap create run; the recheck-before-filing rule was satisfied by the full queue inspection).
-- Appended a `### prd-issues` entry to `memory/logs/2026-12-16.md`.
-- No `./notify` sent — per the skill, notifications are only for creations or partial failures, and neither occurred.
+### Assumptions flagged
+
+- Closed foundational issues (#9–#13, #41) are treated as delivered; their dependents reference them by URL where needed. If any were closed without full implementation, that's worth a manual check — the health loop scores this.
+
+No notification sent: per the skill, clean/no-change runs notify nothing. Logged to `memory/logs/2026-12-17.md` under `### prd-issues` (`PRD_ISSUES_NO_NEW_WORK`).
+
+## Summary
+
+- Read `skills/prd-issues/SKILL.md`, resolved target repo from `memory/watched-repos.md` → `ukiyo-p/ukiyo`.
+- Found and fully read `docs/product/PRD.md` (12 storage requirements + initial acceptance).
+- Enumerated all 30 open and 6 closed issues; cross-matched every PRD requirement and acceptance criterion by meaning.
+- **Created: 0 issues** — complete duplication avoidance; no gaps warrant new work. Skipped duplicates: entire queue mapped (see table). No failures.
+- Files modified: `memory/logs/2026-12-17.md` (log entry appended via Edit).
+- Follow-up: none required; optionally re-run after #41-era merges if the operator expects newly unblocked decomposition.
