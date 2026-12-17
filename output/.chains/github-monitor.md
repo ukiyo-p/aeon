@@ -1,12 +1,22 @@
-GitHub Monitor (view: monitor, var="") completed.
+## Summary
 
-**Summary:**
-- Scanned 1 repo: `ukiyo-p/ukiyo`
-- Open PRs: 6 (all recent, CI passing, no stale reviewers)
-- New issues (last 24h): 20 (none with priority labels)
-- New releases (last 24h): 0
-- Tier counts: ACT_NOW=0, REVIEW=0, INFO=0
+**GitHub Monitor (view: monitor)** ran for 1 watched repo (`ukiyo-p/ukiyo`):
 
-No notification sent — silence is correct when nothing needs action.
+| Metric | Value |
+|--------|-------|
+| Repos scanned | 1 |
+| ACT NOW items | 0 |
+| REVIEW items | 0 |
+| INFO items | 0 |
+| New issues (24h) | 0 |
+| New releases (24h) | 0 |
 
-**Log entry appended** to `memory/logs/2026-12-16.md` under `### github-monitor`.
+**Result:** No notification sent (all tiers empty). Logged `GITHUB_MONITOR_OK repos=1`.
+
+Files modified:
+- `/home/runner/work/aeon/aeon/memory/logs/2026-12-17.md` - appended github-monitor entry
+
+**Data collected:**
+- 5 open PRs (all recently updated, no CI failures, no stale reviews)
+- 20 open issues (none created in last 24 hours)
+- 0 releases (repo has no releases)
