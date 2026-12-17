@@ -142,10 +142,10 @@ jobs:
 
           # --- Helper: wait for a set of run IDs to complete ---
           wait_for_runs() {
-            # Must outlast one aeon.yml run: its job timeout-minutes (50) plus
+            # Must outlast one aeon.yml run: its job timeout-minutes (120) plus
             # slack for queueing behind a same-skill run and runner startup. At
             # 30 min the chain gave up on skills that were still legitimately running.
-            local timeout=3600  # 60 min
+            local timeout=9000  # 150 min
             local start=$(date +%s)
             local run_ids=("$@")
 

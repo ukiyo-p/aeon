@@ -1,20 +1,12 @@
-ℹ️ GitHub Monitor - 2026-12-15
+GitHub Monitor (view: monitor, var="") completed.
 
-# Daily Activity Log
+**Summary:**
+- Scanned 1 repo: `ukiyo-p/ukiyo`
+- Open PRs: 6 (all recent, CI passing, no stale reviewers)
+- New issues (last 24h): 20 (none with priority labels)
+- New releases (last 24h): 0
+- Tier counts: ACT_NOW=0, REVIEW=0, INFO=0
 
---- github-monitor ---
-- view: monitor (var="")
-- ACT_NOW=0 REVIEW=4 INFO=0
-- ukiyo-p/ukiyo#49 REVIEW
-- ukiyo-p/ukiyo#48 REVIEW
-- ukiyo-p/ukiyo#34 REVIEW
-- ukiyo-p/ukiyo#33 REVIEW
-- sources: ukiyo-p/ukiyo=ok
+No notification sent — silence is correct when nothing needs action.
 
---- heartbeat ---
-mode: ambient
-STATUS_PAGE=DEGRADED - wrote docs/status.md
-- 4 stuck skills: aeon-update, prd-issues, github-monitor, feature (all dispatched >45min ago, last success >2h ago)
-- 1 skill overdue: aeon-update (weekly schedule, last success 2026-12-12T20:20:26Z - >2x schedule interval)
-- Notification sent via ./notify
-- Status page regenerated at 2026-12-15 07:36 UTC
+**Log entry appended** to `memory/logs/2026-12-16.md` under `### github-monitor`.

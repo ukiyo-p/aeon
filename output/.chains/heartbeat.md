@@ -1,11 +1,14 @@
-ℹ️ Fleet Health Alert - DEGRADED
+**Summary:**
 
-🔴 FAILED: (none)
-🔴 STUCK: aeon-update (dispatched 9h ago, last success 2026-12-12T20:20:26Z), prd-issues (dispatched 9h ago, last success 2026-12-13T13:17:35Z), github-monitor (dispatched 9h ago, last success 2026-12-13T12:32:00Z), feature (dispatched 9h ago, last success 2026-12-13T12:19:00Z)
-🟡 STALLED: (none)
-🔵 MEMORY: (none)
-🟡 MISSING: aeon-update (schedule: weekly Mon 11:00 UTC, last success 2026-12-12T20:20:26Z - >2x schedule interval)
+The ambient heartbeat check completed successfully on 2026-12-16 18:21 UTC:
 
----
+- **Status:** `🟢 OK` - Fleet fully operational
+- **Checks performed:**
+  - P0 (Failed/Stuck): All 8 enabled skills show `last_status: "success"`, no consecutive failures, no chronic failures
+  - P1 (Stalled PRs): No open PRs found
+  - P2 (Flagged memory items): None in MEMORY.md
+  - P3 (Missing skills): All enabled skills have entries in cron-state.json
+- **Status page updated:** `docs/status.md` regenerated with current timestamp
+- **Log entry appended:** `memory/logs/2026-12-16.md`
 
-*Fleet Status: 4 skills stuck (dispatched >45min with prior completed runs), 1 skill overdue (aeon-update weekly)*
+No notification was sent because the fleet is healthy (per the rule: "A bootstrapping / warming-up fleet counts as 'nothing needs attention'").

@@ -1,28 +1,25 @@
 ✅ Feature built: ukiyo-p/ukiyo
 
-*Feature Built - 2026-12-15 - ukiyo-p/ukiyo*
+*Feature Built - 2026-12-16 - ukiyo-p/ukiyo*
 
-**Deterministic replication planner**
+**Safe resource drain and retirement**
 
-Ukiyo can now work out on its own which copies of a blob still need to be made to meet its durability policy. Given the policy, the current state of every replica, and the resources placement offered, the planner returns an exact list of copy jobs - plus anything it recognized but held back, and any gap it could not close. It is pure logic: no I/O, no randomness, same inputs in, same plan out.
+A storage resource - a disk, a host, a provider account - can now be taken out of service without putting the archive at risk. `mark_draining` stops it receiving new copies, `plan_drain` works out which copies have to move and where they can go, and `retire_resource` refuses to switch the resource off until nothing is left on it.
 
-Why this matters:
-`storage_replication` was a single comment line, so the step between "policy requires 3 verified copies" and "here are the copies to make" had no owner, and the replication worker (#43) had nothing to consume. The PRD's initial acceptance explicitly requires deterministic planning, and REQ-STO-002 requires that only verified replicas count. A planner that read raw replica counts would let a corrupt or still-verifying copy cancel real work and quietly leave an archive under-protected; this is the piece that turns a reported deficit into scheduled work.
+**Why this matters:**
+The model already declared `Draining` and `Disabled` resource states, but no code in the workspace ever put a resource into either one, so decommissioning hardware had no code path at all - the only option was to delete the resource from the inventory and hope. REQ-STO-011 (safe drain and retirement) was the one P1 requirement filed yesterday whose dependency is already closed, and it was unimplemented rather than half-done.
 
-What was built:
-- `crates/storage/storage-replication/src/lib.rs` (was a 1-line stub): `plan(policy, limits, placements, snapshot)` with `ReplicationLimits`, `BlobPlacement`, `ReplicationJob`, `ReplicationPlan` and `PlanError`, plus 13 unit tests where the crate had none
-- `crates/storage/storage-replication/Cargo.toml`: path deps on `storage_model` and `storage_policy` only - no workspace manifest change, no file shared with an open PR
-- Plan output splits four ways: `jobs` (start now, in execution order), `deferred` (work a limit held back, with the limit named), `converged` (blobs already at policy, zero work), `unschedulable` (deficits the offered targets cannot close, with the reason)
-- Each job carries the requirement it closes, e.g. `1 of 3 verified replicas` or `unrepresented failure-domain kinds: Provider`, so a plan is explainable without re-deriving it
+**What was built:**
+- `crates/storage/storage-migration/src/drain.rs` (new): `mark_draining`, `plan_drain`, `retire_resource`, `DrainPlan`, and a `DrainError` where every refusal carries its reason. `DrainPlan::job_id` gives each copy a stable journal identity; `DrainPlan::pending` reports what a restarted drain still has to move.
+- `crates/storage/storage-migration/src/lib.rs`: module wiring and crate-root re-exports; `migratable` became `pub(crate)` so the drain reuses the existing single definition of "can this copy seed a migration".
+- 15 new tests, including one that runs a whole drain end to end through the existing `MigrationJob` and then retires the resource.
 
-How it works:
-Blobs are planned in `BlobId` order through a `BTreeMap`, so the order a caller offers them cannot change the plan. Per blob it calls `storage_policy::evaluate` instead of restating the rule, so "verified" means exactly what policy means - Verified state, verified, healthy, available, on a durable resource. It then walks the offered targets, simulating a verified replica on each and re-evaluating, and stops the moment the blob is compliant: that is why a plan never schedules a copy policy does not need and never schedules away a surplus. Concurrency and byte limits (REQ-STO-010) are applied last in the same deterministic order, and what they hold back is deferred and reported rather than dropped, with `satisfied` going false. Targets that cannot hold a counting replica (ephemeral, offline, absent from the snapshot) are skipped, and an `Unsatisfiable` policy plans zero copies and names why instead of burning budget on an inventory gap.
+**How it works:**
+The plan is built against a simulated copy of the snapshot - each copy lands as a verified replica and its source is deleted as the plan grows - so free capacity and same-blob collisions are accounted across the whole drain instead of one copy at a time, and the durability policy is then evaluated against the state the drain would actually produce. If that end state is not compliant the plan is refused outright with the policy report attached: a blob with a single copy cannot be drained onto one destination, that is replication's job first. Copies that are in flight, corrupt, quarantined or unreadable halt the plan rather than being skipped, because skipping one would delete a copy the policy counts. Destinations stay an input rather than a call into `storage_placement`, which keeps this clear of the placement rewrite in flight as PR #48, and each copy still executes through `MigrationJob` so the existing copy-verify-commit gates and journal recovery apply unchanged.
 
-Validation: `cargo test --workspace` 24 passed / 0 failed (13 new), `cargo fmt --all --check` clean, `cargo clippy -p storage_replication --all-targets -- -D warnings` clean, PR CI check `test` green. The suite was mutation-checked: removing the stop-when-compliant break fails exactly the three tests bounding copy count, removing the non-counting-target skip fails exactly that skip's test, and swapping the ordered map for offer-order iteration fails exactly the order-independence test. All three reverted before push.
+**What's next:**
+#54 stays open - its last criterion wants drain scenarios in the backend contract suite, which needs the contract crate from PR #34, still the highest-leverage unmerged PR on the repo (it gates five issues). One question is flagged for review in the PR body: marking a resource draining drops its copies from the counted total immediately, so if REQ-STO-002 constrains counted replicas rather than physically present copies, the eligibility rule is what has to change.
 
-What's next:
-The replication worker (#43) can now consume these plans and execute them through the journaled job layer; it asks placement for targets and hands them over, which keeps this crate independent of the placement API #48 is changing (`PlacementPlan` → `Result<..>`). `docs/architecture/storage-resilience-core.md` still needs a "Replication planning" section - suggested text is in the PR body, held back because #33 and #34 are both mid-edit on that file.
+PR: https://github.com/ukiyo-p/ukiyo/pull/56
 
-PR: https://github.com/ukiyo-p/ukiyo/pull/51
-
-🔗 https://github.com/ukiyo-p/ukiyo/pull/51
+🔗 https://github.com/ukiyo-p/ukiyo/pull/56

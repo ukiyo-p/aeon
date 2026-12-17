@@ -36,3 +36,16 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-15,prd-issues,vibe-default,377273,6007,332928,0
 2026-12-15,github-monitor,vibe-default,678297,4854,613440,0
 2026-12-15,feature,qwen3.8-max,5327804,56577,5208118,0
+2026-12-15,pr-review,vibe-default,3686535,8697,3462336,0
+2026-12-15,feature,qwen3.8-max,4986769,48189,4873039,0
+2026-12-15,prd-issues,vibe-default,401426,7300,370624,0
+2026-12-15,github-monitor,vibe-default,323639,2270,271296,0
+2026-12-15,pr-review,vibe-default,1598584,6801,1467648,0
+2026-12-15,heartbeat,vibe-default,543097,3934,479808,0
+2026-12-15,feature,qwen3.8-max,3300939,37934,3214823,0
+2026-12-16,pr-review,vibe-default,2717361,8400,2636352,0
+2026-12-16,github-monitor,vibe-default,358625,1814,283392,0
+2026-12-16,prd-issues,vibe-default,360879,7534,313152,0
+2026-12-16,heartbeat,vibe-default,677672,3312,598464,0
+2026-12-16,feature,qwen3.8-max,9802836,76341,9647171,0
+2026-12-17,pr-review,vibe-default,1081257,5270,997632,0
