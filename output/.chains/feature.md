@@ -1,25 +1,26 @@
-✅ Feature built: ukiyo-p/ukiyo
+✅ Feature built: ukiyo-p/ukiyo simulated storage backend
 
-*Feature Built - 2026-12-16 - ukiyo-p/ukiyo*
+*Feature Built - 2026-12-17 - ukiyo-p/ukiyo*
 
-**Safe resource drain and retirement**
+**Simulated storage backend with fault and latency injection**
 
-A storage resource - a disk, a host, a provider account - can now be taken out of service without putting the archive at risk. `mark_draining` stops it receiving new copies, `plan_drain` works out which copies have to move and where they can go, and `retire_resource` refuses to switch the resource off until nothing is left on it.
+Ukiyo's storage layer can now be tested against a resource that lies, stalls and loses data on command. The `adapters/simulated` crate implements the same `BlobBackend` interface a real disk or provider adapter would, but keeps everything in memory and adds a control panel: a test can take one resource offline, make the next two writes fail and the third succeed, silently rot a stored file, or make reads cost 250ms without the test actually waiting 250ms.
 
-**Why this matters:**
-The model already declared `Draining` and `Disabled` resource states, but no code in the workspace ever put a resource into either one, so decommissioning hardware had no code path at all - the only option was to delete the resource from the inventory and hope. REQ-STO-011 (safe drain and retirement) was the one P1 requirement filed yesterday whose dependency is already closed, and it was unimplemented rather than half-done.
+Why this matters:
+The backend contract and conformance suite landed this morning (#34 merged at 03:56Z), and until now the only thing that satisfied them was the in-memory reference implementation - a backend that by design never fails, never delays and never loses data. Every failure path in the storage stack (replication, migration, integrity scrub, drain) was therefore untestable without a real provider, which is why #30, #31 and the last criterion of #54 were all parked behind this issue. This is sequence item 4 in the architecture doc's implementation plan, and it unblocks the whole test tier above it.
 
-**What was built:**
-- `crates/storage/storage-migration/src/drain.rs` (new): `mark_draining`, `plan_drain`, `retire_resource`, `DrainPlan`, and a `DrainError` where every refusal carries its reason. `DrainPlan::job_id` gives each copy a stable journal identity; `DrainPlan::pending` reports what a restarted drain still has to move.
-- `crates/storage/storage-migration/src/lib.rs`: module wiring and crate-root re-exports; `migratable` became `pub(crate)` so the drain reuses the existing single definition of "can this copy seed a migration".
-- 15 new tests, including one that runs a whole drain end to end through the existing `MigrationJob` and then retires the resource.
+What was built:
+- `crates/storage/adapters/simulated/src/lib.rs`: `SimulatedStore` (shared payloads, fault programme, counters) and `SimulatedBackend` (a handle over it, implementing `BlobBackend`). Faults come in two shapes - `Fault::outage` fails every matching call until cleared, `Fault::transient(op, n, reason)` spends itself after `n` calls so a retry survives - and can be scoped to a single blob with `.on_blob(id)`. `corrupt(blob, bytes)` and `lose(blob)` damage stored data from outside the handle that reads it. `set_latency` plus `stats` account the delay a slow resource would have cost.
+- `crates/storage/adapters/simulated/tests/conformance.rs`: the full eight-rule contract suite run against the simulator, so it is held to exactly the same observable behaviour as a real adapter.
+- `crates/storage/adapters/simulated/tests/placement.rs`: executes a real `storage_placement::plan` against three simulated resources, reads every copy back, and lets `storage_policy::evaluate` judge the snapshot the writes actually produced - under an outage, a transient fault, silent corruption, a lost replica and configured latency.
+- `crates/storage/adapters/simulated/Cargo.toml`: path dependencies on `storage_backend` and `storage_model`, with the contract, core, placement and policy crates as dev-dependencies. No new external crates.
 
-**How it works:**
-The plan is built against a simulated copy of the snapshot - each copy lands as a verified replica and its source is deleted as the plan grows - so free capacity and same-blob collisions are accounted across the whole drain instead of one copy at a time, and the durability policy is then evaluated against the state the drain would actually produce. If that end state is not compliant the plan is refused outright with the policy report attached: a blob with a single copy cannot be drained onto one destination, that is replication's job first. Copies that are in flight, corrupt, quarantined or unreadable halt the plan rather than being skipped, because skipping one would delete a copy the policy counts. Destinations stay an input rather than a call into `storage_placement`, which keeps this clear of the placement rewrite in flight as PR #48, and each copy still executes through `MigrationJob` so the existing copy-verify-commit gates and journal recovery apply unchanged.
+How it works:
+Every handle over one store shares its payloads, faults and counters, which is what lets a test break a resource from outside the code path that observes the consequence. A fault is matched before the store is touched, so a rejected operation writes nothing and counts nothing, and it is reported as `BackendError::Unavailable` - the same error a real adapter returns for an unreachable or full resource. Latency is accounted arithmetically (`calls x configured_latency`) instead of slept, so the suite stays deterministic and runs in milliseconds; a faulted call accounts none. The store declares `durable_reopen: false` because its payloads are in memory, which means the conformance suite skips the reopen rule for it rather than passing it by accident, and a simulated replica can never be counted as durable.
 
-**What's next:**
-#54 stays open - its last criterion wants drain scenarios in the backend contract suite, which needs the contract crate from PR #34, still the highest-leverage unmerged PR on the repo (it gates five issues). One question is flagged for review in the PR body: marking a resource draining drops its copies from the counted total immediately, so if REQ-STO-002 constrains counted replicas rather than physically present copies, the eligibility rule is what has to change.
+What's next:
+Sequence item 5 is the local filesystem adapter (#29), the first backend that actually persists bytes; #30 and #31 (failure-injection and migration reconciliation suites) and the drain coverage #56 left open are now buildable on this simulator. The PR suggests, but deliberately does not make, the one-paragraph edit to `docs/architecture/storage-resilience-core.md`, since touching it would reset an accepted document's OKF certification inside a code PR.
 
-PR: https://github.com/ukiyo-p/ukiyo/pull/56
+PR: https://github.com/ukiyo-p/ukiyo/pull/58 (CI `test` green in 10s, MERGEABLE/CLEAN, 30 new tests, workspace 83 passing / 0 failing)
 
-🔗 https://github.com/ukiyo-p/ukiyo/pull/56
+🔗 https://github.com/ukiyo-p/ukiyo/pull/58
