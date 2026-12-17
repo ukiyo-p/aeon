@@ -22,3 +22,10 @@
 ## Next Priorities
 - Configure notification channels (Telegram, Discord, or Slack)
 - Run a first skill (`heartbeat` is on by default), then enable a few more
+
+## Recent Activity (2026-12-17)
+- PR review: Reviewed 3 PRs from macmiranda
+  - #51: discussion-needed (1 issue - plan determinism concern)
+  - #50: blocked (1 critical - integrity status modification without transition check)
+  - #49: approve-ready (only NIT findings)
+- Skipped 3 bot-authored PRs (#56, #52, #58)
