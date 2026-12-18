@@ -23,9 +23,9 @@
 - Configure notification channels (Telegram, Discord, or Slack)
 - Run a first skill (`heartbeat` is on by default), then enable a few more
 
-## Recent Activity (2026-12-17)
+## Recent Activity (2026-12-18)
 - PR review: Reviewed 3 PRs from macmiranda
-  - #51: discussion-needed (1 issue - plan determinism concern)
-  - #50: blocked (1 critical - integrity status modification without transition check)
-  - #49: approve-ready (only NIT findings)
-- Skipped 3 bot-authored PRs (#56, #52, #58)
+  - #51: discussion-needed (1 issue - plan reproducibility depends on placement target order)
+  - #50: approve-ready (no blockers, comprehensive test suite)
+  - #49: discussion-needed (3 issues - error handling imprecision in derive_key_from_password, derive_subkey, verify)
+- Skipped 4 bot-authored PRs (#61, #58, #56, #52) — authored by ukiyo-runner-bot[bot]
