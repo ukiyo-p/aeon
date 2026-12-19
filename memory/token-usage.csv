@@ -73,3 +73,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-19,pr-rework,mistralai/mistral-5-nano,200025,4609,166656,0
 2026-12-19,prd-issues,qwen/qwen4-35b-a3b,1003133,14300,816768,0
 2026-12-19,prd-issues,qwen4-max,189993,4607,157753,0
+2026-12-19,pr-review,deepseek/deepseek-v4.1-flash-1214,3011339,132120,2911872,0
