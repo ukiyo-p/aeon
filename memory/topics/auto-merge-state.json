@@ -1,4 +1,12 @@
 {
-  "last_run": "2026-12-19T19:20:00Z",
-  "prs": {}
+  "last_run": "2026-12-19T19:25:11Z",
+  "prs": {
+    "ukiyo-p/ukiyo#61": {
+      "first_seen": "2026-12-18T00:00:00Z",
+      "last_attempt": "2026-12-19T19:25:11Z",
+      "attempts": 1,
+      "last_outcome": "queued",
+      "last_error": "merge queue accepted the PR (state OPEN, mergeQueueEntry QUEUED)"
+    }
+  }
 }
