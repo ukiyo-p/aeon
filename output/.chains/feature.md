@@ -1,26 +1,26 @@
-✅ Feature built: local filesystem storage backend (ukiyo-p/ukiyo)
+✅ Feature Built - ukiyo-p/ukiyo
 
-*Feature Built - 2026-12-18 - ukiyo-p/ukiyo*
+*Feature Built - 2026-12-19 - ukiyo-p/ukiyo*
 
-Local filesystem storage backend
+**Metadata exposure and client/server boundaries**
 
-Ukiyo's storage layer now has a backend that actually keeps data. Until now the only working implementation of the blob interface was an in-memory reference whose purpose is testing the contract itself, so nothing could be stored on a real disk. This adds the local filesystem adapter: payloads are files under one directory, written atomically and never overwritten.
+Ukiyo encrypts media on the client, so the server never sees the photos. It still sees a great deal about them: how big each object is, when it was written and last read, which provider and account holds each copy, and how well protected each object is. This PR writes that down in one place, states which operations stay on the client and which run on the server, and says plainly where the encryption guarantee stops.
 
 Why this matters:
-The backend contract merged yesterday (#34) and the simulated fault backend opened yesterday (#58), but neither persists - the reference lives in memory and the simulator declares itself non-durable on purpose. Replication, migration, integrity scrubbing and restore all need a backend that survives a restart before they can be exercised end to end, and there was none. This is sequence item 5 in `docs/architecture/storage-resilience-core.md` and the last unblocked P1 in the storage tier: every other open roadmap issue is either covered by one of the six open PRs or waiting on an architecture decision.
+The PRD's Security section requires that metadata leakage be documented, and issue #38 was the only P1 on the board with no dependencies and no open PR against it. Until now the whole claim rested on one sentence in a draft: "E2EE does not hide all metadata; document and minimize leakage." An archive that promises recoverability across provider failure cannot make honest security claims without the second half of that sentence, and reviewers of the crypto work (#37, #49) had nothing to check client-side claims against.
 
 What was built:
-- `crates/storage/adapters/local-fs/src/lib.rs`: `LocalFsBackend` implementing all seven `BlobBackend` methods over a root directory, plus the reversible identifier encoding that maps a blob id to exactly one filename component and the layered durability barriers (`put` flushes before publishing, `sync` is the strict barrier, `delete` reports a refused flush)
-- `crates/storage/adapters/local-fs/tests/conformance.rs`: the eight shared contract rules run against this adapter, including `synced_writes_survive_a_reopen`, which both existing backends skip
-- `crates/storage/adapters/local-fs/Cargo.toml`: path deps on `storage_backend` and `storage_model`, dev-dep on `storage_contract`. No new external dependency, no workspace manifest change.
-- 13 unit tests covering the documented layout, failure paths and concurrency
+- `docs/architecture/metadata-exposure.md` (new): three trust boundaries with a different adversary on each side; a client-side vs server-side operations table sourced row by row to the PRD, `security-architecture.md`, `ADR-0004` or the implementing crate; a per-party enumeration of what stays visible; nine stated limits of the guarantee; minimization rules concrete enough to review against code; and eight open decisions the design has not settled.
+- `docs/threat-model/threat-model.md`: the four original paragraphs are unchanged. The single `Incomplete:` line becomes a `## Review status` section that names the same six areas and marks each one - metadata documented pending human review, client compromise / key compromise / recovery flows / supply chain / malicious updates explicitly still open with the reason.
+- Both files carry OKF frontmatter: `version: 1`, `status: proposed`, `human_reviewed: false`, `reviewer: null`. Nothing is marked reviewed; OKF reserves that for macmiranda.
 
 How it works:
-A write goes to a uniquely named temporary file, is fsynced, and is published with a hard link to its final name. A hard link fails when the name is taken, so create-only holds even when writers race for the same blob: exactly one wins, the loser reports `AlreadyExists`, and no reader can ever see a half-written payload. Identifiers are percent-encoded, so nothing escapes the blob directory through `../` or a separator, and uppercase is escaped too so two ids differing only by case stay distinct on a case-insensitive filesystem. Error mapping is deliberate: an unusable resource reports `Unavailable` rather than `NotFound`, so a disk that is down is never mistaken for a replica that is legitimately missing. Five load-bearing rules were mutation-checked and reverted; publishing with `rename` instead of `hard_link` turned the race test from 1 winner into 8.
+Every exposure is tied to code that is already on `main`, so the table is a reading of the design rather than a guess about it. `storage_backend::StoredBlob { blob, size_bytes }` and `list()` in ascending identifier order are contract obligations on every adapter, which makes exact ciphertext sizes unavoidable rather than incidental - and since an AEAD adds deterministic overhead, an observer holding a candidate plaintext can confirm it by length alone. `storage_model::Replica` carries four per-object timestamps, `StorageResource` names provider, account, site, region, enclosure and device, `storage_policy::PolicyReport` exposes each object's verified count and deficit, and `storage_scheduler::JobJournal` keeps a durable replayable record of job progress. One finding came out of that reading: `JobEvent::Failed { reason }` is an unconstrained `String` written to an append-only file, so the minimization rules require reasons to be composed from error enums and identifiers, never payload bytes or user paths. The document also separates design statements from shipped behaviour throughout - `apps/*` and `services/*` are still stubs - and names the issue that has to close before each client-side row may be restated as implemented.
 
 What's next:
-#46 (contract suite in CI) has its last criterion met once this merges, since `cargo test --workspace` in CI now runs the conformance suite against a persisting backend. #30 and #31, the failure-injection and reconciliation suites, are waiting on #58. After those, the tier needs the executor that performs copies and read-backs through these backends.
+Reviewers should check one editorial position in particular: the document says no traffic-analysis resistance may be claimed until padding or batching is designed. `security-architecture.md` was left untouched to keep the diff to two files; a follow-up can add OKF frontmatter there plus a back-link to the new document.
 
-PR: https://github.com/ukiyo-p/ukiyo/pull/61
+PR: https://github.com/ukiyo-p/ukiyo/pull/62
+CI: `validate` (OKF producer validation) pass, `test` (fmt + workspace tests) pass. `mergeable=MERGEABLE`, `mergeStateStatus=CLEAN`.
 
-🔗 https://github.com/ukiyo-p/ukiyo/pull/61
+🔗 https://github.com/ukiyo-p/ukiyo/pull/62
