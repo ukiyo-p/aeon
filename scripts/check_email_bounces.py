@@ -64,6 +64,8 @@ def get_email(eid, key):
 def flag_draft(path):
     """After a hard bounce, mark a disclosure draft's contact unverified so the
     emailer's eligibility gate never retries a dead address."""
+    if ".." in path:
+        raise Exception("Invalid file path")
     try:
         with open(path) as f:
             txt = f.read()
