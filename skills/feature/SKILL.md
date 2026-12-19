@@ -17,6 +17,8 @@ metadata:
 ---
 When the run prompt supplies a `Workflow correlation ID`, include the exact marker `<!-- aeon-dispatch:<ID> -->` in every PR body you create. This is a machine-checked chain receipt: do not alter, omit, or place it only in the final response.
 
+Every PR body you create must also carry a model receipt: the exact marker `<!-- aeon-model:$AEON_MODEL -->` (bash expands it; the Run step exports the model this run uses). pr-review reads it to decide whether an aeon bot PR may be reviewed by this run (a different model may; the same model may not). Include it in every `gh pr create` body, keep it on the last line, and do not alter or omit it. If `$AEON_MODEL` is empty, omit the marker rather than emitting an empty one.
+
 > **${var}** — Selector `target[:arg] [--fix-issues]`, `target ∈ {watched, external, dormant}`. Empty or `watched` = build a feature on every watched repo (one PR each); `external:<owner/repo>` = one best enhancement on that external repo; `dormant` = revive the highest-scoring dormant repo. `repair:<owner/repo#N>@<sha>` is the dev-loop's bounded repair pass: update only that open PR at that exact reviewed SHA using the consumed review findings. A leading `build:<owner/repo | issue-url | free-text instruction>` — the shape the Telegram "ship which opportunity?" force-reply sends via `repo-scanner`'s offer — is intercepted **first** and routed into the **external** branch on that target/instruction. `--fix-issues` biases the chosen branch toward fixing an open GitHub issue. Full grammar below.
 
 This skill merges three repo-work modes behind one selector so no capability is lost:
@@ -216,7 +218,8 @@ gh pr create -R "$REPO" \
 - file1: what changed
 - file2: what changed
 
-${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}"
+${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}
+${AEON_MODEL:+<!-- aeon-model:$AEON_MODEL -->}"
 ```
 
 When step A3 picked an issue, put `Closes #N` in the body, then run the issue check (see "After opening a PR that closes an issue").
@@ -389,7 +392,8 @@ gh pr create --repo "$REPO" \
 ${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}${AEON_DISPATCH_ID:+
 
 ---
-Built by [Aeon](https://github.com/aeon)}"
+Built by [Aeon](https://github.com/aeon)}
+${AEON_MODEL:+<!-- aeon-model:$AEON_MODEL -->}"
 ```
 
 ### B8. Notify
@@ -499,7 +503,8 @@ Periodic maintenance pass — repo is at ${STARS}★ and worth keeping fresh."
 git push -u origin "chore/revive-${today}"
 gh pr create --title "chore: <what you changed>" --body "<concise body>
 
-${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}"
+${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}
+${AEON_MODEL:+<!-- aeon-model:$AEON_MODEL -->}"
 ```
 
 If the repo doesn't accept outside PRs or the clone fails, fall back to updating description + topics via API (requires you to be the owner — skip if not):
