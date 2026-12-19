@@ -77,19 +77,19 @@ warns=$(for e in '{"result":"ok"}' '{"model":"gpt-6-sol"}'; do printf '%s' "$e" 
 if [ "$note" = 1 ] && [ "$quiet" = 0 ] && [ "$warns" = 0 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL: no-model notice only when no model reported, never a warning (note=$note quiet=$quiet warns=$warns)"; fi
 
 # The Run-step body (scripts/run-skill.sh, executed from the pristine GITHUB_SHA
-# copy by aeon.yml) must call the helper with the harness, base model and model
-# arg, and append its output to GITHUB_OUTPUT. Pull that call out and run it, so
-# a change to either side is caught here.
+# copy by aeon.yml) must call the helper from the pristine GITHUB_SHA copy with
+# the harness, base model and model arg, and append its output to GITHUB_OUTPUT.
+# Pull that call out and run it, so a change to either side is caught here.
 WF="$ROOT/scripts/run-skill.sh"
-CALL=$(grep -F 'bash scripts/effective-model.sh' "$WF" | sed 's/^ *//')
+CALL=$(grep -F 'bash <(git show "$GITHUB_SHA:scripts/effective-model.sh")' "$WF" | sed 's/^ *//')
 if [ "$(printf '%s\n' "$CALL" | grep -c .)" != 1 ]; then
-  fail=$((fail+1)); echo "FAIL: expected exactly one effective-model.sh call in aeon.yml"
+  fail=$((fail+1)); echo "FAIL: expected exactly one effective-model.sh call in run-skill.sh"
 else
   # wf <harness> <base model> <harness arg> <envelope> <want output lines, space separated>
   wf() {
     local gh got
     gh=$(mktemp)
-    (cd "$ROOT" && HARNESS="$1" BASE_MODEL="$2" RH_MODEL_ARG="$3" CLAUDE_OUTPUT="$4" GITHUB_OUTPUT="$gh" bash -c "$CALL" >/dev/null 2>&1)
+    (cd "$ROOT" && HARNESS="$1" BASE_MODEL="$2" RH_MODEL_ARG="$3" CLAUDE_OUTPUT="$4" GITHUB_OUTPUT="$gh" GITHUB_SHA="$(git -C "$ROOT" rev-parse HEAD)" bash -c "$CALL" >/dev/null 2>&1)
     got=$(tr '\n' ' ' <"$gh"); rm -f "$gh"
     if [ "$got" = "$5 " ]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL: workflow call %s: got [%s] want [%s]\n' "$1" "$got" "$5"; fi
   }
