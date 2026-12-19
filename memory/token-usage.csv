@@ -71,3 +71,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-19,auto-merge,vibe-default,356657,4776,322560,0
 2026-12-19,pr-rework,vibe-default,156200,2442,124416,0
 2026-12-19,pr-rework,mistralai/mistral-5-nano,200025,4609,166656,0
+2026-12-19,prd-issues,qwen/qwen4-35b-a3b,1003133,14300,816768,0
