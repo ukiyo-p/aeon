@@ -60,6 +60,9 @@ __pycache__/
 # Node
 node_modules/
 
+# Local Qwen tooling state
+/.qwen/
+
 # remotion skill: render outputs + the working storyboard are runtime-only
 skills/remotion/project/out/
 skills/remotion/project/props.json
