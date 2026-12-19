@@ -74,9 +74,10 @@ runs:
       shell: bash
       env:
         EGRESS_MODE: ${{ inputs.mode }}
+        EGRESS_SKILL: ${{ inputs.skill }}
       run: |
         [ "${IRON_AUDIT_UP:-1}" = "0" ] && exit 0
-        node .github/scripts/iron-config.mjs "${{ inputs.skill }}" > "$RUNNER_TEMP/iron/proxy.yaml"
+        node .github/scripts/iron-config.mjs "$EGRESS_SKILL" > "$RUNNER_TEMP/iron/proxy.yaml"
         echo "--- iron-proxy config (mode: ${EGRESS_MODE}) ---"
         cat "$RUNNER_TEMP/iron/proxy.yaml"
 
