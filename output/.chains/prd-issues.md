@@ -1,40 +1,54 @@
-# PRD Issues run — `PRD_ISSUES_PLAN_ONLY`
+# PRD → Issues: preview (PRD_ISSUES_PLAN_ONLY)
 
-**Mode:** plan-only (`var` empty, no `--create`). **Watched repos checked:** `ukiyo-p/ukiyo` (the only entry in `memory/watched-repos.md`). **PRD source:** `docs/product/PRD.md` on `main`, read completely.
+**Mode:** plan-only (`var` empty, no `--create`) — no GitHub writes performed.
+**Watched repos checked:** `ukiyo-p/ukiyo` (from `memory/watched-repos.md`).
+**PRD source:** `docs/product/PRD.md` on `main`, read completely. It is the only document under `docs/prd/` or `docs/product/`.
+**Queue inspected:** 27 open + 9 closed issues, matched by meaning against issue bodies.
 
-## Result: 0 new issues planned — full coverage by the existing tracker
+## Proposed new issues: 0
 
-I read the PRD end to end (Vision, Goals, Non-goals, User stories, Security, REQ-STO-001..012, Initial acceptance), then matched every requirement against all 27 open and 9 closed issues by meaning, not title. Every requirement already maps to an existing or completed issue:
+Every PRD requirement is already covered by an existing issue. Full coverage map:
 
 | PRD requirement | Existing coverage |
 |---|---|
-| Storage REQ-STO-001..008 (replica/failure-domain config, verified-only counting, separate tracking, migration, journaled jobs, deficit visibility, ephemeral exclusion) | Closed #9, #10, #11, #12, #13; open #47, #43, #59 |
-| REQ-STO-009 (scrub/repair, quarantine) | #14, #44 |
-| REQ-STO-010 (hysteresis, budgets, concurrency) | #15 |
-| REQ-STO-011 (drain/retirement) | #54 |
-| REQ-STO-012 (export inventory/recovery metadata) | #16 |
-| E2E encryption, user-controlled keys, per-object DEKs, versioned wrapping, no custom crypto | #37, #39, #17, #60 |
-| Future-only revocation / membership epochs | #40, #23 |
-| Albums, family membership | #18, #22 |
-| Upload/browse/search, automatic phone upload | #19, #20, #21, #45 |
-| Policy-based placement (incl. deterministic planning) | Closed #41; open #42 |
-| Initial acceptance (contract tests, fault backend, reconcile, quarantine, restore drills) | #28, #46, closed #25/#29, #30, #31, #32 |
+| Goal: mobile/web browsing; automatic phone upload | #19 (upload/browse), #21 (auto upload), #45 (backup client) |
+| Goal: personal/shared albums, family access | #18, #22 |
+| Goal: E2EE, user-controlled keys | #37 (primitives), #17 (object encryption/wrapping), #39 (key hierarchy), #60 (DEK contract) |
+| Goal: future-only revocation | #40 (epoch rotation), #23 (removed-member access) |
+| Goal: policy-based placement/replication | #41 ✅ closed, #42 (planner), #15 (hysteresis/budgets), #43 (replication worker) |
+| Goal: integrity, repair, recovery reporting | #14 (scrub/repair), #44 (quarantine), #47 (verify-before-commit), #59 (no silent relaxation), #16 (export), #32 (restore drills) |
+| Story: search and organize | #20 |
+| Story: operator inspect/repair/migrate | #13 ✅, #12 ✅, #59, #14, #54 (drain) |
+| Story: documented recovery | #16, #32 |
+| Security: client-side keys, per-object DEKs, versioned wrapping, fresh epochs, no custom crypto | #37, #17, #60, #39, #40 |
+| Security: metadata leakage documented | #38 ✅ closed today (PR #62) |
+| REQ-STO-001, 008 (policies, failure domains) | #9 ✅ |
+| REQ-STO-002, 003 (verified-only counting, separate tracking) | #10 ✅, #47, #43 |
+| REQ-STO-004, 005 (copy-verify-commit-retire; journaled jobs) | #12 ✅, #11 ✅, #47 |
+| REQ-STO-006, 007 (deficits visible, no relaxation; ephemeral excluded) | #13 ✅, #59 |
+| REQ-STO-009 (scrub/repair) | #14, #44 |
+| REQ-STO-010 (hysteresis/budgets/concurrency) | #15 |
+| REQ-STO-011 (safe drain/retirement) | #54 |
+| REQ-STO-012 (exportable inventory/recovery metadata) | #16 |
+| Acceptance: local backend contract tests | #28, #46; adapter #29 ✅ |
+| Acceptance: simulated fault/latency backend | #25 ✅ |
+| Acceptance: deterministic planning | #42 |
+| Acceptance: failures never reduce verified count; interrupted migrations reconcile | #30, #31, #47, #59 |
+| Acceptance: corrupt copies quarantined; restore drills | #44/#14; #32 |
 
-No requirement exists without an issue, so there is nothing to propose — filing anything would be a duplicate, which the skill forbids. (This independently confirms the earlier `--create` run logged today at 2026-12-15/19, which also planned 0.)
+## Flags and observations
 
-## Flagged for human review (not filed)
+- **Human review (unchanged from earlier runs today):** the goal "Mobile and web browsing experience" has no web-specific issue; open #19 is platform-agnostic and may be the intended coverage. Not filed — uncertain duplicate per skill rules.
+- Today's merges (#56, #58, #61 → closing #25, #29; #62 → closing #38) opened no coverage gap; the queue is otherwise identical to the previous plan-only run.
+- Out of PRD scope, not planned: threat-model open items (supply chain, malicious updates, key/client compromise) have no issues, but the PRD does not require them — nothing invented.
+- #35 (release artifacts) explicitly declares no PRD source; left untouched.
 
-- **"Mobile and web browsing experience"** (PRD Goals) has no web-specific issue. Open #19 "Upload and browse personal media" is platform-agnostic and may be the intended coverage; if a dedicated web client work item is wanted, that is a judgment call for the operator, not an unambiguous PRD gap.
-- **Out-of-scope observation:** `docs/threat-model/threat-model.md` lists supply chain, malicious updates, key compromise, and client compromise as explicitly open security areas with no issues behind them. The PRD does not require these, so I invented nothing — but they are the most plausible future sources of new issues.
-
-## Deferred
-
-Nothing deferred — the plan is empty, well under the 25-issue cap.
-
-Logged to `memory/logs/2026-12-19.md` under `### prd-issues`. No GitHub writes, no notification (preview-only runs report via output only).
+No notification sent (preview-only, nothing created).
 
 ## Summary
-- Mode: plan-only; 1 watched repo checked; PRD read completely from `docs/product/PRD.md`.
-- Planned 0, created 0, skipped 0 — every PRD requirement already maps to an existing open or closed issue.
-- Flagged the web-browsing goal (#19 may be intended coverage) and the threat-model's open security areas as human-review items.
-- Follow-up: none required from this run; if the operator wants web-client or threat-model-area work tracked, that would be a new PRD or an explicit operator request.
+
+- Executed `skills/prd-issues/SKILL.md` in plan-only mode against `ukiyo-p/ukiyo`.
+- Read `docs/product/PRD.md` completely; inspected 27 open + 9 closed issues with body-level meaning matching.
+- Result: 0 new issues planned, 0 created, 0 skipped, 0 deferred — full duplicate coverage of every PRD requirement. Exit: `PRD_ISSUES_PLAN_ONLY`.
+- Modified: `memory/logs/2026-12-19.md` (appended `### prd-issues` entry).
+- Follow-up for operator: decide whether the web browsing goal needs a dedicated issue or is covered by #19; several open issues (#28, #46) are now closeable by a human since their backing PRs merged.
