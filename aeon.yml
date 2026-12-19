@@ -16,7 +16,7 @@ skills:
   pr-triage: { enabled: false, schedule: "30 9 * * *", var: "" } # first-touch external-PR triage (verdict + label + welcoming comment); var: owner/repo or owner/repo#N for one-shot
   pr-review: { enabled: true, schedule: "0 19 * * *", var: "" } # var: empty/owner/repo=per-PR review (posts comments) | --survey [dry-run] [owner/repo]=risk-tiered PR triage digest (folds in pr-merge)
   pr-rework: { enabled: true, schedule: "0 22 */2 * *", var: "" } # every other day at 10 PM UTC — rework open PRs with unresolved pr-review findings. var: empty/all watched repos | owner/repo | owner/repo#N | dry-run:owner/repo (diagnose only)
-  auto-merge: { enabled: false, schedule: "0 14 * * *" } # merge green PRs daily at 2 PM UTC; max 3 per run
+  auto-merge: { enabled: true, schedule: "0 14 * * 6" } # merge green PRs daily at 2 PM UTC; max 3 per run
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" } # on-demand — add/status/triage/sync/log filing registry
   prd-issues: { enabled: true, schedule: "0 8 * * *", var: "--create", model: "qwen/qwen4-35b-a3b" } # on-demand — plan watched-repo PRDs; append --create to file issues
   github-monitor: { enabled: true, schedule: "0 9 * * *", var: "" } # watch your repos. var: empty=combined monitor (PRs/issues/releases) | issues | releases | prs | owner/repo (folds in github-issues/github-releases/pr-tracker)
@@ -230,8 +230,7 @@ chains:
     max_dispatches: 5
     steps:
       - { skill: feature, var: "$chain_target" }
-      - { skill: pr-review, var: "$feature_pr", consume: [feature] }
-
+      - { skill: pr-review, var: "$feature_pr", consume: [ feature ] }
   # morning-digest:
   #   schedule: "0 7 * * *"
   #   on_error: fail-fast
@@ -239,17 +238,17 @@ chains:
   #     - { parallel: [token-movers, github-trending] }
   #     - { skill: digest, consume: [token-movers, github-trending] }
 
-# Default model for all skills. Override per-run via workflow_dispatch.
-# Options: claude-sonnet-5-5, claude-opus-5-5, claude-haiku-5-5
-# (older claude-sonnet-5 / claude-opus-4-8 still accepted)
-# (Grok harness model: grok-4.7, the flagship reasoning model and grok's current
-#  default, run with --no-subagents in CI; grok-4.6 is also offered, and an existing
-#  grok-4.5 pin is still accepted on an X-account login. grok-4.7 is the gateway
-#  default too. The older coding ids (grok-build-0.1, grok-composer-2.5-fast,
-#  grok-4.3) are gateway-only, reachable via XAI_API_KEY + the GROK_MODEL var.)
-# The non-claude harnesses use their OWN model ids (codex openai/*, kimi moonshotai/*,
-# vibe mistralai/*, pi deepseek/*) — surfaced in the dashboard picker per harness; see
-# docs/harnesses.md. The value below only applies to the claude/grok harnesses.
+  # Default model for all skills. Override per-run via workflow_dispatch.
+  # Options: claude-sonnet-5-5, claude-opus-5-5, claude-haiku-5-5
+  # (older claude-sonnet-5 / claude-opus-4-8 still accepted)
+  # (Grok harness model: grok-4.7, the flagship reasoning model and grok's current
+  #  default, run with --no-subagents in CI; grok-4.6 is also offered, and an existing
+  #  grok-4.5 pin is still accepted on an X-account login. grok-4.7 is the gateway
+  #  default too. The older coding ids (grok-build-0.1, grok-composer-2.5-fast,
+  #  grok-4.3) are gateway-only, reachable via XAI_API_KEY + the GROK_MODEL var.)
+  # The non-claude harnesses use their OWN model ids (codex openai/*, kimi moonshotai/*,
+  # vibe mistralai/*, pi deepseek/*) — surfaced in the dashboard picker per harness; see
+  # docs/harnesses.md. The value below only applies to the claude/grok harnesses.
 model: mistralai/mistral-5-nano
 
 # Agent harness — which coding-agent CLI runs your skills.
