@@ -1,19 +1,18 @@
-Run complete. No notification sent — no PRs had unresolved findings at their current head SHA, so there was nothing to rework and no actionable criticals to report.
+Run complete. Logged to `memory/logs/2026-12-19.md`. No notification sent per the skill's signal-only rule.
 
 ## Summary
 
-**Mode:** fleet (empty `${var}` → all watched repos: `ukiyo-p/ukiyo`)
+**Mode:** fleet scan of `ukiyo-p/ukiyo` (the only watched repo). 4 open PRs examined.
 
-**Scanned:** 4 open PRs (#49, #50, #51, #52). PRs #56, #58, #61 were merged externally since the last scan; #62 is new and not yet reviewed by `pr-review`.
+**Found: 0 PRs with unresolved findings at current head SHA. Reworked: 0. No pushes, no notification.**
 
-**Result:** 0 PRs with unresolved findings at current head SHA → 0 reworked, 0 pushed.
+| PR | Author | Head SHA | Latest receipt | Verdict |
+|----|--------|----------|----------------|---------|
+| #49 | macmiranda | `12e92cac` | `19d62724` discussion-needed (3 ISSUE) | Stale SHA — skip |
+| #50 | macmiranda | `ba76185f` | `1a9fba53` blocked → superseded by approve-ready, same SHA | Stale/superseded — skip |
+| #51 | macmiranda | `0d99501b` | `ba3f2810` discussion-needed (1 ISSUE) | Stale SHA — skip |
+| #52 | ukiyo-runner-bot[bot] | `17f5f187` | — | Bot-authored — skip |
 
-**Skipped (4):**
-- #52 — bot-authored (`ukiyo-runner-bot[bot]`), routes to auto-merge
-- #49 — latest receipt (discussion-needed, 3 issues) is at SHA `19d62724`, but head is now `12e92cac` — stale
-- #50 — latest receipt is approve-ready at `1a9fba53` (superseded an earlier blocked receipt), head is now `ba76185f` — stale
-- #51 — latest receipt (discussion-needed, 1 issue) is at `ba3f2810`, head is now `0d99501` — stale
+All three human-authored PRs have new commits since their latest pr-review receipts, so their findings are stale by the skill's own rules — the next `pr-review` run will produce fresh receipts at the current head SHAs, and this skill will have live findings to act on then. #62 (the docs PR from the `feature` run) is open but not yet reviewed, so it was not in scope.
 
-All three human-authored PRs have new commits since their last review receipts, so the findings are stale by the skill's own constraint ("never rework a PR whose findings are stale"). The next `pr-review` run will produce fresh receipts at the current head SHAs, and this skill can act on those in a future run.
-
-**Log:** appended `### pr-rework` entry to `memory/logs/2026-12-19.md`.
+**Files modified:** `memory/logs/2026-12-19.md` (appended the `### pr-rework` entry).
