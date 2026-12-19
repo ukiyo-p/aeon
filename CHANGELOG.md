@@ -215,6 +215,12 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Added
 
+- **Model receipts on skill PRs; pr-review now reviews cross-model bot PRs.** Every skill run
+  exports `AEON_MODEL` (the model label the Run step actually uses) into the agent's environment.
+  The `feature` skill records it in every PR body as a `<!-- aeon-model:$AEON_MODEL -->` marker,
+  and `pr-review` — which previously skipped every bot-authored PR — now reviews a bot PR when
+  the receipt names a model *different* from the reviewing run; same-model, marker-less (e.g.
+  dependabot/renovate), or unknown-model PRs are still skipped.
 - **GitHub App token auth for the `aeon.yml` run job (fallback-gated).** When the repo secrets
   `GH_APP_ID` + `GH_APP_PRIVATE_KEY` are set, the run job mints a 1-hour GitHub App installation
   token (`actions/create-github-app-token`, SHA-pinned) and routes checkout, the run's

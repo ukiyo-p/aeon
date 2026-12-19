@@ -45,11 +45,11 @@ Noise is the documented failure mode of automated PR review. Every finding emitt
 ## For each repo
 
 For a repo scan, check every page so unchanged PRs cannot crowd out updated ones.
-For an exact PR use `gh pr view NUMBER -R owner/repo --json number,state,title,author,isDraft,labels,headRefOid` instead and require `OPEN`.
+For an exact PR use `gh pr view NUMBER -R owner/repo --json number,state,title,author,body,isDraft,labels,headRefOid` instead and require `OPEN`.
 
 ```bash
 gh api --paginate 'repos/owner/repo/pulls?state=open&per_page=100' \
-  --jq '.[] | {number,title,author:.user,isDraft:.draft,labels,headRefOid:.head.sha}'
+  --jq '.[] | {number,title,author:.user,isDraft:.draft,labels,headRefOid:.head.sha,body:.body}'
 ```
 
 The GitHub review receipt marks this PR as reviewed at one full head SHA for
@@ -65,7 +65,7 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
 - `isDraft: true`
 - title matches `^(WIP|\[WIP\]|Draft:)` (case-insensitive)
 - has label `no-review`, `do-not-merge`, `wip`, or `blocked`
-- author login contains `[bot]` (dependabot, renovate, etc.) or equals `aeonframework`
+- author login contains `[bot]` (dependabot, renovate, etc.) or equals `aeonframework`: **skip only if the PR is from the same model as this run or its model is unknown.** Read `$AEON_MODEL` (the model this run uses) and the PR body's `<!-- aeon-model:X -->` marker. If a marker exists and `X != $AEON_MODEL`, the PR is reviewable — do not skip it (record `bot-different-model` in the run summary). Same model, no marker, or an empty `$AEON_MODEL` → skip (record `bot-same-model` or `bot-unknown-model`). This is what lets a claude review rework a qwen-authored bot PR while never re-reviewing output from the same model (including dependabot/renovate PRs, which never carry a marker).
 - this account already posted a receipt-bearing review on this PR at its current `headRefOid`. Ask GitHub:
   ```bash
   ./scripts/dev-loop-review.sh reviewed owner/repo#NUMBER <headRefOid>
@@ -177,7 +177,7 @@ the receipt, and the notification gate uses the verdict line as its signal.
 Send **one** combined message per run via `./notify`:
 ```
 *PR Review - ${today}*
-Reviewed N, skipped K (drafts: x, bots: y, dup-SHA: z, bot-reviewed-recently: w).
+Reviewed N, skipped K (drafts: x, bots: y [same-model z1, unknown z2], dup-SHA: z, bot-reviewed-recently: w).
 - owner/repo#123: [verdict] - N critical, M issues
 ```
 

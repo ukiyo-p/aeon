@@ -33,6 +33,11 @@ case "$HARNESS" in
   claude|grok) BANNER_MODEL="$MODEL" ;;
   *)           BANNER_MODEL="${RH_HARNESS_MODEL:-$MODEL}" ;;
 esac
+# The model label this run actually uses, for skills to record (PR model receipts)
+# and compare (pr-review's same-model bot-PR skip). Exported so every child
+# process the agent spawns inherits it. RH_HARNESS_MODEL is the resolved adapter
+# model; claude/grok use their native $MODEL.
+export AEON_MODEL="$BANNER_MODEL"
 echo "Using harness: $HARNESS  |  model: $BANNER_MODEL"
 echo "SKILL_MODEL=$MODEL" >> "$GITHUB_OUTPUT"
 echo "HARNESS=$HARNESS" >> "$GITHUB_OUTPUT"   # read by the post-run scorer / feed-convert steps
