@@ -1,28 +1,23 @@
-## Auto-Merge Run — 2026-12-19
+## Summary
 
-**Result: 0 merged, 0 qualified, 7 considered.**
+Ran the **auto-merge** skill against the single watched repo `ukiyo-p/ukiyo` (live mode, no `AUTO_MERGE_DRY_RUN`, no `MAX_AUTO_MERGE` override).
 
-All 7 open PRs on `ukiyo-p/ukiyo` were skipped. Every PR fails at least two safety gates:
+**Result: 0 of 7 open PRs qualified. No merges, no notification.**
 
-| PR | Author | Size | Primary blockers |
-|----|--------|------|------------------|
-| #61 | `app/ukiyo-runner-bot` | 812 | `mergeStateStatus=BLOCKED`, author not allowlisted, size >500 |
-| #58 | `app/ukiyo-runner-bot` | 1103 | `mergeStateStatus=BLOCKED`, author not allowlisted, size >500 |
-| #56 | `app/ukiyo-runner-bot` | 835 | `mergeStateStatus=BLOCKED`, author not allowlisted, size >500 |
-| #52 | `app/ukiyo-runner-bot` | 687 | `mergeStateStatus=BLOCKED`, author not allowlisted, size >500 |
-| #51 | `macmiranda` | 680 | `mergeStateStatus=BLOCKED`, author not allowlisted, size >500 |
-| #50 | `macmiranda` | 853 | `mergeStateStatus=BLOCKED`, author not allowlisted, size >500 |
-| #49 | `macmiranda` | 418 | `mergeStateStatus=BLOCKED`, author not allowlisted |
+| PR | Author | Size | mergeStateStatus | Verdict |
+|----|--------|------|------------------|---------|
+| #61 | app/ukiyo-runner-bot | 812 | BLOCKED | SKIP (author, size, blocked) |
+| #58 | app/ukiyo-runner-bot | 1103 | BLOCKED | SKIP (author, size, blocked) |
+| #56 | app/ukiyo-runner-bot | 835 | BLOCKED | SKIP (author, size, blocked) |
+| #52 | app/ukiyo-runner-bot | 687 | BLOCKED | SKIP (author, size, blocked) |
+| #51 | macmiranda | 680 | BLOCKED | SKIP (author, size, blocked) |
+| #50 | macmiranda | 853 | BLOCKED | SKIP (author, size, blocked) |
+| #49 | macmiranda | 418 | BLOCKED | SKIP (author, blocked) |
 
-All PRs have green CI (SUCCESS) and are not drafts/forks, but `mergeStateStatus=BLOCKED` means branch protection gates are not satisfied, and neither `app/ukiyo-runner-bot` nor `macmiranda` appears in the author allowlist (only `dependabot[bot]`, `renovate[bot]`, `github-actions[bot]` are default; `memory/watched-repos.md` has no `## Trusted Authors` section).
+All seven PRs fail at least the author-allowlist gate (no `## Trusted Authors` section exists in `memory/watched-repos.md`, so only the three default bot logins are eligible) and the `mergeStateStatus == "CLEAN"` gate (all are `BLOCKED`); six of seven also exceed the 500-line size cap. All checks were green (`SUCCESS`), so CI is not the blocker — the repo simply has no allowlisted authors configured.
 
 **Files touched:**
-- Created `memory/topics/auto-merge-state.json` (state schema bootstrap)
-- Appended `### auto-merge` entry to `memory/logs/2026-12-19.md`
+- `memory/topics/auto-merge-state.json` — `last_run` bumped to `2026-12-19T14:37:08Z` (validated with `jq empty`; `prs` left empty since no attempts were made)
+- `memory/logs/2026-12-19.md` — appended a second `### auto-merge` entry for this run
 
-**No notification sent** — no merges succeeded and no retry-cap hits.
-
-**To unblock auto-merge for this repo**, an operator would need to either:
-1. Add trusted authors to `memory/watched-repos.md` under `## Trusted Authors`, and/or
-2. Apply `auto-merge-large` labels to PRs exceeding the 500-line cap, and/or
-3. Resolve the branch-protection BLOCKED state on the PRs.
+No notification sent (no merges, no retry-cap hits), per the skill's signal-only rule.
