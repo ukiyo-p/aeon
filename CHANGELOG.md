@@ -179,6 +179,13 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **The vibe adapter now reports the model that actually ran.** Its envelope carried no
+  `model`, so every vibe run was recorded as `vibe-default` (source=requested) in token
+  usage, run manifests and dashboards — even though export.json names the model via
+  `config.active_model`. That value is the staged config's ALIAS (e.g. `or-cheap`), so
+  the adapter resolves it through `~/.vibe/config.toml`'s `[[models]]` mapping
+  (alias → name) and emits the real provider id; an unmapped value passes through as the
+  CLI's own claim.
 - **`pr-rework` no longer switches the run's own checkout.** Step 3 told the agent to run
   `gh pr checkout` inside `$GITHUB_WORKSPACE`, so a rework run ended on the PR branch and the
   post-run steps died (`scripts/effective-model.sh: No such file or directory`, exit 127; the
