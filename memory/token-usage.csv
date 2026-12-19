@@ -77,3 +77,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-19,feature,qwen3.8-max,11309416,89906,11123139,0
 2026-12-19,pr-review,deepseek/deepseek-v4.1-flash-1214,2739741,57142,2644736,0
 2026-12-19,pr-review,deepseek/deepseek-v4.1-flash-1214,404569,4628,356992,0
+2026-12-19,pr-rework,deepseek/deepseek-v4.1-flash-1214,1911111,18193,1852032,0

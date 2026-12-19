@@ -1,18 +1,9 @@
-Run complete. Logged to `memory/logs/2026-12-19.md`. No notification sent per the skill's signal-only rule.
+ℹ️ PR Rework - 2026-12-19
 
-## Summary
+*PR Rework - 2026-12-19*
 
-**Mode:** fleet scan of `ukiyo-p/ukiyo` (the only watched repo). 4 open PRs examined.
+Found 1 PR with unresolved review findings.
+Reworked 1: ukiyo-p/ukiyo#51 (pushed bacfda7)
+Skipped 2 (already approved / bot-authored)
 
-**Found: 0 PRs with unresolved findings at current head SHA. Reworked: 0. No pushes, no notification.**
-
-| PR | Author | Head SHA | Latest receipt | Verdict |
-|----|--------|----------|----------------|---------|
-| #49 | macmiranda | `12e92cac` | `19d62724` discussion-needed (3 ISSUE) | Stale SHA — skip |
-| #50 | macmiranda | `ba76185f` | `1a9fba53` blocked → superseded by approve-ready, same SHA | Stale/superseded — skip |
-| #51 | macmiranda | `0d99501b` | `ba3f2810` discussion-needed (1 ISSUE) | Stale SHA — skip |
-| #52 | ukiyo-runner-bot[bot] | `17f5f187` | — | Bot-authored — skip |
-
-All three human-authored PRs have new commits since their latest pr-review receipts, so their findings are stale by the skill's own rules — the next `pr-review` run will produce fresh receipts at the current head SHAs, and this skill will have live findings to act on then. #62 (the docs PR from the `feature` run) is open but not yet reviewed, so it was not in scope.
-
-**Files modified:** `memory/logs/2026-12-19.md` (appended the `### pr-rework` entry).
+#51 [ISSUE] crates/storage/storage-replication/src/lib.rs:141 - the planner treated any rise in `verified_replica_count` as progress, so it scheduled a copy that closed no requirement when the only gap was an unrepresented failure-domain kind. `plan()` now requires the simulated copy to shrink `replica_deficit` or drop a kind from `missing_domain_kinds`. Two new unit tests; `cargo test --workspace` 26/0, fmt and clippy clean.
