@@ -179,6 +179,14 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **`pr-rework` no longer switches the run's own checkout.** Step 3 told the agent to run
+  `gh pr checkout` inside `$GITHUB_WORKSPACE`, so a rework run ended on the PR branch and the
+  post-run steps died (`scripts/effective-model.sh: No such file or directory`, exit 127; the
+  standing-instruction restore failed on a `CLAUDE.md` pathspec). PRs are now reworked in a
+  throwaway clone under `RUNNER_TEMP` — origin is the target repo there, so `git push origin HEAD`
+  still reaches the PR branch — and `scripts/run-skill.sh` resolves `effective-model.sh` from the
+  pristine `GITHUB_SHA` copy, so post-run bookkeeping survives any working-tree drift.
+  (2026-12-19 incident, run 50479769579.)
 - **`run-harness` scratch cleanup no longer races dying children.** The EXIT trap's `rm -rf` could report
   `Directory not empty` when a harness child re-created a file between unlink passes after timeout's KILL;
   cleanup now retries once after a second and suppresses the noise.

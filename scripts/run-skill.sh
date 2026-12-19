@@ -299,7 +299,12 @@ fi
 # Record the model the run's envelope reports, not the one config asked
 # for: a gateway can remap it. Writes SKILL_MODEL, SKILL_MODEL_REQUESTED
 # and SKILL_MODEL_SOURCE (token-usage.csv, signed run manifest).
-printf '%s' "$CLAUDE_OUTPUT" | bash scripts/effective-model.sh "$HARNESS" "$BASE_MODEL" "${RH_MODEL_ARG:-}" >> "$GITHUB_OUTPUT"
+# Run the pristine GITHUB_SHA copy (stdin+args only, no repo-relative
+# imports): post-run bookkeeping must keep working even if the agent left
+# the working tree on another branch or edited the file (2026-12-19
+# pr-rework incident: `gh pr checkout` in the run checkout made
+# scripts/effective-model.sh vanish → exit 127 here).
+printf '%s' "$CLAUDE_OUTPUT" | bash <(git show "$GITHUB_SHA:scripts/effective-model.sh") "$HARNESS" "$BASE_MODEL" "${RH_MODEL_ARG:-}" >> "$GITHUB_OUTPUT"
 # Same value for the Token usage notice below (the helper's line is the last one).
 EFFECTIVE_MODEL=$(sed -n 's/^SKILL_MODEL=//p' "$GITHUB_OUTPUT" | tail -1)
 
