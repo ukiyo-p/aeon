@@ -99,12 +99,37 @@ sed -e 's/"session_id":"sess-export"/"session_id":"sess-retry"/' \
     "$TMP/export-nocost.json" > "$TMP/export-retry.json"
 SCHEMA='{"type":"object","required":["score"]}'
 
+# Staged ~/.vibe/config.toml as scripts/install-harness.sh writes it (the OpenRouter
+# path): top-level active_model holds the ALIAS, [[models]] maps alias -> the real
+# provider id. The adapter resolves export.json's config.active_model through it.
+mkdir -p "$TMP/vh-alias"
+cat > "$TMP/vh-alias/config.toml" <<'TOML'
+active_model = "or-cheap"
+
+[[providers]]
+name = "openrouter"
+api_base = "https://openrouter.ai/api/v1"
+api_key_env_var = "OPENROUTER_API_KEY"
+api_style = "openai"
+
+[[models]]
+name = "mistralai/mistral-5-nano"
+provider = "openrouter"
+alias = "or-cheap"
+
+[[models]]
+name = "mistralai/mistral-medium-3-5"
+provider = "openrouter"
+alias = "or-medium"
+TOML
+
 # run_vibe NAME [MODE] -> envelope on stdout, adapter rc. Knobs (VIBE_FIXTURE,
 # VIBE_FIXTURE_RETRY, VIBE_EXPORT_FIXTURE, VIBE_EXPORT_FIXTURE_RETRY, VIBE_RC,
-# RH_MODEL, RH_MAX_TURNS, RH_COMPAT_RULES, RH_APPEND_SYSTEM_PROMPT,
+# VIBE_HOME, RH_MODEL, RH_MAX_TURNS, RH_COMPAT_RULES, RH_APPEND_SYSTEM_PROMPT,
 # RH_JSON_SCHEMA) are passed as prefix assignments on the call. Every call site
 # below runs inside a command substitution, so those assignments cannot leak
-# into the next test.
+# into the next test. VIBE_HOME defaults to a nonexistent dir so no test can
+# read the real ~/.vibe.
 run_vibe() {
   local name=$1 mode=${2:-write} tmpd="$TMP/$1-tmp"
   mkdir -p "$tmpd"
@@ -114,6 +139,7 @@ run_vibe() {
     VIBE_EXPORT_FIXTURE="${VIBE_EXPORT_FIXTURE-$TMP/export.json}" \
     VIBE_EXPORT_FIXTURE_RETRY="${VIBE_EXPORT_FIXTURE_RETRY:-}" \
     VIBE_RC="${VIBE_RC:-0}" \
+    VIBE_HOME="${VIBE_HOME:-$TMP/no-such-vibe-home}" \
     PATH="$TMP/bin:$PATH" \
     RH_LIB="$ROOT/harness-adapter/lib" RH_TMPDIR="$tmpd" RH_PROMPT_FILE="$TMP/prompt" \
     RH_MODE="$mode" RH_MODEL="${RH_MODEL:-}" RH_MAX_TURNS="${RH_MAX_TURNS:-}" \
@@ -126,7 +152,7 @@ calls() { wc -l < "$TMP/calls" | tr -d ' '; }
 argval() { grep -A1 -x -- "$1" "$2" | tail -1; }   # argval FLAG ARGSFILE -> its value
 
 # --- 1. real usage + cost from export.json -----------------------------------
-ENV_OUT=$(run_vibe success write)
+ENV_OUT=$(VIBE_HOME="$TMP/vh-alias" run_vibe success write)
 if jq -e . >/dev/null 2>&1 <<<"$ENV_OUT"; then ok "adapter emits a JSON envelope"; else bad "no JSON envelope: $ENV_OUT $(cat "$TMP/stderr")"; fi
 if validate_envelope <<<"$ENV_OUT"; then ok "envelope passes validate_envelope"; else bad "envelope fails validate_envelope"; fi
 [ "$(got .result)" = AEON_VIBE_OK ] && ok "result is the last assistant text part" || bad "result=$(got .result)"
@@ -137,8 +163,52 @@ if validate_envelope <<<"$ENV_OUT"; then ok "envelope passes validate_envelope";
   || bad "total_cost_usd=$(got '.total_cost_usd // "absent"')"
 [ "$(got .session_id)" = sess-export ] && ok "export.json session_id wins over the array-scraped one" \
   || bad "session_id=$(got .session_id)"
-[ "$(got 'has("model")')" = false ] && ok "no .model (export.json only exposes the config alias)" \
-  || bad "unexpected .model=$(got .model)"
+[ "$(got .model)" = "mistralai/mistral-5-nano" ] \
+  && ok ".model resolves export.json's config alias through the staged [[models]]" \
+  || bad "model=$(got '.model // "absent"')"
+
+# --- 1b. model reporting: name match, passthrough, and the no-config case ------
+# active_model equals a [[models]] entry's NAME directly (not an alias).
+jq -c '.config.active_model = "mistralai/mistral-5-nano"' "$TMP/export.json" > "$TMP/export-modelname.json"
+ENV_OUT=$(VIBE_HOME="$TMP/vh-alias" VIBE_EXPORT_FIXTURE="$TMP/export-modelname.json" run_vibe modelname write)
+[ "$(got .model)" = "mistralai/mistral-5-nano" ] \
+  && ok "active_model matching a [[models]] name is reported directly" \
+  || bad "modelname model=$(got '.model // "absent"')"
+
+# No export.json at all: the config's own top-level active_model resolves too.
+ENV_OUT=$(VIBE_HOME="$TMP/vh-alias" VIBE_EXPORT_FIXTURE="" run_vibe modelfromcfg write)
+[ "$(got .model)" = "mistralai/mistral-5-nano" ] \
+  && ok "no export.json falls back to the config's active_model, still alias-resolved" \
+  || bad "modelfromcfg model=$(got '.model // "absent"')"
+
+# No export.json and no config -> no .model (the old requested behaviour).
+ENV_OUT=$(VIBE_EXPORT_FIXTURE="" run_vibe nomodel write)
+[ "$(got 'has("model")')" = false ] && ok "no export.json and no config -> no .model" \
+  || bad "nomodel unexpected .model=$(got .model)"
+
+# active_model is a raw provider id the config does not map -> reported as-is:
+# it is the CLI's own statement of what ran.
+mkdir -p "$TMP/vh-raw"
+cat > "$TMP/vh-raw/config.toml" <<'TOML'
+active_model = "mistralai/other-model"
+
+[[models]]
+name = "mistralai/mistral-5-nano"
+provider = "openrouter"
+alias = "or-cheap"
+TOML
+jq -c '.config.active_model = "mistralai/other-model"' "$TMP/export.json" > "$TMP/export-modelraw.json"
+ENV_OUT=$(VIBE_HOME="$TMP/vh-raw" VIBE_EXPORT_FIXTURE="$TMP/export-modelraw.json" run_vibe modelrawid write)
+[ "$(got .model)" = "mistralai/other-model" ] \
+  && ok "active_model matching no [[models]] entry is reported as-is" \
+  || bad "modelrawid model=$(got '.model // "absent"')"
+
+# active_model present, config missing -> reported as-is, envelope still valid.
+ENV_OUT=$(run_vibe modelnocfg write)
+[ "$(got .model)" = or-cheap ] \
+  && ok "alias reported as-is when no config is available to map it" \
+  || bad "modelnocfg model=$(got '.model // "absent"')"
+if validate_envelope <<<"$ENV_OUT"; then ok "model-bearing envelope passes validate_envelope"; else bad "modelnocfg envelope: $ENV_OUT"; fi
 grep -q "char/4 estimate" "$TMP/stderr" && bad "real usage must not fall back to the estimate: $(cat "$TMP/stderr")" \
   || ok "no estimate note when export.json carries usage"
 

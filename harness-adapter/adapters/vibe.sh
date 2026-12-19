@@ -231,4 +231,35 @@ fi
 # 1.28e-05, which emit_envelope's decimal check drops as "no cost" (the trap
 # pi.sh's pi_cost_fmt exists for).
 [ -n "$VCOST" ] && VCOST=$(awk -v c="$VCOST" 'BEGIN { s = sprintf("%.10f", c); sub(/0+$/, "", s); sub(/\.$/, "", s); print s }')
-emit_envelope "$RESULT" "${VIN:-0}" "${VOUT:-0}" "${VCR:-0}" 0 "$VCOST" "${SID:-}"
+# MODEL: export.json's config.active_model is the vibe config ALIAS (e.g.
+# "or-cheap"), never a provider id — emitting it raw is noise to
+# effective-model.sh. install-harness.sh stages the requested model into
+# config.toml's [[models]] as `name` with that alias on `alias`, so mapping
+# active_model through [[models]] (alias -> name) yields the id that actually
+# ran. An active_model matching no [[models]] entry is still the CLI's own
+# statement of what it ran, so it passes through as-is rather than being
+# dropped. Absent/parse-failure anywhere leaves VMODEL empty (no .model key),
+# exactly the old behaviour; the adapter runs under `set -uo pipefail`, so
+# every step below must stay quiet and tolerant.
+VCONF="${VIBE_HOME:-$HOME/.vibe}/config.toml"
+VACTIVE=""
+if [ -f "$VX" ]; then
+  VACTIVE=$(jq -r '(.config.active_model // "") | if type == "string" then . else "" end' "$VX" 2>/dev/null) || VACTIVE=""
+fi
+if [ -z "$VACTIVE" ] && [ -f "$VCONF" ]; then
+  VACTIVE=$(sed -n 's/^[[:space:]]*active_model[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$VCONF" 2>/dev/null | head -n1)
+fi
+VMODEL=""
+if [ -n "$VACTIVE" ]; then
+  VMODEL=$(awk -v act="$VACTIVE" '
+    function qval(s) { sub(/^[^"]*"/, "", s); sub(/".*$/, "", s); return s }
+    function hit() { if (inblk && nm != "" && al == act) { found = 1; print nm; exit } }
+    /^[[:space:]]*\[\[models\]\][[:space:]]*$/ { hit(); inblk = 1; nm = ""; al = ""; next }
+    /^[[:space:]]*\[/ { hit(); inblk = 0; next }
+    inblk && /^[[:space:]]*name[[:space:]]*=[[:space:]]*"/  { nm = qval($0); next }
+    inblk && /^[[:space:]]*alias[[:space:]]*=[[:space:]]*"/ { al = qval($0); next }
+    END { if (!found) hit() }
+  ' "$VCONF" 2>/dev/null) || VMODEL=""
+  [ -z "$VMODEL" ] && VMODEL="$VACTIVE"
+fi
+emit_envelope "$RESULT" "${VIN:-0}" "${VOUT:-0}" "${VCR:-0}" 0 "$VCOST" "${SID:-}" "${VMODEL:-}"
