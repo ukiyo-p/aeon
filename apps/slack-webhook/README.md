@@ -15,12 +15,13 @@ and dispatches the `messages.yml` workflow in `ukiyo-p/aeon`.
 
 ## Local development
 
-Use Node.js 22 or newer and Wrangler 4.169.0:
+Use Node.js 22 or newer. The Worker uses the official Octokit SDK (`octokit` 5.0.7) for GitHub App authentication and REST API requests.
 
 ```sh
 cp .dev.vars.example .dev.vars
 # Fill in the four secret values in .dev.vars.
-npx --yes wrangler@4.169.0 dev
+npm install
+npm run dev
 ```
 
 The `.dev.vars` file is ignored by Git. Never commit it.
@@ -35,7 +36,7 @@ The non-secret variables are in [wrangler.toml](wrangler.toml):
 - `GITHUB_WORKFLOW_ID`
 - `GITHUB_REF`
 
-The Worker requires these existing Cloudflare secret bindings:
+The Worker requires these existing Cloudflare secret bindings. Octokit's App client signs the GitHub App JWT, creates and caches installation access tokens, and refreshes them before expiry; the Worker does not construct JWTs or call the token endpoint manually:
 
 | Secret | Purpose |
 | --- | --- |
@@ -70,6 +71,9 @@ Wrangler dry run before deployment.
 From this directory:
 
 ```sh
-npx --yes wrangler@4.169.0 deploy --dry-run
-CLOUDFLARE_API_TOKEN=... npx --yes wrangler@4.169.0 deploy
+npm install
+npm run check
+npm test
+npm run dry-run
+CLOUDFLARE_API_TOKEN=... npm run deploy
 ```

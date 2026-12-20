@@ -1,4 +1,5 @@
 import { tracing } from "cloudflare:workers";
+import { getGitHubInstallationOctokit } from "./github-app.js";
 const encoder = new TextEncoder();
 
 function describeLogMessage(stage, reason, fields) {
@@ -16,8 +17,10 @@ function describeLogMessage(stage, reason, fields) {
     case "slack_user_not_allowed": return "The Slack sender is not included in the configured workflow-trigger allowlist.";
     case "github_workflow_not_configured": return "No GitHub Actions workflow identifier is configured for this Worker.";
     case "workflow_dispatch_prepared": return "Prepared a GitHub Actions workflow dispatch request.";
-    case "github_token_exchange_started": return "Building a signed GitHub App JWT and requesting an installation access token.";
-    case "github_token_exchange_succeeded": return "GitHub accepted the App authentication and issued an installation access token.";
+    case "github_app_client_created": return "Created the Octokit client for the configured GitHub App installation.";
+    case "github_app_client_failed": return "Could not initialize the Octokit GitHub App client.";
+    case "github_token_exchange_started": return "Octokit is requesting an installation access token for the GitHub App.";
+    case "github_token_exchange_succeeded": return "Octokit obtained an installation access token from GitHub.";
     case "github_token_exchange_failed": return error
       ? "GitHub App installation-token creation failed: " + error
       : "Could not create a GitHub App installation access token. Check the App private-key format and credentials.";
@@ -83,32 +86,53 @@ async function verifySlackSignature(body, timestamp, signature, secret) {
   }
 }
 
-async function tracedGitHubFetch(spanName, route, url, init, attributes = {}) {
+function githubHeader(headers, name) {
+  if (!headers) return null;
+  return headers[name] || headers.get?.(name) || null;
+}
+
+function githubErrorDetail(error) {
+  const data = error?.response?.data;
+  if (data !== undefined) {
+    try { return JSON.stringify(data).slice(0, 320); } catch {}
+  }
+  return String(error?.message || error).slice(0, 320);
+}
+
+async function tracedGitHubRequest(spanName, route, operation, attributes = {}) {
   return tracing.enterSpan(spanName, async (span) => {
     const started = Date.now();
-    const target = new URL(url);
     span.setAttributes({
       "app.outbound.system": "github",
-      "server.address": target.hostname,
-      "http.request.method": init?.method || "GET",
+      "server.address": "api.github.com",
+      "http.request.method": "POST",
       "http.route": route,
       ...attributes
     });
     try {
-      // Cloudflare automatically creates a child HTTP client span for fetch().
-      const response = await fetch(url, init);
+      const result = await operation();
+      const status = Number(result?.status || 0);
+      const requestId = githubHeader(result?.headers, "x-github-request-id");
       span.setAttributes({
-        "http.response.status_code": response.status,
-        "github.request_id": response.headers.get("x-github-request-id") || "",
-        "app.outbound.ok": response.ok
+        ...(status ? { "http.response.status_code": status } : {}),
+        "github.request_id": requestId || "",
+        "app.outbound.ok": true
       });
-      span.setStatus(response.ok
-        ? {code:"ok"}
-        : {code:"error", message:"GitHub API returned HTTP " + response.status});
-      return response;
+      span.setStatus({ code: "ok" });
+      return result;
     } catch (error) {
+      const status = Number(error?.status || error?.response?.status || 0);
+      const requestId = githubHeader(error?.response?.headers, "x-github-request-id");
+      span.setAttributes({
+        ...(status ? { "http.response.status_code": status } : {}),
+        "github.request_id": requestId || "",
+        "app.outbound.ok": false
+      });
       span.recordException(error);
-      span.setStatus({code:"error", message:"GitHub outbound request failed"});
+      span.setStatus({
+        code: "error",
+        message: status ? "GitHub API returned HTTP " + status : "GitHub outbound request failed"
+      });
       throw error;
     } finally {
       span.setAttribute("app.outbound.duration_ms", Date.now() - started);
@@ -116,127 +140,10 @@ async function tracedGitHubFetch(spanName, route, url, init, attributes = {}) {
   });
 }
 
-function concatBytes(...arrays) {
-  const total = arrays.reduce((sum, item) => sum + item.length, 0);
-  const result = new Uint8Array(total);
-  let offset = 0;
-  for (const item of arrays) { result.set(item, offset); offset += item.length; }
-  return result;
+function githubRequestId(result) {
+  return githubHeader(result?.headers, "x-github-request-id");
 }
 
-function derLength(length) {
-  if (length < 0x80) return Uint8Array.of(length);
-  const bytes = [];
-  let value = length;
-  while (value > 0) { bytes.unshift(value & 0xff); value >>>= 8; }
-  return Uint8Array.of(0x80 | bytes.length, ...bytes);
-}
-
-function derElement(tag, content) {
-  return concatBytes(Uint8Array.of(tag), derLength(content.length), content);
-}
-
-function pkcs1ToPkcs8(pkcs1) {
-  // PKCS#8 PrivateKeyInfo wrapper for the rsaEncryption algorithm.
-  const version = Uint8Array.of(0x02, 0x01, 0x00);
-  const rsaAlgorithm = Uint8Array.of(
-    0x30, 0x0d,
-    0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01,
-    0x05, 0x00
-  );
-  const privateKeyOctets = derElement(0x04, pkcs1);
-  return derElement(0x30, concatBytes(version, rsaAlgorithm, privateKeyOctets));
-}
-
-function decodeGitHubPrivateKey(value) {
-  if (typeof value !== "string" || !value.trim()) {
-    throw new Error("GitHub App private-key secret is empty or not a string.");
-  }
-  let normalized = value.trim()
-    .replace(/\\r\\n/g, "\n")
-    .replace(/\\n/g, "\n")
-    .replace(/\\r/g, "\n")
-    .replace(/\r\n?/g, "\n");
-  normalized = normalized.replace(/^["']|["']$/g, "").trim();
-  const match = normalized.match(/-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/);
-  if (!match) {
-    throw new Error("GitHub App private-key secret is not a PEM block. Store the complete downloaded PEM, including its BEGIN and END lines.");
-  }
-  const label = match[1];
-  if (label !== "PRIVATE KEY" && label !== "RSA PRIVATE KEY") {
-    throw new Error("Unsupported GitHub App private-key PEM type: " + label + ". Expected PRIVATE KEY (PKCS#8) or RSA PRIVATE KEY (PKCS#1).");
-  }
-  const base64 = match[2].replace(/\s/g, "");
-  if (!base64 || !/^[A-Za-z0-9+/]*={0,2}$/.test(base64) || base64.length % 4 === 1) {
-    throw new Error("GitHub App private-key PEM contains invalid Base64 data. Check that the secret is complete and has not been altered.");
-  }
-  let binary;
-  try {
-    binary = atob(base64);
-  } catch {
-    throw new Error("GitHub App private-key PEM could not be Base64-decoded. Check the PEM contents and newline formatting.");
-  }
-  const decoded = Uint8Array.from(binary, char => char.charCodeAt(0));
-  return label === "RSA PRIVATE KEY" ? pkcs1ToPkcs8(decoded) : decoded;
-}
-
-async function githubInstallationToken(env) {
-  const now = Math.floor(Date.now()/1000);
-  const issuer = String(env.GITHUB_APP_ID || "").trim();
-  if (!issuer) throw new Error("GitHub App ID is not configured.");
-
-  // Encode raw bytes as unpadded Base64URL (RFC 7515), without regex-sensitive
-  // replacement of the Base64 alphabet.
-  const base64UrlEncode = bytes => {
-    let binary = "";
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary)
-      .replaceAll("+", "-")
-      .replaceAll("/", "_")
-      .replace(/=+$/g, "");
-  };
-  const encodeJson = value => base64UrlEncode(encoder.encode(JSON.stringify(value)));
-
-  const header = encodeJson({alg:"RS256",typ:"JWT"});
-  const payload = encodeJson({iat:now-60,exp:now+540,iss:issuer});
-  const keyBytes = decodeGitHubPrivateKey(env.GITHUB_APP_PRIVATE_KEY);
-  let key;
-  try {
-    key = await crypto.subtle.importKey("pkcs8",keyBytes,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
-  } catch (error) {
-    throw new Error("GitHub App private key was decoded but Web Crypto could not import it as an RSA PKCS#8 key. Verify that the configured PEM is the GitHub App private key. " + String(error?.message || error).slice(0,180));
-  }
-
-  const unsigned = header+"."+payload;
-  const signatureBytes = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,encoder.encode(unsigned)));
-  const signature = base64UrlEncode(signatureBytes);
-  const jwt = unsigned+"."+signature;
-
-  // Refuse to send a malformed token; record only safe structural metadata.
-  const segments = jwt.split(".");
-  if (segments.length !== 3 || segments.some(segment => !/^[A-Za-z0-9_-]+$/.test(segment))) {
-    throw new Error("Generated GitHub App JWT failed local Base64URL format validation.");
-  }
-  tracing.getActiveSpan()?.setAttributes({
-    "github.jwt.segment_count":segments.length,
-    "github.jwt.header_length":segments[0].length,
-    "github.jwt.payload_length":segments[1].length,
-    "github.jwt.signature_length":segments[2].length,
-    "github.jwt.base64url_valid":true,
-    "github.jwt.algorithm":"RS256",
-    "github.jwt.issued_at":now-60,
-    "github.jwt.expires_at":now+540
-  });
-
-  const response = await tracedGitHubFetch("github.installation_token.http","/app/installations/{installation_id}/access_tokens","https://api.github.com/app/installations/"+env.GITHUB_INSTALLATION_ID+"/access_tokens",{method:"POST",headers:{Authorization:"Bearer "+jwt,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"slack-github-workflow-worker"}},{"github.operation":"installation_token_exchange"});
-  if (!response.ok) {
-    const excerpt = (await response.text()).slice(0,300);
-    throw new Error("github_token_exchange_http_"+response.status+": "+excerpt);
-  }
-  const data = await response.json();
-  if (!data?.token) throw new Error("GitHub installation-token response did not contain a token.");
-  return data.token;
-}
 export default {
  async fetch(request, env) {
   const url = new URL(request.url);
@@ -290,18 +197,69 @@ export default {
     const workflow = env.GITHUB_WORKFLOW_ID;
     if (!workflow) { appLog("error","configuration","github_workflow_not_configured",request); return new Response("Workflow not configured",{status:500}); }
     appLog("info","workflow","workflow_dispatch_prepared",request,{repository:env.GITHUB_OWNER+"/"+env.GITHUB_REPOSITORY,workflow,ref:env.GITHUB_REF || "main",slack_user:event.user || null,channel:event.channel || null});
-    let token;
+    let octokit;
+    try {
+      octokit = await getGitHubInstallationOctokit(env);
+      appLog("info","github_auth","github_installation_client_created",request,{repository:env.GITHUB_OWNER+"/"+env.GITHUB_REPOSITORY});
+    } catch (error) {
+      const detail = githubErrorDetail(error);
+      appLog("error","github_auth","github_app_client_failed",request,{message:"Could not initialize the GitHub App installation client. "+detail,error:detail});
+      diagnostic("github_auth","github_app_client_failed",request,{error:detail});
+      return new Response("GitHub authentication configuration failed",{status:502});
+    }
+
     const tokenStartedAt = Date.now();
     appLog("info","github_auth","github_token_exchange_started",request,{repository:env.GITHUB_OWNER+"/"+env.GITHUB_REPOSITORY});
-    try { token = await githubInstallationToken(env); appLog("info","github_auth","github_token_exchange_succeeded",request,{duration_ms:Date.now()-tokenStartedAt}); } catch (error) { const detail=String(error?.message || error).slice(0,400); appLog("error","github_auth","github_token_exchange_failed",request,{message:"GitHub App authentication failed before workflow dispatch. "+detail,duration_ms:Date.now()-tokenStartedAt,error:detail}); diagnostic("github_auth","github_token_exchange_failed",request,{message:"GitHub App authentication failed while preparing the installation token. "+detail,error:detail}); return new Response("GitHub authentication failed",{status:502}); }
+    try {
+      await tracedGitHubRequest(
+        "github.installation_token.http",
+        "/app/installations/{installation_id}/access_tokens",
+        () => octokit.auth({type:"installation",installationId:Number(env.GITHUB_INSTALLATION_ID)}),
+        {"github.operation":"installation_token_exchange"}
+      );
+      appLog("info","github_auth","github_token_exchange_succeeded",request,{duration_ms:Date.now()-tokenStartedAt});
+    } catch (error) {
+      const detail = githubErrorDetail(error);
+      appLog("error","github_auth","github_token_exchange_failed",request,{message:"GitHub App authentication failed before workflow dispatch. "+detail,duration_ms:Date.now()-tokenStartedAt,error:detail,http_status:error?.status || null});
+      diagnostic("github_auth","github_token_exchange_failed",request,{message:"GitHub App authentication failed while preparing the installation token. "+detail,error:detail,http_status:error?.status || null});
+      return new Response("GitHub authentication failed",{status:502});
+    }
+
     appLog("info","github_dispatch","github_workflow_dispatch_started",request,{repository:env.GITHUB_OWNER+"/"+env.GITHUB_REPOSITORY,workflow,ref:env.GITHUB_REF || "main"});
     const dispatchStartedAt = Date.now();
     let dispatch;
-    try { dispatch = await tracedGitHubFetch("github.workflow_dispatch.http","/repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches","https://api.github.com/repos/"+encodeURIComponent(env.GITHUB_OWNER)+"/"+encodeURIComponent(env.GITHUB_REPOSITORY)+"/actions/workflows/"+encodeURIComponent(workflow)+"/dispatches",{method:"POST",headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"slack-github-workflow-worker"},body:JSON.stringify({ref:env.GITHUB_REF || "main",inputs:{slack_user:event.user,slack_channel:event.channel,slack_text:command}})},{"github.operation":"workflow_dispatch","github.repository":env.GITHUB_OWNER+"/"+env.GITHUB_REPOSITORY,"github.workflow":workflow,"github.ref":env.GITHUB_REF || "main"});
-    } catch (error) { appLog("error","github_dispatch","github_dispatch_network_error",request,{duration_ms:Date.now()-dispatchStartedAt,workflow,error:String(error?.message || error).slice(0,300)}); diagnostic("github_dispatch","github_dispatch_network_error",request,{error:String(error?.message || error).slice(0,300),workflow}); return new Response("GitHub dispatch failed",{status:502}); }
-    appLog(dispatch.ok ? "info" : "error","github_dispatch",dispatch.ok ? "github_workflow_dispatch_accepted" : "github_workflow_dispatch_rejected",request,{http_status:dispatch.status,duration_ms:Date.now()-dispatchStartedAt,github_request_id:dispatch.headers.get("x-github-request-id"),workflow,ref:env.GITHUB_REF || "main"});
-    if (!dispatch.ok) { const excerpt = (await dispatch.text()).slice(0,400); diagnostic("github_dispatch","github_dispatch_rejected",request,{http_status:dispatch.status,github_request_id:dispatch.headers.get("x-github-request-id"),response_excerpt:excerpt,workflow,ref:env.GITHUB_REF || "main"}); return new Response("GitHub dispatch failed",{status:502}); }
-    appLog("info","github_dispatch","github_workflow_dispatched",request,{http_status:dispatch.status,github_request_id:dispatch.headers.get("x-github-request-id"),workflow,ref:env.GITHUB_REF || "main",slack_user:event.user || null,channel:event.channel || null});
+    try {
+      dispatch = await tracedGitHubRequest(
+        "github.workflow_dispatch.http",
+        "/repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches",
+        () => octokit.request("POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches",{
+          owner:env.GITHUB_OWNER,
+          repo:env.GITHUB_REPOSITORY,
+          workflow_id:workflow,
+          ref:env.GITHUB_REF || "main",
+          inputs:{
+            slack_user:event.user,
+            slack_channel:event.channel,
+            slack_text:command
+          }
+        }),
+        {
+          "github.operation":"workflow_dispatch",
+          "github.repository":env.GITHUB_OWNER+"/"+env.GITHUB_REPOSITORY,
+          "github.workflow":workflow,
+          "github.ref":env.GITHUB_REF || "main"
+        }
+      );
+    } catch (error) {
+      const detail = githubErrorDetail(error);
+      const status = Number(error?.status || error?.response?.status || 0);
+      const reason = status ? "github_workflow_dispatch_rejected" : "github_dispatch_network_error";
+      appLog("error","github_dispatch",reason,request,{duration_ms:Date.now()-dispatchStartedAt,workflow,http_status:status || null,error:detail});
+      diagnostic("github_dispatch",reason,request,{error:detail,workflow,http_status:status || null});
+      return new Response("GitHub dispatch failed",{status:502});
+    }
+    appLog("info","github_dispatch","github_workflow_dispatch_accepted",request,{http_status:dispatch.status,duration_ms:Date.now()-dispatchStartedAt,github_request_id:githubRequestId(dispatch),workflow,ref:env.GITHUB_REF || "main"});
+    appLog("info","github_dispatch","github_workflow_dispatched",request,{http_status:dispatch.status,github_request_id:githubRequestId(dispatch),workflow,ref:env.GITHUB_REF || "main",slack_user:event.user || null,channel:event.channel || null});
     appLog("info","complete","slack_to_github_workflow_complete",request,{total_duration_ms:Date.now()-requestStartedAt,workflow,ref:env.GITHUB_REF || "main"});
     return new Response("Workflow dispatched",{status:200});
   }
