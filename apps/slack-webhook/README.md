@@ -1,7 +1,9 @@
 # Slack → GitHub Actions Worker
 
 This directory contains the source and Wrangler configuration for the
-`slack-github-workflow` Cloudflare Worker.
+`slack-github-workflow` Cloudflare Worker. The Worker source is kept verbatim
+from the deployed script; CI validates it with Node's syntax check and a Wrangler
+dry run rather than reformatting the production snapshot.
 
 The Worker accepts Slack Events API requests at:
 
