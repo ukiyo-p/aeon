@@ -10,7 +10,7 @@
       "apps/**/*.mjs",
       "!**/*.d.ts",
       "!apps/dashboard/lib/skill-icons.data.ts",
-      "!apps/slack-webhook/src/worker.js"
+      "!apps/slack-webhook/**"
     ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
