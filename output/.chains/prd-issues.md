@@ -1,54 +1,37 @@
-# PRD → Issues: preview (PRD_ISSUES_PLAN_ONLY)
+## prd-issues — create mode, no new work
 
-**Mode:** plan-only (`var` empty, no `--create`) — no GitHub writes performed.
-**Watched repos checked:** `ukiyo-p/ukiyo` (from `memory/watched-repos.md`).
-**PRD source:** `docs/product/PRD.md` on `main`, read completely. It is the only document under `docs/prd/` or `docs/product/`.
-**Queue inspected:** 27 open + 9 closed issues, matched by meaning against issue bodies.
+**Mode:** create (`--create`) · **Watched repos checked:** `ukiyo-p/ukiyo` (only entry in `memory/watched-repos.md`)
 
-## Proposed new issues: 0
+**PRD source:** `docs/product/PRD.md` on `main`, read completely — the only Markdown/MDX/text document under `docs/prd/` or `docs/product/`.
 
-Every PRD requirement is already covered by an existing issue. Full coverage map:
+**Queue inspected:** 25 open + 11 closed issues. Change since the 2026-12-19 runs: #37 (vetted cryptographic primitives) and #31 (migration reconciliation test suite) closed via merges; no new issues opened, no PRD edits.
 
-| PRD requirement | Existing coverage |
+**Result: 0 planned, 0 created, 0 skipped, 0 deferred.** Every PRD requirement maps to an existing issue by meaning:
+
+| PRD section | Coverage |
 |---|---|
-| Goal: mobile/web browsing; automatic phone upload | #19 (upload/browse), #21 (auto upload), #45 (backup client) |
-| Goal: personal/shared albums, family access | #18, #22 |
-| Goal: E2EE, user-controlled keys | #37 (primitives), #17 (object encryption/wrapping), #39 (key hierarchy), #60 (DEK contract) |
-| Goal: future-only revocation | #40 (epoch rotation), #23 (removed-member access) |
-| Goal: policy-based placement/replication | #41 ✅ closed, #42 (planner), #15 (hysteresis/budgets), #43 (replication worker) |
-| Goal: integrity, repair, recovery reporting | #14 (scrub/repair), #44 (quarantine), #47 (verify-before-commit), #59 (no silent relaxation), #16 (export), #32 (restore drills) |
-| Story: search and organize | #20 |
-| Story: operator inspect/repair/migrate | #13 ✅, #12 ✅, #59, #14, #54 (drain) |
-| Story: documented recovery | #16, #32 |
-| Security: client-side keys, per-object DEKs, versioned wrapping, fresh epochs, no custom crypto | #37, #17, #60, #39, #40 |
-| Security: metadata leakage documented | #38 ✅ closed today (PR #62) |
-| REQ-STO-001, 008 (policies, failure domains) | #9 ✅ |
-| REQ-STO-002, 003 (verified-only counting, separate tracking) | #10 ✅, #47, #43 |
-| REQ-STO-004, 005 (copy-verify-commit-retire; journaled jobs) | #12 ✅, #11 ✅, #47 |
-| REQ-STO-006, 007 (deficits visible, no relaxation; ephemeral excluded) | #13 ✅, #59 |
-| REQ-STO-009 (scrub/repair) | #14, #44 |
-| REQ-STO-010 (hysteresis/budgets/concurrency) | #15 |
-| REQ-STO-011 (safe drain/retirement) | #54 |
-| REQ-STO-012 (exportable inventory/recovery metadata) | #16 |
-| Acceptance: local backend contract tests | #28, #46; adapter #29 ✅ |
-| Acceptance: simulated fault/latency backend | #25 ✅ |
-| Acceptance: deterministic planning | #42 |
-| Acceptance: failures never reduce verified count; interrupted migrations reconcile | #30, #31, #47, #59 |
-| Acceptance: corrupt copies quarantined; restore drills | #44/#14; #32 |
+| REQ-STO-001..008 | closed #9, #10, #11, #12, #13; invariants also open #47, #59 |
+| REQ-STO-009 scrub/repair | open #14, #44 |
+| REQ-STO-010 hysteresis/budgets | open #15 |
+| REQ-STO-011 drain/retirement | open #54 |
+| REQ-STO-012 export/recovery metadata | open #16 |
+| E2EE / user-controlled keys | closed #37; open #17, #39, #60 (per-object DEK) |
+| Future-only revocation | open #40, #23 |
+| Albums / family membership | open #18, #22 |
+| Upload / browse / search / auto-upload | open #19, #20, #21, #45 |
+| Policy-based placement | closed #41; open #42, #15 |
+| Metadata leakage documented | closed #38 |
+| Initial acceptance | open #28, #46, #30, #32; closed #25, #29, #31 |
 
-## Flags and observations
+**Human-review flag (unchanged, not filed):** the goal "Mobile and web browsing experience" has no web-specific issue; open #19 "Upload and browse personal media" is platform-agnostic and may be the intended coverage. Per skill rules, uncertain duplicates are excluded from creation — a human should decide whether a separate web-client issue is warranted.
 
-- **Human review (unchanged from earlier runs today):** the goal "Mobile and web browsing experience" has no web-specific issue; open #19 is platform-agnostic and may be the intended coverage. Not filed — uncertain duplicate per skill rules.
-- Today's merges (#56, #58, #61 → closing #25, #29; #62 → closing #38) opened no coverage gap; the queue is otherwise identical to the previous plan-only run.
-- Out of PRD scope, not planned: threat-model open items (supply chain, malicious updates, key/client compromise) have no issues, but the PRD does not require them — nothing invented.
-- #35 (release artifacts) explicitly declares no PRD source; left untouched.
+No GitHub writes were made (empty plan, so `--create` had nothing to file). No notification sent per the skill's signal rule.
 
-No notification sent (preview-only, nothing created).
+Exit: `PRD_ISSUES_NO_NEW_WORK`
 
 ## Summary
-
-- Executed `skills/prd-issues/SKILL.md` in plan-only mode against `ukiyo-p/ukiyo`.
-- Read `docs/product/PRD.md` completely; inspected 27 open + 9 closed issues with body-level meaning matching.
-- Result: 0 new issues planned, 0 created, 0 skipped, 0 deferred — full duplicate coverage of every PRD requirement. Exit: `PRD_ISSUES_PLAN_ONLY`.
-- Modified: `memory/logs/2026-12-19.md` (appended `### prd-issues` entry).
-- Follow-up for operator: decide whether the web browsing goal needs a dedicated issue or is covered by #19; several open issues (#28, #46) are now closeable by a human since their backing PRs merged.
+- Read `skills/prd-issues/SKILL.md`, `memory/watched-repos.md`, and recent logs; executed in create mode.
+- Read `docs/product/PRD.md` from `ukiyo-p/ukiyo@main` completely; inspected 25 open + 11 closed issues.
+- Re-verified full requirement coverage after #37/#31 closed; 0 new issues planned or created.
+- Created `memory/logs/2026-12-20.md` with the `### prd-issues` run record.
+- Follow-up for operator: decide whether the "web browsing" goal needs its own issue or is covered by #19.

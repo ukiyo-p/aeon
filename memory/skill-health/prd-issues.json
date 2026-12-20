@@ -1,10 +1,10 @@
 {
   "skill": "prd-issues",
-  "last_analyzed": "2026-12-19T20:15:55Z",
+  "last_analyzed": "2026-12-20T12:04:22Z",
   "quality_score": 4,
-  "assessment": "Legitimate plan-only no-op with a complete PRD-to-issue coverage map; spot-checks against the live GitHub API confirmed cited issues (#19, #54, #60 open with matching titles; #38 closed today via PR #62), the human-review flag on the web-browsing gap and closeable-issue follow-ups are honest and actionable, and behavior matches SKILL.md's preview-only contract.",
+  "assessment": "Verified no-op run: full PRD-to-issue coverage table with accurate, spot-checked issue IDs/states (#19 open 'Upload and browse personal media', #37 closed 2026-12-19, #31 closed via merged PR #63), correct duplicate-exclusion behavior, and a concrete human-review follow-up on the web-client gap.",
   "flags": [],
-  "avg_score": 2.57,
+  "avg_score": 2.75,
   "history": [
     {
       "date": "2026-11-29",
@@ -51,6 +51,13 @@
       "date": "2026-12-19",
       "score": 4,
       "ts": "2026-12-19T20:15:55Z",
+      "harness": "qwen",
+      "model": "qwen4-max"
+    },
+    {
+      "date": "2026-12-20",
+      "score": 4,
+      "ts": "2026-12-20T12:04:22Z",
       "harness": "qwen",
       "model": "qwen4-max"
     }
