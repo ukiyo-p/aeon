@@ -1,5 +1,6 @@
 import { tracing } from "cloudflare:workers";
 import { getGitHubInstallationOctokit } from "./github-app.js";
+import { buildSlackRepositoryDispatch } from "./dispatch.js";
 const encoder = new TextEncoder();
 
 function describeLogMessage(stage, reason, fields) {
@@ -11,12 +12,13 @@ function describeLogMessage(stage, reason, fields) {
     case "slack_challenge_accepted": return "Accepted Slack URL verification and returned the challenge.";
     case "slack_signature_verified": return "Verified the Slack request signature successfully.";
     case "slack_event_ignored": return "Ignored this Slack event because it is not an app mention.";
+    case "slack_empty_message": return "Ignored this Slack app mention because it has no message text.";
     case "slack_app_mention_accepted": return "Received a Slack app mention and started sender authorization.";
-    case "slack_mention_received": return "The Slack app mention passed authorization and is ready for workflow dispatch.";
-    case "slack_user_allowed": return "The Slack sender is included in the configured workflow-trigger allowlist.";
-    case "slack_user_not_allowed": return "The Slack sender is not included in the configured workflow-trigger allowlist.";
-    case "github_workflow_not_configured": return "No GitHub Actions workflow identifier is configured for this Worker.";
-    case "workflow_dispatch_prepared": return "Prepared a GitHub Actions workflow dispatch request.";
+    case "slack_mention_received": return "The Slack app mention passed authorization and is ready for repository dispatch.";
+    case "slack_user_allowed": return "The Slack sender is included in the configured dispatch allowlist.";
+    case "slack_user_not_allowed": return "The Slack sender is not included in the configured dispatch allowlist.";
+    case "github_repository_not_configured": return "No GitHub owner/repository is configured for this Worker.";
+    case "repository_dispatch_prepared": return "Prepared a GitHub repository_dispatch request.";
     case "github_app_client_created": return "Created the Octokit client for the configured GitHub App installation.";
     case "github_app_client_failed": return "Could not initialize the Octokit GitHub App client.";
     case "github_token_exchange_started": return "Octokit is requesting an installation access token for the GitHub App.";
@@ -24,16 +26,14 @@ function describeLogMessage(stage, reason, fields) {
     case "github_token_exchange_failed": return error
       ? "GitHub App installation-token creation failed: " + error
       : "Could not create a GitHub App installation access token. Check the App private-key format and credentials.";
-    case "github_workflow_dispatch_started": return "Submitting the configured workflow dispatch request to the GitHub Actions API.";
-    case "github_workflow_dispatch_accepted": return "GitHub accepted the workflow dispatch request.";
-    case "github_workflow_dispatch_rejected": return "GitHub rejected the workflow dispatch request.";
+    case "github_repository_dispatch_started": return "Submitting the repository_dispatch request to the GitHub API.";
+    case "github_repository_dispatch_accepted": return "GitHub accepted the repository_dispatch request.";
+    case "github_repository_dispatch_rejected": return "GitHub rejected the repository_dispatch request.";
     case "github_dispatch_network_error": return "The request to GitHub failed before a dispatch response was received." + (error ? " Details: " + error : "");
-    case "github_workflow_dispatched": return "GitHub confirmed receipt of the workflow dispatch request.";
-    case "slack_to_github_workflow_complete": return "The Slack mention was processed and GitHub accepted the workflow dispatch.";
-    case "slack_payload_acknowledged": return "Acknowledged a valid Slack payload that did not require a workflow dispatch.";
+    case "github_repository_dispatched": return "GitHub confirmed receipt of the repository_dispatch request.";
+    case "slack_to_github_dispatch_complete": return "The Slack mention was processed and GitHub accepted the repository_dispatch.";
+    case "slack_payload_acknowledged": return "Acknowledged a valid Slack payload that did not require a repository dispatch.";
     case "slack_invalid_payload": return "The request body could not be parsed as a valid Slack Events API payload." + (error ? " Details: " + error : "");
-    case "slack_user_not_allowed": return "The Slack sender is not authorized to trigger this workflow.";
-    case "github_dispatch_rejected": return "GitHub rejected the workflow dispatch request.";
     default:
       return "Worker " + String(stage || "event").replace(/_/g, " ") + ": " +
         String(reason || "event processed").replace(/_/g, " ") + ".";
@@ -194,9 +194,10 @@ export default {
     appLog(userAllowed ? "info" : "warn","authorization",userAllowed ? "slack_user_allowed" : "slack_user_not_allowed",request,{slack_user:event.user || null,allowlist_configured:allowed.length>0,allowlist_size:allowed.length,authorization:"valid_slack_signature"});
     if (!userAllowed) { diagnostic("authorization","slack_user_not_allowed",request,{slack_user:event.user || null}); return new Response("Forbidden",{status:403}); }
     appLog("info","mention","slack_mention_received",request,{slack_user:event.user || null,channel:event.channel || null,text_length:command.length});
-    const workflow = env.GITHUB_WORKFLOW_ID;
-    if (!workflow) { appLog("error","configuration","github_workflow_not_configured",request); return new Response("Workflow not configured",{status:500}); }
-    appLog("info","workflow","workflow_dispatch_prepared",request,{repository:env.GITHUB_OWNER+"/"+env.GITHUB_REPOSITORY,workflow,ref:env.GITHUB_REF || "main",slack_user:event.user || null,channel:event.channel || null});
+    if (!command) { appLog("info","event_filter","slack_empty_message",request,{slack_user:event.user || null,channel:event.channel || null}); return new Response("Ignored",{status:200}); }
+    if (!env.GITHUB_OWNER || !env.GITHUB_REPOSITORY) { appLog("error","configuration","github_repository_not_configured",request); return new Response("Repository not configured",{status:500}); }
+    const dispatchPayload = buildSlackRepositoryDispatch(event,payload.event_id);
+    appLog("info","dispatch","repository_dispatch_prepared",request,{repository:env.GITHUB_OWNER+"/"+env.GITHUB_REPOSITORY,event_type:dispatchPayload.event_type,slack_user:event.user || null,channel:event.channel || null});
     let octokit;
     try {
       octokit = await getGitHubInstallationOctokit(env);
@@ -220,48 +221,41 @@ export default {
       appLog("info","github_auth","github_token_exchange_succeeded",request,{duration_ms:Date.now()-tokenStartedAt});
     } catch (error) {
       const detail = githubErrorDetail(error);
-      appLog("error","github_auth","github_token_exchange_failed",request,{message:"GitHub App authentication failed before workflow dispatch. "+detail,duration_ms:Date.now()-tokenStartedAt,error:detail,http_status:error?.status || null});
+      appLog("error","github_auth","github_token_exchange_failed",request,{message:"GitHub App authentication failed before repository dispatch. "+detail,duration_ms:Date.now()-tokenStartedAt,error:detail,http_status:error?.status || null});
       diagnostic("github_auth","github_token_exchange_failed",request,{message:"GitHub App authentication failed while preparing the installation token. "+detail,error:detail,http_status:error?.status || null});
       return new Response("GitHub authentication failed",{status:502});
     }
 
-    appLog("info","github_dispatch","github_workflow_dispatch_started",request,{repository:env.GITHUB_OWNER+"/"+env.GITHUB_REPOSITORY,workflow,ref:env.GITHUB_REF || "main"});
+    appLog("info","github_dispatch","github_repository_dispatch_started",request,{repository:env.GITHUB_OWNER+"/"+env.GITHUB_REPOSITORY,event_type:dispatchPayload.event_type});
     const dispatchStartedAt = Date.now();
     let dispatch;
     try {
       dispatch = await tracedGitHubRequest(
-        "github.workflow_dispatch.http",
-        "/repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches",
-        () => octokit.request("POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches",{
+        "github.repository_dispatch.http",
+        "/repos/{owner}/{repo}/dispatches",
+        () => octokit.request("POST /repos/{owner}/{repo}/dispatches",{
           owner:env.GITHUB_OWNER,
           repo:env.GITHUB_REPOSITORY,
-          workflow_id:workflow,
-          ref:env.GITHUB_REF || "main",
-          inputs:{
-            slack_user:event.user,
-            slack_channel:event.channel,
-            slack_text:command
-          }
+          ...dispatchPayload
         }),
         {
-          "github.operation":"workflow_dispatch",
+          "github.operation":"repository_dispatch",
           "github.repository":env.GITHUB_OWNER+"/"+env.GITHUB_REPOSITORY,
-          "github.workflow":workflow,
-          "github.ref":env.GITHUB_REF || "main"
+          "github.event_type":dispatchPayload.event_type
         }
       );
     } catch (error) {
       const detail = githubErrorDetail(error);
       const status = Number(error?.status || error?.response?.status || 0);
-      const reason = status ? "github_workflow_dispatch_rejected" : "github_dispatch_network_error";
-      appLog("error","github_dispatch",reason,request,{duration_ms:Date.now()-dispatchStartedAt,workflow,http_status:status || null,error:detail});
-      diagnostic("github_dispatch",reason,request,{error:detail,workflow,http_status:status || null});
+      const reason = status ? "github_repository_dispatch_rejected" : "github_dispatch_network_error";
+      appLog("error","github_dispatch",reason,request,{duration_ms:Date.now()-dispatchStartedAt,event_type:dispatchPayload.event_type,http_status:status || null,error:detail});
+      diagnostic("github_dispatch",reason,request,{error:detail,event_type:dispatchPayload.event_type,http_status:status || null});
       return new Response("GitHub dispatch failed",{status:502});
     }
-    appLog("info","github_dispatch","github_workflow_dispatch_accepted",request,{http_status:dispatch.status,duration_ms:Date.now()-dispatchStartedAt,github_request_id:githubRequestId(dispatch),workflow,ref:env.GITHUB_REF || "main"});
-    appLog("info","github_dispatch","github_workflow_dispatched",request,{http_status:dispatch.status,github_request_id:githubRequestId(dispatch),workflow,ref:env.GITHUB_REF || "main",slack_user:event.user || null,channel:event.channel || null});
-    appLog("info","complete","slack_to_github_workflow_complete",request,{total_duration_ms:Date.now()-requestStartedAt,workflow,ref:env.GITHUB_REF || "main"});
-    return new Response("Workflow dispatched",{status:200});
+    appLog("info","github_dispatch","github_repository_dispatch_accepted",request,{http_status:dispatch.status,duration_ms:Date.now()-dispatchStartedAt,github_request_id:githubRequestId(dispatch),event_type:dispatchPayload.event_type});
+    appLog("info","github_dispatch","github_repository_dispatched",request,{http_status:dispatch.status,github_request_id:githubRequestId(dispatch),event_type:dispatchPayload.event_type,slack_user:event.user || null,channel:event.channel || null});
+    appLog("info","complete","slack_to_github_dispatch_complete",request,{total_duration_ms:Date.now()-requestStartedAt,event_type:dispatchPayload.event_type});
+    return new Response("Dispatch sent",{status:200});
   }
   appLog("info","slack_payload","slack_payload_acknowledged",request,{payload_type:payload.type || null});
   return new Response("OK",{status:200});

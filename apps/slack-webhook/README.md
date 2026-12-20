@@ -2,7 +2,7 @@
 
 This directory contains the source and Wrangler configuration for the
 `slack-github-workflow` Cloudflare Worker. The Worker began as a copy of the
-deployed script; GitHub App authentication and workflow dispatch now use the
+deployed script; GitHub App authentication and repository dispatch now use the
 Octokit SDK. The dedicated CI job validates syntax, unit tests, and the Wrangler
 bundle.
 
@@ -12,7 +12,9 @@ The Worker accepts Slack Events API requests at:
 
 It validates Slack request signatures, returns Slack URL-verification
 challenges, filters for `app_mention`, enforces the configured sender allowlist,
-and dispatches the `messages.yml` workflow in `ukiyo-p/aeon`.
+and sends a `repository_dispatch` event to `ukiyo-p/aeon`. The event uses the
+`slack-message` event type, which `.github/workflows/messages.yml` already
+handles like `telegram-message`.
 
 ## Local development
 
@@ -34,8 +36,6 @@ The non-secret variables are in [wrangler.toml](wrangler.toml):
 - `ALLOWED_SLACK_USER_IDS`
 - `GITHUB_OWNER`
 - `GITHUB_REPOSITORY`
-- `GITHUB_WORKFLOW_ID`
-- `GITHUB_REF`
 
 The Worker requires these existing Cloudflare secret bindings. Octokit's App client signs the GitHub App JWT, creates and caches installation access tokens, and refreshes them before expiry; the Worker does not construct JWTs or call the token endpoint manually:
 
@@ -50,6 +50,11 @@ Set or rotate these values in Cloudflare Workers & Pages →
 `slack-github-workflow` → Settings → Variables and Secrets. The repository
 contains only the required secret names, never their values. Wrangler checks
 that all four bindings exist before deployment.
+
+The GitHub App installation needs **Contents: read and write** access to
+`GITHUB_OWNER/GITHUB_REPOSITORY` (the permission that authorizes
+`repository_dispatch`). The `messages.yml` workflow must exist on the
+repository's default branch.
 
 ## CI deployment
 
