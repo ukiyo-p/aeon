@@ -95,10 +95,10 @@
     "last_dispatch": "2026-12-20T20:42:31Z"
   },
   "pr-rework": {
-    "last_status": "dispatched",
-    "last_success": "2026-12-19T22:04:26Z",
-    "total_runs": 4,
-    "total_successes": 4,
+    "last_status": "success",
+    "last_success": "2026-12-20T20:44:52Z",
+    "total_runs": 5,
+    "total_successes": 5,
     "total_failures": 0,
     "consecutive_failures": 0,
     "success_rate": 1,
