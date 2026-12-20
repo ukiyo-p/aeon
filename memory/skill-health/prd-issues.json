@@ -1,10 +1,10 @@
 {
   "skill": "prd-issues",
-  "last_analyzed": "2026-12-20T20:25:59Z",
+  "last_analyzed": "2026-12-20T21:16:55Z",
   "quality_score": 4,
-  "assessment": "Legitimate, well-verified no-op: full PRD-to-issue coverage table independently re-checked against the live queue (25 open + 11 closed, corroborated by memory logs and other runs), correct zero-creation decision, carried human-review flag on #19, and concrete follow-ups (PR #66 CODEOWNER review for #60); specifics match logged facts rather than invention.",
+  "assessment": "Legitimate no-op executed rigorously: live PRD and queue re-verification with a concrete requirement-to-issue coverage table whose issue numbers and queue state (25 open/11 closed, #60 open, PR #66 pending review) corroborate the run's memory log and sibling skill logs; carried human-review flag and correct suppression of writes/notify per skill rules.",
   "flags": [],
-  "avg_score": 2.89,
+  "avg_score": 3,
   "history": [
     {
       "date": "2026-11-29",
@@ -65,6 +65,13 @@
       "date": "2026-12-20",
       "score": 4,
       "ts": "2026-12-20T20:25:59Z",
+      "harness": "qwen",
+      "model": "qwen4-max"
+    },
+    {
+      "date": "2026-12-20",
+      "score": 4,
+      "ts": "2026-12-20T21:16:55Z",
       "harness": "qwen",
       "model": "qwen4-max"
     }
