@@ -6,12 +6,12 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
 # Non-secret runtime configuration mirrored from the currently deployed Worker.
+# App mentions are delivered as repository_dispatch events of type "slack-message",
+# which .github/workflows/messages.yml listens for.
 [vars]
 ALLOWED_SLACK_USER_IDS = "U091J1J6518"
 GITHUB_OWNER = "ukiyo-p"
 GITHUB_REPOSITORY = "aeon"
-GITHUB_WORKFLOW_ID = "messages.yml"
-GITHUB_REF = "main"
 
 # Wrangler verifies that these secret bindings already exist before deploying.
 # Their values are managed in Cloudflare and are never committed to this repo.
