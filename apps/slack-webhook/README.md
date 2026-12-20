@@ -1,0 +1,73 @@
+# Slack → GitHub Actions Worker
+
+This directory contains the source and Wrangler configuration for the
+`slack-github-workflow` Cloudflare Worker.
+
+The Worker accepts Slack Events API requests at:
+
+`https://slack-github-workflow.maurelio-dev.workers.dev/slack/events`
+
+It validates Slack request signatures, returns Slack URL-verification
+challenges, filters for `app_mention`, enforces the configured sender allowlist,
+and dispatches the `messages.yml` workflow in `ukiyo-p/aeon`.
+
+## Local development
+
+Use Node.js 22 or newer and Wrangler 4.169.0:
+
+```sh
+cp .dev.vars.example .dev.vars
+# Fill in the four secret values in .dev.vars.
+npx --yes wrangler@4.169.0 dev
+```
+
+The `.dev.vars` file is ignored by Git. Never commit it.
+
+## Runtime configuration
+
+The non-secret variables are in [wrangler.toml](wrangler.toml):
+
+- `ALLOWED_SLACK_USER_IDS`
+- `GITHUB_OWNER`
+- `GITHUB_REPOSITORY`
+- `GITHUB_WORKFLOW_ID`
+- `GITHUB_REF`
+
+The Worker requires these existing Cloudflare secret bindings:
+
+| Secret | Purpose |
+| --- | --- |
+| `SLACK_SIGNING_SECRET` | Verifies Slack Events API signatures. |
+| `GITHUB_APP_ID` | GitHub App identifier used for authentication. |
+| `GITHUB_APP_PRIVATE_KEY` | GitHub App private key PEM. |
+| `GITHUB_INSTALLATION_ID` | Installation used to obtain a repository-scoped token. |
+
+Set or rotate these values in Cloudflare Workers & Pages → 
+`slack-github-workflow` → Settings → Variables and Secrets. The repository
+contains only the required secret names, never their values. Wrangler checks
+that all four bindings exist before deployment.
+
+## CI deployment
+
+The workflow
+[`deploy-slack-webhook.yml`](../../.github/workflows/deploy-slack-webhook.yml)
+deploys the Worker when files under `apps/slack-webhook/` change on `main`,
+or when manually dispatched from `main`.
+
+Add one repository Actions secret:
+
+- `CLOUDFLARE_API_TOKEN`: an account-owned Cloudflare API token with Workers
+  **Editor** access scoped to this Worker (or the Workers product scope).
+
+The Cloudflare account ID is already recorded in `wrangler.toml`, so no
+separate account-ID secret is needed. The workflow performs a credential-free
+Wrangler dry run before deployment.
+
+## Manual deployment
+
+From this directory:
+
+```sh
+npx --yes wrangler@4.169.0 deploy --dry-run
+CLOUDFLARE_API_TOKEN=... npx --yes wrangler@4.169.0 deploy
+```

@@ -1,0 +1,41 @@
+name = "slack-github-workflow"
+main = "src/worker.js"
+account_id = "2f87d377f2f8b8c804a47d4879d56cd1"
+compatibility_date = "2026-12-20"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+# Non-secret runtime configuration mirrored from the currently deployed Worker.
+[vars]
+ALLOWED_SLACK_USER_IDS = "U091J1J6518"
+GITHUB_OWNER = "ukiyo-p"
+GITHUB_REPOSITORY = "aeon"
+GITHUB_WORKFLOW_ID = "messages.yml"
+GITHUB_REF = "main"
+
+# Wrangler verifies that these secret bindings already exist before deploying.
+# Their values are managed in Cloudflare and are never committed to this repo.
+[secrets]
+required = [
+  "SLACK_SIGNING_SECRET",
+  "GITHUB_APP_ID",
+  "GITHUB_APP_PRIVATE_KEY",
+  "GITHUB_INSTALLATION_ID",
+]
+
+# Preserve full Workers Logs and Traces observability for every invocation.
+[observability]
+enabled = true
+head_sampling_rate = 1
+redact_query_string = false
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+persist = true
+invocation_logs = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
+persist = true

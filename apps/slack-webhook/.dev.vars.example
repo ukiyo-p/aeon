@@ -1,0 +1,5 @@
+# Copy to .dev.vars and replace each placeholder. Never commit .dev.vars.
+SLACK_SIGNING_SECRET="replace-with-your-Slack-signing-secret"
+GITHUB_APP_ID="replace-with-your-GitHub-App-ID"
+GITHUB_APP_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nreplace-with-the-full-private-key\n-----END PRIVATE KEY-----"
+GITHUB_INSTALLATION_ID="replace-with-your-GitHub-App-installation-ID"
