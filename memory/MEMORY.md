@@ -3,6 +3,7 @@
 
 ## About This Repo
 - Autonomous agent running on GitHub Actions via a coding-agent harness (Claude Code by default)
+- Slack notification/inbound channel: `ukiyo` (renamed from `aeon` on 2026-12-19; wired by `SLACK_CHANNEL_ID` + webhook, so the name is cosmetic)
 
 ## Recent Articles
 | Date | Title | Topic |

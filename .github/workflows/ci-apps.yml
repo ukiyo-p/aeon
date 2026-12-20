@@ -198,3 +198,29 @@ jobs:
       # instead of at deploy time.
       - name: Bundle (wrangler --dry-run, no credentials needed)
         run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-dist"
+
+
+  slack-webhook:
+    timeout-minutes: 3
+    name: slack-webhook — Octokit bundle and tests
+    # This Worker keeps a production-derived source file; its dedicated checks
+    # validate syntax, pure auth-config helpers, and Wrangler's npm bundle.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/slack-webhook
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Unit tests
+        run: npm test
+      - name: Bundle (wrangler --dry-run, no credentials needed)
+        run: npm run dry-run

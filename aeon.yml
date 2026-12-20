@@ -15,11 +15,11 @@ skills:
   miroshark-matchday: { enabled: false, schedule: "0 9 * * 5", var: "" } # Friday — pays $1 USDC each (x402, Finance District wallet, $4/run cap) for one MiroShark matchday sim per league (PL, Serie A, La Liga); delivers share links + reports, renders videos on local runs. var: league subset (pl,seriea,laliga) or one custom scenario
   pr-triage: { enabled: false, schedule: "30 9 * * *", var: "" } # first-touch external-PR triage (verdict + label + welcoming comment); var: owner/repo or owner/repo#N for one-shot
   pr-review: { enabled: true, schedule: "0 19 * * *", var: "" } # var: empty/owner/repo=per-PR review (posts comments) | --survey [dry-run] [owner/repo]=risk-tiered PR triage digest (folds in pr-merge)
-  pr-rework: { enabled: true, schedule: "0 22 */2 * *", var: "" } # every other day at 10 PM UTC — rework open PRs with unresolved pr-review findings. var: empty/all watched repos | owner/repo | owner/repo#N | dry-run:owner/repo (diagnose only)
+  pr-rework: { enabled: true, schedule: "0 14 * * *", var: "" } # every other day at 10 PM UTC — rework open PRs with unresolved pr-review findings. var: empty/all watched repos | owner/repo | owner/repo#N | dry-run:owner/repo (diagnose only)
   auto-merge: { enabled: true, schedule: "0 14 * * 6" } # merge green PRs daily at 2 PM UTC; max 3 per run
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" } # on-demand — add/status/triage/sync/log filing registry
-  prd-issues: { enabled: true, schedule: "0 8 * * *", var: "--create", harness: "qwen", model: "qwen4-max" } # on-demand — plan watched-repo PRDs; append --create to file issues
-  github-monitor: { enabled: true, schedule: "0 9 * * *", var: "" } # watch your repos. var: empty=combined monitor (PRs/issues/releases) | issues | releases | prs | owner/repo (folds in github-issues/github-releases/pr-tracker)
+  prd-issues: { enabled: true, schedule: "0 20 * * *", var: "--create", harness: "qwen", model: "qwen4-max" } # on-demand — plan watched-repo PRDs; append --create to file issues
+  github-monitor: { enabled: true, schedule: "30 12 * * *", var: "" } # watch your repos. var: empty=combined monitor (PRs/issues/releases) | issues | releases | prs | owner/repo (folds in github-issues/github-releases/pr-tracker)
   github-trending: { enabled: false, schedule: "0 9 * * *", var: "" } # trending repos + Hugging Face Hub. var: empty=GitHub | <lang> | hf | hf:{models,datasets,spaces}
 
   # --- Midday (12 PM UTC) ---
@@ -94,7 +94,7 @@ skills:
 
   # --- Weekly (Monday only) ---
   fork-fleet: { enabled: false, schedule: "0 10 * * 1", var: "" } # fork divergence: code (unique commits/skills) + config (aeon.yml vs upstream defaults; folds in fork-digest). var: empty=both | code | config | fork=owner/repo | repo=owner/repo
-  aeon-update: { enabled: true, schedule: "0 11 * * 1", var: "" } # weekly Mon 11:00 UTC — pull upstream framework changes (canon) into this instance as a PR; 3-way merge, never clobbers operator config. var: empty=sync | report (dry) | repo=owner/name | reset=fork-point
+  aeon-update: { enabled: true, schedule: "0 12 * * 1", var: "" } # weekly Mon 11:00 UTC — pull upstream framework changes (canon) into this instance as a PR; 3-way merge, never clobbers operator config. var: empty=sync | report (dry) | repo=owner/name | reset=fork-point
   spawn-instance: { enabled: false, schedule: "workflow_dispatch", var: "" } # on-demand — var: "name: purpose"
   fleet-control: { enabled: false, schedule: "0 9,15 * * *", var: "" } # managed child instances. var: empty=health check | status | dispatch <inst|*> <skill> [var=…] | scorecard (fleet-wide runs/tokens/cost/reliability; folds in fleet-scorecard)
   shiplog: { enabled: false, schedule: "0 9 * * 1" } # everything shipped SINCE THE LAST RUN (memory/state/shiplog-last.json) — cross-repo PRs/commits, security fixes merged into others' repos, star deltas, X/ecosystem traction → digest article + ready-to-post shiplog in the operator's voice. Cadence-agnostic: this schedule just sets frequency (daily/weekly/on-demand). Config: memory/products.md + memory/watched-repos.md. Optional XAI_API_KEY (X traction) + GH_GLOBAL (cross-repo reach). var: since:DATE | days:N | dry-run | owner/repo | <theme>.
@@ -136,7 +136,7 @@ skills:
   inbox-triage: { enabled: false, schedule: "30 11 * * *" } # daily 11:30 — GitHub notification-inbox triage (maintainer replies to disclosures/advisories/mentions)
 
   # Dev & repo
-  feature: { enabled: true, schedule: "0 10 * * *", var: "", harness: "qwen", model: "qwen3.8-max" } # build a feature + open PR. var: watched (default) | external:<owner/repo> | dormant[:<owner/repo>], append --fix-issues (folds in external-feature/repo-revive). Uses the run token (AEON_GH_TOKEN); in App mode, install the App on every target repo.
+  feature: { enabled: true, schedule: "0 13 * * *", var: "", harness: "qwen", model: "qwen3.8-max" } # build a feature + open PR. var: watched (default) | external:<owner/repo> | dormant[:<owner/repo>], append --fix-issues (folds in external-feature/repo-revive). Uses the run token (AEON_GH_TOKEN); in App mode, install the App on every target repo.
   feedback-builder: { enabled: false, schedule: "0 */6 * * *", var: "" } # read agent reports from a service's /feedback endpoint, triage + cluster, build the top accepted one as a PR. Sources in memory/feedback-sources.md or var "<feedback-url> <owner/repo>"; dry-run: prefix; --max N. Optional FEEDBACK_TOKEN.
 
   # Research & content
@@ -173,7 +173,7 @@ skills:
   weekly-aeoncard: { enabled: false, schedule: "workflow_dispatch", var: "" } # weekly token-consumption recap card (SVG) from memory/token-usage.csv. var: window + delivery control
 
   # --- Fallback (must be last) ---
-  heartbeat: { enabled: true, schedule: "0 8 * * *", var: "" } # ambient fleet-health check (default) — surfaces anything worth attention. var: empty=ambient check | <area>=ambient focused on that area | brief[:<area>]=priority brief (3 things to focus on, why now, what moved; folds in priority-brief)
+  heartbeat: { enabled: true, schedule: "10 12 * * *", var: "" } # ambient fleet-health check (default) — surfaces anything worth attention. var: empty=ambient check | <area>=ambient focused on that area | brief[:<area>]=priority brief (3 things to focus on, why now, what moved; folds in priority-brief)
 
 # Reactive triggers — event-driven skill dispatch based on cron-state.json conditions.
 # Skills with schedule: "reactive" are never cron-matched. Instead, the scheduler
