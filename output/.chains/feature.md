@@ -1,25 +1,25 @@
-✅ Feature Built - ukiyo-p/ukiyo
+✅ Feature Built - ukiyo-p/ukiyo - per-object DEK generation
 
-*Feature Built - 2026-12-19 - ukiyo-p/ukiyo*
+*Feature Built - 2026-12-20 - ukiyo-p/ukiyo*
 
-Migration reconciliation test suite
-
-Ukiyo's storage layer moves a copy of an object between resources in four steps: copy, read-back verify, commit, retire. Nothing tested what happens when that sequence is interrupted. This adds a suite that runs the migration for real against simulated storage, kills it at every point a process could die, and then checks the archive is still whole when it restarts.
+Per-object data encryption key generation
+Ukiyo encrypts every object with its own random key, and until now the code had no notion of such a key at all - just a helper that returned 32 random bytes. `DataEncryptionKey` is that notion: a type you can only obtain by generating it, whose bytes you can read but never write, and which refuses to exist at all when the operating system cannot supply randomness.
 
 Why this matters:
-The migration state machine (#12) landed with unit tests, but it is deliberately pure - the caller moves the bytes and reports what it observed, so the crate's own tests never touched storage. The claim that an interrupted migration converges without data loss, and that a source is never retired before its destination is verified and committed, was argued in a doc comment rather than proven. Its blockers cleared today: the simulated backend (#58) and the local-fs adapter (#61) both merged, which made #31 buildable. It was the last piece of storage-tier test coverage with all its dependencies in place.
+The PRD's Security section requires "per-object random DEKs", and #60 was filed because nothing in the codebase said what generating one means. Key reuse or a key derived from a parent is a silent, catastrophic failure for an encrypted archive: it would never show up in an integrity or durability check, only in a future cryptanalysis. #37 landed the vetted primitives last night, which unblocked this, and #17 (client-side object encryption and key wrapping) is meant to be built on top of it - so the contract had to be pinned before wrapping starts consuming keys.
 
 What was built:
-- crates/storage/storage-migration/tests/reconciliation.rs (new, 9 tests): an executor that drives copy-verify-commit-retire through the BlobBackend trait, journaling a begin checkpoint before each side effect and a completion checkpoint after it, plus invariant helpers that run at every interruption point rather than only at the end
-- crates/storage/storage-migration/Cargo.toml: dev-dependencies on the simulated adapter and the backend contract; no new external crate, and no cycle
-- tests/migration/README.md: was a two-line stub; now names the executable suite, lists the nine scenarios and states the invariants, following tests/storage-contract/README.md
+- `crates/crypto/src/lib.rs`: `DataEncryptionKey`, a 32-byte key type with a private field. `generate()` takes no argument - no seed, no RNG, no info string - so there is nothing a caller can supply and nothing to replay. `expose_secret()` returns a shared reference, so the bytes can leave for sealing or wrapping but never come back in. The type derives nothing: no `Clone`, `Copy`, `PartialEq` or `Hash`.
+- `crates/crypto/src/lib.rs`: a new `CryptoError::RandomnessUnavailable` variant, and a generation path built on `try_fill_bytes` instead of `fill_bytes`. A source that fails, or that fails halfway through filling the buffer, produces an error and no key. This is the crate's one deliberate departure from `random_bytes`, which panics - a client that cannot make a key has to refuse the upload, and it cannot refuse from inside a panic.
+- `crates/crypto/src/lib.rs`: a hand-written `Debug` impl that renders `DataEncryptionKey(<redacted>)`. Deriving `Debug` on a key type means every `unwrap`, every failed assertion and every debug log line prints the key.
+- `crates/crypto/src/lib.rs`: 7 new tests (crate goes 14 → 21), including 10,000 generated keys with no duplicate and none all-zero, both randomness-source failure modes, rotation to a key that cannot read the ciphertext it replaced, `Debug` redaction, and a scan of the crate's own source asserting the public interface is exactly `generate` and `expose_secret`.
 
 How it works:
-A run can be stopped at eight points - before and after the side effect of each of copy, verify, commit and retire. Stopping drops the in-memory job and keeps only what a crash keeps: the journal file, the stores and the snapshot. Resuming reopens the journal from disk, folds the records back through MigrationJob::resume, and repeats whatever it cannot prove finished; the test then compares the result against an uninterrupted reference run and requires identical inventory and identical stored bytes. Three executor rules turned out to be load-bearing, and each is pinned: an existing destination payload is not a copy failure, because blobs are immutable and the read-back is what decides whether it is the crashed run's copy; the snapshot marks the source Deleted before the bytes are removed, so a crash in between leaves garbage rather than a counted replica with no bytes; and plan revalidation happens only from Planned. Five mutations were run against the suite to confirm the assertions bite, and all five were caught and reverted. Fixed clock, no randomness, latency accounted rather than slept.
+`generate()` delegates to a private `generate_from_source` bounded to `RngCore + CryptoRng` and binds it to `OsRng`, the same source the primitives layer uses, so a DEK comes only from vetted randomness and is never derived from a password, an account key or another key - a derivation chain would let whoever holds the parent recover every object below it. The privacy of the field plus the absence of a constructor is what makes generation opaque; a test reads `lib.rs` back through `include_str!` and asserts the exact set of public signatures, because Rust cannot assert the absence of an API at run time and a `from_bytes` added later would otherwise compile cleanly with every other test still green. No dependency was added or changed: `CryptoRng`, `RngCore` and `Error` all come from the `rand_core` the crate already has. Every load-bearing rule was mutation-checked and each mutation reverted before pushing - a swallowed source error, a constant key, a source that succeeds without entropy, a disclosing `Debug`, and a public `from_bytes` were each caught, the last one by the source scan alone.
 
 What's next:
-#30 (failure-injection scenarios) can reuse this shape, but needs a fault surface the local-fs adapter does not have, so it stays separate. When services/storage-orchestrator stops being a stub, these scenarios are its spec. At 1139 insertions the PR is over the 500-line auto-merge cap, so it needs the auto-merge-large label to merge unattended.
+#17 (client-side object encryption and versioned key wrapping) now has a key to consume rather than a convention to invent, and #39 (key hierarchy and epoch keys) has the precedent for a type whose freshness is enforced by its interface. Left flagged in the PR rather than changed: `generate_nonce` and `generate_salt` still panic when randomness is unavailable, and nonce reuse is as fatal as a missing key - fixing that changes four public signatures, which is wider than this issue.
 
-PR: https://github.com/ukiyo-p/ukiyo/pull/63 (CI `test` green in 15s, mergeable, mergeStateStatus CLEAN, `Closes #31` verified a real open issue)
+PR: https://github.com/ukiyo-p/ukiyo/pull/66
 
-🔗 https://github.com/ukiyo-p/ukiyo/pull/63
+🔗 https://github.com/ukiyo-p/ukiyo/pull/66
