@@ -80,7 +80,7 @@ telegram:
 skills:
   miroshark-matchday: { enabled: false, schedule: "0 9 * * 5", var: "" }
   pr-triage: { enabled: false, schedule: "30 9 * * *", var: "" }
-  pr-review: { enabled: true, schedule: "0 19 * * *", var: "", model: "moonshotai/kimi-k3.1-pro" }
+  pr-review: { enabled: true, schedule: "0 19 * * *", var: "" }
   pr-rework: { enabled: true, schedule: "0 14 * * *", var: "" }
   auto-merge: { enabled: true, schedule: "0 14 * * 6" }
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" }
