@@ -19,7 +19,7 @@ skills:
   auto-merge: { enabled: true, schedule: "0 14 * * 6" } # merge green PRs daily at 2 PM UTC; max 3 per run
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" } # on-demand — add/status/triage/sync/log filing registry
   prd-issues: { enabled: true, schedule: "0 8 * * *", var: "--create", harness: "qwen", model: "qwen4-max" } # on-demand — plan watched-repo PRDs; append --create to file issues
-  github-monitor: { enabled: true, schedule: "0 9 * * *", var: "" } # watch your repos. var: empty=combined monitor (PRs/issues/releases) | issues | releases | prs | owner/repo (folds in github-issues/github-releases/pr-tracker)
+  github-monitor: { enabled: true, schedule: "30 12 * * *", var: "" } # watch your repos. var: empty=combined monitor (PRs/issues/releases) | issues | releases | prs | owner/repo (folds in github-issues/github-releases/pr-tracker)
   github-trending: { enabled: false, schedule: "0 9 * * *", var: "" } # trending repos + Hugging Face Hub. var: empty=GitHub | <lang> | hf | hf:{models,datasets,spaces}
 
   # --- Midday (12 PM UTC) ---
