@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "updated": "2026-12-11",
+  "updated": "2026-12-19",
   "description": "Machine-readable registry of community skill packs installable via bin/install-skill-pack. Mirrors the human-readable table in README.md.",
   "packs": [
     {
@@ -89,19 +89,6 @@
       ]
     },
     {
-      "repo": "amritmirch/aeon-skill-pack-farcaster",
-      "name": "Farcaster Pack",
-      "description": "Publish to Farcaster from Aeon via Neynar. Drafting and publishing are separate branches; the default never posts. Publishing is fail-closed behind a kill-switch, daily cap, dedup ledger, 1024-byte protocol check, and a secret tripwire.",
-      "author": "amritmirch",
-      "license": "MIT",
-      "homepage": "https://github.com/amritmirch/aeon-skill-pack-farcaster",
-      "category": "social",
-      "trust_level": "community",
-      "skills": [
-        "cast"
-      ]
-    },
-    {
       "repo": "jsfranklin221/aeon-skill-pack-spoolis",
       "name": "Spoolis Outcome Gate",
       "description": "Gate autonomous work on whether it satisfied the agreement: one-call verification against explicit acceptance criteria returns a signed Outcome Receipt with per-unit earned value, plus a chain verdict downstream steps can branch on. Keyless sandbox, zero secrets.",
@@ -153,7 +140,7 @@
     {
       "repo": "Svector-anu/epoch",
       "name": "Epoch Pack",
-      "description": "Your unattended software engineer, running inside your Aeon instance: spec, build, review, prove and a merge-ready verdict, each pinned to one commit. Opens pull requests; you merge.",
+      "description": "Your unattended software engineer, running inside your Diel Cloud instance: spec, build, review, prove and a merge-ready verdict, each pinned to one commit. Opens pull requests; you merge.",
       "author": "Svector-anu",
       "license": "MIT",
       "homepage": "https://github.com/Svector-anu/epoch",
@@ -417,6 +404,29 @@
       "secrets_required": [],
       "capabilities": [
         "read_only",
+        "external_api",
+        "sends_notifications"
+      ]
+    },
+    {
+      "repo": "danbuildss/Keldrin",
+      "path": "integrations/aeon",
+      "name": "keldrin",
+      "description": "Verified facts for tokenized stocks on Base: daily Asset Check changes, upcoming dividends with SEC filings, NAV staleness, DEX vs NAV gaps and new listings. Free, keyless, read-only.",
+      "author": "danbuildss",
+      "license": "MIT",
+      "homepage": "https://usekeldrin.co/docs",
+      "category": "crypto",
+      "trust_level": "community",
+      "skills": [
+        "keldrin-watchlist",
+        "keldrin-corporate-actions",
+        "keldrin-nav-watch",
+        "keldrin-price-gap",
+        "keldrin-new-listings"
+      ],
+      "secrets_required": [],
+      "capabilities": [
         "external_api",
         "sends_notifications"
       ]

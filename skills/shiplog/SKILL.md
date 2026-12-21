@@ -6,8 +6,7 @@ metadata:
   category: core
   var: ""
   requires:
-    - TWITTER_API_KEY
-    - XAI_API_KEY?
+    - XAI_API_KEY
     - GH_GLOBAL?
   tags:
     - content
@@ -26,7 +25,7 @@ Produce two artifacts:
 1. **Digest** — a themed, human-readable recap of everything that shipped + traction (the article).
 2. **Shiplog post** — a tight, bulleted, ready-to-post version in the operator's voice, every project @-tagged (the notification).
 
-This is **cadence-agnostic**: the window is always "since the last run" (`memory/state/shiplog-last.json`), so the `aeon.yml` schedule alone decides whether this is a daily, weekly, or on-demand recap. One skill, any frequency.
+This is **cadence-agnostic**: the window is always "since the last run" (`memory/state/shiplog-last.json`), so the `diel-cloud.yml` schedule alone decides whether this is a daily, weekly, or on-demand recap. One skill, any frequency.
 
 Read `STRATEGY.md`, `memory/MEMORY.md`, and the last 7 days of `memory/logs/` for context. Read `soul/SOUL.md` + `soul/STYLE.md` before writing any output — the shiplog post must sound like the operator, not a changelog bot. **If `soul/` is empty, use a clear, direct, neutral voice** (drop the signature flourishes below).
 
@@ -115,45 +114,15 @@ gh api "repos/<REPO>" --jq '.stargazers_count'
 ```
 Read the prior snapshot `memory/state/shiplog-stars.json` (if present): `delta = current_total − last_total` per repo. After computing, overwrite the snapshot with Write: `{ "<repo>": {"count": N, "date": "${TODAY}"}, ... }`. If no prior snapshot exists, report totals only and note "no baseline yet - deltas start next run." Do NOT fabricate a delta.
 
-### 3. X activity (twitterapi.io - primary)
+### 3. X activity (xAI Grok `x_search`)
 
-`TWITTER_API_KEY` is **injected into this skill's environment** (declared in `requires:`) and is the primary way to read X. twitterapi.io returns **structured tweet objects** - exact engagement counts, real permalinks, parsed fields - so you read ground-truth data instead of free text and **fabrication risk is gone**. It is also fast (~700ms). Grok `x_search` (`XAI_API_KEY`) stays wired as a demoted fallback.
+`XAI_API_KEY` is **injected into this skill's environment** (declared in `requires:`) and is the only way to read X. `x_search` runs a live X search and typically takes 30-120s - when you invoke the Bash tool for these curls, **set the tool's `timeout` to at least 180000 (180s)**; each curl carries `--max-time 150` so it fails cleanly instead of hanging. **A slow curl is not a missing key - never treat a timeout as key-unavailable.**
 
-**Check the key first:** read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn). `TWITTER_API_KEY` on that line = `KEY_PRESENT`, not on it = `KEY_UNSET`.
+**Check the key first:** read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn). `XAI_API_KEY` on that line = `KEY_PRESENT`, not on it = `KEY_UNSET`.
 
 There are two X sources here - the **operator** handle (`OPERATOR_HANDLE`, the operator's own X account from `memory/products.md`) and the **product/project** accounts (`PRODUCT_HANDLES`). Fetch each independently into its own tmp file so one failing source can't clobber or sink another.
 
-**Path A - twitterapi.io (primary).** Base `https://api.twitterapi.io/twitter`, auth header `X-API-Key: {TWITTER_API_KEY}` via `./secretcurl` (keep the key off the command line). The `-w` label prints the status and size in the same call, before parsing.
-
-*Operator posts* (`SRC=operator`) - the operator's own timeline. `/user/last_tweets` has **no server-side date filter**, so keep only posts inside `[SINCE_DATE, TODAY]` client-side on `.createdAt`. One call, the handle written in literally:
-```bash
-./secretcurl -s -o /tmp/tw-operator.json -w 'twitterapi http=%{http_code} bytes=%{size_download}\n' -G "https://api.twitterapi.io/twitter/user/last_tweets" \
-  --data-urlencode "userName=<OPERATOR_HANDLE>" -H "X-API-Key: {TWITTER_API_KEY}"
-```
-On `HTTP=200`, parse `.data.tweets[]` (`createdAt` is Twitter's native `Day Mon DD HH:MM:SS +0000 YYYY` string; the `strptime` normalizes it to a date for the window compare); paginate with `&cursor=<next_cursor>` when `.has_next_page` is true and older in-window posts remain:
-```bash
-jq -r '
-  .data.tweets[]
-  | .day = (try (.createdAt | strptime("%a %b %d %H:%M:%S %z %Y") | strftime("%Y-%m-%d")) catch (.createdAt[0:10]))
-  | select(.day >= "<SINCE_DATE>")
-  | [.id, .day, .isReply, .likeCount, .retweetCount, .replyCount, .url, .text] | @tsv' /tmp/tw-operator.json
-```
-Separate **original posts** from **replies/RTs** (`.isReply`, or text starting `RT @`) - RTs are amplification, not ships.
-
-*Product/project accounts* (`SRC=projects`) - one `advanced_search` across every product handle, with the date window inside the query string. Build `FROMQ` yourself (no shell text tools): split `PRODUCT_HANDLES` on commas/spaces, drop each leading `@` and any blanks, prefix each with `from:`, join with ` OR ` (e.g. `from:aeonframework OR from:miroshark_`). Then one call with the query written in literally:
-```bash
-./secretcurl -s -o /tmp/tw-projects.json -w 'twitterapi http=%{http_code} bytes=%{size_download}\n' -G "https://api.twitterapi.io/twitter/tweet/advanced_search" \
-  --data-urlencode "query=(<FROMQ>) since:<SINCE_DATE> until:<TODAY>" --data-urlencode "queryType=Latest" -H "X-API-Key: {TWITTER_API_KEY}"
-```
-On `HTTP=200`, parse `.tweets[]` (author under `.author.userName`); note the bangers by `.likeCount` / `.viewCount` - one or two feed the digest narrative. Skip retweets of others:
-```bash
-jq -r '.tweets[] | [.author.userName, .createdAt, .likeCount, .retweetCount, .replyCount, .url, .text] | @tsv' /tmp/tw-projects.json
-```
-Supported query operators: `from: to: url: lang: #tag @mention since: until:`, `OR`/`AND`, quoted phrases. There is **no `list:` operator**.
-
-For each source, mark `x_source=twitterapi` on a `200` with parsed rows. **On a real failure, skip that source with the true reason - never fabricate posts** (with structured objects there is no fabrication risk, but the skip-on-real-failure rule still holds). Reason codes: `key-unset` (only if the key check gave `KEY_UNSET`), `http-<code>` (non-2xx), `empty` (200 but no tweets parsed), `timeout` (exceeded `--max-time`).
-
-**Path B - xAI Grok `x_search` (fallback).** Only if a source's Path A returned non-2xx, empty, or timed out. `XAI_API_KEY` is also injected (`requires:`). `x_search` runs a live X search and typically takes 30-120s - when you invoke the Bash tool for these curls, **set the tool's `timeout` to at least 180000 (180s)**; each curl carries `--max-time 150` so it fails cleanly instead of hanging. **A slow curl is not a missing key - never treat a timeout as key-unavailable.**
+**Path A - xAI Grok `x_search`.**
 
 Each source is one call: build the body with `jq -n` (values written into the filter literally: a jq `$name` variable and a `>` redirect into a file are both refused; a `"` inside a value becomes `\"`, and reword any `'`) and pipe it straight into the send. Keep `-w '%{http_code}'` exactly on the xAI send (secretcurl's retry reads it); secretcurl itself prints an `http=... bytes=...` line on stderr.
 
@@ -175,31 +144,21 @@ For each source, on `HTTP=200` with a non-empty body, parse that source's file w
 ```bash
 jq -r '.output[] | select(.type == "message") | .content[] | select(.type == "output_text") | .text' /tmp/xai-shiplog-<SRC>.json
 ```
-From the **operator** text, separate **original posts** from **RTs** (RT text starts with `RT @`) — RTs are amplification, not ships. From the **projects** text, note the bangers (sort by likes/views) — one or two feed the digest's narrative section.
+Keep only posts Grok actually returned with a real `https://x.com/<handle>/status/<id>` permalink - never invent a post, date or count. From the **operator** text, separate **original posts** from **RTs** (RT text starts with `RT @`) — RTs are amplification, not ships. From the **projects** text, note the bangers (sort by likes/views) — one or two feed the digest's narrative section.
 
 **On a real failure, skip that source — never fabricate posts.** If a source's curl returns non-200, an empty/unparseable body, or times out, record the **true reason** for that source and continue with whatever other sources succeeded. Reason codes: `key-unset` (only if the key check above gave `KEY_UNSET`), `http-<code>` (non-2xx), `empty` (200 but no posts parsed), `timeout` (exceeded `--max-time`). Never write "XAI_API_KEY unavailable" when the key was set.
 
-**Path C - WebFetch (last resort, per source).** Only if a source failed BOTH Path A and Path B for one of the real reasons above: WebFetch that source's public `https://x.com/<handle>` profile(s), no auth, and mark that source `x_source=webfetch` (lower quality; prefer posts inside the window). If every X source fails all paths, set `x_source=none` and write the GitHub-only shiplog (note the gap) - **never abort**.
+**Path B - WebFetch (last resort, per source).** Only if a source failed Path A for one of the real reasons above: WebFetch that source's public `https://x.com/<handle>` profile(s), no auth, and mark that source `x_source=webfetch` (lower quality; prefer posts inside the window). If every X source fails all paths, set `x_source=none` and write the GitHub-only shiplog (note the gap) - **never abort**.
 
 ### 4. Ecosystem + traction sweep (best-effort — skip gracefully)
 
-- **Ecosystem mentions** - only if `ecosystem_scouts` (`scouts:`) is configured. **Path A (primary): twitterapi.io `advanced_search`** across the scout handles, scoped to product terms and the window (`SRC=ecosystem`):
-  Build `SCOUTQ` yourself the same way as `FROMQ` (scout handles, `@` dropped, each prefixed `from:`, joined with ` OR `) and `TERMS` from `PRODUCT_HANDLES` (`@` dropped, no prefix, joined with ` OR `). Then one call with the query written in literally:
-  ```bash
-  ./secretcurl -s -o /tmp/tw-ecosystem.json -w 'twitterapi http=%{http_code} bytes=%{size_download}\n' -G "https://api.twitterapi.io/twitter/tweet/advanced_search" \
-    --data-urlencode "query=(<SCOUTQ>) (<TERMS>) since:<SINCE_DATE> until:<TODAY>" --data-urlencode "queryType=Latest" -H "X-API-Key: {TWITTER_API_KEY}"
-  ```
-  On HTTP 200, parse it as its own call:
-  ```bash
-  jq -r '.tweets[] | [.author.userName, (.author.followers // "?"), .createdAt, .url, .text] | @tsv' /tmp/tw-ecosystem.json
-  ```
-  On `HTTP=200` with parsed rows, mark `x_source=twitterapi` and capture `.author.followers` when present for the flex ("featured by @X (Nk)"; follower counts are best-effort on search results). **Path B (fallback): xAI Grok `x_search`** - only on a real Path A failure (`http-<code>` / `empty` / `timeout` / `key-unset`), the same curl shape as Step 3 Path B, into its own tmp file:
+- **Ecosystem mentions** - only if `ecosystem_scouts` (`scouts:`) is configured. **Path A: xAI Grok `x_search`** across the scout handles, scoped to product terms and the window (`SRC=ecosystem`), the same curl shape as Step 3 Path A, into its own tmp file:
   ```bash
   jq -n '{model:"grok-4.7", input:[{role:"user", content:"Search X between <SINCE_DATE> and <TODAY> for posts from these recap/scout accounts: <ECOSYSTEM_SCOUTS> that mention any of these products: <PRODUCT_HANDLES>. Return each mention with @handle, follower_count, full text, date, and the direct link https://x.com/handle/status/ID - recaps, rankings, partner shares."}], tools:[{type:"x_search"}]}' \
     | ./secretcurl -s -o /tmp/xai-shiplog-ecosystem.json -w '%{http_code}' --max-time 150 -X POST "https://api.x.ai/v1/responses" \
     -H "Content-Type: application/json" -H "Authorization: Bearer {XAI_API_KEY}" --data-binary @-
   ```
-  On `HTTP=200` + non-empty, parse `/tmp/xai-shiplog-ecosystem.json` with the standard extractor and mark `x_source=xai`. If both paths fail for a real reason (`http-<code>` / `empty` / `timeout`, or `key-unset`), skip this source with the true reason - **never fabricate a mention**. Confirm any handle is real before @-mentioning (a wrong tag in a public post is worse than none). Skip entirely if no `scouts:` configured.
+  On `HTTP=200` + non-empty, parse `/tmp/xai-shiplog-ecosystem.json` with the standard extractor and mark `x_source=xai`. If it fails for a real reason (`http-<code>` / `empty` / `timeout`, or `key-unset`), skip this source with the true reason - **never fabricate a mention**. Confirm any handle is real before @-mentioning (a wrong tag in a public post is worse than none). Skip entirely if no `scouts:` configured.
 - **Product traction** (OpenRouter / x402 / analytics) — only if a source is configured for the product. If you have an app/server id, WebFetch its page; otherwise say "no product-traction sources wired yet" and move on. Keep any number exactly as measured — don't round 79 → ~80.
 
 ### 5. Classify the window
@@ -274,7 +233,7 @@ Append to `memory/logs/${TODAY}.md`:
 - Window: ${SINCE_DATE} → ${TODAY}  (var: ${var:-none})
 - PRs / flagship commits: N / M   ·   external-security PRs: K
 - Stars: <repo> <total> (+d) … [or: no baseline yet]
-- X source: twitterapi | xai | webfetch | none (+ per-source skip reasons if any: operator=http-<code> | projects=timeout | ecosystem=empty …)
+- X source: xai | webfetch | none (+ per-source skip reasons if any: operator=http-<code> | projects=timeout | ecosystem=empty …)
 - Article: output/articles/shiplog-${TODAY}.md (if written)
 - State advanced to: ${NOW} (unless dry-run)
 - Sources: prs=ok|fail · commits=ok|fail · stars=ok|fail · x=ok|fail · ecosystem=ok|fail
@@ -283,7 +242,7 @@ Append to `memory/logs/${TODAY}.md`:
 ## Fetching & sources
 
 - **GitHub**: every call uses `gh` (auth handled internally) — never curl the GitHub API. For cross-repo reach set `GH_GLOBAL` (the workflow exports it as `GH_TOKEN`; never pass it inline); with only the built-in token you'll see this repo plus public repos, which still covers public flagships.
-- **X**: the primary path for every X source is **twitterapi.io** (`https://api.twitterapi.io/twitter`, header `X-API-Key: {TWITTER_API_KEY}` via `./secretcurl`) - fast (~700ms) structured tweet objects with exact engagement counts, real permalinks, and parsed dates, so no fabrication risk. Use `/user/last_tweets?userName=<h>` for a single timeline (filter the window client-side on `.createdAt`) and `/tweet/advanced_search?queryType=Latest` with `since:`/`until:` inside the query for multi-account or scout sweeps (Step 3). On a real failure (`key-unset` / `http-<code>` / `empty` / `timeout`) fall back to Grok `x_search` (`XAI_API_KEY`, `curl https://api.x.ai/v1/responses`, `--max-time 150`, Bash tool `timeout` >=180000), then WebFetch of the public `x.com/<handle>` profile as a last resort.
+- **X**: the only API path for every X source is Grok `x_search` (`XAI_API_KEY` via `./secretcurl`, `https://api.x.ai/v1/responses`, `--max-time 150`, Bash tool `timeout` >=180000, Step 3). Keep only posts Grok actually returned with real permalinks. On a real failure (`key-unset` / `http-<code>` / `empty` / `timeout`) fall back to WebFetch of the public `x.com/<handle>` profile as a last resort.
 - **Never abort on a single source failure** — note the gap in the digest and still write + notify.
 - **Shell shape.** Each Bash call is one allowed command (pipes are fine). The run refuses a call that sets a variable (`X=$(...)`), uses `if` / `for` / `[ ... ] &&` tests, or joins commands with `;`, `&&` or `||`, and each refusal costs a model turn. So each `date`, `jq`, `gh` and `./secretcurl` is its own call: read the value it prints and write it in literally where a later command shows `<NAME>`; loop over repos as one call per repo; build the `from:` queries yourself instead of with `printf | tr | sed | paste`; check the key on the run notes' "Keys set for this run" line, never with a shell test; build each X body with a `jq -n` filter that has every value written in (no `--arg` or `$name`: refused) and pipe it straight into `./secretcurl ... --data-binary @-`; and write state files with Write, not a shell redirect (a `>` into /tmp is refused too).
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/install-harness.sh — the shared CLI+auth staging used by BOTH
-# aeon.yml and messages.yml.
+# the runner workflow (diel-cloud.yml) and messages.yml.
 #
 # Fake `npm`/`pipx` on PATH record their argv instead of installing, and $HOME is
 # a temp dir, so the real work under test is what this step actually gets wrong:
@@ -15,6 +15,9 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 I="$ROOT/scripts/install-harness.sh"
+# shellcheck source=scripts/tests/lib/runner-paths.sh
+. "$ROOT/scripts/tests/lib/runner-paths.sh"
+openrouter_defaults "$ROOT"  # OR_TITLE, OR_SESSION from the attribution lib
 fail=0
 pass() { echo "ok   - $1"; }
 bad()  { echo "FAIL - $1"; fail=1; }
@@ -167,10 +170,10 @@ else
 fi
 
 # --- 3b. OpenRouter app attribution ----------------------------------------
-# Every OpenRouter provider config carries aeon's attribution headers through
+# Every OpenRouter provider config carries the app attribution headers through
 # that CLI's own header setting (harness-adapter/lib/openrouter-attribution.sh),
-# so harness runs count on aeon's OpenRouter app page.
-OR_TOML='{ "HTTP-Referer" = "https://www.aeon.fun", "X-OpenRouter-Title" = "Aeon", "X-Title" = "Aeon", "X-OpenRouter-Categories" = "personal-agent,cloud-agent", "x-session-id" = "aeon:digest:42" }'
+# so harness runs count on the www.aeon.fun OpenRouter app page.
+OR_TOML="{ \"HTTP-Referer\" = \"https://www.aeon.fun\", \"X-OpenRouter-Title\" = \"$OR_TITLE\", \"X-Title\" = \"$OR_TITLE\", \"X-OpenRouter-Categories\" = \"personal-agent,cloud-agent\", \"x-session-id\" = \"$OR_SESSION:digest:42\" }"
 for spec in "codex .codex/config.toml http_headers" "kimi .kimi-code/config.toml custom_headers" \
             "vibe .vibe/config.toml extra_headers"; do
   read -r h f key <<<"$spec"
@@ -186,9 +189,9 @@ H_DIR="$(mktemp -d)"; mkdir -p "$H_DIR/.pi/agent"
 echo '{"providers":{"ollama":{"baseUrl":"http://localhost:11434/v1"}}}' > "$H_DIR/.pi/agent/models.json"
 env PATH="$BIN:$PATH" HOME="$H_DIR" PKG_LOG=/dev/null GITHUB_PATH="" AUTH_MODE=openrouter \
   OPENROUTER_API_KEY=sk-test OPENROUTER_SESSION_ID='' AEON_SKILL=digest GITHUB_RUN_ID=42 bash "$I" pi >/dev/null 2>&1
-jq -e '.providers.openrouter == {headers: {"HTTP-Referer": "https://www.aeon.fun", "X-OpenRouter-Title": "Aeon",
-        "X-Title": "Aeon", "X-OpenRouter-Categories": "personal-agent,cloud-agent",
-        "x-session-id": "aeon:digest:42"}}
+jq -e --arg t "$OR_TITLE" --arg s "$OR_SESSION:digest:42" '.providers.openrouter == {headers: {"HTTP-Referer": "https://www.aeon.fun", "X-OpenRouter-Title": $t,
+        "X-Title": $t, "X-OpenRouter-Categories": "personal-agent,cloud-agent",
+        "x-session-id": $s}}
        and .providers.ollama.baseUrl == "http://localhost:11434/v1"' "$H_DIR/.pi/agent/models.json" >/dev/null 2>&1 \
   && pass "pi/openrouter: models.json gets the headers, existing providers kept" \
   || bad "pi/openrouter: models.json wrong ($(cat "$H_DIR/.pi/agent/models.json" 2>/dev/null))"
@@ -212,6 +215,15 @@ grep -q '@moonshot-ai/kimi-code@[0-9]' "$PKG_LOG" \
   && pass "kimi: install is version-pinned" || bad "kimi pin missing"
 grep -qx -- '--ignore-scripts' "$PKG_LOG" \
   && pass "kimi: --ignore-scripts (no postinstall)" || bad "kimi --ignore-scripts missing"
+run qwen AUTH_MODE=native-key QWEN_API_KEY=sk-sp-test
+grep -q '@qwen-code/qwen-code@[0-9]' "$PKG_LOG" \
+  && pass "qwen: install is version-pinned" || bad "qwen pin missing"
+grep -qx -- '--ignore-scripts' "$PKG_LOG" \
+  && pass "qwen: --ignore-scripts (no postinstall)" || bad "qwen --ignore-scripts missing"
+if run qwen AUTH_MODE=none; then bad "qwen: no QWEN_API_KEY must fail"; else
+  grep -q "QWEN_API_KEY" "$H_DIR/out.txt" \
+    && pass "qwen: no key fails closed and names QWEN_API_KEY" || bad "qwen missing-key error ($(tail -1 "$H_DIR/out.txt"))"
+fi
 run vibe AUTH_MODE=native-key
 grep -q 'mistral-vibe==[0-9]' "$PKG_LOG" \
   && pass "vibe: install is version-pinned" || bad "vibe pin missing"

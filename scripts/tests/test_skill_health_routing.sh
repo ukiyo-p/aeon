@@ -34,7 +34,7 @@ done
 grep -q '^  bogus:' <<<"$ALIAS_OUT" && { echo "bogus-default wrongly attributed" >&2; exit 1; } || true
 
 # family aliases: the model ids each harness writes when it forwards one
-printf '%s\n' '{"history":[{"date":"2026-08-27","score":4,"harness":"codex"},{"date":"2026-08-27","score":4,"harness":"pi"},{"date":"2026-08-27","score":4,"harness":"cursor"},{"date":"2026-08-27","score":4,"harness":"hermes"}]}' > "$TMP/memory/skill-health/family-check.json"
+printf '%s\n' '{"history":[{"date":"2026-08-27","score":4,"harness":"codex"},{"date":"2026-08-27","score":4,"harness":"pi"},{"date":"2026-08-27","score":4,"harness":"cursor"},{"date":"2026-08-27","score":4,"harness":"hermes"},{"date":"2026-08-27","score":4,"harness":"qwen"}]}' > "$TMP/memory/skill-health/family-check.json"
 printf '%s\n' \
   'date,skill,model,input_tokens,output_tokens,cache_read,cache_creation' \
   '2026-08-27,family-check,openai/gpt-5.1-codex-mini,10,1,20,0' \
@@ -45,12 +45,15 @@ printf '%s\n' \
   '2026-08-27,family-check,gpt-5.1,10,1,20,0' \
   '2026-08-27,family-check,auto,10,1,20,0' \
   '2026-08-27,family-check,default,10,1,20,0' \
+  '2026-08-27,family-check,qwen3.7-plus,10,1,20,0' \
+  '2026-08-27,family-check,qwen3.8-max,10,1,20,0' \
   > "$TMP/memory/token-usage.csv"
 FAMILY_OUT=$(cd "$TMP" && node "$ROOT/scripts/skill-health-routing.mjs" family-check)
 grep -q '^  codex: 3 rows,' <<<"$FAMILY_OUT" || { echo "openai/* rows not attributed to codex" >&2; echo "$FAMILY_OUT" >&2; exit 1; }
 grep -q '^  pi: 2 rows,' <<<"$FAMILY_OUT" || { echo "deepseek rows not attributed to pi" >&2; echo "$FAMILY_OUT" >&2; exit 1; }
 grep -q '^  cursor: 2 rows,' <<<"$FAMILY_OUT" || { echo "bare gpt-* / auto rows not attributed to cursor" >&2; echo "$FAMILY_OUT" >&2; exit 1; }
 grep -q '^  hermes: 1 rows,' <<<"$FAMILY_OUT" || { echo "default row not attributed to hermes" >&2; echo "$FAMILY_OUT" >&2; exit 1; }
+grep -q '^  qwen: 2 rows,' <<<"$FAMILY_OUT" || { echo "qwen3.x rows not attributed to qwen" >&2; echo "$FAMILY_OUT" >&2; exit 1; }
 
 if [ ! -f memory/skill-health/github-trending.json ]; then
   echo "skill-health-routing: data-independent assertions passed; skipped real-data smoke test (no live health history in this checkout)"
