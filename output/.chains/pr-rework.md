@@ -1,24 +1,24 @@
-# PR Rework — 2026-12-20
+⚠️ PR Rework - 2026-12-21
 
-**Mode:** fleet (empty `${var}`), watched repo `ukiyo-p/ukiyo`.
-**Result:** 0 PRs with unresolved findings at current head SHA. No clones, no commits, no pushes. No notification sent.
+## PR Rework - 2026-12-21
 
-All 5 open PRs in the watched repo were scanned and skipped:
+Scanned 10 open PRs across 2 watched repos. **1 PR reworked, 1 blocked on a [CRITICAL].**
 
-| PR | Author | Head SHA | Latest `aeon-review` receipt | Why skipped |
-|----|--------|----------|------------------------------|-------------|
-| #66 | ukiyo-runner-bot | 62a5be3f | none (only aikido-pr-checks reviews) | bot-authored; no receipt yet |
-| #65 | aikido-autofix | 750e6f4a | none | bot-authored |
-| #52 | ukiyo-runner-bot | 17f5f187 | approve-ready @a77acc22 | bot-authored; receipt SHA stale |
-| #51 | macmiranda | bacfda79 | discussion-needed (1 issue) @0d99501b | receipt SHA stale — head is 1 commit ahead |
-| #50 | macmiranda | ba76185f | approve-ready (0/0) @ba76185f | already approve-ready at current head |
+- Reworked: ukiyo-p/ukiyo#51 @ab97576 - 2 issues addressed
+- Blocked: ukiyo-p/aeon#23 @8597ffa5 - 1 critical, 1 issue, fork PR (cannot push)
+- Skipped: 8 (6 bot-authored, 1 already approve-ready, 1 stale receipt SHA)
 
-Detail on #51, the only PR that carried an unresolved finding: its receipt flagged `crates/storage/storage-replication/src/lib.rs:141` — `verified_replica_count` growth used as the sole test of progress, so a copy closing no requirement was still scheduled. That was already fixed in commit `bacfda79` ("fix: address pr-review findings", pushed 2026-12-19T22:03:57Z by yesterday's pr-rework run), which changed `lib.rs` (+98/-8). A `compare` API call confirms the current head is one commit ahead of the receipt SHA, so per the stale-receipt constraint the fix waits for the next `pr-review` to re-receipt at `bacfda79`. A separate `pr-review` run was dispatched at 20:42:35Z alongside this one, so fresh receipts should appear shortly.
+### ukiyo-p/ukiyo#51 - both [ISSUE] findings fixed
 
-Log appended to `memory/logs/2026-12-20.md` under `### pr-rework`. No files changed outside the log.
+`crates/storage/storage-replication/src/lib.rs` (246 insertions, 37 deletions)
 
-## Summary
-- Scanned 5 open PRs in `ukiyo-p/ukiyo`; none had unresolved `[CRITICAL]`/`[ISSUE]` findings at their current head SHA.
-- Verified #51's pending finding against the tree history rather than trusting the stale receipt — it was already fixed and pushed.
-- Files modified: `memory/logs/2026-12-20.md` (appended log entry). No notification sent (0 reworked, 0 criticals).
-- Follow-up: none required; the next `pr-review` run will produce receipts at the current head SHAs, and `pr-rework` will pick up anything unresolved on its next scheduled sweep.
+- `:136` - greedy sorted target selection over-scheduled. Now each round takes the target that closes the most unmet requirements (count deficit + unrepresented failure-domain kinds), ties to the lower resource ID. One copy closes both instead of two, and the gap-closing target no longer lands in `deferred` under a concurrency limit of 1.
+- `:134` - targets are now deduplicated, and a target already holding a *counting* replica is dropped from the pool, so a plan can no longer report `satisfied=true` without adding a durable location. A non-counting copy (corrupt / unavailable / failed verification) leaves the target offered, since replacing it is real work.
+
+Verified in a throwaway clone: `cargo test --workspace` green (26 binaries, `storage_replication` 15 → 20), `cargo fmt --all --check` and `cargo clippy -- -D warnings` clean. Two of three mutations caught; the `dedup()` alone is not load-bearing (the winner is removed from the pool anyway) and the log says so.
+
+### ukiyo-p/aeon#23 - [CRITICAL], not actionable from here
+
+Head branch is `main` on the fork `aeonfun/diel-cloud`, `maintainerCanModify: false`, push returns HTTP 403. Both findings confirmed in the fork's `.github/workflows/diel-cloud.yml`: no `GH_APP_ID` / `GH_APP_PRIVATE_KEY` / `app-token` path (so `GH_TOKEN` falls back to `secrets.GH_GLOBAL || secrets.GITHUB_TOKEN`), and `timeout-minutes: 50` against the base repo's `120`.
+
+Needs the fork owner to enable "Allow edits from maintainers", or a maintainer-applied patch.
