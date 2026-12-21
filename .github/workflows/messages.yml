@@ -673,9 +673,14 @@ jobs:
               -d "$(jq -n --arg text "$MSG" '{content: $text}')" > /dev/null || true
           fi
           if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
-            curl -sf -X POST "$SLACK_WEBHOOK_URL" \
-              -H "Content-Type: application/json" \
-              -d "$(jq -n --arg text "$MSG" '{text: $text}')" > /dev/null || true
+            # Same Block Kit rich-text renderer as scripts/notify-deliver.sh.
+            printf '%s' "$MSG" | python3 scripts/notify_format.py slack 2>/dev/null | \
+              while IFS= read -r SL_PAYLOAD; do
+                [ -z "$SL_PAYLOAD" ] && continue
+                curl -sf -X POST "$SLACK_WEBHOOK_URL" \
+                  -H "Content-Type: application/json" \
+                  -d "$SL_PAYLOAD" > /dev/null || true
+              done || true
           fi
           NOTIFY_SCRIPT
           chmod +x ./notify

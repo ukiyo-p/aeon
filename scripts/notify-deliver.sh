@@ -21,8 +21,9 @@
 # Idempotency: a payload whose hash is already in notify-delivered-hashes is skipped,
 # so re-running the step (or a retried job) never double-sends.
 #
-# NOTIFY_DRY_RUN=1 records the Telegram payload to notify-queue/tg-payload.jsonl and
-# the Buzz chunks to buzz-payload.txt instead of sending — no network. Used by tests.
+# NOTIFY_DRY_RUN=1 records the Telegram payload to notify-queue/tg-payload.jsonl, the
+# Slack payloads to slack-payload.jsonl and the Buzz chunks to buzz-payload.txt instead
+# of sending — no network. Used by tests.
 # Telegram reply-to-previous (default on): a skill's send quotes that skill's last
 # Telegram message via reply_to_message_id + allow_sending_without_reply. Ledger:
 # memory/telegram-threads/<skill>.json ({chat_id, message_id}). Off:
@@ -238,13 +239,21 @@ if [ -n "${DISCORD_WEBHOOK_URL:-}" ]; then
   done <<< "$DISCORD_PAYLOADS"
 fi
 
-# --- Slack — Block Kit ------------------------------------------------------
+# --- Slack — Block Kit rich text, one POST per message ----------------------
 if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
-  SLACK_PAYLOAD=$(printf '%s' "$MSG" | python3 "$FMT" slack --title "$TITLE" --severity "$SEVERITY" || true)
-  if [ -n "$SLACK_PAYLOAD" ]; then
+  SLACK_PAYLOADS=$(printf '%s' "$MSG" | python3 "$FMT" slack --title "$TITLE" --severity "$SEVERITY" || true)
+  while IFS= read -r SL_PAYLOAD; do
+    [ -z "$SL_PAYLOAD" ] && continue
+    if [ "${NOTIFY_DRY_RUN:-}" = "1" ]; then
+      mkdir -p "$QUEUE_DIR"
+      printf '%s\n' "$SL_PAYLOAD" >> "$QUEUE_DIR/slack-payload.jsonl"
+      DELIVERED=true
+      continue
+    fi
     curl -sf -X POST "$SLACK_WEBHOOK_URL" -H "Content-Type: application/json" \
-      -d "$SLACK_PAYLOAD" > /dev/null 2>&1 && DELIVERED=true || true
-  fi
+      -d "$SL_PAYLOAD" > /dev/null 2>&1 && DELIVERED=true || true
+    sleep 0.3
+  done <<< "$SLACK_PAYLOADS"
 fi
 
 # --- Buzz — signed Nostr publish via the buzz CLI (skips cleanly if absent) --
