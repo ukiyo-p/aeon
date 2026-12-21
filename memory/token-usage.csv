@@ -93,3 +93,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-21,github-monitor,deepseek/deepseek-v4.1-flash-1214,1002860,15594,945408,0
 2026-12-21,github-monitor,deepseek/deepseek-v4.1-flash-1214,512516,9254,466816,0
 2026-12-21,heartbeat,deepseek/deepseek-v4.1-flash-1214,354817,12253,317568,0
+2026-12-21,aeon-update,deepseek/deepseek-v4.1-flash-1214,6456379,42828,6359040,0
