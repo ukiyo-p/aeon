@@ -1,0 +1,271 @@
+[
+  {
+    "text": "✅ Weekly digest\nSummary\nShipped 3 PRs this week, one still in review. See the run log or https://example.com/dashboard.\n\nHighlights\n- Faster notify delivery\n- Slack rich text\n- lists with nesting\n- quotes and code\n- Kimi harness dropped :money_with_wings:\nEvery artifact should be inspectable by anyone.\nSkill | Runs | Status\npr-review | 14 | ok\nskill-health | 7 | <!here> flaky\n./notify -f report.md --title \"Weekly digest\"\ncc <@U0123ABCD> in <#C0456EFGH>",
+    "blocks": [
+      {
+        "type": "header",
+        "text": {
+          "type": "plain_text",
+          "text": "✅ Weekly digest"
+        }
+      },
+      {
+        "type": "header",
+        "text": {
+          "type": "plain_text",
+          "text": "Summary"
+        }
+      },
+      {
+        "type": "rich_text",
+        "elements": [
+          {
+            "type": "rich_text_section",
+            "elements": [
+              {
+                "type": "text",
+                "text": "Shipped "
+              },
+              {
+                "type": "text",
+                "text": "3 PRs",
+                "style": {
+                  "bold": true
+                }
+              },
+              {
+                "type": "text",
+                "text": " this week, one "
+              },
+              {
+                "type": "text",
+                "text": "still in review",
+                "style": {
+                  "italic": true
+                }
+              },
+              {
+                "type": "text",
+                "text": ". See the "
+              },
+              {
+                "type": "link",
+                "url": "https://github.com/example/aeon/actions/runs/1",
+                "text": "run log"
+              },
+              {
+                "type": "text",
+                "text": " or "
+              },
+              {
+                "type": "link",
+                "url": "https://example.com/dashboard"
+              },
+              {
+                "type": "text",
+                "text": ".\n\n"
+              },
+              {
+                "type": "text",
+                "text": "Highlights",
+                "style": {
+                  "bold": true
+                }
+              }
+            ]
+          },
+          {
+            "type": "rich_text_list",
+            "style": "ordered",
+            "indent": 0,
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Faster "
+                  },
+                  {
+                    "type": "text",
+                    "text": "notify",
+                    "style": {
+                      "code": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": " delivery"
+                  }
+                ]
+              },
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Slack rich text"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "rich_text_list",
+            "style": "bullet",
+            "indent": 1,
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "lists with "
+                  },
+                  {
+                    "type": "text",
+                    "text": "nesting",
+                    "style": {
+                      "bold": true
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "quotes and code"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "rich_text_list",
+            "style": "ordered",
+            "indent": 0,
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Kimi harness",
+                    "style": {
+                      "strike": true
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": " dropped "
+                  },
+                  {
+                    "type": "emoji",
+                    "name": "money_with_wings"
+                  }
+                ]
+              }
+            ],
+            "offset": 2
+          },
+          {
+            "type": "rich_text_quote",
+            "elements": [
+              {
+                "type": "text",
+                "text": "Every artifact should be inspectable by anyone."
+              }
+            ]
+          },
+          {
+            "type": "rich_text_section",
+            "elements": [
+              {
+                "type": "text",
+                "text": "Skill",
+                "style": {
+                  "bold": true
+                }
+              },
+              {
+                "type": "text",
+                "text": " | "
+              },
+              {
+                "type": "text",
+                "text": "Runs",
+                "style": {
+                  "bold": true
+                }
+              },
+              {
+                "type": "text",
+                "text": " | "
+              },
+              {
+                "type": "text",
+                "text": "Status",
+                "style": {
+                  "bold": true
+                }
+              },
+              {
+                "type": "text",
+                "text": "\npr-review | 14 | ok\nskill-health | 7 | "
+              },
+              {
+                "type": "broadcast",
+                "range": "here"
+              },
+              {
+                "type": "text",
+                "text": " flaky"
+              }
+            ]
+          },
+          {
+            "type": "rich_text_preformatted",
+            "elements": [
+              {
+                "type": "text",
+                "text": "./notify -f report.md --title \"Weekly digest\""
+              }
+            ],
+            "language": "bash"
+          }
+        ]
+      },
+      {
+        "type": "divider"
+      },
+      {
+        "type": "rich_text",
+        "elements": [
+          {
+            "type": "rich_text_section",
+            "elements": [
+              {
+                "type": "text",
+                "text": "cc "
+              },
+              {
+                "type": "user",
+                "user_id": "U0123ABCD"
+              },
+              {
+                "type": "text",
+                "text": " in "
+              },
+              {
+                "type": "channel",
+                "channel_id": "C0456EFGH"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

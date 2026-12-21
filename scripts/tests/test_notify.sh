@@ -282,6 +282,26 @@ BZ="$WORK/buzz-payload.txt"
 { [ -f "$BZ" ] && grep -q "Scan Report" "$BZ" && grep -q "Found 3 movers" "$BZ"; } \
   && pass "deliver: buzz dry-run records decoded markdown" || bad "deliver: buzz dry-run records decoded markdown"
 
+# 19b. Slack render: dry-run records Block Kit rich_text payloads (no network).
+reset
+SLACK_WEBHOOK_URL=https://hooks.invalid/x \
+  bash "$NOTIFY" --title "Scan Report" --severity warn -f - >/dev/null 2>&1 <<'MD'
+Found **3 movers** worth a look today:
+- [ALPHA](https://example.com/a)
+  - nested detail
+MD
+p="$(payload)"
+SLACK_WEBHOOK_URL=https://hooks.invalid/x NOTIFY_DRY_RUN=1 bash "$DELIVER" "$p" >/dev/null 2>&1
+SL="$WORK/slack-payload.jsonl"
+{ [ -f "$SL" ] \
+  && jq -e '.blocks[0].type=="header" and (.blocks[0].text.text|contains("Scan Report"))' "$SL" >/dev/null 2>&1 \
+  && jq -e '.blocks[1].type=="rich_text"' "$SL" >/dev/null 2>&1 \
+  && jq -e '[.blocks[1].elements[] | .type] == ["rich_text_section","rich_text_list","rich_text_list"]' "$SL" >/dev/null 2>&1 \
+  && jq -e '.blocks[1].elements[2].indent==1' "$SL" >/dev/null 2>&1 \
+  && jq -e '[.. | objects | select(.type=="link")][0].url=="https://example.com/a"' "$SL" >/dev/null 2>&1 \
+  && jq -e '.text|contains("Scan Report")' "$SL" >/dev/null 2>&1; } \
+  && pass "deliver: Slack rich_text payload" || bad "deliver: Slack rich_text payload"
+
 # 20. R6 multi-channel: Telegram + email BOTH fire from one deliver call, independently.
 reset
 SKILL_NAME=vuln-scanner AEON_MESSAGES_WF_STATE=disabled_manually \
