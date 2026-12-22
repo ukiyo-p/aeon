@@ -102,3 +102,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-22,pr-rework,deepseek/deepseek-v4.1-flash-1214,1093437,20518,1032960,0
 2026-12-22,heartbeat,deepseek/deepseek-v4.1-flash-1214,2196493,53481,2109696,0
 2026-12-22,feature,qwen3.8-max,10690918,80389,10495617,0
+2026-12-22,prd-issues,qwen4-max,274733,4530,232901,0
