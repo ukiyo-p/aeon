@@ -77,26 +77,51 @@ parse_body() {
 # shellcheck disable=SC2016 # $actor and $sha are jq variables, bound with --arg
 RECEIPTS='[.[] | select(.user.login == $actor and .commit_id == $sha) | .body // empty | select(contains("<!-- aeon-review:"))]'
 
+# A login is alphanumeric with hyphens, and a bot's ends in "[bot]". Anything
+# else must not reach the receipt filter: a filter keyed on a login that is not
+# a login matches no review, and "no receipt found" is the answer that posts a
+# second review over one this account already submitted.
+valid_login() { [[ "$1" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\[bot\])?$ ]]; }
+
+# The account gh is logged in as, without reading /user. gh reports this on
+# stderr; the active account wins when more than one is configured.
+auth_status_login() {
+  gh auth status 2>&1 | awk '
+    /Logged in to .* account / {
+      for (i = 1; i <= NF; i++) if ($i == "account") { login = $(i + 1); if (first == "") first = login }
+    }
+    /Active account: true/ { if (login != "") { print login; active = 1; exit } }
+    END { if (active != 1 && first != "") print first }
+  '
+}
+
 # The login that posts this run's reviews. A PAT (GH_GLOBAL) can read /user.
 # The Actions GITHUB_TOKEN cannot (HTTP 403) and reviews as github-actions[bot],
-# the same fallback scripts/state_store.sh trusts. Any other failure is not
-# guessed at: the caller cannot tell whose reviews to count.
+# the same fallback scripts/state_store.sh trusts. A GitHub App installation
+# token cannot read /user either, but it does not review as github-actions[bot]:
+# it reviews as "<app-slug>[bot]". Guessing there counts nobody's receipts, so
+# `reviewed` answers 0 for a commit this account already receipted — pr-review
+# re-reviews it — and `verify` cannot find the receipt it was asked to read, so
+# the dev-loop gate rejects a review it just submitted. `gh auth status` answers
+# the same question without /user and names an App bot correctly; a plain
+# Actions token still resolves to github-actions[bot] through it. Any other
+# failure is not guessed at: the caller cannot tell whose reviews to count.
 review_actor() {
   local login err
   err=$(mktemp)
-  if login=$(gh api user --jq .login 2>"$err") && [ -n "$login" ]; then
+  if login=$(gh api user --jq .login 2>"$err") && valid_login "$login"; then
     rm -f "$err"
-    printf '%s\n' "$login"
-    return 0
-  fi
-  if grep -q 'HTTP 403' "$err"; then
+  elif grep -q 'HTTP 403' "$err"; then
     rm -f "$err"
-    printf '%s\n' 'github-actions[bot]'
-    return 0
+    login=$(auth_status_login || true)
+    valid_login "$login" || login='github-actions[bot]'
+  else
+    rm -f "$err"
+    echo "dev-loop review: could not determine review actor" >&2
+    return 1
   fi
-  rm -f "$err"
-  echo "dev-loop review: could not determine review actor" >&2
-  return 1
+  echo "dev-loop review: counting receipts as $login" >&2
+  printf '%s\n' "$login"
 }
 
 # Every review on the PR, all pages merged into one array. The gate and

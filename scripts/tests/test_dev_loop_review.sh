@@ -76,8 +76,10 @@ mkdir -p "$TMP/bin"
 cat > "$TMP/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 if [ "$1 $2" = 'api user' ]; then
-  # The Actions GITHUB_TOKEN cannot read /user; gh reports the 403 on stderr.
+  # Neither the Actions GITHUB_TOKEN nor a GitHub App installation token can
+  # read /user: gh prints the API error body on stdout and the 403 on stderr.
   if [ -n "${TEST_USER_403:-}" ]; then
+    printf '%s' '{"message":"Resource not accessible by integration","status":"403"}'
     echo 'gh: Resource not accessible by integration (HTTP 403)' >&2
     exit 1
   fi
@@ -86,6 +88,12 @@ if [ "$1 $2" = 'api user' ]; then
     exit 1
   fi
   printf '%s\n' aeonframework
+  exit 0
+fi
+if [ "$1" = auth ] && [ "$2" = status ]; then
+  # gh reports the logged-in account on stderr, not stdout.
+  [ -n "${TEST_AUTH_STATUS:-}" ] || exit 1
+  printf '%s\n' "$TEST_AUTH_STATUS" >&2
   exit 0
 fi
 if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/pulls/42' ]; then
@@ -170,8 +178,9 @@ TEST_REVIEWS_FAIL=1 PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA
 set -e
 [ "$rc" = 2 ] || { echo "unreadable reviews must exit 2, got $rc" >&2; exit 1; }
 
-# On the GITHUB_TOKEN fallback (no GH_GLOBAL) /user is 403, and the run reviews as
-# github-actions[bot]: count that account's receipts instead of skipping forever.
+# On the GITHUB_TOKEN fallback (no GH_GLOBAL) /user is 403 and `gh auth status`
+# has no answer in this stub, so the run reviews as github-actions[bot]: count
+# that account's receipts instead of skipping forever.
 BOT_RECEIPT='[{"user":{"login":"github-actions[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"<!-- aeon-review:{} -->"},{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"<!-- aeon-review:{} -->"}]'
 out=$(TEST_USER_403=1 TEST_REVIEWS="$BOT_RECEIPT" PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
   { echo 'reviewed on GITHUB_TOKEN missed the github-actions[bot] receipt' >&2; exit 1; }
@@ -185,6 +194,80 @@ set +e
 TEST_USER_FAIL=1 PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA" >/dev/null 2>&1; rc=$?
 set -e
 [ "$rc" = 2 ] || { echo "unresolvable actor must exit 2, got $rc" >&2; exit 1; }
+
+# A GitHub App installation token cannot read /user either, but it does not
+# review as github-actions[bot]: it reviews as "<app-slug>[bot]". Guessing the
+# Actions bot there counts nobody's receipts, so `reviewed` answers "not yet"
+# for a commit this account already receipted and a second review gets posted.
+APP_STATUS='github.com
+  ✓ Logged in to github.com account ukiyo-runner-bot[bot] (GH_TOKEN)
+  - Active account: true
+  - Git operations protocol: https'
+APP_RECEIPT='[{"user":{"login":"ukiyo-runner-bot[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"<!-- aeon-review:{} -->"}]'
+out=$(TEST_USER_403=1 TEST_AUTH_STATUS="$APP_STATUS" TEST_REVIEWS="$APP_RECEIPT" \
+  PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
+  { echo 'reviewed on an App token missed the app bot receipt' >&2; exit 1; }
+[ "$out" = 1 ] || { echo "reviewed on an App token counted $out, want 1" >&2; exit 1; }
+
+# A failure that is not a 403 stays unguessed even when auth status would answer:
+# a network error must not be read as "review as this account".
+set +e
+TEST_USER_FAIL=1 TEST_AUTH_STATUS="$APP_STATUS" PATH="$TMP/bin:$PATH" \
+  bash "$CHECK" reviewed "$TARGET" "$SHA" >/dev/null 2>&1; rc=$?
+set -e
+[ "$rc" = 2 ] || { echo "non-403 failure with a readable auth status must exit 2, got $rc" >&2; exit 1; }
+
+# The same wrong guess breaks the dev-loop gate from the other side: `verify`
+# reads back the receipt a repair pass is authorized by, finds none, and the
+# review this account submitted cannot authorize its own repair.
+APP_VERIFIED='[{"user":{"login":"ukiyo-runner-bot[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: discussion-needed\n- [ISSUE] src/cache.ts:19 — stale entries survive invalidation.\n<!-- aeon-review:{\"schema\":1,\"target\":\"acme/demo#42\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\",\"verdict\":\"discussion-needed\",\"critical\":0,\"issues\":1} -->"}]'
+jq -e '.verdict == "discussion-needed" and .issues == 1' \
+  <<<"$(TEST_USER_403=1 TEST_AUTH_STATUS="$APP_STATUS" TEST_REVIEWS="$APP_VERIFIED" \
+    PATH="$TMP/bin:$PATH" bash "$CHECK" verify "$TARGET" "$SHA")" >/dev/null ||
+  { echo 'verify could not read back the receipt this App account posted' >&2; exit 1; }
+
+# A plain Actions token answers auth status as well, and it really is
+# github-actions[bot]: resolving through auth status must keep counting it.
+ACTIONS_STATUS='github.com
+  ✓ Logged in to github.com account github-actions[bot] (GITHUB_TOKEN)
+  - Active account: true'
+out=$(TEST_USER_403=1 TEST_AUTH_STATUS="$ACTIONS_STATUS" TEST_REVIEWS="$BOT_RECEIPT" \
+  PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
+  { echo 'reviewed on an Actions token missed the github-actions[bot] receipt' >&2; exit 1; }
+[ "$out" = 1 ] || { echo "reviewed on an Actions token counted $out, want 1" >&2; exit 1; }
+
+# Several accounts logged in: the active one posts the reviews, not the first.
+TWO_ACCOUNTS='github.com
+  ✓ Logged in to github.com account someone-else (GH_TOKEN)
+  - Active account: false
+  ✓ Logged in to github.com account aeon-app[bot] (GH_TOKEN)
+  - Active account: true'
+ACTIVE_RECEIPT='[{"user":{"login":"aeon-app[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"<!-- aeon-review:{} -->"}]'
+out=$(TEST_USER_403=1 TEST_AUTH_STATUS="$TWO_ACCOUNTS" TEST_REVIEWS="$ACTIVE_RECEIPT" \
+  PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
+  { echo 'reviewed did not resolve the active account' >&2; exit 1; }
+[ "$out" = 1 ] || { echo "active account counted $out, want 1" >&2; exit 1; }
+
+# /user readable is still the authoritative answer, whatever auth status says.
+out=$(TEST_AUTH_STATUS="$APP_STATUS" PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
+  { echo 'reviewed with a readable /user missed its own receipt' >&2; exit 1; }
+[ "$out" = 1 ] || { echo "readable /user counted $out, want 1" >&2; exit 1; }
+
+# An auth status that yields no login must not put that value in the receipt
+# filter: a login that matches nothing answers "not reviewed" to everything.
+GARBAGE_STATUS='github.com
+  ✓ Logged in to github.com account {"message":"Resource not accessible"} (GH_TOKEN)
+  - Active account: true'
+out=$(TEST_USER_403=1 TEST_AUTH_STATUS="$GARBAGE_STATUS" TEST_REVIEWS="$BOT_RECEIPT" \
+  PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
+  { echo 'an unparseable auth status lost the documented fallback' >&2; exit 1; }
+[ "$out" = 1 ] || { echo "unparseable auth status counted $out, want 1" >&2; exit 1; }
+
+# The login the filter settled on is reported, so a blind count shows in the log.
+TEST_USER_403=1 TEST_AUTH_STATUS="$APP_STATUS" PATH="$TMP/bin:$PATH" \
+  bash "$CHECK" reviewed "$TARGET" "$SHA" 2>"$TMP/actor.log" >/dev/null || true
+grep -q 'counting receipts as ukiyo-runner-bot\[bot\]' "$TMP/actor.log" ||
+  { echo "actor not reported: $(cat "$TMP/actor.log")" >&2; exit 1; }
 
 # The gate reads every page of reviews, like `reviewed`: a receipt on page 2 still counts.
 mkdir -p "$TMP/pages"
