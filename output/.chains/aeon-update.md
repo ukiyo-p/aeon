@@ -1,21 +1,38 @@
-✅ aeon-update: sync 35 commits → PR #28
+Work is done for this run: the one-time name-migration PR is open and the sync is deferred until it merges.
 
-**aeon-update - 2026-12-21**
+## What I found
 
-Synced 35 upstream commits → PR #28.
+- **Self:** `ukiyo-p/aeon` · **upstream (parent):** `aeonfun/diel-cloud` · `var` empty → sync mode
+- **Baseline on main:** `8597ffa` · **upstream HEAD:** `0dd2996` (`0dd2996` is 4 commits ahead)
+- **No open sync PR** (`aeon-update/sync-*` / `diel-cloud-update/sync-*`) and no open migrate PR, so I was free to act.
 
-Upstream `aeonfun/diel-cloud` is 35 commits ahead (`d18f17c..8597ffa`). Applied **493** files cleanly, **44** need review.
+S2b fired: this instance still carries the pre-rename names, so the skill opens a one-time migrate PR and the framework sync waits for its merge. The dry-run returned `DIELCLOUD_UPDATE_MIGRATE_PLANNED`.
 
-This range is the **Aeon → Diel Cloud rename**: new runner `.github/workflows/diel-cloud.yml`, `qwen` as the 11th harness, and three new skills (`diel-cloud-doctor`, `diel-cloud-update`, `weekly-card`). A rename bridge (`scripts/lib/names.sh`) keeps `aeon.yml` in charge while it exists.
+## The migrate PR — https://github.com/ukiyo-p/aeon/pull/34
 
-Two things fail on the branch as merged (verified):
-- `test_all_secrets_allowlist.sh` - `messages.yml` is missing `GSC_SERVICE_ACCOUNT_JSON`
-- `test_workflow_shim.sh` - 16 failed; your `aeon.yml` is still the full runner, not upstream's legacy shim
+Branch `diel-cloud-update/migrate-names`, commit `2b07eb1`, three files:
 
-Also, `scripts/fetch_tweets_idle.py` was deleted upstream while your `aeon.yml` idle-gate step still calls it.
+| Change | From | To |
+|---|---|---|
+| config | `aeon.yml` | `diel-cloud.yml` |
+| skill key | `aeon-doctor` | `diel-cloud-doctor` |
+| skill key | `aeon-update` | `diel-cloud-update` |
+| skill key | `weekly-aeoncard` | `weekly-card` |
+| state | `memory/topics/aeon-update-state.json` | `memory/topics/diel-cloud-update-state.json` |
 
-Manual: `aeon.yml` (upstream deleted it in favour of `diel-cloud.yml`), `scripts/resolve-harness.sh`, `harness-adapter/{run-harness,harnesses.json}`, `apps/dashboard/lib/constants.ts`, `skills/feature/SKILL.md` - 44 conflicts listed in the PR.
+Comments and every enable/schedule/model choice are kept — the only diff against the old `aeon.yml` is the three key renames. `node scripts/validate-config.js diel-cloud.yml` passes (95 skill entries, 8 enabled, all references resolve).
 
-PR: https://github.com/ukiyo-p/aeon/pull/28
+**Left for the operator** (in the PR body, with the seven conflict hunks detailed):
+- `.claude/skills/aeon/SKILL.md` and `.../references/secrets.md` — edited copies kept; upstream home is now `.claude/skills/diel-cloud/`
+- `.github/workflows/aeon.yml` — `workflow-edits-overlap`: your 120-minute timeout, the App-token wiring through `AEON_GH_TOKEN`, and the `scripts/run-skill.sh` delegation all sit on lines upstream also changed, so the 3-way merge is refused and the file is untouched.
 
-🔗 https://github.com/ukiyo-p/aeon/pull/28
+The watermark stays at `8597ffa` — it only moves when a sync PR merges.
+
+## Notes worth knowing
+
+- `migrate` took ~4 minutes of CPU: `difflib.SequenceMatcher` compares your 130 KB workflow against up to 30 upstream versions at ~16s each. I ran it as a background process; the plan, apply and sync steps will hit the same cost.
+- The repo-secret/variable advisory list came back `null` — this token has no secrets/variables scope. Nothing depends on it.
+- I corrected the notification body after sending it: I had written "23 commits behind" from a misread, the compare actually shows 4 (`8597ffa..0dd2996`). The queued payload and the log entry now say 4.
+- Log entry appended under `### diel-cloud-update` in `memory/logs/2026-12-23.md`; notification sent with mute-key `diel-cloud-update:0dd2996`. No commits from here on — the post-run step carries the log to main.
+
+**Follow-up:** merge PR #34 and the next run syncs the 4 pending upstream commits.
