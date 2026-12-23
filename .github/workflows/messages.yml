@@ -1,5 +1,5 @@
-name: Aeon · Messages
-run-name: "${{ inputs.message && format('msg ({0})', inputs.source || 'user') || (github.event_name == 'repository_dispatch' && github.event.action != 'cron-tick' && format('msg ({0})', github.event.action)) || 'poll' }}"
+name: Diel Cloud · Messages
+run-name: "${{ inputs.message && format('msg ({0})', inputs.source || 'user') || (github.event_name == 'repository_dispatch' && format('msg ({0})', github.event.action)) || 'msg' }}"
 
 on:
   workflow_dispatch:
@@ -13,283 +13,36 @@ on:
         required: false
         type: string
   repository_dispatch:
-    # Message types -> the heavy `run` job (Claude interprets). Routing types
-    # (from the instant-mode webhook, pre-classified) -> the lightweight `route`
-    # job (no LLM). cron-tick -> the `poll` job (an external uptime pinger uses it
-    # to catch up dropped */5 schedule ticks). Scheduling itself now lives in the
-    # separate scheduler.yml, which also listens to schedule + cron-tick.
-    types: [telegram-message, discord-message, slack-message, cron-tick, telegram-command, telegram-callback, telegram-reply]
+    # Webhook-only: inbound messages arrive here from the relays (apps/webhook for
+    # Telegram, apps/slack-webhook for Slack); there is no polling job. Message
+    # types -> the heavy `run` job (Claude interprets). Routing types (from the
+    # instant-mode webhook, pre-classified) -> the lightweight `route` job (no LLM).
+    # Scheduling lives in the separate scheduler.yml (schedule + cron-tick).
+    types: [telegram-message, discord-message, slack-message, telegram-command, telegram-callback, telegram-reply]
 
 permissions:
   contents: write
   pull-requests: write
   issues: write   # the route/run jobs may append to the Issues-as-state ledger
                   # (§3); harmless when STATE_BACKEND is unset/file
-  actions: write  # the poll job calls `gh workflow run messages.yml` to dispatch
-                  # each collected message as its own `run`
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   NODE_OPTIONS: '--no-deprecation'
 
-# Poll runs serialize (prevent duplicate polls). Message runs get unique groups (parallel execution).
+# Message runs get unique groups (parallel execution).
 concurrency:
-  group: ${{ (github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && inputs.message != '')) && format('aeon-msg-{0}', github.run_id) || 'aeon-poll' }}
+  group: diel-cloud-msg-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
-  poll:
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.message == '') || (github.event_name == 'repository_dispatch' && github.event.action == 'cron-tick')
-    # Pure polling: GitHub's runner on purpose, not AEON_RUNNER (free on public
-    # repos), so a cron tick never bills Blacksmith minutes.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-
-    steps:
-      - name: Checkout repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          token: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
-
-      - name: Configure git identity
-        run: |
-          git config user.name "aeonframework"
-          git config user.email "aeonframework@proton.me"
-
-      - name: Collect and dispatch messages
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          # Owner user gate. TELEGRAM_CHAT_ID gates the *chat*; in a group/public
-          # chat that lets any member command the bot (chat.id matches, but they
-          # aren't the owner). This gates the *user*: it defaults to TELEGRAM_CHAT_ID,
-          # which is exactly the owner's id in a 1:1 DM (chat.id == user.id there),
-          # so DM setups need no new config. In a group a negative chat id never
-          # equals a positive user id, so buttons fail closed until the operator
-          # sets TELEGRAM_ALLOWED_USER_ID to their own numeric Telegram user id.
-          TELEGRAM_ALLOWED_USER_ID: ${{ vars.TELEGRAM_ALLOWED_USER_ID || secrets.TELEGRAM_ALLOWED_USER_ID }}
-          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-          DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
-          DISCORD_ALLOWED_AUTHOR_ID: ${{ vars.DISCORD_ALLOWED_AUTHOR_ID || secrets.DISCORD_ALLOWED_AUTHOR_ID }}
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
-          SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
-          SLACK_ALLOWED_USER_ID: ${{ vars.SLACK_ALLOWED_USER_ID || secrets.SLACK_ALLOWED_USER_ID }}
-        run: |
-          # Never echo inbound message text: Actions logs are readable by anyone
-          # who can see the repo, which for a public fork is everyone. Log its
-          # length and a short hash instead, enough to tell messages apart.
-          msg_meta() { printf '%s chars, sha256 %s' "${#1}" "$(printf '%s' "$1" | sha256sum | cut -c1-12)"; }
-          MESSAGES='[]'
-
-          # --- Telegram (collect ALL pending updates) ---
-          if [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
-            # Owner user id: whoever is allowed to command the bot. Defaults to the
-            # chat id (correct for a 1:1 DM, where chat.id == user.id); in a group set
-            # TELEGRAM_ALLOWED_USER_ID so a button tap by a non-owner member is ignored.
-            TG_OWNER_UID="${TELEGRAM_ALLOWED_USER_ID:-$TELEGRAM_CHAT_ID}"
-            # A webhook and getUpdates are mutually exclusive: once a webhook is
-            # set (instant mode, see webhook/), getUpdates returns 409. Detect it
-            # and skip polling — the Worker delivers via repository_dispatch.
-            WEBHOOK_URL=$(curl -s "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getWebhookInfo" | jq -r '.result.url // empty')
-            if [ -n "$WEBHOOK_URL" ]; then
-              echo "Telegram webhook active — skipping poll (instant mode delivers via repository_dispatch)"
-            else
-              # Fetch messages AND callback_query taps. allowed_updates now includes
-              # callback_query; the offset ack below advances past BOTH kinds, so
-              # button presses can't reprocess in a loop every tick.
-              RESPONSE=$(curl -s "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getUpdates?timeout=0&allowed_updates=%5B%22message%22%2C%22callback_query%22%5D")
-              COUNT=$(echo "$RESPONSE" | jq '.result | length')
-              MAX_UPDATE_ID=""
-              TG_MESSAGES='[]'    # plain text -> Claude (existing behaviour)
-              TG_COMMANDS='[]'    # /slash commands and /start deep links
-              TG_REPLIES='[]'     # answers to force_reply prompts
-              TG_CALLBACKS='[]'   # inline-button taps
-
-              for ((i=0; i<COUNT; i++)); do
-                MAX_UPDATE_ID=$(echo "$RESPONSE" | jq -r ".result[$i].update_id // empty")
-
-                # Callback query (inline button tap)
-                CB_DATA=$(echo "$RESPONSE" | jq -r ".result[$i].callback_query.data // empty")
-                if [ -n "$CB_DATA" ]; then
-                  CB_CHAT=$(echo "$RESPONSE" | jq -r ".result[$i].callback_query.message.chat.id // empty")
-                  CB_FROM=$(echo "$RESPONSE" | jq -r ".result[$i].callback_query.from.id // empty")
-                  CB_ID=$(echo "$RESPONSE" | jq -r ".result[$i].callback_query.id // empty")
-                  # Stop the client's spinner immediately (safe pre-ack — no action taken yet).
-                  [ -n "$CB_ID" ] && curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/answerCallbackQuery" -d "callback_query_id=$CB_ID" >/dev/null 2>&1 || true
-                  # Gate on chat AND user: the chat must be the owner's, and the tapping
-                  # user must be the owner — otherwise any member of a group chat could
-                  # dispatch skills / schedule crons just by tapping a posted button.
-                  if [ "$CB_CHAT" = "$TELEGRAM_CHAT_ID" ] && [ "$CB_FROM" = "$TG_OWNER_UID" ]; then
-                    TG_CALLBACKS=$(echo "$TG_CALLBACKS" | jq --arg d "$CB_DATA" '. + [$d]')
-                    echo "Telegram callback: $CB_DATA"
-                  elif [ "$CB_CHAT" = "$TELEGRAM_CHAT_ID" ]; then
-                    echo "::warning::Telegram callback from non-owner user '$CB_FROM' ignored (set TELEGRAM_ALLOWED_USER_ID to your id to command from a group)"
-                  fi
-                  continue
-                fi
-
-                # Message
-                TEXT=$(echo "$RESPONSE" | jq -r ".result[$i].message.text // empty")
-                CHAT=$(echo "$RESPONSE" | jq -r ".result[$i].message.chat.id // empty")
-                FROM=$(echo "$RESPONSE" | jq -r ".result[$i].message.from.id // empty")
-                [ -z "$TEXT" ] && continue
-                # Same owner gate as callbacks: right chat AND the owner user. In a 1:1
-                # DM both equal TELEGRAM_CHAT_ID; in a group a non-owner member is dropped.
-                [ "$CHAT" != "$TELEGRAM_CHAT_ID" ] && continue
-                [ "$FROM" != "$TG_OWNER_UID" ] && continue
-
-                REPLY_TO=$(echo "$RESPONSE" | jq -r ".result[$i].message.reply_to_message.text // empty")
-                if [[ "$REPLY_TO" =~ \[[a-zA-Z0-9_-]+::[a-zA-Z0-9_-]+\] ]]; then
-                  TG_REPLIES=$(echo "$TG_REPLIES" | jq --arg r "$REPLY_TO" --arg t "$TEXT" '. + [{reply_to:$r, text:$t}]')
-                  echo "Telegram reply ($(msg_meta "$TEXT"))"
-                elif [[ "$TEXT" == /* ]]; then
-                  TG_COMMANDS=$(echo "$TG_COMMANDS" | jq --arg t "$TEXT" '. + [$t]')
-                  echo "Telegram command: ${TEXT%% *} ($(msg_meta "$TEXT"))"
-                else
-                  TG_MESSAGES=$(echo "$TG_MESSAGES" | jq --arg src "telegram" --arg txt "$TEXT" '. + [{source: $src, text: $txt}]')
-                  echo "Telegram message ($(msg_meta "$TEXT"))"
-                fi
-              done
-
-              # Acknowledge updates BEFORE acting on them, and only proceed once
-              # Telegram confirms the offset advanced (ok:true) — a re-poll then
-              # can't re-read them. If the ack fails, leave everything pending for
-              # the next tick rather than risk double-processing.
-              if [ -n "$MAX_UPDATE_ID" ]; then
-                ACK_OK=$(curl -s "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getUpdates?offset=$((MAX_UPDATE_ID + 1))" | jq -r '.ok // false')
-                if [ "$ACK_OK" = "true" ]; then
-                  # Plain text -> Claude via the shared MESSAGES dispatch path.
-                  MESSAGES=$(echo "$MESSAGES" | jq --argjson tg "$TG_MESSAGES" '. + $tg')
-                  # Commands / replies / callbacks -> the shared router, no LLM.
-                  # Any memory/*.log writes are committed at the end of this step.
-                  N=$(echo "$TG_COMMANDS" | jq 'length')
-                  for ((j=0; j<N; j++)); do
-                    CMD_TEXT=$(echo "$TG_COMMANDS" | jq -r ".[$j]")
-                    bash scripts/telegram-route.sh command "$CMD_TEXT" || echo "::warning::route command failed: ${CMD_TEXT%% *}"
-                  done
-                  N=$(echo "$TG_REPLIES" | jq 'length')
-                  for ((j=0; j<N; j++)); do
-                    R_TO=$(echo "$TG_REPLIES" | jq -r ".[$j].reply_to")
-                    R_TX=$(echo "$TG_REPLIES" | jq -r ".[$j].text")
-                    bash scripts/telegram-route.sh reply "$R_TO" "$R_TX" || echo "::warning::route reply failed"
-                  done
-                  N=$(echo "$TG_CALLBACKS" | jq 'length')
-                  for ((j=0; j<N; j++)); do
-                    CB=$(echo "$TG_CALLBACKS" | jq -r ".[$j]")
-                    bash scripts/telegram-route.sh callback "$CB" || echo "::warning::route callback failed: $CB"
-                  done
-                else
-                  PENDING=$(( $(echo "$TG_MESSAGES" | jq 'length') + $(echo "$TG_COMMANDS" | jq 'length') + $(echo "$TG_REPLIES" | jq 'length') + $(echo "$TG_CALLBACKS" | jq 'length') ))
-                  [ "$PENDING" -gt 0 ] && echo "::warning::Telegram offset ack failed — leaving $PENDING update(s) pending to avoid double-processing"
-                fi
-              fi
-            fi
-          fi
-
-          # --- Discord (collect ALL unprocessed messages) ---
-          if [ -n "${DISCORD_BOT_TOKEN:-}" ] && [ -n "${DISCORD_CHANNEL_ID:-}" ]; then
-            # Opt-in author allowlist (GHSA-252c F5): without DISCORD_ALLOWED_AUTHOR_ID
-            # the only gate below is is_bot, so any non-bot member of the polled channel
-            # can issue trusted agent commands. Non-breaking nudge, not fail-closed —
-            # forks that never set it keep working, but the risk is loud and actionable.
-            if [ -z "${DISCORD_ALLOWED_AUTHOR_ID:-}" ]; then
-              echo "::warning::Discord polling is active with no DISCORD_ALLOWED_AUTHOR_ID set — any non-bot member of the channel can trigger agent runs. Set DISCORD_ALLOWED_AUTHOR_ID (your Discord user ID) to restrict it."
-            fi
-            RESPONSE=$(curl -s -H "Authorization: Bot $DISCORD_BOT_TOKEN" \
-              "https://discord.com/api/v10/channels/$DISCORD_CHANNEL_ID/messages?limit=10")
-            COUNT=$(echo "$RESPONSE" | jq 'if type == "array" then length else 0 end')
-
-            for ((i=0; i<COUNT; i++)); do
-              CONTENT=$(echo "$RESPONSE" | jq -r ".[$i].content // empty")
-              IS_BOT=$(echo "$RESPONSE" | jq -r ".[$i].author.bot // false")
-              AUTHOR_ID=$(echo "$RESPONSE" | jq -r ".[$i].author.id // empty")
-              MSG_ID=$(echo "$RESPONSE" | jq -r ".[$i].id // empty")
-              HAS_CHECK=$(echo "$RESPONSE" | jq -r "[.[$i].reactions[]? | select(.emoji.name == \"✅\") | .me] | any")
-
-              if [ -n "${DISCORD_ALLOWED_AUTHOR_ID:-}" ] && [ "$AUTHOR_ID" != "$DISCORD_ALLOWED_AUTHOR_ID" ]; then
-                continue
-              fi
-
-              if [ -n "$CONTENT" ] && [ "$IS_BOT" != "true" ] && [ "$HAS_CHECK" != "true" ]; then
-                curl -s -X PUT -H "Authorization: Bot $DISCORD_BOT_TOKEN" \
-                  "https://discord.com/api/v10/channels/$DISCORD_CHANNEL_ID/messages/$MSG_ID/reactions/%E2%9C%85/@me" > /dev/null
-                MESSAGES=$(echo "$MESSAGES" | jq --arg src "discord" --arg txt "$CONTENT" '. + [{source: $src, text: $txt}]')
-                echo "Discord message ($(msg_meta "$CONTENT"))"
-              fi
-            done
-          fi
-
-          # --- Slack (collect ALL unprocessed messages) ---
-          if [ -n "${SLACK_BOT_TOKEN:-}" ] && [ -n "${SLACK_CHANNEL_ID:-}" ]; then
-            # Opt-in user allowlist (GHSA-252c F5): without SLACK_ALLOWED_USER_ID the
-            # only gate below is bot_id, so any non-bot member of the polled channel
-            # can issue trusted agent commands. Non-breaking nudge, not fail-closed —
-            # forks that never set it keep working, but the risk is loud and actionable.
-            if [ -z "${SLACK_ALLOWED_USER_ID:-}" ]; then
-              echo "::warning::Slack polling is active with no SLACK_ALLOWED_USER_ID set — any non-bot member of the channel can trigger agent runs. Set SLACK_ALLOWED_USER_ID (your Slack user ID) to restrict it."
-            fi
-            RESPONSE=$(curl -s -H "Authorization: Bearer $SLACK_BOT_TOKEN" \
-              "https://slack.com/api/conversations.history?channel=$SLACK_CHANNEL_ID&limit=10")
-            COUNT=$(echo "$RESPONSE" | jq '.messages | length')
-
-            for ((i=0; i<COUNT; i++)); do
-              TEXT=$(echo "$RESPONSE" | jq -r ".messages[$i].text // empty")
-              TS=$(echo "$RESPONSE" | jq -r ".messages[$i].ts // empty")
-              BOT_ID=$(echo "$RESPONSE" | jq -r ".messages[$i].bot_id // empty")
-              USER_ID=$(echo "$RESPONSE" | jq -r ".messages[$i].user // empty")
-              HAS_CHECK=$(echo "$RESPONSE" | jq -r ".messages[$i].reactions[]? | select(.name == \"white_check_mark\") | .name // empty")
-
-              if [ -n "${SLACK_ALLOWED_USER_ID:-}" ] && [ "$USER_ID" != "$SLACK_ALLOWED_USER_ID" ]; then
-                continue
-              fi
-
-              if [ -n "$TEXT" ] && [ -z "$BOT_ID" ] && [ -z "$HAS_CHECK" ]; then
-                curl -s -X POST -H "Authorization: Bearer $SLACK_BOT_TOKEN" \
-                  -H "Content-Type: application/json" \
-                  -d "$(jq -n --arg ch "$SLACK_CHANNEL_ID" --arg ts "$TS" \
-                    '{channel: $ch, timestamp: $ts, name: "white_check_mark"}')" \
-                  "https://slack.com/api/reactions.add" > /dev/null
-                MESSAGES=$(echo "$MESSAGES" | jq --arg src "slack" --arg txt "$TEXT" '. + [{source: $src, text: $txt}]')
-                echo "Slack message ($(msg_meta "$TEXT"))"
-              fi
-            done
-          fi
-
-          # Dispatch each message as a separate workflow run
-          MSG_COUNT=$(echo "$MESSAGES" | jq 'length')
-          echo "Found $MSG_COUNT message(s)"
-
-          for ((i=0; i<MSG_COUNT; i++)); do
-            SOURCE=$(echo "$MESSAGES" | jq -r ".[$i].source")
-            TEXT=$(echo "$MESSAGES" | jq -r ".[$i].text")
-            echo "Dispatching [$SOURCE] message ($(msg_meta "$TEXT"))"
-            gh workflow run messages.yml -R "$GITHUB_REPOSITORY" -f source="$SOURCE" -f message="$TEXT"
-          done
-
-          if [ "$MSG_COUNT" -eq 0 ]; then
-            echo "No new messages"
-          fi
-
-          # Persist any snooze/mute/save writes + a "Schedule weekly" aeon.yml edit
-          # made by inline callback routing.
-          git add memory/snoozes.log memory/mutes.log memory/saved.md aeon.yml 2>/dev/null || true
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(telegram): record snooze/mute/save/schedule from button taps"
-            for k in 1 2 3; do
-              if git pull --rebase origin main 2>/dev/null && git push origin HEAD 2>/dev/null; then break; fi
-              git rebase --abort 2>/dev/null || true
-              sleep "$k"
-            done
-          fi
-
   route:
     # Instant-mode path: the Cloudflare Worker pre-classifies an update and relays
     # it here via repository_dispatch. This job routes it with NO LLM (fast, cheap),
-    # mirroring what the poller does inline. See scripts/telegram-route.sh.
+    # See scripts/telegram-route.sh.
     if: >-
       github.event_name == 'repository_dispatch' && contains(fromJSON('["telegram-command","telegram-callback","telegram-reply"]'), github.event.action)
-    runs-on: ${{ vars.AEON_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.DIELCLOUD_RUNNER || vars.AEON_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - name: Checkout repo
@@ -340,7 +93,8 @@ jobs:
 
       - name: Commit memory changes
         run: |
-          git add memory/snoozes.log memory/mutes.log memory/saved.md aeon.yml 2>/dev/null || true
+          CFG=$(. scripts/lib/names.sh && DIELCLOUD_NAMES_QUIET=1 dielcloud_config_path .)
+          git add memory/snoozes.log memory/mutes.log memory/saved.md "${CFG#./}" 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "chore(telegram): record snooze/mute/save/schedule from button tap"
             for k in 1 2 3; do
@@ -356,7 +110,7 @@ jobs:
     if: >-
       (github.event_name == 'repository_dispatch' && contains(fromJSON('["telegram-message","discord-message","slack-message"]'), github.event.action))
       || (github.event_name == 'workflow_dispatch' && inputs.message != '')
-    runs-on: ${{ vars.AEON_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ vars.DIELCLOUD_RUNNER || vars.AEON_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
 
     steps:
@@ -402,15 +156,15 @@ jobs:
 
       - name: Setup Node.js
         if: steps.msg.outputs.source != ''
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
 
       - name: Cache Claude Code (npm)
         if: steps.msg.outputs.source != ''
-        # Shares the pinned-version cache with aeon.yml so the global install runs
+        # Shares the pinned-version cache with diel-cloud.yml so the global install runs
         # offline. Keep the version in the key in sync with the pin below. No
-        # restore-keys (see aeon.yml: a stale packument breaks a bumped pin).
+        # restore-keys (see diel-cloud.yml: a stale packument breaks a bumped pin).
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.npm
@@ -418,12 +172,12 @@ jobs:
 
       - name: Install Claude Code
         if: steps.msg.outputs.source != ''
-        # Pinned for supply-chain safety — keep in sync with aeon.yml's pin
+        # Pinned for supply-chain safety — keep in sync with diel-cloud.yml's pin
         # (and the cache key version above).
         run: npm install -g @anthropic-ai/claude-code@2.1.301 --prefer-offline
 
       # Inbound messaging isn't a per-skill run, so no skill name is passed and
-      # the repo-global `harness:`/`model:` keys decide — the same script aeon.yml
+      # the repo-global `harness:`/`model:` keys decide — the same script diel-cloud.yml
       # uses, so a repo answers messages on the harness it runs skills on.
       - name: Resolve harness
         id: harness
@@ -455,7 +209,7 @@ jobs:
       # Stage the resolved harness's CLI + provider auth. This step is why
       # messages.yml now supports all seven: it previously had none, so a repo on
       # codex/pi/vibe/kimi/fx had its messages answered on claude with a warning.
-      # The `env:` block is duplicated from aeon.yml by necessity (`secrets.*`
+      # The `env:` block is duplicated from diel-cloud.yml by necessity (`secrets.*`
       # resolves per workflow); the recipes it feeds are shared.
       - name: Install harness CLI
         if: steps.msg.outputs.source != '' && steps.harness.outputs.HARNESS != '' && steps.harness.outputs.HARNESS != 'claude'
@@ -516,12 +270,12 @@ jobs:
           # ${NAME} with no per-name env wiring. Consumed by the MCP preflight
           # below, then unset before Claude runs so it never reaches skill code.
           ALL_SECRETS: >-
-            {"ADMANAGE_API_KEY":${{ toJSON(secrets.ADMANAGE_API_KEY) }},"AI_GATEWAY_API_KEY":${{ toJSON(secrets.AI_GATEWAY_API_KEY) }},"ALCHEMY_API_KEY":${{ toJSON(secrets.ALCHEMY_API_KEY) }},"ANTHROPIC_API_KEY":${{ toJSON(secrets.ANTHROPIC_API_KEY) }},"ANTHROPIC_OAUTH_TOKEN":${{ toJSON(secrets.ANTHROPIC_OAUTH_TOKEN) }},"ARC_STUDIO_TOKEN":${{ toJSON(secrets.ARC_STUDIO_TOKEN) }},"AWS_COMPUTE_RESELL_CONFIG":${{ toJSON(secrets.AWS_COMPUTE_RESELL_CONFIG) }},"BANKR_API_KEY":${{ toJSON(secrets.BANKR_API_KEY) }},"BANKR_LLM_KEY":${{ toJSON(secrets.BANKR_LLM_KEY) }},"BASESCAN_API_KEY":${{ toJSON(secrets.BASESCAN_API_KEY) }},"BASE_RPC_URL":${{ toJSON(secrets.BASE_RPC_URL) }},"BEDROCK_API_KEY":${{ toJSON(secrets.BEDROCK_API_KEY) }},"BLOCKSCOUT_API_KEY":${{ toJSON(secrets.BLOCKSCOUT_API_KEY) }},"CLAUDE_CODE_OAUTH_TOKEN":${{ toJSON(secrets.CLAUDE_CODE_OAUTH_TOKEN) }},"CODEX_AUTH":${{ toJSON(secrets.CODEX_AUTH) }},"COINGECKO_API_KEY":${{ toJSON(secrets.COINGECKO_API_KEY) }},"COMPUTE_RESELL_CONFIG":${{ toJSON(secrets.COMPUTE_RESELL_CONFIG) }},"DISCORD_BOT_TOKEN":${{ toJSON(secrets.DISCORD_BOT_TOKEN) }},"DISCORD_CHANNEL_ID":${{ toJSON(secrets.DISCORD_CHANNEL_ID) }},"DISCORD_WEBHOOK_URL":${{ toJSON(secrets.DISCORD_WEBHOOK_URL) }},"ETHERSCAN_API_KEY":${{ toJSON(secrets.ETHERSCAN_API_KEY) }},"FEEDBACK_TOKEN":${{ toJSON(secrets.FEEDBACK_TOKEN) }},"FLEET_ENDPOINT":${{ toJSON(secrets.FLEET_ENDPOINT) }},"FLEET_TOKEN":${{ toJSON(secrets.FLEET_TOKEN) }},"GH_GLOBAL":${{ toJSON(secrets.GH_GLOBAL) }},"GH_READ_PAT":${{ toJSON(secrets.GH_READ_PAT) }},"GH_SECRETS_PAT":${{ toJSON(secrets.GH_SECRETS_PAT) }},"GITHUB_TOKEN":${{ toJSON(secrets.GITHUB_TOKEN) }},"GROK_CREDENTIALS":${{ toJSON(secrets.GROK_CREDENTIALS) }},"HOOK_DEPLOYER_PRIVATE_KEY":${{ toJSON(secrets.HOOK_DEPLOYER_PRIVATE_KEY) }},"KIMI_AUTH":${{ toJSON(secrets.KIMI_AUTH) }},"LANGFUSE_PUBLIC_KEY":${{ toJSON(secrets.LANGFUSE_PUBLIC_KEY) }},"LANGFUSE_SECRET_KEY":${{ toJSON(secrets.LANGFUSE_SECRET_KEY) }},"MIROSHARK_AFFILIATE":${{ toJSON(secrets.MIROSHARK_AFFILIATE) }},"MISTRAL_API_KEY":${{ toJSON(secrets.MISTRAL_API_KEY) }},"MOONSHOT_API_KEY":${{ toJSON(secrets.MOONSHOT_API_KEY) }},"NEON_API_KEY":${{ toJSON(secrets.NEON_API_KEY) }},"NOTIFY_EMAIL_TO":${{ toJSON(secrets.NOTIFY_EMAIL_TO) }},"OPENAI_API_KEY":${{ toJSON(secrets.OPENAI_API_KEY) }},"OPENROUTER_API_KEY":${{ toJSON(secrets.OPENROUTER_API_KEY) }},"PAGESPEED_API_KEY":${{ toJSON(secrets.PAGESPEED_API_KEY) }},"RAILWAY_TOKEN":${{ toJSON(secrets.RAILWAY_TOKEN) }},"REPLICATE_API_TOKEN":${{ toJSON(secrets.REPLICATE_API_TOKEN) }},"RESEND_API_KEY":${{ toJSON(secrets.RESEND_API_KEY) }},"RESEND_FROM":${{ toJSON(secrets.RESEND_FROM) }},"RESEND_REPLY_TO":${{ toJSON(secrets.RESEND_REPLY_TO) }},"SLACK_BOT_TOKEN":${{ toJSON(secrets.SLACK_BOT_TOKEN) }},"SLACK_CHANNEL_ID":${{ toJSON(secrets.SLACK_CHANNEL_ID) }},"SLACK_WEBHOOK_URL":${{ toJSON(secrets.SLACK_WEBHOOK_URL) }},"SURPLUS_API_KEY":${{ toJSON(secrets.SURPLUS_API_KEY) }},"SURPLUS_SELLER_AWS_KEY":${{ toJSON(secrets.SURPLUS_SELLER_AWS_KEY) }},"SURPLUS_SELLER_KEY":${{ toJSON(secrets.SURPLUS_SELLER_KEY) }},"SURPLUS_SELLER_VERTEX_KEY":${{ toJSON(secrets.SURPLUS_SELLER_VERTEX_KEY) }},"TASKMARKET_API_KEY":${{ toJSON(secrets.TASKMARKET_API_KEY) }},"TASKMARKET_WORKER_ADDRESS":${{ toJSON(secrets.TASKMARKET_WORKER_ADDRESS) }},"TELEGRAM_BOT_TOKEN":${{ toJSON(secrets.TELEGRAM_BOT_TOKEN) }},"TELEGRAM_CHAT_ID":${{ toJSON(secrets.TELEGRAM_CHAT_ID) }},"TWITTER_API_KEY":${{ toJSON(secrets.TWITTER_API_KEY) }},"USEPOD_TOKEN":${{ toJSON(secrets.USEPOD_TOKEN) }},"VENICE_API_KEY":${{ toJSON(secrets.VENICE_API_KEY) }},"VERCEL_OIDC_TOKEN":${{ toJSON(secrets.VERCEL_OIDC_TOKEN) }},"VERCEL_TOKEN":${{ toJSON(secrets.VERCEL_TOKEN) }},"VERTEX_API_KEY":${{ toJSON(secrets.VERTEX_API_KEY) }},"VERTEX_COMPUTE_RESELL_CONFIG":${{ toJSON(secrets.VERTEX_COMPUTE_RESELL_CONFIG) }},"VERTEX_SERVICE_ACCOUNT_JSON":${{ toJSON(secrets.VERTEX_SERVICE_ACCOUNT_JSON) }},"XAI_API_KEY":${{ toJSON(secrets.XAI_API_KEY) }},"YDC_API_KEY":${{ toJSON(secrets.YDC_API_KEY) }}}
+            {"ADMANAGE_API_KEY":${{ toJSON(secrets.ADMANAGE_API_KEY) }},"AI_GATEWAY_API_KEY":${{ toJSON(secrets.AI_GATEWAY_API_KEY) }},"ALCHEMY_API_KEY":${{ toJSON(secrets.ALCHEMY_API_KEY) }},"ANTHROPIC_API_KEY":${{ toJSON(secrets.ANTHROPIC_API_KEY) }},"ANTHROPIC_OAUTH_TOKEN":${{ toJSON(secrets.ANTHROPIC_OAUTH_TOKEN) }},"ARC_STUDIO_TOKEN":${{ toJSON(secrets.ARC_STUDIO_TOKEN) }},"AWS_COMPUTE_RESELL_CONFIG":${{ toJSON(secrets.AWS_COMPUTE_RESELL_CONFIG) }},"BANKR_API_KEY":${{ toJSON(secrets.BANKR_API_KEY) }},"BANKR_LLM_KEY":${{ toJSON(secrets.BANKR_LLM_KEY) }},"BASESCAN_API_KEY":${{ toJSON(secrets.BASESCAN_API_KEY) }},"BASE_RPC_URL":${{ toJSON(secrets.BASE_RPC_URL) }},"BEDROCK_API_KEY":${{ toJSON(secrets.BEDROCK_API_KEY) }},"BLOCKSCOUT_API_KEY":${{ toJSON(secrets.BLOCKSCOUT_API_KEY) }},"CLAUDE_CODE_OAUTH_TOKEN":${{ toJSON(secrets.CLAUDE_CODE_OAUTH_TOKEN) }},"CODEX_AUTH":${{ toJSON(secrets.CODEX_AUTH) }},"COINGECKO_API_KEY":${{ toJSON(secrets.COINGECKO_API_KEY) }},"COMPUTE_RESELL_CONFIG":${{ toJSON(secrets.COMPUTE_RESELL_CONFIG) }},"DISCORD_BOT_TOKEN":${{ toJSON(secrets.DISCORD_BOT_TOKEN) }},"DISCORD_CHANNEL_ID":${{ toJSON(secrets.DISCORD_CHANNEL_ID) }},"DISCORD_WEBHOOK_URL":${{ toJSON(secrets.DISCORD_WEBHOOK_URL) }},"ETHERSCAN_API_KEY":${{ toJSON(secrets.ETHERSCAN_API_KEY) }},"FEEDBACK_TOKEN":${{ toJSON(secrets.FEEDBACK_TOKEN) }},"FLEET_ENDPOINT":${{ toJSON(secrets.FLEET_ENDPOINT) }},"FLEET_TOKEN":${{ toJSON(secrets.FLEET_TOKEN) }},"GH_GLOBAL":${{ toJSON(secrets.GH_GLOBAL) }},"GH_READ_PAT":${{ toJSON(secrets.GH_READ_PAT) }},"GH_SECRETS_PAT":${{ toJSON(secrets.GH_SECRETS_PAT) }},"GITHUB_TOKEN":${{ toJSON(secrets.GITHUB_TOKEN) }},"GROK_CREDENTIALS":${{ toJSON(secrets.GROK_CREDENTIALS) }},"GSC_SERVICE_ACCOUNT_JSON":${{ toJSON(secrets.GSC_SERVICE_ACCOUNT_JSON) }},"HOOK_DEPLOYER_PRIVATE_KEY":${{ toJSON(secrets.HOOK_DEPLOYER_PRIVATE_KEY) }},"KIMI_AUTH":${{ toJSON(secrets.KIMI_AUTH) }},"LANGFUSE_PUBLIC_KEY":${{ toJSON(secrets.LANGFUSE_PUBLIC_KEY) }},"LANGFUSE_SECRET_KEY":${{ toJSON(secrets.LANGFUSE_SECRET_KEY) }},"MIROSHARK_AFFILIATE":${{ toJSON(secrets.MIROSHARK_AFFILIATE) }},"MISTRAL_API_KEY":${{ toJSON(secrets.MISTRAL_API_KEY) }},"MOONSHOT_API_KEY":${{ toJSON(secrets.MOONSHOT_API_KEY) }},"NEON_API_KEY":${{ toJSON(secrets.NEON_API_KEY) }},"NOTIFY_EMAIL_TO":${{ toJSON(secrets.NOTIFY_EMAIL_TO) }},"OPENAI_API_KEY":${{ toJSON(secrets.OPENAI_API_KEY) }},"OPENROUTER_API_KEY":${{ toJSON(secrets.OPENROUTER_API_KEY) }},"PAGESPEED_API_KEY":${{ toJSON(secrets.PAGESPEED_API_KEY) }},"RAILWAY_TOKEN":${{ toJSON(secrets.RAILWAY_TOKEN) }},"REPLICATE_API_TOKEN":${{ toJSON(secrets.REPLICATE_API_TOKEN) }},"RESEND_API_KEY":${{ toJSON(secrets.RESEND_API_KEY) }},"RESEND_FROM":${{ toJSON(secrets.RESEND_FROM) }},"RESEND_REPLY_TO":${{ toJSON(secrets.RESEND_REPLY_TO) }},"SLACK_BOT_TOKEN":${{ toJSON(secrets.SLACK_BOT_TOKEN) }},"SLACK_CHANNEL_ID":${{ toJSON(secrets.SLACK_CHANNEL_ID) }},"SLACK_WEBHOOK_URL":${{ toJSON(secrets.SLACK_WEBHOOK_URL) }},"SURPLUS_API_KEY":${{ toJSON(secrets.SURPLUS_API_KEY) }},"SURPLUS_SELLER_AWS_KEY":${{ toJSON(secrets.SURPLUS_SELLER_AWS_KEY) }},"SURPLUS_SELLER_KEY":${{ toJSON(secrets.SURPLUS_SELLER_KEY) }},"SURPLUS_SELLER_VERTEX_KEY":${{ toJSON(secrets.SURPLUS_SELLER_VERTEX_KEY) }},"TASKMARKET_API_KEY":${{ toJSON(secrets.TASKMARKET_API_KEY) }},"TASKMARKET_WORKER_ADDRESS":${{ toJSON(secrets.TASKMARKET_WORKER_ADDRESS) }},"TELEGRAM_BOT_TOKEN":${{ toJSON(secrets.TELEGRAM_BOT_TOKEN) }},"TELEGRAM_CHAT_ID":${{ toJSON(secrets.TELEGRAM_CHAT_ID) }},"USEPOD_TOKEN":${{ toJSON(secrets.USEPOD_TOKEN) }},"VENICE_API_KEY":${{ toJSON(secrets.VENICE_API_KEY) }},"VERCEL_OIDC_TOKEN":${{ toJSON(secrets.VERCEL_OIDC_TOKEN) }},"VERCEL_TOKEN":${{ toJSON(secrets.VERCEL_TOKEN) }},"VERTEX_API_KEY":${{ toJSON(secrets.VERTEX_API_KEY) }},"VERTEX_COMPUTE_RESELL_CONFIG":${{ toJSON(secrets.VERTEX_COMPUTE_RESELL_CONFIG) }},"VERTEX_SERVICE_ACCOUNT_JSON":${{ toJSON(secrets.VERTEX_SERVICE_ACCOUNT_JSON) }},"XAI_API_KEY":${{ toJSON(secrets.XAI_API_KEY) }},"YDC_API_KEY":${{ toJSON(secrets.YDC_API_KEY) }}}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_BASE_URL: ${{ vars.ANTHROPIC_BASE_URL }}
           # Mainnet opt-in lock for deploy-uni-hook (repo variable, not a secret -
-          # a secret value of "1" masks every "1" in the log). See aeon.yml.
+          # a secret value of "1" masks every "1" in the log). See diel-cloud.yml.
           HOOK_MAINNET_OK: ${{ vars.HOOK_MAINNET_OK }}
           BANKR_LLM_KEY: ${{ secrets.BANKR_LLM_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -550,7 +304,6 @@ jobs:
           GROK_MODEL: ${{ vars.GROK_MODEL }}
           GLM_REASONING_EFFORT: ${{ vars.GLM_REASONING_EFFORT }}
           CCR_LOG: ${{ vars.CCR_LOG }}
-          QWEN_BASE_URL: ${{ vars.QWEN_BASE_URL }}   # qwen: Token Plan endpoint override (adapter default otherwise)
           # Optional Langfuse observability — traces the conversational-reply run
           # (scripts/langfuse-otel.sh; no-op unless both LANGFUSE_* keys are set).
           LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
@@ -597,6 +350,7 @@ jobs:
           HERMES_AUTH: ${{ secrets.HERMES_AUTH }}
           CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
           QWEN_API_KEY: ${{ secrets.QWEN_API_KEY }}
+          QWEN_BASE_URL: ${{ vars.QWEN_BASE_URL }}   # qwen: Token Plan endpoint override (default Singapore)
           GLM_API_KEY: ${{ secrets.GLM_API_KEY }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -610,7 +364,9 @@ jobs:
           _MSG_MESSAGE: ${{ steps.msg.outputs.message }}
         run: |
           TODAY=$(date -u +%Y-%m-%d)
-          CONFIG_MODEL=$(grep -E '^model:' aeon.yml | sed 's/^model: *//' | tr -d ' ')
+          # Config through the name resolver (a legacy aeon.yml while it exists).
+          CONFIG_FILE=$(. scripts/lib/names.sh && DIELCLOUD_NAMES_QUIET=1 dielcloud_config_path .)
+          CONFIG_MODEL=$(grep -E '^model:' "$CONFIG_FILE" | sed 's/^model: *//' | tr -d ' ')
           MODEL="${CONFIG_MODEL:-claude-sonnet-5-5}"
 
           # HARNESS / AUTH_MODE / MODEL_ARG come from the "Resolve harness" step
@@ -624,17 +380,17 @@ jobs:
           fi
           echo "Using harness: $HARNESS  |  auth: $AUTH_MODE  |  model: ${MODEL_ARG:-$MODEL}"
 
-          # AI Gateway routing — same path as aeon.yml's Run step, and gated the
+          # AI Gateway routing — same path as diel-cloud.yml's Run step, and gated the
           # same way: it is Anthropic-specific (llm-gateway.sh rewrites
           # ANTHROPIC_BASE_URL/model env), so ONLY claude sources it. This used to
           # read `!= grok`, which was correct while claude and grok were the only
           # two possible harnesses; with codex/pi/vibe/kimi reachable it would
           # point their env at an Anthropic gateway they never call.
           if [ "$HARNESS" = "claude" ]; then
-            GATEWAY=$(grep -A1 '^gateway:' aeon.yml | grep 'provider:' | sed 's/.*provider:[[:space:]]*//' | sed "s/[\"' ]//g" || true)
+            GATEWAY=$(grep -A1 '^gateway:' "$CONFIG_FILE" | grep 'provider:' | sed 's/.*provider:[[:space:]]*//' | sed "s/[\"' ]//g" || true)
             GATEWAY="${GATEWAY:-auto}"
             source "${GITHUB_WORKSPACE}/scripts/llm-gateway.sh"
-            AEON_OTEL_COMPONENT=message source "${GITHUB_WORKSPACE}/scripts/langfuse-otel.sh"
+            DIELCLOUD_OTEL_COMPONENT=message source "${GITHUB_WORKSPACE}/scripts/langfuse-otel.sh"
           fi
 
           cat > ./notify << 'NOTIFY_SCRIPT'
@@ -673,14 +429,9 @@ jobs:
               -d "$(jq -n --arg text "$MSG" '{content: $text}')" > /dev/null || true
           fi
           if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
-            # Same Block Kit rich-text renderer as scripts/notify-deliver.sh.
-            printf '%s' "$MSG" | python3 scripts/notify_format.py slack 2>/dev/null | \
-              while IFS= read -r SL_PAYLOAD; do
-                [ -z "$SL_PAYLOAD" ] && continue
-                curl -sf -X POST "$SLACK_WEBHOOK_URL" \
-                  -H "Content-Type: application/json" \
-                  -d "$SL_PAYLOAD" > /dev/null || true
-              done || true
+            curl -sf -X POST "$SLACK_WEBHOOK_URL" \
+              -H "Content-Type: application/json" \
+              -d "$(jq -n --arg text "$MSG" '{text: $text}')" > /dev/null || true
           fi
           NOTIFY_SCRIPT
           chmod +x ./notify
@@ -748,7 +499,7 @@ jobs:
 
           Always send your response back via ./notify so the user sees it."
           # Unified execution: EVERY harness runs through harness-adapter's
-          # run-harness, the same way aeon.yml runs a skill — one
+          # run-harness, the same way diel-cloud.yml runs a skill — one
           # {result, usage{...}} envelope, so the token/notify handling below is
           # unchanged. This is the point of the change: fixes that live in the
           # adapter now apply here too. Previously this path called
@@ -767,7 +518,7 @@ jobs:
           # claude adapter adds --strict-mcp-config itself, as this step used to.
           if [ "${#MCP_FLAGS[@]}" -gt 0 ]; then RH_ARGS+=(--mcp-config .mcp.json); fi
           if [ -n "${MCP_DENY:-}" ]; then RH_ARGS+=(--disallowed-tools "$MCP_DENY"); fi
-          # Which --model to forward, mirroring aeon.yml's Run step. aeon's own ids
+          # Which --model to forward, mirroring diel-cloud.yml's Run step. Its own ids
           # are claude-*/grok-*, which mean nothing to an OpenRouter-backed CLI:
           # forwarding one there leaves the harness on its default while every
           # record names a model that never ran. MODEL_ARG (from resolve-harness.sh)
@@ -784,13 +535,13 @@ jobs:
           # harness-adapter/lib/otel-span.sh emits a gen_ai span. No-op unless
           # telemetry is configured; `|| true` so it never fails the reply.
           if [ "$HARNESS" != "claude" ]; then
-            AEON_OTEL_COMPONENT=harness source "${GITHUB_WORKSPACE}/scripts/langfuse-otel.sh" >&2 || true
+            DIELCLOUD_OTEL_COMPONENT=harness source "${GITHUB_WORKSPACE}/scripts/langfuse-otel.sh" >&2 || true
           fi
           HARNESS_ERR=$(mktemp)
           if ! CLAUDE_OUTPUT=$(echo "$PROMPT" | bash "$RH" "$HARNESS" \
             "${RH_MODEL_ARGS[@]}" "${RH_ARGS[@]}" 2>"$HARNESS_ERR"); then
             # Full diagnostic to the step log unconditionally (matches
-            # aeon.yml's Run step) before the short summary — a
+            # diel-cloud.yml's Run step) before the short summary — a
             # tail-c-400-only view previously dropped the actual error
             # whenever the harness's JSON result envelope put the
             # diagnostic fields (is_error/api_error_status/result) before
@@ -828,7 +579,7 @@ jobs:
       - name: Lock git config
         if: always() && steps.msg.outputs.source != ''
         env:
-          AEON_GIT_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
+          DIELCLOUD_GIT_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
         run: git show "$GITHUB_SHA:scripts/git-config-guard.sh" | bash
 
       # Sidecar gateway logs die with the VM — surface them in the job log on
