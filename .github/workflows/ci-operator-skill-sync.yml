@@ -42,5 +42,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false  # read-only check: nothing here pushes
       - name: .claude/skills/diel-cloud and plugin/skills/diel-cloud are in sync
         run: bash scripts/check-operator-skill-sync.sh
