@@ -37,6 +37,13 @@ gh() {
       [ -n "${GH_USER:-}" ] || return 1
       echo "$GH_USER"
       ;;
+    "auth status")
+      # The real CLI prints this report on stderr (actor_login merges it with
+      # 2>&1). AUTH_STATUS unset models a token that cannot answer at all; set
+      # it to a non-report string to model an unparseable one.
+      [ -n "${AUTH_STATUS:-}" ] || return 1
+      printf '%s\n' "$AUTH_STATUS" >&2
+      ;;
     "api repos/"*"/comments")
       cat "${COMMENTS_FILE:?}"
       ;;
@@ -168,9 +175,10 @@ rm -f "$STORE_F" "$STORE_F.calls"
 # One existing ledger issue (#1); COMMENTS_FILE is the comments API payload.
 WORK="$(mktemp -d)"
 printf '1\taeon:cron-state\tclosed\n' > "$WORK/store"
-materialize() {  # materialize <comments-json> <out-file> [gh-user]
+materialize() {  # materialize <comments-json> <out-file> [gh-user] [auth-status]
   printf '%s' "$1" > "$WORK/comments.json"
-  ( export GH_REPO="fake/fake" STORE="$WORK/store" COMMENTS_FILE="$WORK/comments.json" GH_USER="${3:-}"
+  ( export GH_REPO="fake/fake" STORE="$WORK/store" COMMENTS_FILE="$WORK/comments.json" \
+           GH_USER="${3:-}" AUTH_STATUS="${4:-}"
     source "$GH_FAKE_LIB"
     bash "$S" materialize "aeon:cron-state" "$2" ) 2>/dev/null
 }
@@ -222,7 +230,138 @@ if materialize "$COMMENTS" "$WORK/trust.json" "" \
 else
   bad "author filter (no /user): got $(jq -c 'keys' "$WORK/trust.json" 2>/dev/null)"
 fi
-rm -rf "$WORK"
+
+# --- offline: the actor an App installation token appends as ------------------
+# /user 403s for an installation token, and its own ledger comments carry
+# author_association NONE — the same association a drive-by commenter gets.
+# Measured live against a real ledger (ukiyo-p/aeon#31, created and closed by
+# the live block below): `gh api user` -> HTTP 403, `gh auth status` ->
+# ukiyo-runner-bot[bot], and all three appends came back author_association
+# NONE, so the pre-fix filter trusted none of them and the fold returned {}.
+APP_STATUS='github.com
+  ✓ Logged in to github.com account ukiyo-runner-bot[bot] (GH_TOKEN)
+  - Active account: true
+  - Git operations protocol: https'
+ACTIONS_STATUS='github.com
+  ✓ Logged in to github.com account github-actions[bot] (GH_TOKEN)
+  - Active account: true'
+TWO_STATUS='github.com
+  ✓ Logged in to github.com account stale-bot[bot] (GH_TOKEN)
+  - Active account: false
+  ✓ Logged in to github.com account ukiyo-runner-bot[bot] (GH_TOKEN)
+  - Active account: true'
+APP_COMMENTS=$(jq -cs . <<EOF
+$(cm "ukiyo-runner-bot[bot]" NONE "$(ev alpha success 2026-09-30T08:00:00Z)")
+$(cm "ukiyo-runner-bot[bot]" NONE "$(ev alpha failed 2026-09-30T09:00:00Z)")
+$(cm "ukiyo-runner-bot[bot]" NONE "$(ev beta success 2026-09-30T08:30:00Z)")
+$(cm "drive-by" NONE "$(ev alpha dispatched 2026-09-30T10:00:00Z)")
+EOF
+)
+
+# An App token's own appends fold, and a drive-by's still do not: resolving the
+# actor widens the filter to exactly this token, not to everyone. The drive-by's
+# later `dispatched` event would own alpha's last_status/last_dispatch if it were
+# trusted, so those two are what prove the filter did not widen.
+rm -f "$WORK/app.json"
+if materialize "$APP_COMMENTS" "$WORK/app.json" "" "$APP_STATUS" \
+  && [ "$(jq -c 'keys' "$WORK/app.json")" = '["alpha","beta"]' ] \
+  && [ "$(jq -r '.alpha.total_runs' "$WORK/app.json")" = "2" ] \
+  && [ "$(jq -r '.alpha.last_status' "$WORK/app.json")" = "failed" ] \
+  && [ "$(jq -r '.alpha.last_dispatch' "$WORK/app.json")" = "null" ]; then
+  pass "App installation token folds its own appends (/user 403 -> auth status)"
+else
+  bad "App-token fold: got $(jq -c . "$WORK/app.json" 2>/dev/null)"
+fi
+
+# A plain Actions token resolves to github-actions[bot] *through* auth status,
+# not merely via the fallback — the answer it always got, now by a real read.
+rm -f "$WORK/actions.json"
+if materialize "$COMMENTS" "$WORK/actions.json" "" "$ACTIONS_STATUS" \
+  && [ "$(jq -c 'keys' "$WORK/actions.json")" = '["a","c"]' ]; then
+  pass "plain Actions token resolves to github-actions[bot] through auth status"
+else
+  bad "Actions-token fold: got $(jq -c 'keys' "$WORK/actions.json" 2>/dev/null)"
+fi
+
+# /user stays authoritative when it can answer: auth status must not override a
+# PAT's real login. APP_STATUS names a different account here on purpose.
+rm -f "$WORK/pat.json"
+if materialize "$COMMENTS" "$WORK/pat.json" "aeonbot" "$APP_STATUS" \
+  && [ "$(jq -c 'keys' "$WORK/pat.json")" = '["a","b","c"]' ]; then
+  pass "a readable /user still wins over auth status"
+else
+  bad "/user precedence: got $(jq -c 'keys' "$WORK/pat.json" 2>/dev/null)"
+fi
+
+# The active account wins when more than one is configured.
+rm -f "$WORK/active.json"
+if materialize "$APP_COMMENTS" "$WORK/active.json" "" "$TWO_STATUS" \
+  && [ "$(jq -c 'keys' "$WORK/active.json")" = '["alpha","beta"]' ]; then
+  pass "the active account wins over a first-listed inactive one"
+else
+  bad "active-account fold: got $(jq -c 'keys' "$WORK/active.json" 2>/dev/null)"
+fi
+
+# An auth status that is not a report must fall back, never become the actor: a
+# filter keyed on a value that is not a login matches no comment, which folds to
+# {} — the same silence this whole block exists to remove.
+rm -f "$WORK/garbage.json"
+if materialize "$COMMENTS" "$WORK/garbage.json" "" '{"message":"Resource not accessible by integration"}' \
+  && [ "$(jq -c 'keys' "$WORK/garbage.json")" = '["a","c"]' ]; then
+  pass "an unparseable auth status falls back to github-actions[bot], not to garbage"
+else
+  bad "unparseable auth status: got $(jq -c 'keys' "$WORK/garbage.json" 2>/dev/null)"
+fi
+
+# --- offline: before/after through `materialize`, the production path ---------
+# aeon.yml and scheduler.yml call `materialize` against a committed
+# memory/cron-state.json, not `read`. A {} fold there does not wipe the file —
+# the guard above refuses — so the real symptom is that every reader silently
+# stays on the committed file while the ledger grows unread. The before/after
+# therefore has to run against a *populated* state file to show it.
+materialize_state() {  # materialize_state <script> <comments> <out> <gh-user> <auth-status>
+  printf '%s' "$2" > "$WORK/comments.json"
+  ( export GH_REPO="fake/fake" STORE="$WORK/store" COMMENTS_FILE="$WORK/comments.json" \
+           GH_USER="$4" AUTH_STATUS="$5"
+    source "$GH_FAKE_LIB"
+    bash "$1" materialize "aeon:cron-state" "$3" ) >/dev/null 2>&1
+}
+seed_state() { echo '{"heartbeat":{"last_status":"success","total_runs":1}}' > "$1"; }
+
+# The pre-fix script needs a state_reduce.py beside it to run at all ($HERE), so
+# it gets its own directory rather than the bare mktemp file ORIG_S uses.
+ORIG_DIR="$(mktemp -d)"
+for _ref in upstream/main origin/main main; do
+  if git show "$_ref:scripts/state_store.sh" > "$ORIG_DIR/state_store.sh" 2>/dev/null \
+    && [ -s "$ORIG_DIR/state_store.sh" ]; then
+    cp scripts/state_reduce.py "$ORIG_DIR/state_reduce.py"
+    break
+  fi
+  : > "$ORIG_DIR/state_store.sh"
+done
+
+if [ -s "$ORIG_DIR/state_store.sh" ] && ! cmp -s "$ORIG_DIR/state_store.sh" "$S"; then
+  rm -f "$WORK/before.json"; seed_state "$WORK/before.json"; cp "$WORK/before.json" "$WORK/before.orig"
+  if materialize_state "$ORIG_DIR/state_store.sh" "$APP_COMMENTS" "$WORK/before.json" "" "$APP_STATUS"; then
+    echo "SKIP - pre-fix materialize unexpectedly folded an App token's appends"
+  elif cmp -s "$WORK/before.json" "$WORK/before.orig"; then
+    pass "reproduced on the actual pre-fix code: an App token's appends fold to {}, materialize refuses, readers stay on the committed file"
+  else
+    bad "pre-fix materialize changed the state file while failing"
+  fi
+else
+  echo "SKIP - no distinct pre-fix source for materialize; fixed-side assertion below still gates"
+fi
+
+rm -f "$WORK/after.json"; seed_state "$WORK/after.json"
+if materialize_state "$S" "$APP_COMMENTS" "$WORK/after.json" "" "$APP_STATUS" \
+  && [ "$(jq -c 'keys' "$WORK/after.json")" = '["alpha","beta"]' ]; then
+  pass "fixed materialize projects an App token's appends over the committed file"
+else
+  bad "fixed materialize: got $(jq -c . "$WORK/after.json" 2>/dev/null)"
+fi
+
+rm -rf "$WORK" "$ORIG_DIR"
 rm -f "$ORIG_S" "$GH_FAKE_LIB"
 
 # --- live integration (requires gh auth + explicit opt-in) ------------------

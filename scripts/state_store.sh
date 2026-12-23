@@ -73,14 +73,60 @@ _append() {
   _gh_issue comment "$n" --body "$*" >/dev/null
 }
 
+# A login is alphanumeric with hyphens, and a bot's ends in "[bot]". Anything
+# else must not reach the trust filter below: on a 403 `gh api user --jq .login`
+# prints the API error body on stdout and exits 1, so an unguarded capture hands
+# the filter {"message":"Resource not accessible by integration",...} rather than
+# nothing. A filter keyed on a value that is not a login matches no comment, and
+# "no trusted comment" folds to {} — indistinguishable from a ledger nobody has
+# appended to yet.
+valid_login() { [[ "${1:-}" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\[bot\])?$ ]]; }
+
+# The account gh is logged in as, without reading /user. gh reports this on
+# stderr; the active account wins when more than one is configured.
+auth_status_login() {
+  gh auth status 2>&1 | awk '
+    /Logged in to .* account / {
+      for (i = 1; i <= NF; i++) if ($i == "account") { login = $(i + 1); if (first == "") first = login }
+    }
+    /Active account: true/ { if (login != "") { print login; active = 1; exit } }
+    END { if (active != 1 && first != "") print first }
+  '
+}
+
+# The login this token comments as. /user answers for a PAT (GH_GLOBAL) but 403s
+# for both other token kinds, and those two do not comment as the same
+# principal: the Actions GITHUB_TOKEN comments as github-actions[bot], a GitHub
+# App installation token as <app-slug>[bot]. Guessing github-actions[bot] for
+# both silently kills the ledger on an App-token fleet — an installation bot's
+# own comments carry author_association NONE or CONTRIBUTOR, never
+# OWNER/MEMBER/COLLABORATOR, so no clause of the trust filter matches, every
+# append the fleet makes is dropped, and _read folds to {}. _materialize then
+# reports that as "refusing to overwrite non-empty cron-state", so a backend
+# that never worked reads like a transient hiccup. `gh auth status` names both
+# correctly; github-actions[bot] stays the fallback for a token that can answer
+# neither, so a plain Actions token behaves exactly as before.
+actor_login() {
+  local login
+  login=$(gh api user --jq .login 2>/dev/null || true)
+  if ! valid_login "$login"; then
+    login=$(auth_status_login || true)
+    valid_login "$login" || login='github-actions[bot]'
+  fi
+  printf '%s\n' "$login"
+}
+
 # Only fold comments from principals that can already write to the repo: the
-# token's own login (a PAT; GITHUB_TOKEN can't read /user, so this may be empty),
-# github-actions[bot] (GITHUB_TOKEN), and OWNER/MEMBER/COLLABORATOR. On a public
-# repo anyone can comment on the ledger issue, and an unfiltered fold let a
-# drive-by comment (e.g. a far-future ts) suppress a skill or trip its breaker.
+# token's own login, github-actions[bot] (GITHUB_TOKEN), and
+# OWNER/MEMBER/COLLABORATOR. On a public repo anyone can comment on the ledger
+# issue, and an unfiltered fold let a drive-by comment (e.g. a far-future ts)
+# suppress a skill or trip its breaker.
 _read() {
   local n="${1:?issue number required}" me
-  me=$(gh api user --jq .login 2>/dev/null || true)
+  me=$(actor_login)
+  # Report the resolved principal: an empty fold is otherwise indistinguishable
+  # from a fold that trusted nobody, which is the failure this hides.
+  echo "state_store: folding ledger #$n as $me" >&2
   gh api "repos/{owner}/{repo}/issues/$n/comments" --paginate 2>/dev/null \
     | jq -r --arg me "$me" '.[]
         | select((.user.login // "") as $l
