@@ -1,42 +1,27 @@
-# PR Rework — 2026-12-22
+Scan complete. No PR qualified for rework this run — log-only, no notification per step 6.
 
-Fleet mode (`${var}` empty, both watched repos). 13 open PRs scanned: 7 in `ukiyo-p/ukiyo`, 6 in `ukiyo-p/aeon`. **0 PRs reworked, 12 skipped, 1 blocked.**
+## PR Rework — 2026-12-23 (fleet mode)
 
-## Receipt check, per PR
+**Scope:** both watched repos, 11 open PRs scanned (ukiyo-p/ukiyo: #70, #69, #67, #66, #65, #52, #51, #50; ukiyo-p/aeon: #30, #29, #28).
 
-I parsed every `<!-- aeon-review:{...} -->` marker on every review and compared its `sha` to the PR's live `.head.sha`, rather than reusing `pr-review`'s skip list.
+**Result: 0 PRs reworked, 0 qualifying.** Every open PR falls into a skip category:
 
-| PR | Head | Latest receipt | At head? |
-|---|---|---|---|
-| ukiyo#69 | 48d61ee7 | approve-ready@48d61ee7 | yes — skip (bot author, approved) |
-| ukiyo#67 | c361aa3b | approve-ready@c361aa3b | yes — skip (bot author) |
-| ukiyo#66 | 62a5be3f | discussion-needed@62a5be3f | yes — skip (bot author) |
-| ukiyo#65 | 750e6f4a | none (0 reviews) | — skip (bot author) |
-| ukiyo#52 | 17f5f187 | approve-ready@a77acc22 | no (stale) — skip (bot author) |
-| ukiyo#51 | ab97576d | approve-ready@ab97576d | yes — skip (already approved) |
-| ukiyo#50 | ba76185f | approve-ready@ba76185f | yes — skip (already approved) |
-| aeon#29 | 8bad2251 | approve-ready@8bad2251 | yes — skip (bot author) |
-| aeon#28 | 081acba8 | none (9 reviews, no receipt) | — skip (bot author) |
-| **aeon#23** | **8597ffa5** | **blocked@8597ffa5** | **yes — qualifies** |
-| aeon#22 / #21 / #19 | — | none (0 reviews) | — skip (bot author) |
+| Reason | PRs |
+|---|---|
+| Bot-authored (route to `auto-merge`) | ukiyo#70, #69, #67, #66, #52 (runner-bot), #65 (aikido-autofix); aeon#30, #29, #28 |
+| Already `approve-ready` at current head | ukiyo#51 @ab97576d, ukiyo#50 @ba76185f |
+| Stale receipt SHA | ukiyo#52 (`approve-ready`@a77acc22 vs head 17f5f187) — also bot-authored |
 
-Skipped breakdown: 10 bot-authored, 2 already approve-ready at head. No stale-SHA skips on human PRs.
+**Method:** parsed every `<!-- aeon-review:{...} -->` marker on every open PR against the live API and compared each receipt's `sha` to `.head.sha`, rather than inheriting `pr-review`'s skip list.
 
-## The one qualifying PR cannot be reworked
+Three PRs carry a receipt at their exact head SHA, and **all three are bot-authored**, so none reaches step 2: ukiyo#70 @95a2047b `discussion-needed` (1 issue — `counted_existing` at `crates/storage/storage-placement/src/lib.rs:98` ignores replica state), ukiyo#66 @62a5be3f `discussion-needed` (1 issue), ukiyo#69 and #67 and aeon#30 `approve-ready`.
 
-`ukiyo-p/aeon#23` @8597ffa5 — receipt `blocked`, 1 critical + 1 issue. It satisfies every step-1 rule but its head branch is `main` on **aeonfun/diel-cloud**, a non-fork public repo owned by `aeonfun` (not this account), with `maintainer_can_modify: false`.
+**Resolved since yesterday:** aeon#23 — the blocked-fork PR that blocked two consecutive runs — is now **closed unmerged** (17:20 UTC); aeon#21 and #22 merged at 17:49 UTC. No blocked-fork PR remains in the open set. aeon#29 picked up a commit at 17:52 UTC, so its `approve-ready` receipt is now stale and the next `pr-review` will re-review it.
 
-I re-tested the push rather than inheriting yesterday's conclusion: cloned the fork at `8597ffa5`, ran `gh auth setup-git`, then `git push --dry-run origin HEAD:refs/heads/main` → `remote: Permission to aeonfun/diel-cloud.git denied to ukiyo-runner-bot[bot]` / HTTP 403. `gh api repos/aeonfun/diel-cloud` reports `permissions.push: false`. The block is the fork's permission, not the token scope. Clone removed; the run checkout was never touched.
-
-Both findings re-verified against the fork's tree, unchanged since yesterday:
-- **[CRITICAL]** `.github/workflows/diel-cloud.yml:954-955` binds `GITHUB_TOKEN`/`GH_TOKEN` to `secrets.GH_GLOBAL || secrets.GITHUB_TOKEN`; the file contains zero occurrences of `GH_APP_ID`, `GH_APP_PRIVATE_KEY`, `create-github-app-token` or `app-token`. The base repo's `aeon.yml:196-213` is where the App-token mint path lives.
-- **[ISSUE]** `.github/workflows/diel-cloud.yml:188` sets `timeout-minutes: 50` against `aeon.yml:185`'s `120`.
-
-This needs a human: the fork owner enabling "Allow edits from maintainers", or a maintainer-applied patch. Opening a new branch on `ukiyo-p/aeon` with those fixes would be an auth-boundary decision this skill isn't authorized to make (and #23 would remain blocked regardless).
+**No `./notify` sent** — no rework and no critical finding on a non-bot PR.
+**No clones or pushes** — the run checkout was never touched.
 
 ## Summary
-
-- No pushes, no commits — nothing was reworkable this run.
-- Log written: `memory/logs/2026-12-22.md` (new file, `### pr-rework` entry with the per-PR table and both re-verified findings).
-- No notification: no PRs reworked and no new critical — the aeon#23 blocked critical was already reported by yesterday's run and is unchanged (same head, same single review, no new commits), so it's suppressed as a duplicate under the 3-day dedup rule. Tell me if you'd rather I re-ping daily for a blocked critical.
-- Second consecutive day this critical sits unaddressed behind a fork permission. If it stays blocked, the durable fix is a `pr-rework` rule for fork-headed PRs (e.g. propose a patch branch on the base repo, or a PR comment outlining the diff) — a change to the skill, which needs your approval.
+- Scanned 11 open PRs across ukiyo-p/ukiyo and ukiyo-p/aeon; all skipped (8 bot, 2 already approved at head, 1 stale SHA).
+- Created `memory/logs/2026-12-23.md` with the `### pr-rework` entry.
+- Follow-up: none for this skill. The two remaining unresolved `discussion-needed` findings (ukiyo#70, ukiyo#66) sit on bot-authored PRs and are outside this skill's constraints — they'd need `auto-merge` or a human decision.

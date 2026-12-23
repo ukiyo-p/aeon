@@ -1,25 +1,26 @@
 ✅ Feature built - ukiyo-p/aeon
 
-*Feature Built - 2026-12-21 - ukiyo-p/aeon*
+*Feature Built - 2026-12-22 - ukiyo-p/aeon*
 
-**The duplicate-PR gate can now see this account's PRs**
+**The review gate now knows who it is**
 
-`scripts/feature-open-pr.sh covered` is what stops a scheduled feature run from opening a second PR for work already in review. Under a GitHub App installation token - the mode every run here uses - its author filter has been matching nothing, so only the "does this branch already exist" half of the gate ever ran. This fixes the actor resolution and tightens the issue match that the fix exposes.
+`scripts/dev-loop-review.sh` decides whether a PR has already been reviewed by looking for a receipt-bearing review from "this account". It resolved that account from `GET /user`, and when that 403'd it assumed `github-actions[bot]`. Under the GitHub App installation token this fleet runs on, `/user` always 403s and reviews are posted as `ukiyo-runner-bot[bot]` - so the receipt filter was keyed on a login that owns nothing, on every PR.
 
 Why this matters:
-The feature skill has logged this as FEATURE_GATE_WEAK for nine consecutive runs, and pr-review logs the same root cause for `scripts/dev-loop-review.sh`. The diagnosis in those logs was slightly off and the real behaviour is worse: `gh api user` 403s for an App token but prints the API error body on stdout while exiting 1, so the script's `[ -n "$actor" ]` fallback never fired. The `--author` filter became a JSON blob, `gh pr list` accepted it and answered `[]` - indistinguishable from "no open PRs". Measured on ukiyo-p/ukiyo with this run's token: 0 visible PRs before, 3 after (#67, #66, #52). A duplicate PR on work already under review was one scheduled run away.
+`reviewed` answered "not reviewed yet" for commits this account had already receipted, which is the answer that posts a second review over an existing one. `pr-review` has logged the workaround on five runs since 2026-12-19: it stopped trusting the helper and re-confirmed dedup by hand against the reviews API every time. The same wrong actor breaks the gate from the other side - `verify` reads back the single receipt a bounded repair pass is authorized by, found none, and failed with `expected exactly one receipt-bearing GitHub review, found 0`. #29 fixed this exact shape in `feature-open-pr.sh` and named this file as the follow-up; this is that follow-up.
 
 What was built:
-- `scripts/feature-open-pr.sh`: resolve the actor from the exit status of `/user`, then from `gh auth status` - which names an App bot as `<app-slug>[bot]` without `/user` and prefers the active account when several are logged in - then `github-actions[bot]`. A `valid_login` guard sits beside the existing `valid_repo`/`valid_num` so a mis-parsed value can never reach `--author`, and the resolved login goes to stderr so a run log shows which identity the gate used.
-- The issue match now requires one of GitHub's nine closing keywords on the same line as `#N`, instead of `#N` anywhere in the title or body.
-- `scripts/tests/test_feature_open_pr.sh`: the stub reproduces a real 403 (error body on stdout, exit 1) and answers `gh auth status`; new cases for App-mode resolution, the active account beating the first listed, a `gh` that marks no active account, `/user` still winning when readable, the stderr report, all nine keywords, a bare mention not covering, and the heading false positive.
+- `scripts/dev-loop-review.sh`: `review_actor()` resolves through `gh auth status` when `/user` 403s (the active account wins when several are logged in), keeps `github-actions[bot]` as the fallback for a token that cannot answer either, adds a `valid_login` shape guard so a mis-parsed value can never reach the receipt filter, prints the login it settled on to stderr, and still fails closed on any non-403 error.
+- `scripts/tests/test_dev_loop_review.sh`: 8 new cases - App-token `reviewed`, App-token `verify`, a plain Actions token still resolving to `github-actions[bot]`, active-account selection, `/user` still winning when readable, an unparseable `auth status`, the reported login, and the fail-closed path unchanged. The stub `gh`'s 403 now prints the API error body on stdout the way the real CLI does.
 
 How it works:
-The two halves had to change together. While the author filter matched nothing, "any `#N` in the body counts as covering N" was harmless; with the filter working, any PR of ours that merely named an issue would have blocked that issue from being built. ukiyo-p/ukiyo#67 says "Relates to #30" and would have covered #30 outright, and on 2026-12-17 a PR naming #54 as a dependency nearly skipped the build of #54 for the same reason. The same-line rule is not decoration either: with `\s*` the gap spanned newlines, so a heading ending "What this does not close" claimed the `#30 …` heading two lines below it - a live false positive found by running the fix against the real API rather than by reading the regex. Verified live: `covered ukiyo-p/ukiyo feat/dek-generation-contract 60` now exits 0 on #66, which says `Closes #60`, while `covered ukiyo-p/ukiyo test/migration-crash-local-fs 30` exits 1 with #67 open. Three mutations run and reverted, and the keyword loop caught an earlier draft's `fixes?`, which parses as "fixe" plus an optional "s" and never matched `Fix #42`.
+Measured live rather than assumed: `gh api user` → HTTP 403, `gh auth status` → `ukiyo-runner-bot[bot]`, `repos/ukiyo-p/ukiyo/pulls/69/reviews` → one receipt with `user.login = ukiyo-runner-bot[bot]`, `user.type = Bot`. The suite passes; then, with the pre-fix script restored, it fails at `reviewed on an App token missed the app bot receipt` - the production defect reproduced in a test, not a test artefact. `bash scripts/lint-shell.sh` → OK, no finding at or above error on either changed file. 123 insertions / 15 deletions, 2 files.
 
 What's next:
-Two follow-ups named in the PR rather than bundled in. `scripts/dev-loop-review.sh`'s `review_actor()` has the identical `/user`-403 shape and the identical wrong answer - receipts exist at the head SHA but `reviewed` counts none, so PRs get re-reviewed - but its contract fails closed on any non-403 error, so it needs its own tests. Separately, `.github/workflows/ci-tests.yml` does not exist in this repository even though CONTRIBUTING.md lists `ci-tests` as a gate and `run_ci_lane.sh --check` expects the file, so the `scripts/tests/` suites are not enforced on PRs here; lane 4 was run locally instead (11 of 11 suites pass) and shellcheck is green. All four checks on the PR pass and it is mergeable-clean.
+`scripts/state_store.sh`'s `_read` still trusts `github-actions[bot]` plus author association - same root cause, separate change. Once #29 merges, both helpers should share one actor-resolution function instead of two copies of the same `auth status` parse; not done here to avoid editing a file an open PR owns. Note `.github/workflows/ci-tests.yml` still does not exist in this repo, so lane 8 is not enforced on the PR and was run locally.
 
-PR: https://github.com/ukiyo-p/aeon/pull/29
+CI: all four checks SUCCESS (`gate`, `shellcheck`, both Aikido), `mergeStateStatus=CLEAN`. CODEOWNER approval outstanding.
 
-🔗 https://github.com/ukiyo-p/aeon/pull/29
+PR: https://github.com/ukiyo-p/aeon/pull/30
+
+🔗 https://github.com/ukiyo-p/aeon/pull/30

@@ -13,10 +13,20 @@ mcp_expand_vars() {
   # mcp_expand_vars IN OUT — expand ${VAR} refs from the environment into OUT.
   # Unset vars are LEFT AS-IS (unlike envsubst, which silently empties them);
   # their names are printed one per line so callers can warn.
-  # Caveat: values containing double quotes would corrupt the JSON — secrets
-  # virtually never do, but it's worth knowing.
+  # Substituted values are JSON-string-escaped (backslash, double quote and
+  # control characters) so that a value can only ever be string content: it
+  # cannot close the surrounding string or inject keys/servers into the
+  # config. This matters for OAuth access tokens, whose text is chosen by the
+  # token endpoint. Ordinary secrets (no escapable characters) are unchanged.
   local in="$1" out="$2"
-  perl -pe 's/\$\{([A-Z_][A-Z0-9_]*)\}/defined $ENV{$1} ? $ENV{$1} : "\${$1}"/ge' \
+  perl -pe '
+    sub jesc {
+      my $v = shift;
+      $v =~ s/(["\\])/\\$1/g;
+      $v =~ s/([\x00-\x1f\x7f])/sprintf("\\u%04x", ord($1))/ge;
+      return $v;
+    }
+    s/\$\{([A-Z_][A-Z0-9_]*)\}/defined $ENV{$1} ? jesc($ENV{$1}) : "\${$1}"/ge' \
     < "$in" > "$out"
   grep -oE '\$\{[A-Z_][A-Z0-9_]*\}' "$out" 2>/dev/null | sed -E 's/[${}]//g' | sort -u || true
 }

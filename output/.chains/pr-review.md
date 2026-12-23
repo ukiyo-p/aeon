@@ -1,11 +1,6 @@
-ℹ️ PR Review - 2026-12-21 (corrected counts)
+ℹ️ PR Review - 2026-12-22
 
-## PR Review - 2026-12-21
-
-Reviewed 3, skipped 10 (dup-SHA: 4, bots: 6 [unknown-model 6, same-model 0]).
-
-- ukiyo-p/ukiyo#69: approve-ready (test-only, 0 critical, 0 issues)
-- ukiyo-p/ukiyo#51: approve-ready (0 critical, 0 issues - both prior findings fixed at new head ab97576)
-- ukiyo-p/aeon#29: approve-ready (0 critical, 0 issues - actor resolution + claim-only issue match)
-
-**Verification re-run at each head:** #51 20/20 tests, clippy, fmt clean; #29 test script passes and its gate was exercised live against ukiyo PRs.
+*PR Review - 2026-12-22*
+Reviewed 2, skipped 13 (drafts: 0, bots: 6 [same-model 0, unknown 6], dup-SHA: 7, bot-reviewed-recently: 0).
+- ukiyo-p/ukiyo#70: [discussion-needed] - 0 critical, 1 issue (`counted_existing` filters the resource but not replica state: a corrupt/unverified existing replica on an eligible resource still yields `satisfied=true` over a deficit `evaluate` reports)
+- ukiyo-p/aeon#30: [approve-ready] - 0 critical, 0 issues (App-token actor resolution; suite green, live check resolves `ukiyo-runner-bot[bot]`)
