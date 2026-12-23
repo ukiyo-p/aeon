@@ -72,6 +72,15 @@ TEST_PRS="$(printf '%s' "$PRS" | sed 's/#42/#420/')" expect 1 bash "$CHECK" cove
 for claim in 'Closes #42' 'closes #42' 'Close #42' 'Closed #42' 'Fix #42' 'fixes #42' 'Fixed #42' 'Resolve #42' 'resolves #42' 'resolved #42' 'Closes: #42'; do
   TEST_PRS="$(printf '%s' "$PRS" | sed "s/Closes #42/$claim/")" expect 0 bash "$CHECK" covered acme/demo feat/new 42
 done
+# GitHub also reads the qualified form "Closes owner/repo#42" as a claim, but only
+# on the repo being covered (repo names are case-insensitive)
+for claim in 'Closes acme/demo#42' 'fixes ACME/Demo#42' 'Resolves: acme/demo#42'; do
+  TEST_PRS="$(printf '%s' "$PRS" | sed "s|Closes #42|$claim|")" expect 0 bash "$CHECK" covered acme/demo feat/new 42
+done
+# ... a qualified claim on another repo, or on a longer number, is not ours
+for claim in 'Closes other/demo#42' 'Closes acme/demo#420' 'Closes xacme/demo#42' 'Closes acme/demox#42'; do
+  TEST_PRS="$(printf '%s' "$PRS" | sed "s|Closes #42|$claim|")" expect 1 bash "$CHECK" covered acme/demo feat/new 42
+done
 # naming an issue is not claiming it: a PR that needs #42, or that leaves part
 # of it to a follow-up, must not stop a run from building #42
 MENTIONS='[{"number":8,"url":"https://github.com/acme/demo/pull/8","title":"feat: simulated backend","body":"Blocked by #42, next is #43.\n\nRelates to #42 - see below.","headRefName":"feat/simulated"}]'

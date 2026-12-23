@@ -72,11 +72,13 @@ covered)
   # work in flight on it, and counting a bare mention made one in-flight PR
   # block every issue it referenced. The gap cannot span lines either: a heading
   # ending in "does not close" would otherwise claim the "#30 ..." heading
-  # below it.
-  if url=$(printf '%s' "$prs" | jq -er --arg b "$branch" --arg n "$issue" '
+  # below it. GitHub also reads the qualified form "Closes owner/repo#N" as a
+  # claim, so that matches too - but only for the repo being covered, since a
+  # claim on another repo is not work in flight on this one.
+  if url=$(printf '%s' "$prs" | jq -er --arg b "$branch" --arg n "$issue" --arg r "$repo" '
       [ .[] | select((if ($b | endswith("*")) then (.headRefName | startswith($b | rtrimstr("*"))) else .headRefName == $b end)
         or ($n != "" and (((.title // "") + "\n" + (.body // ""))
-          | test("(?i)\\b(closes|closed|close|fixes|fixed|fix|resolves|resolved|resolve)[ \\t]*:?[ \\t]*#" + $n + "(?![0-9])")))) ]
+          | test("(?i)\\b(closes|closed|close|fixes|fixed|fix|resolves|resolved|resolve)[ \\t]*:?[ \\t]*(#" + $n + "|" + ($r | gsub("[.]"; "[.]")) + "#" + $n + ")(?![0-9])")))) ]
       | first | .url'); then
     echo "$url"
     exit 0
