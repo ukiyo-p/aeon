@@ -40,7 +40,8 @@
   },
   "overrides": {
     "undici": "^7.29.0",
-    "@opentelemetry/core": ">=2.8.0",
+    "@opentelemetry/core": "^2.12.2",
+    "@opentelemetry/resources@<2.12.1": "^2.12.1",
     "sharp": "^0.35.4",
     "minimatch": "^11.0.10"
   }

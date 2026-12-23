@@ -38,19 +38,19 @@
   },
   "github-monitor": {
     "last_status": "success",
-    "last_success": "2026-12-22T18:16:36Z",
-    "total_runs": 18,
-    "total_successes": 16,
+    "last_success": "2026-12-23T17:53:43Z",
+    "total_runs": 19,
+    "total_successes": 17,
     "total_failures": 2,
     "consecutive_failures": 0,
     "success_rate": 0.89,
     "last_error": null,
     "last_quality_score": 3,
-    "last_dispatch": "2026-12-22T18:14:06Z",
+    "last_dispatch": "2026-12-23T17:51:53Z",
     "last_failed": "2026-12-13T12:10:08Z"
   },
   "feature": {
-    "last_status": "success",
+    "last_status": "dispatched",
     "last_success": "2026-12-22T18:40:02Z",
     "total_runs": 22,
     "total_successes": 19,
@@ -60,14 +60,14 @@
     "last_error": null,
     "last_quality_score": 5,
     "last_failed": "2026-12-15T14:09:17Z",
-    "last_dispatch": "2026-12-22T18:14:06Z"
+    "last_dispatch": "2026-12-23T17:51:53Z"
   },
   "heartbeat": {
-    "last_dispatch": "2026-12-22T18:14:06Z",
+    "last_dispatch": "2026-12-23T17:51:53Z",
     "last_status": "success",
-    "last_success": "2026-12-22T18:19:45Z",
-    "total_runs": 14,
-    "total_successes": 14,
+    "last_success": "2026-12-23T17:54:03Z",
+    "total_runs": 15,
+    "total_successes": 15,
     "total_failures": 0,
     "consecutive_failures": 0,
     "success_rate": 1,
@@ -97,14 +97,14 @@
   },
   "pr-rework": {
     "last_status": "success",
-    "last_success": "2026-12-22T18:17:13Z",
-    "total_runs": 7,
-    "total_successes": 7,
+    "last_success": "2026-12-23T17:54:38Z",
+    "total_runs": 8,
+    "total_successes": 8,
     "total_failures": 0,
     "consecutive_failures": 0,
     "success_rate": 1,
     "last_error": null,
-    "last_dispatch": "2026-12-22T18:14:06Z"
+    "last_dispatch": "2026-12-23T17:51:53Z"
   },
   "auto-merge": {
     "last_status": "success",
