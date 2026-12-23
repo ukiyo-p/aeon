@@ -52,7 +52,7 @@ covered)
   # active account wins when several are logged in. github-actions[bot] is the
   # last resort, for a plain Actions token that cannot read either.
   actor=$(gh api user --jq .login 2>/dev/null) || actor=""
-  valid_login "$actor" || actor=$(gh auth status 2>&1 | awk '
+  valid_login "$actor" || actor=$(gh auth status --hostname github.com 2>&1 | awk '
     /Logged in to .* account / {
       for (i = 1; i <= NF; i++) if ($i == "account") { login = $(i + 1); if (first == "") first = login }
     }
