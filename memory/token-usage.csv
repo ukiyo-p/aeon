@@ -106,3 +106,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-22,pr-review,deepseek/deepseek-v4.1-flash-1214,5765012,87346,5644928,0
 2026-12-23,github-monitor,deepseek/deepseek-v4.1-flash-1214,849440,12955,794496,0
 2026-12-23,heartbeat,deepseek/deepseek-v4.1-flash-1214,880183,22549,835584,0
+2026-12-23,pr-rework,deepseek/deepseek-v4.1-flash-1214,661528,15018,563020,0
