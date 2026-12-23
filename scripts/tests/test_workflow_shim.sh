@@ -37,6 +37,27 @@ for f in "$SHIM" "$RUNNER"; do
   }
 done
 
+# Operator-kept legacy runner. An instance may keep its own full aeon.yml and
+# chain-runner.yml (listed under keep_local in memory/topics/aeon-update-state.json)
+# instead of taking upstream's shim: then aeon.yml is a real runner, the scheduler
+# dispatches diel-cloud.yml, and chains still dispatch the kept aeon.yml by name.
+# The shim assertions below do not apply; check the invariants of that setup.
+if [ "$(head -1 "$SHIM")" != "# diel-cloud: legacy dispatch shim" ]; then
+  eq "kept aeon.yml is dispatchable" "$(yq '.on | has("workflow_dispatch")' "$SHIM")" "true"
+  eq "kept aeon.yml is a full runner, not a shim" "$(yq '.jobs.run.uses // ""' "$SHIM")" ""
+  eq "runner is callable" "$(yq '.on | has("workflow_call")' "$RUNNER")" "true"
+  f="$ROOT/.github/workflows/scheduler.yml"
+  if grep -qE 'gh workflow run aeon\.yml|--workflow=aeon\.yml' "$f"; then bad "scheduler.yml dispatches aeon.yml by name"; else ok; fi
+  if grep -qF 'RUNNER_WF=diel-cloud.yml' "$f" && grep -qF '[ -f .github/workflows/diel-cloud.yml ] || RUNNER_WF=aeon.yml' "$f"; then ok; else bad "scheduler.yml lacks the RUNNER_WF pick"; fi
+  # chain-runner.yml: either upstream's (RUNNER_WF pick) or the kept local one,
+  # which must then dispatch the kept aeon.yml (a workflow that exists).
+  f="$ROOT/.github/workflows/chain-runner.yml"
+  if grep -qF 'RUNNER_WF=diel-cloud.yml' "$f" || grep -qE 'gh workflow run aeon\.yml|--workflow=aeon\.yml' "$f"; then ok; else bad "chain-runner.yml dispatches neither runner"; fi
+  echo "test_workflow_shim (operator-kept aeon.yml): $pass passed, $fail failed"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
 # Marker: a whole line, first line of the file.
 eq "marker line" "$(head -1 "$SHIM")" "# diel-cloud: legacy dispatch shim"
 

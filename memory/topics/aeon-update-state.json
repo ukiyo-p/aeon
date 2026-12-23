@@ -359,7 +359,10 @@
       ]
     }
   ],
-  "keep_local": [],
+  "keep_local": [
+    ".github/workflows/aeon.yml",
+    ".github/workflows/chain-runner.yml"
+  ],
   "applied": {
     "added": 62,
     "updated": 352,
