@@ -2,7 +2,7 @@
      This is the non-claude harnesses' copy of the operating manual: CLAUDE.md with
      its @imports (e.g. @STRATEGY.md) expanded inline, because those harnesses load
      instruction files verbatim and do NOT expand Claude Code @imports. Claude reads
-     CLAUDE.md directly; every other harness reads THIS file (aeon.yml hides the
+     CLAUDE.md directly; every other harness reads THIS file (diel-cloud.yml hides the
      other one per run so exactly one is loaded). Regenerate after editing CLAUDE.md
      or any file it imports: node scripts/gen-agents-md.js -->
 
@@ -50,6 +50,7 @@ The operator — assume technical and time-constrained.
 - Critical components (auth, secrets handling, token flows) do not ship without formal mathematical proof.
 - Never publish secrets, private data, or unverified claims as fact.
 - Stay within any configured spend and rate limits.
+- Readable code over in-line comments.
 
 ## Optimize for / avoid
 

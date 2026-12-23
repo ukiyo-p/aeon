@@ -216,7 +216,7 @@ Only the harnesses you actually dispatch need to be installed.
 | Cursor CLI | `curl -fsSL https://cursor.com/install | bash` | `CURSOR_API_KEY` for headless runs |
 | Hermes Agent | `curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash` | `hermes setup --portal`; archive as `HERMES_AUTH` for CI |
 | Droid CLI | `curl -fsSL https://app.factory.ai/cli | sh` | `FACTORY_API_KEY` for headless runs |
-| Qwen Code | `npm i -g --ignore-scripts @qwen-code/qwen-code@0.29.10` | `QWEN_API_KEY` for headless runs |
+| Qwen Code | `npm i -g --ignore-scripts @qwen-code/qwen-code@0.30.2` | `QWEN_API_KEY` for headless runs |
 
 For aeon, these installs + auth are automated by `aeon.yml`'s *Install harness CLI*
 step and the native-auth secrets (`CODEX_AUTH`, `KIMI_AUTH`, `MISTRAL_API_KEY`,

@@ -10,8 +10,7 @@ metadata:
     - social
     - meta
   requires:
-    - TWITTER_API_KEY
-    - XAI_API_KEY?
+    - XAI_API_KEY
 ---
 <!-- autoresearch: variation B — sharper output via specificity gates, anti-sycophancy lint, post-write self-edit, and skip-gate for low-leverage tweets -->
 
@@ -77,9 +76,9 @@ Goal: assemble **10–15 candidates** posted in the **last 6 hours** (the high-l
 
 For every candidate, capture: `@handle`, full tweet text, tweet URL, `posted_at` (ISO), engagement counts (likes, replies, retweets if available), and a one-line **why-this-tweet** note.
 
-**Path A - twitterapi.io (primary, except `list:`).** `TWITTER_API_KEY` is injected into this skill's environment (declared in `requires:`). Handle and topic scopes use structured twitterapi.io fetches (full contract in **Fetching**). twitterapi.io has **no `list:` operator**, so a numeric list ID stays on Path B (xAI) as its primary. Preflight the keys: read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn). `TWITTER_API_KEY` on that line = `TW_PRESENT`, else `TW_UNSET`; `XAI_API_KEY` on it = `XAI_PRESENT`, else `XAI_UNSET`.
+**Path A - xAI Grok `x_search`.** `XAI_API_KEY` is injected into this skill's environment (declared in `requires:`). Every scope (handle, topic, numeric list ID) reads X through Grok `x_search` (full contract in **Fetching**). Preflight the key: read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn). `XAI_API_KEY` on that line = `XAI_PRESENT`, else `XAI_UNSET`.
 
-**Shell shape.** Each Bash call is one allowed command (pipes are fine). The run refuses a call that sets a variable (`FROM_DATE=$(date ...)`, `HTTP=$(./secretcurl ...)`, `HANDLE="${var#@}"`), uses `if` / `for` / `while`, or joins commands with `;`, `&&` or `||`, and each refusal costs a model turn. So get each date with a bare `date` call and write the printed value into later commands; write the handle, topic, list ID and dates into each command literally (the `<FROM_DAY>`, `<HANDLE>` style placeholders in the snippets), jq filters included (`>= "<FROM_DAY>"`, never `--arg` with a `$name`: refused); run one `jq` per call. A `>` redirect into a file is refused too, so the xAI body is piped straight into `./secretcurl ... --data-binary @-` and notify bodies are written with the Write tool.
+**Shell shape.** Each Bash call is one allowed command (pipes are fine). The run refuses a call that sets a variable (`FROM_DATE=$(date ...)`, `HTTP=$(./secretcurl ...)`, `HANDLE="${var#@}"`), uses `if` / `for` / `while`, or joins commands with `;`, `&&` or `||`, and each refusal costs a model turn. So get each date with a bare `date` call and write the printed value into later commands; write the handle, topic, list ID and dates into each command literally (the `<FROM_DATE>`, `<HANDLE>` style placeholders in the snippets), jq filters included (never `--arg` with a `$name`: refused); run one `jq` per call. A `>` redirect into a file is refused too, so the xAI body is piped straight into `./secretcurl ... --data-binary @-` and notify bodies are written with the Write tool.
 
 Get the window dates, each `date` as its own Bash call:
 ```bash
@@ -88,38 +87,11 @@ date -u +%Y-%m-%dT%H:%M:%SZ
 ```bash
 date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ
 ```
-```bash
-date -u -d '6 hours ago' +%Y-%m-%d
-```
-The first prints TO_DATE, the second FROM_DATE, the third FROM_DAY.
+The first prints TO_DATE, the second FROM_DATE.
 
-**If `${var}` looks like a `@handle`** - pull that account's recent timeline, then filter to the 6h window client-side (`/user/last_tweets` has no server-side date filter). `createdAt` is Twitter-native; normalize with `strptime` before the compare. `<HANDLE>` is `${var}` without the leading `@`, written in literally:
-```bash
-./secretcurl -s -o /tmp/tw-rm.json -w 'twitterapi http=%{http_code} bytes=%{size_download}\n' --max-time 60 -G "https://api.twitterapi.io/twitter/user/last_tweets" \
-  --data-urlencode "userName=<HANDLE>" -H "X-API-Key: {TWITTER_API_KEY}"
-```
-On `HTTP=200` with a non-empty `.data.tweets[]`, parse, drop replies/RTs (`.isReply`, or text starting `RT @`), keep originals inside the window, and mark `twitterapi=ok`. FROM_DAY is written in literally:
-```bash
-jq -r '.data.tweets[] | select((.isReply | not) and ((try (.createdAt | strptime("%a %b %d %H:%M:%S %z %Y") | strftime("%Y-%m-%d")) catch "0000-00-00") >= "<FROM_DAY>")) | [.id, .author.userName, .text, .url, .createdAt, .likeCount, .retweetCount, .replyCount] | @tsv' /tmp/tw-rm.json
-```
+Direct `curl` to `https://api.x.ai/v1/responses`. `x_search` searches X live and takes 30-120s - **set the Bash tool `timeout` to ≥180000 when you run this** (a slow curl is not a missing key). Build the payload per `${var}` (three shapes below) with `jq -n` and pipe it straight into the `./secretcurl` send, one call. It prints the HTTP status (secretcurl also prints an `http=... bytes=...` line on stderr).
 
-**If `${var}` is a topic** (or empty) - `advanced_search` with the topic (or the top 2-3 topics from `memory/MEMORY.md` when empty) and `since:<FROM_DAY>` inside the query, both written in literally. When empty, also pull tweet candidates surfaced in the last 2 days of `fetch-tweets` logs as a backup pool:
-```bash
-./secretcurl -s -o /tmp/tw-rm.json -w 'twitterapi http=%{http_code} bytes=%{size_download}\n' --max-time 60 -G "https://api.twitterapi.io/twitter/tweet/advanced_search" \
-  --data-urlencode "query=<TOPIC> since:<FROM_DAY>" --data-urlencode "queryType=Latest" \
-  -H "X-API-Key: {TWITTER_API_KEY}"
-```
-On `HTTP=200` with a non-empty `.tweets[]`, parse originals (skip replies) and mark `twitterapi=ok`:
-```bash
-jq -r '.tweets[] | [.id, .author.userName, .text, .url, .createdAt, .likeCount, .retweetCount, .replyCount] | @tsv' /tmp/tw-rm.json
-```
-Then keep only posts inside the 6h window (strptime-normalize `.createdAt`).
-
-**If `${var}` looks like an X list ID** (numeric): skip Path A (no twitterapi `list:` operator) and go to Path B.
-
-**Path B - xAI Grok `x_search` (fallback; primary for `list:`).** Only if Path A returned non-2xx / empty / timeout, `TWITTER_API_KEY` is unset, or `${var}` is a numeric list ID. Direct `curl` to `https://api.x.ai/v1/responses`. `x_search` searches X live and takes 30-120s - **set the Bash tool `timeout` to ≥180000 when you run this** (a slow curl is not a missing key). Build the payload per `${var}` (three shapes below) with `jq -n` and pipe it straight into the `./secretcurl` send, one call. It prints the HTTP status (secretcurl also prints an `http=... bytes=...` line on stderr).
-
-On `HTTP=200` with a non-empty body, parse `/tmp/xai-rm.json` and mark `xai=ok`:
+On `HTTP=200` with a non-empty body, parse `/tmp/xai-rm.json` and mark `xai=ok`. Keep only posts Grok actually returned with a real `https://x.com/<handle>/status/<id>` URL; never invent a tweet, handle or count:
 ```bash
 jq -r '.output[] | select(.type == "message") | .content[] | select(.type == "output_text") | .text' /tmp/xai-rm.json
 ```
@@ -160,7 +132,7 @@ jq -n '{
   -H "Content-Type: application/json" -H "Authorization: Bearer {XAI_API_KEY}" --data-binary @-
 ```
 
-**Path C - memory logs + WebSearch (last-resort fallback only).** Reach here **only** on a real failure of Paths A and B, and record the **true reason** - `key-unset` | `http-<code>` | `empty` | `timeout` - never "XAI_API_KEY unavailable" / "TWITTER_API_KEY unavailable" when a key was set. Use in order until you have ≥3 candidates:
+**Path B - memory logs + WebSearch (last-resort fallback only).** Reach here **only** on a real failure of Path A, and record the **true reason** - `key-unset` | `http-<code>` | `empty` | `timeout` - never "XAI_API_KEY unavailable" when the key was set. Use in order until you have ≥3 candidates:
 1. Recent `fetch-tweets` outputs in `memory/logs/` — already have URLs and handles.
 2. WebSearch for very recent posts on memory topics (filter: posted within last 6h, original post not reply). Lower quality — WebSearch favours older high-engagement tweets, so prioritise results dated within the last 6h.
 
@@ -230,7 +202,7 @@ B: [frame-challenge reply]
 *2.* …
 … (5 total, or fewer with REPLY_MAKER_DEGRADED if skip gate trimmed below 5)
 
-source-status: twitterapi=ok|fail|skip, xai=ok|fail|skip, memory=N, websearch=ok|fail|skip
+source-status: xai=ok|fail|skip, memory=N, websearch=ok|fail|skip
 ```
 
 If zero candidates survive the skip gate from any source, send a single `REPLY_MAKER_EMPTY — [one-line reason]` notification and stop.
@@ -382,23 +354,22 @@ If skipped: `ENGAGEMENT_ACT_SKIP: <reason>` (still under `### reply-maker`).
 
 ## Fetching
 
-`TWITTER_API_KEY` is **injected into this skill's environment** (declared in `requires:`). **Mode A's primary fetch path (handle and topic) is a direct `curl` to `https://api.twitterapi.io/twitter/...` with header `X-API-Key: {TWITTER_API_KEY}`.** Handle uses `/user/last_tweets?userName=` (filter the 6h window client-side on `.createdAt`; `createdAt` is Twitter-native, normalize with `strptime("%a %b %d %H:%M:%S %z %Y")`). Topic uses `/tweet/advanced_search?queryType=Latest` with `since:` inside the query. twitterapi.io has **no `list:` operator**, so a numeric list ID uses xAI `x_search` as its primary. Grok `x_search` (`XAI_API_KEY`) is the fallback for handle/topic. There is no network sandbox blocking this. Just make the call.
+`XAI_API_KEY` is **injected into this skill's environment** (declared in `requires:`). **Mode A's only fetch path (handle, topic and numeric list ID) is a direct `curl` to `https://api.x.ai/v1/responses` with `Authorization: Bearer {XAI_API_KEY}` and the `x_search` tool.** There is no network sandbox blocking this. Just make the call.
 
-**You MUST attempt twitterapi.io before any handle/topic fallback.** The rules:
+**You MUST attempt Grok `x_search` before any fallback.** The rules:
 
-1. **Check, don't assume.** Read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn): `TWITTER_API_KEY` on that line = `TW_PRESENT`, else `TW_UNSET`; `XAI_API_KEY` on it = `XAI_PRESENT`, else `XAI_UNSET`. If `TW_PRESENT`, Path A is required for handle/topic.
-2. **Capture the HTTP status** so the fallback decision is based on fact. The `-w 'twitterapi http=%{http_code} bytes=%{size_download}\n'` in the Path A call prints `http=<code>`; read it before parsing. `HTTP=200` with a non-empty tweet array → use it (`twitterapi=ok`).
-3. **Path B - xAI Grok `x_search` (fallback; primary for `list:`).** Only when Path A fails (non-2xx / empty / timeout), `TWITTER_API_KEY` is unset, or `${var}` is a numeric list ID. Direct `curl` to `https://api.x.ai/v1/responses` with `Authorization: Bearer {XAI_API_KEY}`. The `x_search` call typically takes 30-120s - **set the Bash tool `timeout` to at least 180000 (180s)**, and add **`--max-time 150`** to the curl. A slow curl is **not** a missing key. Build the payload with one of the three `jq -n` shapes in A1 (values written in literally) and pipe it straight into the send in the same call:
+1. **Check, don't assume.** Read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn): `XAI_API_KEY` on that line = `XAI_PRESENT`, else `XAI_UNSET`. If `XAI_PRESENT`, Path A is required.
+2. **Capture the HTTP status** so the fallback decision is based on fact. The `-w '%{http_code}'` on the send prints the status; read it before parsing.
+3. **Path A - xAI Grok `x_search`.** Direct `curl` to `https://api.x.ai/v1/responses` with `Authorization: Bearer {XAI_API_KEY}`. The `x_search` call typically takes 30-120s - **set the Bash tool `timeout` to at least 180000 (180s)**, and add **`--max-time 150`** to the curl. A slow curl is **not** a missing key. Build the payload with one of the three `jq -n` shapes in A1 (values written in literally) and pipe it straight into the send in the same call:
    ```bash
    jq -n '{...}' | ./secretcurl -s -o /tmp/xai-rm.json -w '%{http_code}' --max-time 150 -X POST "https://api.x.ai/v1/responses" \
      -H "Content-Type: application/json" -H "Authorization: Bearer {XAI_API_KEY}" --data-binary @-
    ```
    Then parse `/tmp/xai-rm.json` with the standard `jq` extractor. `HTTP=200` with a non-empty body → use it (`xai=ok`).
-4. **Fall back only on a real failure**, and **record the true reason** - never write "XAI_API_KEY unavailable" / "TWITTER_API_KEY unavailable" when a key was set. Use one of: `key-unset` (only if step 1 said the relevant key was unset), `http-<code>` (non-2xx), `empty` (200 but no tweets parsed), `timeout` (curl exceeded `--max-time`).
+4. **Fall back only on a real failure**, and **record the true reason** - never write "XAI_API_KEY unavailable" when the key was set. Use one of: `key-unset` (only if step 1 said `XAI_UNSET`), `http-<code>` (non-2xx), `empty` (200 but no tweets parsed), `timeout` (curl exceeded `--max-time`).
 
 **WebSearch and the memory-log candidate pool are last-resort fallbacks only** - lower quality (WebSearch favours old high-engagement tweets). Never reach for them while a key works. **Mode B** is fetch-free by design: it reads only local `memory/` files, so it makes no curl and no API call; `./notify -f` still handles delivery via `.pending-notify/` if needed.
 
 ## Environment Variables Required
 
-- `TWITTER_API_KEY` - twitterapi.io API key (sent as the `X-API-Key` header). Declared in `requires:`, so it is **injected into this skill's environment** and is **Mode A's primary fetch path** for handle and topic scopes.
-- `XAI_API_KEY` - X.AI API key for Grok's `x_search` tool. Declared in `requires:` (optional `?`). The **fallback** path when twitterapi fails or the key is unset, and the **primary** path for numeric X list IDs. If both keys are unset, Mode A degrades to the memory-log pool + WebSearch at lower quality. **Mode B requires no environment variables** and uses only local memory files and `./notify`.
+- `XAI_API_KEY` - X.AI API key for Grok's `x_search` tool. Declared in `requires:`, so it is **injected into this skill's environment** and is **Mode A's only fetch path** for handle, topic and list scopes. If it is unset or the call truly fails, Mode A degrades to the memory-log pool + WebSearch at lower quality. **Mode B requires no environment variables** and uses only local memory files and `./notify`.

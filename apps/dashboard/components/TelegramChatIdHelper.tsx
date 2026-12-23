@@ -32,7 +32,9 @@ export function TelegramChatIdHelper({ defaultToken, onFound }: TelegramChatIdHe
   }, [defaultToken])
 
   const trimmed = token.trim()
-  const getUpdatesUrl = trimmed ? `https://api.telegram.org/bot${trimmed}/getUpdates` : null
+  // Encode the typed token so it stays one path segment of api.telegram.org
+  // (Telegram accepts the encoded ":" in a bot token).
+  const getUpdatesUrl = trimmed ? `https://api.telegram.org/bot${encodeURIComponent(trimmed)}/getUpdates` : null
 
   const chatIdFrom = (u: TgUpdate) =>
     u.message?.chat?.id ?? u.edited_message?.chat?.id ?? u.channel_post?.chat?.id ?? u.my_chat_member?.chat?.id
@@ -75,7 +77,7 @@ export function TelegramChatIdHelper({ defaultToken, onFound }: TelegramChatIdHe
       <div>
         <ActionButton
           onClick={() => setOpen(true)}
-          title="Paste your bot token and Aeon reads your chat ID from Telegram's getUpdates API"
+          title="Paste your bot token and Diel Cloud reads your chat ID from Telegram's getUpdates API"
         >
           Find my chat ID
           <svg
