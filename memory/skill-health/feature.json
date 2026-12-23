@@ -1,10 +1,10 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-20T21:05:10Z",
+  "last_analyzed": "2026-12-22T18:39:58Z",
   "quality_score": 5,
-  "assessment": "Real, verifiable feature PR (#67, 673 additions, 3 files, CI green with test 22s + both Aikido checks, issue #30 confirmed) with substantive rationale, design decisions, test/mutation verification, and honest limits.",
+  "assessment": "Shipped a real, verified fix as open PR ukiyo-p/aeon#30: diff confirms the described review_actor()/auth_status_login/valid_login change across the two named files, the pre-fix defect is visible on main, the error string and state_store.sh follow-up check out, and prior logs corroborate the five-run pr-review workaround and #29's named follow-up.",
   "flags": [],
-  "avg_score": 4.19,
+  "avg_score": 4.28,
   "history": [
     {
       "date": "2026-12-08",
@@ -115,6 +115,20 @@
       "date": "2026-12-20",
       "score": 5,
       "ts": "2026-12-20T21:05:10Z",
+      "harness": "qwen",
+      "model": "qwen3.8-max"
+    },
+    {
+      "date": "2026-12-21",
+      "score": 5,
+      "ts": "2026-12-21T16:47:27Z",
+      "harness": "qwen",
+      "model": "qwen3.8-max"
+    },
+    {
+      "date": "2026-12-22",
+      "score": 5,
+      "ts": "2026-12-22T18:39:58Z",
       "harness": "qwen",
       "model": "qwen3.8-max"
     }
