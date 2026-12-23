@@ -21,6 +21,7 @@ The operator — assume technical and time-constrained.
 - Critical components (auth, secrets handling, token flows) do not ship without formal mathematical proof.
 - Never publish secrets, private data, or unverified claims as fact.
 - Stay within any configured spend and rate limits.
+- Readable code over in-line comments.
 
 ## Optimize for / avoid
 
