@@ -1,26 +1,25 @@
-✅ Feature built - ukiyo-p/aeon
+✅ Feature built - ukiyo-p/ukiyo
 
-*Feature Built - 2026-12-22 - ukiyo-p/aeon*
+*Feature Built - 2026-12-23 - ukiyo-p/ukiyo*
 
-**The review gate now knows who it is**
+**The backend contract now requires a deleted blob to leave no trace**
 
-`scripts/dev-loop-review.sh` decides whether a PR has already been reviewed by looking for a receipt-bearing review from "this account". It resolved that account from `GET /user`, and when that 403'd it assumed `github-actions[bot]`. Under the GitHub App installation token this fleet runs on, `/user` always 403s and reviews are posted as `ukiyo-runner-bot[bot]` - so the receipt filter was keyed on a login that owns nothing, on every PR.
+Ukiyo's storage layer keeps every provider behind one small interface, `BlobBackend`: `put`, `get`, `verify`, `sync`, `delete`, `list`, `capabilities`. A shared conformance suite checks any adapter against the same observable behaviour, so adding a backend means writing the adapter, not rewriting the assertions. This adds the one rule that was missing from `delete`.
 
 Why this matters:
-`reviewed` answered "not reviewed yet" for commits this account had already receipted, which is the answer that posts a second review over an existing one. `pr-review` has logged the workaround on five runs since 2026-12-19: it stopped trusting the helper and re-confirmed dedup by hand against the reviews API every time. The same wrong actor breaks the gate from the other side - `verify` reads back the single receipt a bounded repair pass is authorized by, found none, and failed with `expected exactly one receipt-bearing GitHub review, found 0`. #29 fixed this exact shape in `feature-open-pr.sh` and named this file as the follow-up; this is that follow-up.
+The suite already proved that `delete` makes a blob unreadable and that deleting twice succeeds, and separately that `list` reports what is stored in identifier order. It never proved the two agree. No rule looked at `list` after a `delete`, and none stored under an identifier a `delete` had freed - so a backend that kept a tombstone passed all eight existing rules. Both halves are load-bearing: `list` is how reconciliation compares two backends, so a tombstone is read as a copy that is still there when it is not; and cleanup is exactly what an interrupted migration replays before retrying a copy, so an identifier that stayed refused as `AlreadyExists` after a successful delete would make the retry impossible rather than merely slow.
 
 What was built:
-- `scripts/dev-loop-review.sh`: `review_actor()` resolves through `gh auth status` when `/user` 403s (the active account wins when several are logged in), keeps `github-actions[bot]` as the fallback for a token that cannot answer either, adds a `valid_login` shape guard so a mis-parsed value can never reach the receipt filter, prints the login it settled on to stderr, and still fails closed on any non-403 error.
-- `scripts/tests/test_dev_loop_review.sh`: 8 new cases - App-token `reviewed`, App-token `verify`, a plain Actions token still resolving to `github-actions[bot]`, active-account selection, `/user` still winning when readable, an unparseable `auth status`, the reported login, and the fail-closed path unchanged. The stub `gh`'s 403 now prints the API error body on stdout the way the real CLI does.
+- `crates/storage/storage-contract/src/lib.rs`: new rule `delete_leaves_no_trace` - store two blobs, delete one, then assert the listing holds exactly the survivor with its size, and that storing again under the deleted identifier succeeds and reads back.
+- `crates/storage/storage-contract/tests/conformance.rs`, `crates/storage/adapters/simulated/tests/conformance.rs`, `crates/storage/adapters/local-fs/tests/conformance.rs`: one `#[test]` each, wired in the same position as every other rule.
+- `tests/storage-contract/README.md`: a row in the Rules table, which is the index a new adapter author works from.
 
 How it works:
-Measured live rather than assumed: `gh api user` → HTTP 403, `gh auth status` → `ukiyo-runner-bot[bot]`, `repos/ukiyo-p/ukiyo/pulls/69/reviews` → one receipt with `user.login = ukiyo-runner-bot[bot]`, `user.type = Bot`. The suite passes; then, with the pre-fix script restored, it fails at `reviewed on an App token missed the app bot receipt` - the production defect reproduced in a test, not a test artefact. `bash scripts/lint-shell.sh` → OK, no finding at or above error on either changed file. 123 insertions / 15 deletions, 2 files.
+50 insertions across 5 files, and no production behaviour changes - the in-memory reference, the fault-and-latency simulator and the local filesystem adapter all already satisfied the rule, so this closes a hole a *future* adapter could fall into without any test going red. The rule was mutation-verified in both halves rather than assumed: making the reference backend retain a tombstone under a name no read path accepts fails only `delete_leaves_no_trace` (the other eight pass, because `delete_removes_and_replays` never lists and `list_reports_sizes_in_ascending_order` never deletes); making it remove the payload correctly but permanently refuse a deleted identifier also fails only the new rule (`put_is_create_only` passes, because it never deletes first). Each mutation was reverted and the suite re-run green.
 
 What's next:
-`scripts/state_store.sh`'s `_read` still trusts `github-actions[bot]` plus author association - same root cause, separate change. Once #29 merges, both helpers should share one actor-resolution function instead of two copies of the same `auth status` parse; not done here to avoid editing a file an open PR owns. Note `.github/workflows/ci-tests.yml` still does not exist in this repo, so lane 8 is not enforced on the PR and was run locally.
+`cargo test --workspace` is now 145 passed against a 142 baseline, with `cargo fmt --all --check` clean - the two commands `cargo-test.yml` runs. One thing deliberately left alone and named in the PR body: `docs/architecture/storage-resilience-core.md` still calls the simulator and the local-fs adapter follow-up work, though #58 and #61 merged both. It is an OKF document with `human_reviewed: true`, so correcting it resets that certification and un-approves a document reviewed on 2026-12-17 - a human call, not a rider on a test PR.
 
-CI: all four checks SUCCESS (`gate`, `shellcheck`, both Aikido), `mergeStateStatus=CLEAN`. CODEOWNER approval outstanding.
+PR: https://github.com/ukiyo-p/ukiyo/pull/71
 
-PR: https://github.com/ukiyo-p/aeon/pull/30
-
-🔗 https://github.com/ukiyo-p/aeon/pull/30
+🔗 https://github.com/ukiyo-p/ukiyo/pull/71
