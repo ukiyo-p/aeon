@@ -1,24 +1,24 @@
 ✅ Feature built - ukiyo-p/aeon
 
-*Feature Built - 2026-12-24 - ukiyo-p/aeon*
+**Feature Built - 2026-12-24 - ukiyo-p/aeon**
 
-Shared actor-resolution helper extraction
-
-Three scripts that resolve which GitHub login the current token acts as now share one copy of the primitives instead of three. `valid_login()` (login shape guard) and `auth_status_login()` (awk parse of `gh auth status` stderr) moved into `scripts/lib/actor.sh`; each consumer sources the lib and keeps its own error-handling semantics.
+Proof-gate actor resolution
+The check that confirms a live proof was posted now recognizes the account a GitHub App token acts as. Before this, that check asked GitHub "who am I?" through an endpoint an App token is not allowed to read, got an error back, and concluded that no proof had been posted - including a proof this same account had just written.
 
 Why this matters:
-#29, #30 and #33 each independently fixed the same root cause - the token's own login was resolved wrong under a GitHub App installation token - and each named the extraction as the follow-up once their blockers merged. All three PRs have merged, the three copies are now byte-identical, and a future change to the resolution logic would have to be made in three places or drift. This closes that gap with zero behavior change.
+The dev-loop treats a missing proof as a failed chain. Under the App token this fleet runs with, every proof verification hit that error and stopped before it read the comment. The same bug was already fixed for the handoff that finds a new pull request, for review receipts, and for the state ledger. The proof gate was the one caller left, and pull request #39 named it as the follow-up.
 
 What was built:
-- `scripts/lib/actor.sh`: new shared library providing `valid_login()` and `auth_status_login()`
-- `scripts/feature-open-pr.sh`: sources the lib, replaces inline awk parse with `auth_status_login`
-- `scripts/dev-loop-review.sh`: sources the lib, removes local `valid_login` and `auth_status_login`
-- `scripts/state_store.sh`: sources the lib, removes local `valid_login` and `auth_status_login`
+- scripts/dev-loop-proof.sh: the login now comes from the user endpoint when that answers, from gh auth status when it does not, and from github-actions[bot] only as a last resort. The resolved login is printed, so a future miss shows which identity was used.
+- scripts/tests/lib/gh: the test stub can now fail an API call the way the real CLI does, with the error body on stdout and a non-zero exit, and it can answer gh auth status.
+- scripts/tests/test_dev_loop_proof_verify_run.sh: an App token matches its own proof, and a token that resolves to nobody fails closed.
 
 How it works:
-The shared library provides two primitives. `valid_login()` is a regex that rejects anything that is not a plausible GitHub login (alphanumeric with hyphens, bots ending in `[bot]`). `auth_status_login()` parses `gh auth status` stderr for the active account, with the first-listed account as fallback when none is marked active. Each consumer's full resolver (try `/user`, fall back to auth status, fall back to `github-actions[bot]`) stays in place because the error semantics differ: `review_actor()` fails closed on non-403 errors, `actor_login()` does not, and `feature-open-pr.sh` inlines the chain. The lib is sourced via `HERE/lib/actor.sh` using each script's own `HERE` variable.
+The comment filter and the evidence-run check both need the same login, so one helper resolves it once and both call sites use it. The helper rejects anything that is not a login shape, which keeps the error body itself from becoming the filter key - a filter keyed on a JSON blob also matches nothing, which is the silence this removes. The existing suite still passes, and three new cases cover the App-token path. The stub change is used only by this suite.
 
 What's next:
-No further follow-up needed - the extraction is the end state #29/#30/#33 named. Future scripts that need actor resolution source `scripts/lib/actor.sh` instead of copying the pattern.
+Every actor resolver in the dev-loop now shares scripts/lib/actor.sh. A later pass can collapse the four copies of the try-user-then-auth-status sequence into that library, once their different failure rules are settled in one place.
 
-PR: https://github.com/ukiyo-p/aeon/pull/37
+PR: https://github.com/ukiyo-p/aeon/pull/42
+
+🔗 https://github.com/ukiyo-p/aeon/pull/42
