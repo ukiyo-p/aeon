@@ -269,10 +269,10 @@ Stay on the PR branch and do not commit from here on: the post-run commit pushes
 
 Append to `memory/logs/${today}.md` under `### diel-cloud-update`: status, `UPSTREAM`, `${BASE7}..${HEAD7}`, applied/conflict counts, PR URL (or `report`/`manual-only`), and `pending_conflicts` count.
 
-**Notify only on signal** - match `soul/` voice if present. Send when there is a PR, a report with changes, or a manual-only situation; stay silent for `IN_SYNC` / `BASELINE_SET`-with-nothing. Keep it ≤4000 chars:
+**Notify only on signal** via `./notify` - match `soul/` voice if present. Send when there is a PR, a report with changes, or a manual-only situation; stay silent for `IN_SYNC` / `BASELINE_SET`-with-nothing. Keep it ≤4000 chars:
 
 ```
-*diel-cloud-update - ${today}*
+**diel-cloud-update - ${today}**
 {verdict: "synced N commits → PR" | "N changes need manual merge" | "report: N commits behind"}
 
 Upstream `${UPSTREAM}` is ${AHEAD} commits ahead. Applied ${N_APPLIED} cleanly, ${N_CONFLICT} need review.

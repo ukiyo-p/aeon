@@ -209,7 +209,7 @@ Next: distribute-tokens "dry-run:contributors-${TARGET_WEEK}" (preview)
       distribute-tokens "contributors-${TARGET_WEEK}"          (execute)
 ```
 
-If `MODE=dry-run` (plan-only dry-run, i.e. `plan:dry-run...`): notify this plan with header `*Contributor Reward Plan — ${TARGET_WEEK}* — DRY RUN`, log to `memory/logs/${today}.md`, exit `CONTRIBUTOR_REWARD_DRY_RUN`. **Do not** touch `memory/distributions.yml` or the state file.
+If `MODE=dry-run` (plan-only dry-run, i.e. `plan:dry-run...`): notify this plan with header `**Contributor Reward Plan — ${TARGET_WEEK}** — DRY RUN`, log to `memory/logs/${today}.md`, exit `CONTRIBUTOR_REWARD_DRY_RUN`. **Do not** touch `memory/distributions.yml` or the state file.
 
 > **`all:` mode note:** when this phase runs as part of `all:` with `MODE=dry-run`, do **not** notify here and do **not** exit — hand the computed plan rows straight to Phase B (see Phase C). When `all:` runs with `MODE=execute`, continue through A6–A8 normally but replace the trailing `Next:` line in the A9 notification with `Distributing now (phase=all)…`.
 
@@ -265,7 +265,7 @@ Write the whole updated JSON in one Write call (never piecemeal edits or a shell
 ### A8. Notify  *(plan-only execute)*
 
 ```
-*Contributor Reward Plan - ${TARGET_WEEK}*
+**Contributor Reward Plan - ${TARGET_WEEK}**
 
 Wrote ${N_NEW} new entries (${TOTAL_USDC} USDC) to memory/distributions.yml as `contributors-${TARGET_WEEK}`.
 
@@ -404,7 +404,7 @@ State file shape (`memory/state/distributions.json`, append/upsert):
 Top line is a verdict: `COMPLETE` (all READY succeeded) / `PARTIAL` (some failed) / `FAILED` (none succeeded) / `DRY_RUN` / `NOTHING_TO_SEND`.
 
 ```
-*Token Distribution - ${today_utc}* - VERDICT
+**Token Distribution - ${today_utc}** - VERDICT
 
 List: ${LABEL} (${description})
 Token: ${TOKEN} on Base

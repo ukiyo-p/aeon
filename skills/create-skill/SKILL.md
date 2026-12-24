@@ -95,7 +95,7 @@ Today is ${today}. Your task is to generate a complete, production-ready skill f
    - Skill: {skill-name}
    - What was done and key outputs
 
-   N. **Notify.** Send via `./notify`:
+   N. **Notify.** Send via `./notify` as ordinary Markdown (`**bold**`, headings, links):
    {Output format template - specify ≤4000 chars, clickable URLs}
 
    ## Network note
@@ -237,7 +237,7 @@ Today is ${today}. Your task is to generate a complete, production-ready skill f
 
 12. **Notify.** Send via `./notify`:
     ```
-    *create-skill - {skill-name}*
+    **create-skill - {skill-name}**
     {one-line description}
     Schedule: `{cron}` (disabled by default)
     {Required secrets line if any}

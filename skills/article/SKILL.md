@@ -275,7 +275,7 @@ If any item still fails after one rewrite pass, publish with status `REPO_ARTICL
 3. Update the `Recent Articles` table in `memory/MEMORY.md` (Date | Title | Topic).
 4. Notify via `./notify`:
    ```
-   *[Article title]*
+   **[Article title]**
 
    Thesis: [one sentence]
 
@@ -440,7 +440,7 @@ Go through this checklist after the first draft. If any gate fails, rewrite the 
    ```
 3. **Notify** via `./notify`:
    ```
-   *New Article: [title]*
+   **New Article: [title]**
 
    [3-4 sentence summary: the external thing the article connects to, the thesis claim, one specific project detail.]
 

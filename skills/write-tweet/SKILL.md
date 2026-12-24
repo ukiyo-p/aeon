@@ -499,13 +499,13 @@ Lead with a one-line **batch verdict** summarizing strategy spread (e.g., "3 sha
 
 Send via `./notify` — write the message body to `/tmp/wt-remix.md` first with the Write tool (a shell redirect is refused), then `./notify -f /tmp/wt-remix.md` (keeps the long body off argv and out of the repo root):
 ```
-*Remix Tweets - ${today}*
+**Remix Tweets - ${today}**
 Batch: [one-line strategy spread]. Drops: N.
 
-1. *[strategy]*
+1. **[strategy]**
 [original excerpt ≤80 chars] → [remix]
 
-2. *[strategy]*
+2. **[strategy]**
 [original excerpt ≤80 chars] → [remix]
 
 ... (all 10, or fewer if DEGRADED)

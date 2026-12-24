@@ -137,7 +137,7 @@ Otherwise skip notify (silent no-op when nothing changed mid-day — operator is
 
 **Notification body** (when sent):
 ```
-*Fleet Control - ${today}*
+**Fleet Control - ${today}**
 Verdict: <FLEET_OK | NEEDS_ATTENTION:N>
 
 [If deltas exist]:
@@ -208,7 +208,7 @@ Collect per-target outcomes: `dispatched | missing_skill | api_failed:<code>` (w
 
 **Notify** (always, in dispatch mode):
 ```
-*Fleet Dispatch*
+**Fleet Dispatch**
 Command: dispatch <inst|*> <skill>
 Targets: <N> - Dispatched: <N>
 Successful: <comma-sep names>
@@ -290,7 +290,7 @@ gh=ok · rate_remaining=N · registry=N instances · prior_status=<filename or "
 
 **Notify** (always, in status mode):
 ```
-*Fleet Status - ${today}*
+**Fleet Status - ${today}**
 <verdict>
 Top issue: <one line, or "none">
 Counts: healthy <H> · warning <W> · degraded <D> · stale <S> · pending <P> · unreachable <U>

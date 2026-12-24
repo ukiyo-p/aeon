@@ -235,7 +235,7 @@ For each repo with a shipped PR, send a separate `./notify` so the operator gets
 **Do NOT compress into 1–2 lines. Every section below is REQUIRED.**
 
 ```
-*Feature Built - ${today} - owner/repo*
+**Feature Built - ${today} - owner/repo**
 
 <Feature name>
 <2-3 sentence description of what the feature does in plain language. Explain it like you're telling a non-technical reader in the community what just got added to the project.>
@@ -527,7 +527,7 @@ Save to `/tmp/revival-tweet.md`.
 Write notification to `/tmp/repo-revive-notify.md`:
 
 ```
-*Repo Revive - ${today}*
+**Repo Revive - ${today}**
 
 **${owner/repo}** (${N}★, ${N}d dormant)
 

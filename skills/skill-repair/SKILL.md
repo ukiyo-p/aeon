@@ -228,7 +228,7 @@ Update `memory/state/skill-repair-history.json`:
 Send via `./notify` (one-paragraph max — verdict line first):
 
 ```
-*skill-repair - {EXIT_CODE}*
+**skill-repair - {EXIT_CODE}**
 Target: {name} (or systemic: skill-a, skill-b, ...)
 Root cause: [one line]
 Fix: [one line] (risk: LOW|MED|HIGH)

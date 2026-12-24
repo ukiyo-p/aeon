@@ -755,7 +755,7 @@ findings were confirmed. Do not describe incomplete coverage as a clean audit.
 Use `./notify`. One paragraph. Lead with the verdict.
 
 ```
-*Vuln Scanner - <repo>*
+**Vuln Scanner - <repo>**
 <N> confirmed findings (<severity-summary>).
 Disclosed via: <PVR: advisory #123 | public PR #45 | skipped (no channel)>
 Scanners: semgrep=<ok|fail>, trufflehog=<ok|fail|timeout>, trufflehog-git=<ok|fail|timeout>, osv=<ok|fail>, fuzz=<ok|fail|skip>. PoC gate: <verified|not-required|needs-verification>.
@@ -765,7 +765,7 @@ Scanners: semgrep=<ok|fail>, trufflehog=<ok|fail|timeout>, trufflehog-git=<ok|fa
 
 If no findings were confirmed (choose clean or limited according to actual coverage):
 ```
-*Vuln Scanner - <repo>*
+**Vuln Scanner - <repo>**
 <Clean audit | Limited audit - name incomplete passes>. <M> candidates reviewed, 0 confirmed. Scanners: semgrep=<ok|fail>, trufflehog=<ok|fail|timeout>, trufflehog-git=<ok|fail|timeout>, osv=<ok|fail|none|skipped>, fuzz=<ok|fail|skip>, agentic=<ok|skipped>.
 ```
 

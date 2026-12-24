@@ -168,7 +168,7 @@ These are standing defects measured on the live fleet. Freeform MUST NOT recreat
     ```
     Derive `name`/`category`/`klass`/`mechanic`/`plain`/`rules` from the brief exactly as `skills/submit-hook/SKILL.md` describes. This is best-effort: a submission failure must NEVER fail a completed deploy - log it and continue. Skip entirely on a dry-run, a testnet, or an unsupported chain.
 
-12. **Notify + exit.** Send a short notification (template, address, explorer link, `routing` class, dry-run vs live, and the hook-list PR URL when one was opened). Exit `DEPLOY_HOOK_OK` (or `DEPLOY_HOOK_DRY_RUN`).
+12. **Notify + exit.** Send a short notification via `./notify` (template, address, explorer link, `routing` class, dry-run vs live, and the hook-list PR URL when one was opened). Exit `DEPLOY_HOOK_OK` (or `DEPLOY_HOOK_DRY_RUN`).
 
 ## Degrade rules
 

@@ -78,6 +78,9 @@ bash "$NOTIFY" --title "Canary" "test" >/dev/null 2>&1
 reset
 bash "$NOTIFY" --severity critical "ping" >/dev/null 2>&1
 [ -n "$(payload)" ] && pass "critical severity never treated as a probe" || bad "critical severity never treated as a probe"
+reset
+NOTIFY_PROBE_FILTER=0 bash "$NOTIFY" "hello" >/dev/null 2>&1
+[ -n "$(payload)" ] && pass "message reply keeps a short hello" || bad "message reply keeps a short hello"
 
 # 3. dedup - identical message twice produces a single payload
 reset

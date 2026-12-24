@@ -156,7 +156,7 @@ Read `memory/MEMORY.md` for context and goals. Read ALL `memory/logs/` entries f
    - Update `feeds.yml` if feeds are dead
 7. **Send a summary** via `./notify`:
    ```
-   *Self Review - ${today}*
+   **Self Review - ${today}**
    Quality: assessment
    Reliability: X/Y skills ran
    Actions taken: what was fixed

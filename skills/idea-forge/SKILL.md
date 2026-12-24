@@ -321,16 +321,16 @@ Append the 2 memo ideas to the shared backlog `memory/topics/startup-ideas.md` (
 #### 6. Send via `./notify` (under 4000 chars)
 Unless `DRY_RUN`:
 ```
-*Startup Ideas - ${today}*${var ? ` (${var})` : ``}
+**Startup Ideas - ${today}**${var ? ` (${var})` : ``}
 
-*1. [Name]* (executable) - [thesis]
+**1. [Name]** (executable) - [thesis]
 ICP: [role + trigger]
 Wedge: [first product]
 Why now: [one sentence]
 MVP test: [what to build, metric]
 Kill: [numeric criteria]
 
-*2. [Name]* (ambitious) - [thesis]
+**2. [Name]** (ambitious) - [thesis]
 ICP: [role + trigger]
 Wedge: [first product]
 Why now: [one sentence]

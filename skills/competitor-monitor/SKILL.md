@@ -216,7 +216,7 @@ Notify when at least one page has a change. Lead with the most significant.
 
 Compose **one** consolidated `./notify` message. Rules:
 
-- Verdict line first: `*Competitor Monitor* — N page(s), M change(s)`.
+- Verdict line first: `**Competitor Monitor** — N page(s), M change(s)`.
 - Group by page (use the host + path, not the full URL, as the header).
 - Each bullet **names the concrete change** — the actual before→after, the actual
   new price, the actual new page path — not "the pricing page changed". Lead with
@@ -228,7 +228,7 @@ Compose **one** consolidated `./notify` message. Rules:
 
 Template:
 ```
-*Competitor Monitor* - 3 pages, 2 changes
+**Competitor Monitor** - 3 pages, 2 changes
 ▶ rival.com/pricing
   • New Pro tier at $49/mo (added $49/mo; "Free" tier still listed)
   • New heading "Usage-based billing"

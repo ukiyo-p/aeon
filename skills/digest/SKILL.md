@@ -114,23 +114,23 @@ Pick the **3–5 strongest** items. Lead with the **single most actionable** one
 Format the digest exactly like this (**unified format** — used for `web`, `rss`, and `web+rss` runs):
 
 ```
-*${var} - ${today}*
+**${var} - ${today}**
 
 _TL;DR: <one sentence covering the day's gravity. Concrete, no adjectives.>_
 
-1. *<Headline-style title, ≤90 chars>*
+1. **<Headline-style title, ≤90 chars>**
    <1-2 sentence summary. Lead with what happened, not who said it.>
    Why it matters: <one short clause - concrete consequence, not vibes>
    <link>
 
-2. *<Title>*
+2. **<Title>**
    ...
 
-3. *<Title>*
+3. **<Title>**
    ...
 
 (Optional, only if there's genuine secondary signal:)
-*Also worth a glance:* <1-line bullet> · <1-line bullet>
+**Also worth a glance:** <1-line bullet> · <1-line bullet>
 ```
 
 **Format rules:**
@@ -142,13 +142,13 @@ _TL;DR: <one sentence covering the day's gravity. Concrete, no adjectives.>_
 **Alternate RSS layout (RSS-only runs):** when `sources = rss`, you may instead group items by feed name if that reads better than a single ranked list — this preserves the original RSS-digest presentation:
 
 ```
-*RSS Digest - ${today}*
+**RSS Digest - ${today}**
 
-*Feed Name*
+**Feed Name**
 - [Title](url) - summary
 - [Title](url) - summary
 
-*Feed Name*
+**Feed Name**
 - [Title](url) - summary
 ```
 

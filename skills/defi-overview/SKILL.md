@@ -109,9 +109,9 @@ Compare current values against the last logged values for each position (grep pr
 Positions block template:
 
 ```
-*DeFi Monitor - ${today}*
+**DeFi Monitor - ${today}**
 
-*Pool/Protocol Label* (chain)
+**Pool/Protocol Label** (chain)
 TVL: $X | APR: Y%
 Your position: details
 Change since last check: summary
@@ -354,45 +354,45 @@ Send via `./notify` (single call, plain markdown). Cap the message at **4000 cha
 **Combined (empty var):** one notification, leading with the Take, then the positions alert block *only if any position flagged*, then the DeFi read, then the macro snapshot:
 
 ```
-*Crypto - ${today}* - <Take regime> (conviction <level>) | DeFi <Verdict>: <≤12-word regime read>
+**Crypto - ${today}** - <Take regime> (conviction <level>) | DeFi <Verdict>: <≤12-word regime read>
 
 <positions alert block - include ONLY if ≥1 position flagged (see Facet A template)>
 
-*TVL:* $X.XXT (+X.X% 24h, +X.X% 7d)
+**TVL:** $X.XXT (+X.X% 24h, +X.X% 7d)
 
-*Top chains*
+**Top chains**
 1. Ethereum - $XXXB (+X.X%)
 2. Solana - $XXB (+X.X%)
 3. Tron - $XXB
 
-*Movers*
+**Movers**
 ↑ Sui +12% ($1.8B → $2.0B) - <≤15-word why>
 ↓ Base −7%  ($9.2B → $8.6B) - <≤15-word why>
 ↑ Pendle +18% ($4.0B → $4.7B) - <≤15-word why>
 ↓ Ethena −11% ($5.1B → $4.5B) - <≤15-word why>
 
-*Fees leaders (24h)*
+**Fees leaders (24h)**
 1. Tether - $XXM (+X% vs 7d avg)
 2. Circle - $XXM (flat)
 3. Uniswap - $XXM (−X%)
 
-*Fees beating TVL*
+**Fees beating TVL**
 • Hyperliquid - fees +42% / TVL +3% (7d) - demand outrunning deposits
 
-*DEX vol (24h):* $X.XB (+X%)  top: Uniswap $XB, PancakeSwap $XB, Jupiter $XB
+**DEX vol (24h):** $X.XB (+X%)  top: Uniswap $XB, PancakeSwap $XB, Jupiter $XB
 
-*Stables:* $XXXB (+0.X%)  - USDe +1.2% only notable single-issuer move
+**Stables:** $XXXB (+0.X%)  - USDe +1.2% only notable single-issuer move
 
-*Real yield (sustainable, ≥$10M, filtered)*
+**Real yield (sustainable, ≥$10M, filtered)**
 • stETH (Lido, ETH) - 3.2% apyBase ($21B TVL)
 • sUSDS (Sky, ETH) - 6.1% apyBase ($2.1B TVL)
 • GHO savings (Aave, ETH) - 7.0% apyBase ($400M TVL)
 
-*Incentive yield (points / emissions, ≥$25M)*
+**Incentive yield (points / emissions, ≥$25M)**
 • <pool> - 18% apy via $XYZ rewards ($80M TVL)
 • <pool> - 14% apy via $ABC rewards ($60M TVL)
 
-*Macro:* BTC $X (±X%) / ETH $X (±X%) · F&G X (label) · breadth N/20 · hot market: "[polymarket q]" YES X%
+**Macro:** BTC $X (±X%) / ETH $X (±X%) · F&G X (label) · breadth N/20 · hot market: "[polymarket q]" YES X%
 _sources: llama_tvl=ok llama_dex=ok llama_fees=ok llama_stables=ok llama_yields=ok coingecko=ok fng=ok polymarket=ok websearch=ok | var: ${var:-none}_
 ```
 

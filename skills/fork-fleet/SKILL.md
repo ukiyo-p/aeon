@@ -534,7 +534,7 @@ If either branch hit `FORK_FLEET_API_FAIL`, send an **error** notify (`--severit
 Otherwise send one combined message via `./notify` (include only the sub-blocks whose branch produced signal; keep it tight):
 
 ```
-*Fork Divergence - ${today}*
+**Fork Divergence - ${today}**
 {combined verdict line}
 
 Fleet: N_ACTIVE active / N_TOTAL total. {1 sentence on shape - "mostly managed instances", "community picking up", "template-heavy", etc.}

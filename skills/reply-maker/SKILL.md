@@ -191,15 +191,15 @@ If any score is < 4, **rewrite that reply once** before moving on. If the rewrit
 Send via `./notify` with this format (link first so the operator can open the source quickly):
 
 ```
-*Reply Maker - ${today}*
+**Reply Maker - ${today}**
 
-*1.* https://x.com/handle/status/123  (@handle, 42m ago, 18💬)
+**1.** https://x.com/handle/status/123  (@handle, 42m ago, 18💬)
 > [first ~80 chars of tweet]…
 why: [one-line reason this is reply-worthy]
 A: [evidence-add reply]
 B: [frame-challenge reply]
 
-*2.* …
+**2.** …
 … (5 total, or fewer with REPLY_MAKER_DEGRADED if skip gate trimmed below 5)
 
 source-status: xai=ok|fail|skip, memory=N, websearch=ok|fail|skip
@@ -260,14 +260,14 @@ If after filtering there are zero unactioned opps, log `ENGAGEMENT_ACT_SKIP: no 
 ### B6. Write output to a temp file, then send via `./notify -f`
 
 ```
-*Reply Maker (from-logs) - ${today}*
+**Reply Maker (from-logs) - ${today}**
 
-*1. @handle* (N days ago) - [one-line summary of what they did]
+**1. @handle** (N days ago) - [one-line summary of what they did]
 link: [URL or "no link found"]
 type: [X reply / X post / DM / GitHub comment]
 draft: "[ready-to-post text]"
 
-*2. @handle* ...
+**2. @handle** ...
 
 [if any opps are 5+ days old:]
 some opps aging - act or drop

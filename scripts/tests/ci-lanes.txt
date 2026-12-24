@@ -11,6 +11,7 @@
 1 | capability claim vs code tests | python3 scripts/tests/test_verify_pack_claims.py
 4 | notify_format unit tests | python3 scripts/tests/test_notify_format.py
 3 | notify integration tests | bash scripts/tests/test_notify.sh
+3 | notify markdown consistency tests | bash scripts/tests/test_notify_markdown.sh
 10 | telegram router tests | bash scripts/tests/test_telegram_route.sh
 1 | idea-pipeline dev-loop offer contract tests | bash scripts/tests/test_idea_pipeline_dev_loop_offer.sh
 6 | capability mode tests | bash scripts/tests/test_skill_mode.sh

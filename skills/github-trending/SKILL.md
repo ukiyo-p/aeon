@@ -121,18 +121,18 @@ Pick the single most interesting survivor (highest-signal regardless of category
 Send via `./notify`:
 
 ```
-*GitHub Trending - ${today}*
+**GitHub Trending - ${today}**
 
-*Top pick* - [owner/repo](url)
+**Top pick** - [owner/repo](url)
 One-sentence framing of why this is the standout today.
 
-*AI/ML*
+**AI/ML**
 • [owner/repo](url) - ★ Xt today (Yk total) · LANG · [TAG]
 why notable (one line)
 
 • [owner/repo](url) - ...
 
-*Devtools*
+**Devtools**
 • ...
 
 ---
@@ -157,9 +157,9 @@ This skill is `read-only`, so the workflow's read-only guard writes its `### git
 
 If the trending fetch fails, try one fallback before erroring: `gh api "search/repositories?q=created:>$(date -d '7 days ago' +%Y-%m-%d)+stars:>100&sort=stars&order=desc&per_page=25"` then run steps A3-A8 on those results (skip the "stars today" field — use velocity instead).
 
-If both fail, log `GITHUB_TRENDING_ERROR` with the failure reason and send a brief notify: *"GitHub Trending — sources unavailable today."*
+If both fail, log `GITHUB_TRENDING_ERROR` with the failure reason and send a brief notify: **"GitHub Trending — sources unavailable today."**
 
-If fetch succeeds but every repo fails filters (rare but possible on slow days), send a short note: *"GitHub Trending — quiet day, nothing above the noise floor."* and exit OK.
+If fetch succeeds but every repo fails filters (rare but possible on slow days), send a short note: **"GitHub Trending — quiet day, nothing above the noise floor."** and exit OK.
 
 ---
 
@@ -192,7 +192,7 @@ curl -sf -o /tmp/hf-spaces.json "https://huggingface.co/api/spaces?sort=trending
 
 If the sub-scope is `models` / `datasets` / `spaces`, fetch only that endpoint.
 
-If any `curl` fails (a flaky public GET), use **WebFetch** as a fallback for the same URL. WebFetch parses the JSON for you. If both fail across all three resources (or the single one selected by the sub-scope), log `HF_TRENDING_ERROR` with the failure detail, send a brief notify (*"Hugging Face Trending — sources unavailable today."*), and exit.
+If any `curl` fails (a flaky public GET), use **WebFetch** as a fallback for the same URL. WebFetch parses the JSON for you. If both fail across all three resources (or the single one selected by the sub-scope), log `HF_TRENDING_ERROR` with the failure detail, send a brief notify (**"Hugging Face Trending — sources unavailable today."**), and exit.
 
 For each entry extract:
 - `id` (always present, format `owner/name`) — split on `/` to get author + name
@@ -261,25 +261,25 @@ Pick the single most interesting survivor (highest signal regardless of bucket) 
 Send via `./notify`:
 
 ```
-*Hugging Face Trending - ${today}*
+**Hugging Face Trending - ${today}**
 
-*Top pick* - [owner/name](url)
+**Top pick** - [owner/name](url)
 One-sentence framing of why this is the standout today.
 
-*LLMs / Reasoning*
+**LLMs / Reasoning**
 • [owner/name](url) - ❤ Xk · ↓ Yk · pipeline · [TAG]
 why notable (one line)
 
 • [owner/name](url) - ...
 
-*Multimodal*
+**Multimodal**
 • ...
 
-*Datasets*
+**Datasets**
 • [owner/name](url) - ❤ Xk · ↓ Yk · [TAG]
 why notable
 
-*Spaces*
+**Spaces**
 • [owner/name](url) - ❤ Xk · sdk · [TAG]
 why notable
 
@@ -289,7 +289,7 @@ sources: models=ok|fail · datasets=ok|fail · spaces=ok|fail · kept N/M
 
 Replace `Xk` / `Yk` with likes and downloads in compact form (e.g. `1.2k`, `3.4M`); for spaces drop the `↓` column since spaces have no downloads count. `pipeline` is the model's `pipeline_tag` (e.g. `text-generation`); `sdk` is the space's `sdk`. `[TAG]` is one of DEBUT / ACCELERATING / RETURNING / HOLDOVER.
 
-If fewer than 3 survivors after filtering, send a short note: *"Hugging Face Trending — quiet day, nothing above the noise floor."* and exit OK.
+If fewer than 3 survivors after filtering, send a short note: **"Hugging Face Trending — quiet day, nothing above the noise floor."** and exit OK.
 
 ### B8. Log and exit
 

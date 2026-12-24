@@ -93,11 +93,11 @@ A PR merges only when every one of the following holds:
      Increment `state.prs["<owner>/<repo>#<N>"].attempts` on every attempt regardless of outcome. Set `first_seen` if absent. Reset to 0 (delete the entry) for PRs that no longer appear in the open list (already merged or closed since the last run).
      If the merge fails (non-zero exit), capture stderr and log `MERGE_FAIL #N: <stderr>`. Record `last_outcome: merge_failed` and `last_error: <stderr ≤200 chars>` on the state entry. A failed merge does NOT count toward the per-run `MAX_AUTO_MERGE` cap — continue to the next qualifying PR. A PR whose `attempts` has reached 3 is filtered out in step 3 with `SKIP:retry-cap:3-attempts`; surface it in step 5b instead of retrying.
 
-5. **Send a notification** only when at least one real (non-dry-run) merge succeeded **or** at least one PR has hit the retry cap (5b below). No merges and no cap hits → no notification, just a log entry.
+5. **Send a notification** via `./notify` only when at least one real (non-dry-run) merge succeeded **or** at least one PR has hit the retry cap (5b below). No merges and no cap hits → no notification, just a log entry.
 
    5a. **At least one merge succeeded:**
    ```
-   *Auto Merge - ${today}*
+   **Auto Merge - ${today}**
    Merged N PR(s) on owner/repo:
    - #123: PR title (+45/-12, by @author) - squash merged abc1234   (the mergeCommit SHA GitHub returned)
    Queue cleared. Self-improve cycle unblocked.
@@ -105,7 +105,7 @@ A PR merges only when every one of the following holds:
 
    5b. **Retry cap reached on ≥1 PR** (`AUTO_MERGE_RETRY_CAP`) — include in the same message if both fire, otherwise stand-alone:
    ```
-   *Auto Merge - retry cap*
+   **Auto Merge - retry cap**
    Hit retry cap (3 attempts) on:
    - owner/repo#40 - last error: "Pull Request is in unstable state"
    Stopping auto-merge attempts on this PR. Investigate manually.

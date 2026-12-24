@@ -253,21 +253,21 @@ Use `WebSearch` for 2 headlines in the user's tracked areas (AI and crypto by de
 ### 3. Format — terse, scannable, opinionated
 
 ```
-*Priority Brief - ${today}*
+**Priority Brief - ${today}**
 
-*Focus today*
+**Focus today**
 1. [item] - why now: [≤12 words]
 2. [item] - why now: [≤12 words]
 3. [item] - why now: [≤12 words]
 
-*Since yesterday*
+**Since yesterday**
 - [moved]: what changed (link if relevant)
 - [stuck]: what's blocked, on whom
 
-*Watch* (omit entirely if nothing qualifies)
+**Watch** (omit entirely if nothing qualifies)
 - [headline] - implication for focus #N
 
-*Running today*
+**Running today**
 - skill @ HH:MM UTC
 ```
 

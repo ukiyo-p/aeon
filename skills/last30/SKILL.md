@@ -351,7 +351,7 @@ Append to `memory/logs/${TODAY}.md`:
 
 Send via `./notify`:
 ```
-*Last 30 Days - ${topic}*
+**Last 30 Days - ${topic}**
 
 ${DAYS}d across ${platform_count} platforms - ${source_count} sources [${STATUS}]
 

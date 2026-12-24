@@ -129,16 +129,16 @@ Keep it honest. No cherry-picking dates.
 Send via `./notify` (inline multi-line literal — do NOT pipe or use `$(cat)`):
 
 ```
-*picks scorecard - [START_DATE] → [TODAY]*
+**picks scorecard - [START_DATE] → [TODAY]**
 
-*token picks ([N] total)*
+**token picks ([N] total)**
 [SYMBOL] [DATE] - picked $[PICK] → now $[CURRENT] ([PERF]%) [EMOJI]
 ...sorted best to worst...
 
-*score: [WINS]W [HOLDS]H [LOSSES]L | avg [AVG]% | hit rate [HIT_RATE]%*
-*best: [SYMBOL] +[BEST]% | worst: [SYMBOL] [WORST]%*
+**score: [WINS]W [HOLDS]H [LOSSES]L | avg [AVG]% | hit rate [HIT_RATE]%**
+**best: [SYMBOL] +[BEST]% | worst: [SYMBOL] [WORST]%**
 
-*market picks*
+**market picks**
 [QUESTION_SNIPPET] - [POSITION] [STATUS_EMOJI]
 ...
 

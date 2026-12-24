@@ -101,7 +101,7 @@ If the resulting list is empty, that's a real signal — output `UNLOCK_MONITOR_
 Lead with the headline — the single most-leveraged unlock — then tiered groups, then the read.
 
 ```
-*Unlock Monitor - week of ${date}*
+**Unlock Monitor - week of ${date}**
 
 This week's most leveraged: **$TOKEN** unlocks Wed at $XM (Y× daily vol). [market read]
 
@@ -119,7 +119,7 @@ DIGESTIBLE (0.3×-1.0×)
 FORCED
 - **$TOKEN** - Mon - court-ordered creditor batch, $XM, no schedule discretion
 
-*Supply read:* 2-3 sentences. Where's the real pressure, where's the noise, where's the asymmetry. Reference any cliff timing patterns. If the week is quiet, say so plainly.
+**Supply read:** 2-3 sentences. Where's the real pressure, where's the noise, where's the asymmetry. Reference any cliff timing patterns. If the week is quiet, say so plainly.
 
 sources: tokenomist=ok, defillama=ok, cryptorank=ok, dropstab=fail, coingecko=ok
 ```

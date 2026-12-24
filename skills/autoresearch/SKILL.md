@@ -113,7 +113,7 @@ gh pr create --title "improve(${var}): autoresearch evolution" --body "..."
 
 Send via `./notify`:
 ```
-*Autoresearch - ${var}*
+**Autoresearch - ${var}**
 Winner: Variation [X] - [thesis]
 Score: [total]/50
 Key changes: [summary]
