@@ -41,6 +41,15 @@ check "rate gte fires"           '{"total_runs":10,"success_rate":0.8}' "success
 check "never-run: no false fire" '{"total_runs":0,"success_rate":0.0}'  "success_rate < 0.5"  1
 check "missing total_runs quiet" '{"success_rate":0.0}'                 "success_rate < 0.5"  1
 
+# Do not dispatch on a true fragment of an unsupported expression.
+check "unsupported conjunction" '{"consecutive_failures":5}' "consecutive_failures >= 3 and last_status = success" 2
+check "unknown field prefix" '{"last_status":"failed"}' "previous_last_status = failed" 2
+check "partial status" '{"last_status":"failed"}' "last_status = failed-then-retried" 2
+check "percentage as fraction" '{"total_runs":2,"success_rate":1}' "success_rate < 80" 2
+check "invalid before first run" '{}' "success_rate <= 0.1.2" 2
+check "upper endpoint" '{"total_runs":1,"success_rate":1}' "  success_rate >= 1.00  " 0
+check "lower endpoint" '{"total_runs":1,"success_rate":0}' "success_rate <= 0" 0
+
 # --- unparseable ---
 check "garbage condition"        '{"consecutive_failures":9}' "explode_now > yes"         2
 check "empty state ok"           ''                           "consecutive_failures >= 1" 1

@@ -282,22 +282,55 @@ function skillExists(name, skillsDir = SKILLS_DIR, aliases = ALIASES) {
 
 function collectChainRefs(lines) {
   const refs = [];
-  const push = (name, lineNum) => {
-    const n = String(name).trim().replace(/["']/g, '');
-    if (n) refs.push({ name: n, lineNum });
-  };
+  let list = null;
   for (const [i, raw] of blockLines(lines, 'chains')) {
-    if (/^\s*#/.test(raw)) continue; // skip comments (the documented example is commented out)
-    let m;
-    if ((m = raw.match(/parallel:\s*\[([^\]]*)\]/))) {
-      m[1].split(',').forEach((s) => push(s, i + 1));
+    const line = stripYamlComment(raw).trimEnd();
+    if (!line) continue;
+    const push = (value, key) => {
+      const name = unquote(value);
+      if (name) refs.push({ name, lineNum: i + 1, dispatches: key !== 'consume' });
+    };
+    // A flow list may span lines. Skill names cannot contain commas or
+    // brackets, so each member keeps the line where it was written.
+    const readList = (text, key) => {
+      const close = text.indexOf(']');
+      const items = close < 0 ? text : text.slice(0, close);
+      items.split(',').forEach((item) => push(item, key));
+      list = close < 0 ? { key, flow: true } : null;
+    };
+    if (list && list.flow) {
+      readList(line, list.key);
+      if (list) continue;
+    } else if (list && line.trimStart().startsWith('[') && line.search(/\S/) > list.indent) {
+      readList(line.trimStart().slice(1), list.key); // `parallel:` with [a, b] on the next line
+      if (list) continue;
+    } else if (list) {
+      const item = line.match(/^(\s*)-\s+(.+)$/);
+      if (item && item[1].length >= list.indent && !item[2].includes(':')) {
+        push(item[2], list.key);
+        continue;
+      }
+      list = null;
     }
-    if ((m = raw.match(/consume:\s*\[([^\]]*)\]/))) {
-      m[1].split(',').forEach((s) => push(s, i + 1));
-    }
-    if ((m = raw.match(/(?:^|[\s-])skill:\s*["']?([a-z0-9-]+)/))) {
-      push(m[1], i + 1);
-    }
+
+    // Skip quoted variable text, which can itself mention "skill: ...".
+    walkFlow(line, (c, pos) => {
+      if (c !== ':') return;
+      const key = line.slice(0, pos).match(/(?:^\s{3,}(?:-\s+)?|[{,]\s*)(skill|parallel|consume)\s*$/);
+      if (!key) return;
+      const rest = line.slice(pos + 1).trimStart();
+      if (key[1] === 'skill') {
+        push(rest.split(/[,}]/, 1)[0], key[1]);
+      } else if (rest.startsWith('[')) {
+        readList(rest.slice(1), key[1]);
+      } else if (!rest) {
+        list = { key: key[1], indent: line.lastIndexOf(key[1], pos) };
+      } else {
+        // chain-runner.yml reads a single name as a one-item list.
+        const one = rest.match(/^(["']?)([a-zA-Z0-9_-]+)\1\s*(?:[,}]|$)/);
+        if (one && one[2] !== 'null') push(one[2], key[1]);
+      }
+    });
   }
   return refs;
 }
@@ -350,7 +383,20 @@ function validateWhen(when) {
   const w = String(when).trim();
   return /^consecutive_failures\s*>=\s*\d+$/.test(w)
     || /^last_status\s*=\s*[a-z]+$/.test(w)
-    || /^success_rate\s*(<=|>=|<|>)\s*[0-9]+(\.[0-9]+)?$/.test(w);
+    || /^success_rate\s*(<=|>=|<|>)\s*(0(\.[0-9]+)?|1(\.0+)?)$/.test(w);
+}
+
+// Pure: a block-form value written below its key (`when: >-` or a bare `when:`),
+// from the lines after `start` that are indented deeper than the key, joined with
+// spaces as the scheduler reads it.
+function readFoldedValue(lines, start, indent) {
+  const parts = [];
+  for (const line of lines.slice(start + 1)) {
+    if (!line.trim()) continue;
+    if (line.search(/\S/) <= indent) break;
+    parts.push(line.trim());
+  }
+  return parts.join(' ');
 }
 
 // Pure: returns { targets, sources, conditions }, each an array of {name/when, lineNum}.
@@ -367,8 +413,20 @@ function collectReactiveRefs(lines) {
     // flow map (`repair: { trigger: [...] }`); `trigger:` is deeper-indented and
     // the `- { on:, when: }` rows carry no bare 2-space key.
     if ((m = line.match(/^ {2}([a-z][a-z0-9-]+):\s*(\{.*)?$/))) targets.push({ name: m[1], lineNum: i + 1 });
-    if ((m = line.match(/\bon:\s*"?([a-zA-Z0-9_*-]+)"?/))) sources.push({ name: m[1], lineNum: i + 1 });
-    if ((m = line.match(/\bwhen:\s*"([^"]+)"/))) conditions.push({ when: m[1], lineNum: i + 1 });
+    // A trigger list can contain several { on, when } pairs on one line.
+    // Only treat a colon outside quotes as a mapping separator.
+    walkFlow(line, (c, pos) => {
+      if (c !== ':') return;
+      const key = line.slice(0, pos).match(/(?:^\s*(?:-\s+)?|[{,]\s*)(on|when)\s*$/);
+      if (!key) return;
+      const value = line.slice(pos + 1).trimStart().match(/^(?:"(?:\\.|[^"\\])*"|'(?:''|[^'])*'|[^,}\]]*)/);
+      let scalar = unquote(value[0]);
+      if (/^\s*(-\s+)?(on|when)\s*:\s*([>|][-+0-9]*)?$/.test(line)) {
+        scalar = unquote(readFoldedValue(lines, i, pos - key[1].length));
+      }
+      if (key[1] === 'on') sources.push({ name: scalar, lineNum: i + 1 });
+      else conditions.push({ when: scalar, lineNum: i + 1 });
+    });
   }
   return { targets, sources, conditions };
 }
@@ -391,7 +449,7 @@ function checkReactiveRefs(lines) {
   }
   for (const c of conditions) {
     if (!validateWhen(c.when)) {
-      problems.push('FAIL: ' + CONFIG_NAME + ' reactive when: "' + c.when + '" (line ' + c.lineNum + ') is not a condition reactive_when.sh can evaluate (consecutive_failures >= N | last_status = <v> | success_rate <op> X)');
+      problems.push('FAIL: ' + CONFIG_NAME + ' reactive when: "' + c.when + '" (line ' + c.lineNum + ') is not a condition reactive_when.sh can evaluate (consecutive_failures >= N | last_status = <v> | success_rate <op> X with X between 0 and 1)');
     }
   }
 
@@ -464,6 +522,15 @@ function validateSchedule(sched) {
   for (let f = 0; f < 5; f++) {
     const [name, lo, hi] = CRON_FIELDS[f];
     let field = fields[f].toUpperCase();
+    // Check the boundaries before name expansion. JAN0 would otherwise
+    // become 10, SUNMON would become 01 and */MON would become */1.
+    if (f === 3 || f === 4) {
+      for (const el of field.split(',')) {
+        if (!/^(?:\*|(?:\d+|[A-Z]{3})(?:-(?:\d+|[A-Z]{3}))?)(?:\/\d+)?$/.test(el)) {
+          return 'bad ' + name + ' element "' + el + '"';
+        }
+      }
+    }
     if (f === 3) MONTH_NAMES.forEach((n, i) => { field = field.split(n).join(String(i + 1)); });
     if (f === 4) field = dowToNumbers(field);
     for (const el of field.split(',')) {
@@ -679,7 +746,7 @@ function analyzeSkillKeys(lines) {
   const problems = [];
   const dispatched = new Set([
     ...collectReactiveRefs(lines).targets.map((t) => t.name),
-    ...collectChainRefs(lines).map((r) => r.name),
+    ...collectChainRefs(lines).filter((r) => r.dispatches).map((r) => r.name),
   ]);
   for (const entry of collectSkillEntries(lines)) {
     for (const { key, lineNum } of entry.keys) {

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Aeon are documented here.
+All notable changes to Diel Cloud (formerly Aeon) are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -8,6 +8,14 @@ Aeon is a fork-and-configure template, so releases mark a stable point to fork
 from or pin to; the template keeps serving the latest `main` to new forks.
 
 ## [Unreleased]
+
+### Added
+
+- **Secret-egress baseline.** `scripts/verify-secret-egress.py` gains `--baseline FILE`, `--update-baseline` and `--baselined`, mirroring the capability-claims baseline. A pack's `.egress-baseline.json` records accepted findings keyed by vector, file, secret ref and a hash of the full whitespace-collapsed line (not line number, so shifts stay valid, and not the 200-char display excerpt, so edits past column 200 also void the waiver); with a baseline, `--strict` fails only on new findings and `--baselined` lists what is waived. `validate-pack.sh` honors a `.egress-baseline.json` beside the manifest and prints each accepted finding.
+
+- **seo-audit: Search Console page-2 opportunities.** With the new optional `GSC_SERVICE_ACCOUNT_JSON` secret (read-only `webmasters.readonly` scope), the auditor joins the last 28 days of Search Console query × page data with the copy it already fetched and adds a `striking_distance` site finding: queries a page ranks for at positions 8-20 that its title, headings and body don't cover, grouped by page, with cannibalized queries routed to the best-ranked page. The skill turns them into drafted sections in a "page-2 opportunities" part of FIXES.md. INFO only, so no score moves; auditor v8.
+
+- **Eleventh harness: Qwen Code CLI (`qwen`).** The `qwen` harness runs `@qwen-code/qwen-code` (pinned 0.30.2) headless (`qwen --auth-type openai -o json`, prompt on stdin) on a Qwen Token Plan key, `QWEN_API_KEY` (`./diel-cloud auth --harness qwen --key <key>`). The adapter maps the key into the CLI's OpenAI-compatible env only for the run, points `OPENAI_BASE_URL` at the Alibaba Cloud Model Studio Token Plan endpoint (Singapore by default, `QWEN_BASE_URL` for another region), and defaults to `qwen3.7-plus`. Token usage (input, output, cache read) comes from the CLI's JSON `result` message; no USD cost. `is_error` results fail the run. No OpenRouter fallback, like cursor and droid. (#1445)
 
 ### Changed
 
@@ -18,6 +26,34 @@ from or pin to; the template keeps serving the latest `main` to new forks.
   a working-tree file could be rewritten mid-step; same rationale as `git-config-guard.sh`), with
   all inputs still on the step's `env:` block. The local run-expression guard returns to 20,500
   for the remaining inline steps and now checks the harness-call shape against the script file.
+
+- **X skills read X only through xAI Grok `x_search`.** twitterapi.io shut down on 2026-12-19 (every call returns HTTP 410 `service_discontinued`). `fetch-tweets`, `mention-radar`, `reply-maker`, `shiplog` and `write-tweet` drop their twitterapi.io path; their Grok `x_search` path is now the only X source and `requires:` lists `XAI_API_KEY` instead of `TWITTER_API_KEY`. The same rules stay: only posts Grok actually returned, real permalinks, and a skip with the true reason on failure (WebSearch/WebFetch remain the last resort).
+
+- **Chain steps are read as YAML.** `chain-runner.yml` now honors `when:`, `consume:` and `var:` on their own
+  lines and block `parallel:` lists, which were silently ignored before; the same keys on a `parallel` step now
+  apply too. An invalid step stops the chain before anything is dispatched. A custom `DIELCLOUD_RUNNER` image
+  needs yq (mikefarah v4).
+
+### Removed
+
+- **`fetch-tweets` idle pre-check.** `scripts/fetch_tweets_idle.py` asked twitterapi.io whether tracked accounts posted, to skip quiet runs. With no free X source left it is removed, with its test and the `fetch-tweets` branch of the Idle gate step; `memory-flush` keeps its gate.
+
+## [0.2.0] - 2026-12-14
+
+### Changed
+
+- **Aeon is now Diel Cloud.** The repo moves to `aeonfun/diel-cloud` (GitHub redirects the old name), the
+  operator config to `diel-cloud.yml`, the skill runner to `.github/workflows/diel-cloud.yml`, the launcher
+  to `./diel-cloud`, env vars to `DIELCLOUD_*`, and three skills to `diel-cloud-update`, `diel-cloud-doctor`
+  and `weekly-card`. Old names keep working during the move: an existing `aeon.yml` is still read (it wins
+  while it exists), `AEON_*` env vars are read when the `DIELCLOUD_*` one is unset, the old skill keys run
+  the new skills, `./aeon` and `.github/workflows/aeon.yml` stay as thin shims, and `docs/aeon-setup.md`
+  points at the new `docs/setup.md`. The `docs/assets/*-aeon.*` images are renamed to `*-diel-cloud.*`.
+  `bin/` scripts read the config through the names resolver, and `bin/add-mcp` registers the local MCP
+  server as `diel-cloud` (cleaning up an old local `aeon` entry). Kept as they are: the `aeonfun` org,
+  `www.aeon.fun`, `@aeonframework`, Aeon Inc, the AeonFee hook contracts and `$AEON`. The hosted
+  dashboard (once Aeon Connect) is now called Diel Cloud too; its `www.aeon.fun/connect` URLs stay.
+
 - **`validate-pack` checks whether a skill ships a secret off-box.** A new advisory step answers the one
   question a correct capability declaration cannot: does a secret *value* leave the box? A skill can honestly
   declare `external_api`, pass the claim-vs-code check, and still exfiltrate a signing key
@@ -146,7 +182,7 @@ from or pin to; the template keeps serving the latest `main` to new forks.
   exemption now checks the whole host, so `127.attacker.example` and `localhost.attacker.example` no longer
   slip through. First-party skills keep their verdicts. (#1400, #1403)
 - **The setup skill no longer clones Aeon for you.** Mode 1 runs `./aeon init` only from a checkout the user
-  already has and otherwise points to Aeon Connect or `docs/aeon-setup.md`, so the Claude plugin directory no
+  already has and otherwise points to the Diel Cloud dashboard or `docs/aeon-setup.md`, so the Claude plugin directory no
   longer flags an unpinned download. Both setup-skill copies and `plugin/README.md` changed. (#1401)
 
 - **Claude Code plugin renamed to `aeon-agent` ("Aeon Agent").** The Claude plugin directory refuses the name "aeon" (it matches a brand another listing owns), so the Claude manifest and marketplace entry now use `aeon-agent`, author `aeonfun`. Install with `/plugin install aeon-agent@aeon`; if you installed `aeon@aeon`, uninstall it and install the new name. The marketplace name (`aeon`) and the Codex plugin (`aeon@aeon`) are unchanged.
@@ -414,10 +450,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
   servers, no training on your chats, open source), with the caveat that the claim needs a private
   instance. (#1166)
 
-- **Hosted MCP server: drive your agent from ChatGPT, Claude or Cursor.** Aeon Connect now serves
+- **Hosted MCP server: drive your agent from ChatGPT, Claude or Cursor.** Diel Cloud now serves
   a remote MCP server at [www.aeon.fun/connect/mcp](https://www.aeon.fun/connect/mcp) (Streamable
   HTTP, OAuth 2.1 with dynamic client registration and PKCE, GitHub sign-in). The consent screen
-  picks which agent repo a client can reach, and `switch_instance` moves between your Aeon repos
+  picks which agent repo a client can reach, and `switch_instance` moves between your Diel Cloud repos
   after a fresh GitHub check. About 20 tools list and run skills (runs dispatch on the repo's own
   GitHub Actions), read runs, output and memory, edit skills, strategy and soul, show setup status
   (key names only) and install packs. Secret values are never readable or writable over it. Claude
@@ -425,12 +461,12 @@ from or pin to; the template keeps serving the latest `main` to new forks.
   skill, `apps/mcp-server` README, security policy, `llms.txt` and docs now point to it, and
   `bin/add-mcp` warns before its `claude mcp remove aeon` would delete a hosted `aeon` entry.
   (aeon-connect #66, #68)
-- **Aeon Connect: start an agent from the browser.** [www.aeon.fun/connect](https://www.aeon.fun/connect)
+- **Diel Cloud: start an agent from the browser.** [www.aeon.fun/connect](https://www.aeon.fun/connect)
   is the hosted, multi-tenant version of the dashboard (aaronjmars/aeon-connect). Sign in with GitHub,
-  **Create your aeon**: the repo is created first (public = a real fork of aeonfun/aeon that can pull
+  **Create your Diel Cloud agent**: the repo is created first (public = a real fork of aeonfun/aeon that can pull
   upstream; private = a copy generated from it, since GitHub forbids private forks; an account that
   already has a fork can reuse it or make a copy), then GitHub's install page opens with only that
-  repo pre-selected for the Aeon Connect GitHub App. Actions setup is enable-only (Actions, PR
+  repo pre-selected for the Diel Cloud GitHub App. Actions setup is enable-only (Actions, PR
   creation, a fork's disabled workflows and Issues), never widening permissions. Then connect a model
   (paste, or OpenRouter in one click), pick skills, and run; failed runs get the same **Why?**
   diagnosis as the local dashboard. Keys go straight into the repo's encrypted secrets, installation
@@ -1401,8 +1437,9 @@ from or pin to; the template keeps serving the latest `main` to new forks.
   of `scripts/llm-gateway.sh` sets `ANTHROPIC_CUSTOM_HEADERS` so every Claude Code
   request routed through `openrouter.ai` carries `HTTP-Referer: https://www.aeon.fun`
   and `X-Title: Aeon`, ranking the usage on OpenRouter's public app leaderboard
-  instead of counting as anonymous volume. Overridable per fork via the
-  `OPENROUTER_SITE_URL` / `OPENROUTER_APP_TITLE` repo vars; base URL, auth, and
+  instead of counting as anonymous volume. Overridable per fork by setting
+  `OPENROUTER_SITE_URL` / `OPENROUTER_APP_TITLE` in the run environment (the
+  workflows do not pass repo vars of these names through); base URL, auth, and
   model are untouched. (#881)
 - **Documented Langfuse v4 compatibility** in `docs/langfuse.md`: the OTLP
   ingestion contract is identical across v3 and v4, existing `pk-lf-`/`sk-lf-` keys
@@ -1903,7 +1940,7 @@ from or pin to; the template keeps serving the latest `main` to new forks.
   moved to aeonfun (#1229).
 - Dependency bumps 2026-10-07: `sharp`, `@modelcontextprotocol/sdk`, `proxy-addr`,
   `source-map-js` and an npm_and_yarn group (#1171, #1172, #1173, #1174, #1175). PR numbers for
-  entries above that shipped without one: Aeon Connect onboarding docs (#1163), hosted MCP pointers
+  entries above that shipped without one: Diel Cloud dashboard onboarding docs (#1163), hosted MCP pointers
   (#1192), Haiku 5.5 (#1189), MiniMax and agent-plugins manifests dropped (#1182, #1187), Claude
   directory listing (#1184, #1188).
 
@@ -1975,5 +2012,6 @@ but interfaces may still shift before 1.0.
 - **Community** — a public template repo with 10 community skill packs listed in
   the registry, installable in one click.
 
-[Unreleased]: https://github.com/aeonfun/aeon/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/aeonfun/aeon/releases/tag/v0.1.0
+[Unreleased]: https://github.com/aeonfun/diel-cloud/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/aeonfun/diel-cloud/compare/v0.1.1...v0.2.0
+[0.1.0]: https://github.com/aeonfun/diel-cloud/releases/tag/v0.1.0

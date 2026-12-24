@@ -124,11 +124,12 @@ set -euo pipefail
 STATE=${FAKE_GH_STATE:?}
 if [ "${1:-} ${2:-}" = "workflow run" ]; then
   shift 2
-  skill='' dispatch_id=''
+  skill='' dispatch_id='' var=''
   while [ "$#" -gt 0 ]; do
     if [ "$1" = '-f' ]; then
       case "${2%%=*}" in
         skill) skill=${2#*=} ;;
+        var) var=${2#*=} ;;
         dispatch_id) dispatch_id=${2#*=} ;;
       esac
       shift 2
@@ -137,14 +138,14 @@ if [ "${1:-} ${2:-}" = "workflow run" ]; then
     fi
   done
   [ "$skill" = broken ] && { echo "HTTP 422: workflow dispatch rejected" >&2; exit 1; }
-  printf '%s\t%s\n' "$skill" "$dispatch_id" >> "$STATE"
+  printf '%s\t%s\t%s\n' "$skill" "$dispatch_id" "$var" >> "$STATE"
   exit 0
 fi
 if [ "${1:-} ${2:-}" = "run list" ]; then
   n=0
-  while IFS=$'\t' read -r skill dispatch_id; do
+  while IFS=$'\t' read -r skill dispatch_id var; do
     n=$((n + 1))
-    jq -cn --argjson id "$((3000 + n))" --arg t "skill: $skill [dispatch: $dispatch_id]" \
+    jq -cn --argjson id "$((3000 + n))" --arg t "skill: $skill${var:+ ($var)} [dispatch: $dispatch_id]" \
       '{databaseId:$id, displayTitle:$t, createdAt:"2099-01-01T00:00:00Z"}'
   done < "$STATE" | jq -s .
   exit 0
@@ -198,6 +199,105 @@ grep -q 'Failed to dispatch skill: broken' "$CHAIN_DIR/out" && ok || no "on_erro
 run_chain fail-fast
 grep -q '^good' "$CHAIN_DIR/dispatches" && no "on_error=fail-fast: dispatched a step after the failure" || ok
 grep -q '^CHAIN_STATUS=failed$' "$CHAIN_DIR/env" && ok || no "on_error=fail-fast: CHAIN_STATUS=failed not written (step died early)"
+
+# Run the actual workflow with a block map. Losing the condition would
+# dispatch "broken" even though there is no score. A comment mentioning a
+# skill and the following top-level mapping must not create extra steps.
+cp "$ROOT/scripts/chain_when.sh" "$CHAIN_DIR/scripts/"
+run_fixture() {
+  cat > "$CHAIN_DIR/$CFGNAME"
+  : > "$CHAIN_DIR/dispatches"
+  (cd "$CHAIN_DIR" && PATH="$CHAIN_DIR/bin:$PATH" FAKE_GH_STATE="$CHAIN_DIR/dispatches" GITHUB_ENV="$CHAIN_DIR/env" \
+    _INPUT_CHAIN=t _INPUT_TARGET='' bash "$TMP/run-chain.sh") > "$CHAIN_DIR/out" 2>&1
+}
+run_fixture <<'YAML'
+chains:
+  t:
+    steps:
+      - skill: broken
+        consume: [review]
+        when: 'score > 3'
+      - { skill: "good", var: "first, then #2" } # skill: broken
+unrelated:
+  key: { skill: broken }
+YAML
+[ "$?" -eq 0 ] && grep -q 'Skip: when' "$CHAIN_DIR/out" && [ "$(cut -f1,3 "$CHAIN_DIR/dispatches")" = $'good\tfirst, then #2' ] \
+  && ok || no "block guard or quoted skill lost: $(cat "$CHAIN_DIR/out")"
+
+run_fixture <<'YAML'
+chains:
+  t:
+    steps:
+      - skill: good
+      - parallel: []
+YAML
+[ "$?" -ne 0 ] && [ ! -s "$CHAIN_DIR/dispatches" ] && ok || no 'invalid later step allowed a partial dispatch'
+
+run_fixture <<'YAML'
+chains:
+  t:
+    steps:
+      - parallel:
+          - good
+          - other
+YAML
+[ "$?" -eq 0 ] && [ "$(cut -f1 "$CHAIN_DIR/dispatches" | sort)" = "$(printf 'good\nother')" ] \
+  && ok || no "block parallel list lost: $(cat "$CHAIN_DIR/out")"
+
+# A quoted budget is still a limit. Neither a comment nor another chain
+# may contribute to this chain's settings.
+run_fixture <<'YAML'
+chains:
+  t:
+    max_dispatches: "1"
+    steps: [{skill: good}, {skill: other}]
+  second:
+    max_dispatches: 5
+    steps: [{skill: another}]
+YAML
+[ "$?" -ne 0 ] && grep -q 'hit its dispatch budget' "$CHAIN_DIR/out" && [ "$(cut -f1 "$CHAIN_DIR/dispatches")" = good ] \
+  && ok || no "dispatch budget lost: $(cat "$CHAIN_DIR/out")"
+
+# Loose spellings that are still clear keep the chain running; a mistyped
+# on_error means fail-fast. A consuming step commits its context file.
+git -C "$CHAIN_DIR" init -q
+git -C "$CHAIN_DIR" config user.name t; git -C "$CHAIN_DIR" config user.email t@example.com
+run_fixture <<'YAML'
+chains:
+  t:
+    on_error: stop
+    max_dispatches: lots
+    steps:
+      - { skill: good, var: 42, consume: review }
+      - { skill: other, var: , consume: }
+      - parallel: third
+      - skill: broken
+      - skill: never
+YAML
+[ "$(cut -f1,3 "$CHAIN_DIR/dispatches")" = $'good\t42\nother\t\nthird\t' ] && grep -q "unknown on_error 'stop'" "$CHAIN_DIR/out" \
+  && grep -q "invalid max_dispatches 'lots'" "$CHAIN_DIR/out" && grep -qx '### review' "$CHAIN_DIR/output/.chains/.chain-context-good.md" \
+  && ok || no "loose settings stopped or misrouted the chain: $(cat "$CHAIN_DIR/out")"
+
+run_fixture <<'YAML'
+chains:
+  t:
+    steps:
+      - skill: good
+      - { skill: other, var: [a] }
+YAML
+[ "$?" -ne 0 ] && [ ! -s "$CHAIN_DIR/dispatches" ] && grep -q '::error::.*step 2: ' "$CHAIN_DIR/out" \
+  && ok || no "invalid step not named: $(cat "$CHAIN_DIR/out")"
+
+# A custom runner image may carry another yq (or none).
+printf '#!/usr/bin/env bash\necho "yq 3.4.3"\n' > "$CHAIN_DIR/bin/yq"
+chmod +x "$CHAIN_DIR/bin/yq"
+run_fixture <<'YAML'
+chains:
+  t: { steps: [{ skill: good }] }
+YAML
+[ "$?" -ne 0 ] && [ ! -s "$CHAIN_DIR/dispatches" ] && grep -q '::error::yq .*required' "$CHAIN_DIR/out" \
+  && ok || no "wrong yq not reported: $(cat "$CHAIN_DIR/out")"
+rm "$CHAIN_DIR/bin/yq"
 
 # wait_for_runs must outlast one runner workflow run, and the chain job must outlast
 # that wait, or a long-but-healthy skill is reported as a chain failure.

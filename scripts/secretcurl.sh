@@ -233,23 +233,30 @@ run_curl() { env -i "${CURL_ENV[@]}" curl -q -K <(printf '%s' "$CONFIG"); }
 
 run_xai_search() {
   local -a a=("$@")
-  local out_file="" i tok next
+  local out_file="" max_time="" i tok next
   for ((i=0; i<${#a[@]}; i++)); do
     tok="${a[$i]}"
-    if [ "$tok" = "-o" ] || [ "$tok" = "--output" ]; then
-      next=$((i + 1)); out_file="${a[$next]-}"; i=$next
-    fi
+    next=$((i + 1))
+    case "$tok" in
+      -o|--output) out_file="${a[$next]-}"; i=$next ;;
+      -m|--max-time) max_time="${a[$next]-}"; i=$next ;;
+    esac
   done
-  local attempt=1 max_attempts=3 delay=2 rc http bytes reason stdout_file has_write=0
+  max_time="${max_time%%.*}"
+  [[ "$max_time" =~ ^[0-9]{1,6}$ ]] || max_time=0
+  max_time=$((10#$max_time))
+  local attempt=1 max_attempts=3 delay=2 rc http bytes reason stdout_file has_write=0 started elapsed
   for tok in "${a[@]}"; do
     [ "$tok" = "-w" ] || [ "$tok" = "--write-out" ] && has_write=1
   done
   while [ "$attempt" -le "$max_attempts" ]; do
     stdout_file="$(mktemp)"
+    started=$SECONDS
     set +e
     run_curl >"$stdout_file"
     rc=$?
     set -e
+    elapsed=$((SECONDS - started))
     http=""
     if [ "$has_write" -eq 1 ] && [ -s "$stdout_file" ]; then
       http="$(tail -c 4 "$stdout_file" | tr -cd '0-9' || true)"
@@ -285,6 +292,10 @@ run_xai_search() {
       ok) retryable=0 ;;
       http-429|http-5??) retryable=1 ;;
       http-*) retryable=0 ;;
+      # Used up most of its own --max-time: the caller's Bash timeout allows for
+      # one such attempt, so a retry would outlive it. A quick timeout (a failed
+      # connect) still retries.
+      timeout) [ "$max_time" -eq 0 ] || [ $((elapsed * 10)) -lt $((max_time * 8)) ] || retryable=0 ;;
     esac
     if [ "$reason" = ok ] || [ "$attempt" -eq "$max_attempts" ] || [ "$retryable" -eq 0 ]; then
       cat "$stdout_file"

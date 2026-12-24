@@ -218,7 +218,7 @@ gh pr create -R "$REPO" \
 - file1: what changed
 - file2: what changed
 
-${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}
+${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}${DIELCLOUD_DISPATCH_ID:+<!-- aeon-dispatch:$DIELCLOUD_DISPATCH_ID -->}
 ${AEON_MODEL:+<!-- aeon-model:$AEON_MODEL -->}"
 ```
 
@@ -370,11 +370,11 @@ Use conventional commit types: `fix:`, `feat:`, `test:`, `docs:`, `chore:`. If f
 
 ### B7. Push and open a PR
 
-`$AEON_DISPATCH_ID` is only set when chain-runner dispatched this run. Today that
-means the `dev-loop` chain, i.e. an Aeon Engineer test/dogfood PR, not a normal
-production run. The "Built by Aeon" footer rides on the same condition as the
+`$DIELCLOUD_DISPATCH_ID` is only set when chain-runner dispatched this run. Today that
+means the `dev-loop` chain, i.e. an Diel Cloud Engineer test/dogfood PR, not a normal
+production run. The "Built by Diel Cloud" footer rides on the same condition as the
 dispatch marker for that reason: production external-branch PRs ship with no
-Aeon/AI attribution in the body, only test-chain PRs do.
+Diel Cloud/AI attribution in the body, only test-chain PRs do.
 
 ```bash
 git push -u origin "$BRANCH"
@@ -389,10 +389,10 @@ gh pr create --repo "$REPO" \
 ## Context
 [What prompted this — issue, TODO, code review finding, etc.]
 
-${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}${AEON_DISPATCH_ID:+
+${DIELCLOUD_DISPATCH_ID:+<!-- aeon-dispatch:$DIELCLOUD_DISPATCH_ID -->}${DIELCLOUD_DISPATCH_ID:+
 
 ---
-Built by [Aeon](https://github.com/aeon)}
+Built by [Diel Cloud](https://github.com/aeonfun/diel-cloud)}
 ${AEON_MODEL:+<!-- aeon-model:$AEON_MODEL -->}"
 ```
 
@@ -427,7 +427,7 @@ If `${var}` is `dormant:<owner/repo>`, use that repo. Otherwise auto-select:
 - Filter to repos meeting ALL of these criteria:
   - Stars ≥ 100
   - Not archived
-  - `pushed_at` > 60 days ago (excluding pushes from this skill or other Aeon-bot accounts — check the most recent non-bot human commit via `gh api "repos/$REPO/commits?per_page=10"` and skip bot authors)
+  - `pushed_at` > 60 days ago (excluding pushes from this skill or other Diel Cloud bot accounts — check the most recent non-bot human commit via `gh api "repos/$REPO/commits?per_page=10"` and skip bot authors)
   - Not already revived in the last 30 days (grep `memory/logs/` for `REPO_REVIVE_OK` lines mentioning this repo)
 - Score each: `score = stars × log10(days_dormant + 1)`
 - Pick the highest-scoring repo
@@ -503,7 +503,7 @@ Periodic maintenance pass — repo is at ${STARS}★ and worth keeping fresh."
 git push -u origin "chore/revive-${today}"
 gh pr create --title "chore: <what you changed>" --body "<concise body>
 
-${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}
+${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}${DIELCLOUD_DISPATCH_ID:+<!-- aeon-dispatch:$DIELCLOUD_DISPATCH_ID -->}
 ${AEON_MODEL:+<!-- aeon-model:$AEON_MODEL -->}"
 ```
 

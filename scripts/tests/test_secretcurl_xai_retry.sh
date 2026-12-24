@@ -54,4 +54,34 @@ printf '%s\n' "$body" | PATH="$PWD/scripts/tests/fixtures:$PATH" HOME="$tmp/hpip
 [ "$(sed -n 1p "$tmp/hpipe/fake-curl-bodies")" = "$body" ] || { echo "FAIL - piped body: first attempt body"; exit 1; }
 [ "$(sed -n 2p "$tmp/hpipe/fake-curl-bodies")" = "$body" ] || { echo "FAIL - piped body: retry lost the stdin body"; exit 1; }
 echo 'PASS - xai retry resends a body piped on stdin'
-echo 'ALL PASS - xai retries 5xx, not 4xx, and keeps a piped body'
+
+# An attempt that used up its own --max-time is not retried: skills give the
+# Bash call room for one such attempt, so a second would outlive it.
+for flag in --max-time -m; do
+  slow="$tmp/hslow$flag"
+  mkdir -p "$slow"
+  printf '2' > "$slow/fake-curl-timeout"
+  rc=0
+  PATH="$PWD/scripts/tests/fixtures:$PATH" HOME="$slow" \
+    ./scripts/secretcurl.sh -s -o "$slow/response.json" -w '%{http_code}' \
+      "$flag" 2 -X POST "https://api.x.ai/v1/responses" \
+      -H 'Authorization: Bearer {XAI_API_KEY}' -d @/dev/null \
+      >"$slow/http" 2>"$slow/diag" || rc=$?
+  [ "$(cat "$slow/fake-curl-state")" = 1 ] || { echo "FAIL - full $flag timeout should not retry"; exit 1; }
+  [ "$rc" = 28 ] || { echo "FAIL - full $flag timeout: expected exit 28, got $rc"; exit 1; }
+  grep -q 'attempt=1/3 http=000 .*reason=timeout' "$slow/diag" || { echo "FAIL - missing $flag timeout diagnostic"; exit 1; }
+done
+echo 'PASS - xai does not retry an attempt that used up its --max-time'
+
+# A quick timeout (curl also exits 28 when only the connect timed out) retries.
+mkdir -p "$tmp/hquick"
+printf '0' > "$tmp/hquick/fake-curl-timeout"
+PATH="$PWD/scripts/tests/fixtures:$PATH" HOME="$tmp/hquick" \
+  ./scripts/secretcurl.sh -s -o "$tmp/responsequick.json" -w '%{http_code}' \
+    --max-time 150 -X POST "https://api.x.ai/v1/responses" \
+    -H 'Authorization: Bearer {XAI_API_KEY}' -d @/dev/null \
+    >"$tmp/httpquick" 2>"$tmp/diagquick"
+[ "$(cat "$tmp/hquick/fake-curl-state")" = 2 ] || { echo "FAIL - quick timeout: expected two attempts"; exit 1; }
+[ "$(cat "$tmp/httpquick")" = 200 ] || { echo "FAIL - quick timeout: expected final HTTP 200"; exit 1; }
+echo 'PASS - xai retries a quick timeout'
+echo 'ALL PASS - xai retries 5xx and quick timeouts, not 4xx or a full timeout, and keeps a piped body'

@@ -67,6 +67,20 @@ invalid() {
 # named schedule fires instead of silently never matching.
 upper() { printf '%s' "$1" | tr '[:lower:]' '[:upper:]'; }
 C_MONTH=$(upper "$C_MONTH"); C_DOW=$(upper "$C_DOW")
+# Substitution must not join a name to a digit or another name (JAN0
+# would turn into October), or turn a name into a numeric step. Check
+# boundaries first. validate_field checks the expanded numbers and ranges.
+check_named_field() {
+  local field="$1" name="$2" el parts
+  local endpoint='([0-9]+|[A-Z]{3})'
+  local element="^(\\*|$endpoint(-$endpoint)?)(/[0-9]+)?$"
+  IFS=',' read -ra parts <<< "$field"
+  for el in "${parts[@]}"; do
+    [[ "$el" =~ $element ]] || invalid "bad $name element '$el'"
+  done
+}
+check_named_field "$C_MONTH" month
+check_named_field "$C_DOW" day-of-week
 i=1
 for n in JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC; do
   C_MONTH="${C_MONTH//$n/$i}"; i=$((i + 1))
@@ -84,6 +98,8 @@ done
 # letting arithmetic blow up) is what keeps `*/0` or `61` from crashing the tick.
 validate_field() {
   local name="$1" field="$2" lo="$3" hi="$4" el base step a b ELS
+  # read -a drops a trailing empty item.
+  [[ "$field" != *, ]] || invalid "empty $name list element"
   IFS=',' read -ra ELS <<< "$field"
   [ "${#ELS[@]}" -gt 0 ] || invalid "empty $name field"
   for el in "${ELS[@]}"; do

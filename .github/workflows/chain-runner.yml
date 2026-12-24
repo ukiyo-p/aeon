@@ -1,11 +1,11 @@
-name: Aeon · Chain Runner
+name: Diel Cloud · Chain Runner
 run-name: "chain: ${{ inputs.chain }}"
 
 on:
   workflow_dispatch:
     inputs:
       chain:
-        description: 'Chain name from aeon.yml chains section'
+        description: 'Chain name from the chains section of diel-cloud.yml (or a legacy aeon.yml)'
         required: true
         type: string
       target:
@@ -21,13 +21,13 @@ permissions:
                   # chain events (and in `issues` mode they'd be lost from the ledger entirely).
 
 concurrency:
-  group: aeon-chain-${{ inputs.chain }}
+  group: diel-cloud-chain-${{ inputs.chain }}
   cancel-in-progress: false
 
 jobs:
   run:
-    runs-on: ${{ vars.AEON_RUNNER || 'ubuntu-24.04' }}
-    # Each step waits up to wait_for_runs' cap (60 min) for one aeon.yml run, and
+    runs-on: ${{ vars.DIELCLOUD_RUNNER || vars.AEON_RUNNER || 'ubuntu-24.04' }}
+    # Each step waits up to wait_for_runs' cap (60 min) for one runner run, and
     # dev-loop chains five of them back to back (feature, review, repair,
     # re-review, proof). 60 here killed any chain mid-wait; 360 is the hosted
     # runner maximum and covers that worst case. The job mostly sleeps on polls.
@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           # env-bound (passed via env:, not expanded into this run: block) +
           # allowlisted: a chain name is an
-          # aeon.yml chains: key, so it must match ^[a-zA-Z0-9_-]+$. Interpolating
+          # config chains: key, so it must match ^[a-zA-Z0-9_-]+$. Interpolating
           # it into the shell source let a crafted value break out and run
           # arbitrary commands on the runner. (GHSA-h9v2-7m42-33m3)
           CHAIN="$_INPUT_CHAIN"
@@ -64,11 +64,16 @@ jobs:
           fi
           NOW_ISO=$(date -u +%FT%TZ)
           echo "Running chain: $CHAIN"
-          # Config through the name resolver: legacy aeon.yml while it exists,
-          # else diel-cloud.yml. Deleting aeon.yml must not break chain lookup.
-          # shellcheck source=scripts/lib/names.sh
+          # Config file and skill names through the Diel Cloud name resolver
+          # (scripts/lib/names.sh): the legacy aeon.yml while it exists.
           . scripts/lib/names.sh
           CONFIG_FILE=$(DIELCLOUD_NAMES_QUIET=1 dielcloud_config_path .)
+          # The skill runner is diel-cloud.yml; .github/workflows/aeon.yml is a
+          # dispatch-only shim kept for old callers (same run-name, so the run
+          # lookup below matches either). A checkout with no diel-cloud.yml yet
+          # (a fork mid-sync) still dispatches the old name.
+          RUNNER_WF=diel-cloud.yml
+          [ -f .github/workflows/diel-cloud.yml ] || RUNNER_WF=aeon.yml
           CONFIG_FILE="${CONFIG_FILE#./}"
 
           # dev-loop must never let feature fall back to its broad `watched`
@@ -108,11 +113,11 @@ jobs:
 
             echo "  Dispatching: $skill"
             # trigger=chain labels the run as a chain step (Langfuse trigger). An
-            # aeon.yml without the trigger input rejects the field before any run
+            # runner without the trigger input rejects the field before any run
             # starts, so retry once without it.
             local out
-            if ! out=$(gh workflow run aeon.yml "${args[@]}" -f trigger=chain 2>&1); then
-              if ! { printf '%s' "$out" | grep -qi 'unexpected inputs' && gh workflow run aeon.yml "${args[@]}"; }; then
+            if ! out=$(gh workflow run "$RUNNER_WF" "${args[@]}" -f trigger=chain 2>&1); then
+              if ! { printf '%s' "$out" | grep -qi 'unexpected inputs' && gh workflow run "$RUNNER_WF" "${args[@]}"; }; then
                 printf '%s\n' "$out" >&2
                 echo "::error::gh workflow run failed for skill: $skill"
                 return 1
@@ -124,7 +129,7 @@ jobs:
             local run_id=""
             for i in $(seq 1 12); do
               sleep 5
-              run_id=$(gh run list --workflow=aeon.yml -L 100 \
+              run_id=$(gh run list --workflow="$RUNNER_WF" -L 100 \
                 --json databaseId,displayTitle,createdAt |
                 jq -r --arg expected_title "$expected_title" \
                   --arg dispatch_id "$dispatch_id" --arg before_ts "$before_ts" \
@@ -148,9 +153,10 @@ jobs:
 
           # --- Helper: wait for a set of run IDs to complete ---
           wait_for_runs() {
-            # Must outlast one aeon.yml run: its job timeout-minutes (120) plus
-            # slack for queueing behind a same-skill run and runner startup. At
-            # 30 min the chain gave up on skills that were still legitimately running.
+            # Must outlast one runner run. diel-cloud.yml allows 50 minutes, and
+            # the kept aeon.yml runner allows 120. The wait covers the longer limit
+            # plus slack for queueing behind a same-skill run and runner startup.
+            # At 30 min the chain gave up on skills that were still legitimately running.
             local timeout=9000  # 150 min
             local start=$(date +%s)
             local run_ids=("$@")
@@ -202,7 +208,16 @@ jobs:
             mkdir -p output/.chains
             echo "" > "$ctx_file"
             for dep in "${consume_skills[@]}"; do
-              local output_file="output/.chains/${dep}.md"
+              local output_file="output/.chains/${dep}.md" alt
+              # A renamed skill writes under its own name: try the other spelling.
+              if [ ! -s "$output_file" ]; then
+                for alt in "$(dielcloud_skill_alias "$dep" .)" "$(dielcloud_legacy_skill_name "$dep" .)"; do
+                  if [ "$alt" != "$dep" ] && [ -s "output/.chains/${alt}.md" ]; then
+                    output_file="output/.chains/${alt}.md"
+                    break
+                  fi
+                done
+              fi
               if [ -f "$output_file" ] && [ -s "$output_file" ]; then
                 echo "### ${dep}" >> "$ctx_file"
                 echo "" >> "$ctx_file"
@@ -221,69 +236,67 @@ jobs:
             echo "$ctx_file"
           }
 
-          # --- Parse chain definition from the operator config ---
-          # Extract the chain block using awk
-          CHAIN_BLOCK=$(awk -v chain="$CHAIN" '
-            /^chains:/ { in_chains=1; next }
-            in_chains && /^[^ ]/ { in_chains=0 }
-            in_chains && $0 ~ "^  " chain ":" { in_chain=1; next }
-            in_chain && /^  [^ ]/ && !($0 ~ "^    ") { in_chain=0 }
-            in_chain { print }
-          ' "$CONFIG_FILE")
-
-          if [ -z "$CHAIN_BLOCK" ]; then
-            echo "::error::Chain '$CHAIN' not found in $CONFIG_FILE"
+          # This job can run on a custom DIELCLOUD_RUNNER image without yq.
+          if ! command -v yq >/dev/null 2>&1 || ! grep -q mikefarah <<< "$(yq --version 2>&1)"; then
+            echo "::error::yq (github.com/mikefarah/yq v4) is required on the chain runner"
             exit 1
           fi
 
-          # Extract on_error mode (default: fail-fast)
-          ON_ERROR=$(echo "$CHAIN_BLOCK" | grep -oP 'on_error:\s*\K[a-z-]+' || echo "fail-fast")
-          echo "Error mode: $ON_ERROR"
+          # Decode the selected chain once, before dispatching anything. A step's
+          # when/consume/var can be on different lines from its skill.
+          DEFINITION=$(CHAIN="$CHAIN" yq -o=json -I=0 'explode(.) | .chains[strenv(CHAIN)]' "$CONFIG_FILE")
+          # Loose but unambiguous spellings are normalized, not rejected: one skill
+          # name for a list, a number or true/false for var, a key left empty.
+          DEFINITION=$(jq -c '
+            def list: if type == "string" then [.] else . end;
+            if type == "object" and (.steps | type == "array") then
+              .steps |= map(if type == "object" then
+                (if has("parallel") then .parallel |= list else . end)
+                | (if has("consume") then .consume |= (. // [] | list) else . end)
+                | (if .var | type == "number" or type == "boolean" then .var |= tostring else . end)
+                | (if .var == null then del(.var) else . end)
+              else . end)
+            else . end
+          ' <<< "$DEFINITION")
+          if ! jq -e 'type == "object" and (.steps | type == "array" and length > 0)' <<< "$DEFINITION" >/dev/null; then
+            echo "::error::Chain '$CHAIN' is missing or has no steps in $CONFIG_FILE"
+            exit 1
+          fi
+          BAD_STEPS=$(jq -r '
+            def name: type == "string" and test("^[a-zA-Z0-9_-]+$");
+            def names: type == "array" and all(.[]; name);
+            def step:
+              type == "object"
+              and (if has("parallel") then
+                 (has("skill") | not) and (.parallel | names and length > 0)
+               else (.skill | name) end)
+              and (if has("consume") then (.consume | names) else true end)
+              and (if has("when") then (.when | type == "string" and test("[^[:space:]]")) else true end)
+              and (if has("var") then (.var | type == "string") else true end);
+            .steps | to_entries | map(select(.value | step | not) | "step \(.key + 1): \(.value | tojson)") | join("; ")
+          ' <<< "$DEFINITION")
+          if [ -n "$BAD_STEPS" ]; then
+            echo "::error::Chain '$CHAIN' has invalid steps in $CONFIG_FILE: $BAD_STEPS"
+            exit 1
+          fi
 
-          # Total-dispatch budget for the whole chain. Chassis lets cycles run because
-          # the operator owns the box; Aeon runs on billed Actions minutes and a shared
-          # rate limit, so a chain that routes back on itself (via when:) gets a hard
-          # cap instead of a pkill. Default low; override per chain with max_dispatches:.
-          MAX_DISPATCHES=$(echo "$CHAIN_BLOCK" | grep -oP 'max_dispatches:\s*\K[0-9]+' || echo "10")
+          ON_ERROR=$(jq -r '.on_error // "fail-fast"' <<< "$DEFINITION")
+          MAX_DISPATCHES=$(jq -r '.max_dispatches // 10' <<< "$DEFINITION")
+          # A mistyped setting falls back to its (stricter) default.
+          if [[ ! "$ON_ERROR" =~ ^(continue|fail-fast)$ ]]; then
+            echo "::warning::Chain '$CHAIN' has an unknown on_error '$ON_ERROR' (fail-fast | continue); using fail-fast"
+            ON_ERROR=fail-fast
+          fi
+          if [[ ! "$MAX_DISPATCHES" =~ ^[0-9]+$ ]]; then
+            echo "::warning::Chain '$CHAIN' has an invalid max_dispatches '$MAX_DISPATCHES'; using 10"
+            MAX_DISPATCHES=10
+          fi
           DISPATCH_COUNT=0
+          echo "Error mode: $ON_ERROR"
           echo "Dispatch budget: $MAX_DISPATCHES"
 
-          # Parse steps into an ordered array
-          # Each step is either:
-          #   - parallel: [a, b, c]
-          #   - skill: name [, var: "val"] [, consume: [a, b]]
-          STEP_INDEX=0
-          declare -A STEP_TYPE STEP_SKILLS STEP_VAR STEP_CONSUME STEP_WHEN
-
-          while IFS= read -r line; do
-            # Skip empty lines and non-step lines
-            [[ "$line" =~ ^[[:space:]]*$ ]] && continue
-            [[ "$line" =~ ^[[:space:]]*#  ]] && continue
-
-            if [[ "$line" =~ parallel:\ *\[([^\]]+)\] ]]; then
-              STEP_TYPE[$STEP_INDEX]="parallel"
-              STEP_SKILLS[$STEP_INDEX]=$(echo "${BASH_REMATCH[1]}" | tr -d ' ')
-              STEP_INDEX=$((STEP_INDEX + 1))
-            elif [[ "$line" =~ skill:\ *([a-zA-Z0-9_-]+) ]]; then
-              STEP_TYPE[$STEP_INDEX]="single"
-              STEP_SKILLS[$STEP_INDEX]="${BASH_REMATCH[1]}"
-              # Extract optional var
-              if [[ "$line" =~ var:\ *\"([^\"]+)\" ]]; then
-                STEP_VAR[$STEP_INDEX]="${BASH_REMATCH[1]}"
-              fi
-              # Extract optional consume
-              if [[ "$line" =~ consume:\ *\[([^\]]+)\] ]]; then
-                STEP_CONSUME[$STEP_INDEX]=$(echo "${BASH_REMATCH[1]}" | tr -d ' ')
-              fi
-              # Extract optional when: conditional routing on the consumed skill's score
-              if [[ "$line" =~ when:\ *\"([^\"]+)\" ]]; then
-                STEP_WHEN[$STEP_INDEX]="${BASH_REMATCH[1]}"
-              fi
-              STEP_INDEX=$((STEP_INDEX + 1))
-            fi
-          done <<< "$CHAIN_BLOCK"
-
-          TOTAL_STEPS=$STEP_INDEX
+          mapfile -t STEPS < <(jq -c '.steps[]' <<< "$DEFINITION")
+          TOTAL_STEPS=${#STEPS[@]}
           echo "Chain has $TOTAL_STEPS step(s)"
           CHAIN_FAILED=false
           CHAIN_NO_ACTION=false
@@ -301,10 +314,11 @@ jobs:
 
           # --- Execute steps sequentially ---
           for ((i=0; i<TOTAL_STEPS; i++)); do
-            TYPE="${STEP_TYPE[$i]}"
-            SKILLS="${STEP_SKILLS[$i]}"
-            VAR="${STEP_VAR[$i]:-}"
-            CONSUME="${STEP_CONSUME[$i]:-}"
+            STEP=${STEPS[$i]}
+            TYPE=$(jq -r 'if has("parallel") then "parallel" else "single" end' <<< "$STEP")
+            SKILLS=$(jq -r '.skill // (.parallel | join(","))' <<< "$STEP")
+            VAR=$(jq -r '.var // ""' <<< "$STEP")
+            CONSUME=$(jq -r '(.consume // []) | join(",")' <<< "$STEP")
             VAR_TEMPLATE="$VAR"
 
             if [ "$VAR_TEMPLATE" = '$chain_target' ]; then
@@ -345,13 +359,13 @@ jobs:
             # skipped, not failed), which forces every routing path to either publish a
             # score or fall through to an unconditional step. An invalid expression
             # hard-fails the chain rather than silently mis-routing.
-            WHEN="${STEP_WHEN[$i]:-}"
+            WHEN=$(jq -r '.when // ""' <<< "$STEP")
             if [ -n "$WHEN" ]; then
               SRC=""
               if [ -n "$CONSUME" ]; then
                 SRC="${CONSUME%%,*}"
               elif [ "$i" -gt 0 ]; then
-                SRC=$(echo "${STEP_SKILLS[$((i-1))]}" | cut -d, -f1)
+                SRC=$(jq -r '.skill // .parallel[0]' <<< "${STEPS[i-1]}")
               fi
               VERDICT='{}'
               if [ -n "$SRC" ] && [ -f "memory/skill-health/${SRC}.json" ]; then
@@ -676,7 +690,7 @@ jobs:
 
           STATE_FILE="memory/cron-state.json"
 
-          # Issues backend (hardening §3) — STATE_BACKEND tri-state, matching aeon.yml:
+          # Issues backend (hardening §3) — STATE_BACKEND tri-state, matching diel-cloud.yml:
           # file (DEFAULT) commits the file only, no Issue writes (best for
           # fork-and-forget); dual also appends the chain event to the shared state
           # Issue (opt-in transition); issues appends + skips the file/rebase path.

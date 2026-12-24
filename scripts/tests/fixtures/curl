@@ -22,6 +22,12 @@ if [ -n "$body" ]; then
   if [ "$body" = "-" ]; then cat; else cat "$body"; fi | tr -d '\n' >> "$HOME/fake-curl-bodies"
   echo >> "$HOME/fake-curl-bodies"
 fi
+# fake-curl-timeout: the first attempt takes that many seconds, then times out.
+if [ "$attempt" -eq 0 ] && [ -f "$HOME/fake-curl-timeout" ]; then
+  sleep "$(cat "$HOME/fake-curl-timeout")"
+  printf '000'
+  exit 28
+fi
 if [ -n "${FAKE_CURL_HTTP:-}" ]; then
   [ -z "$out" ] || printf '%s' '{"error":"client"}' > "$out"
   printf '%s' "$FAKE_CURL_HTTP"

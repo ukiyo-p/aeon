@@ -9,7 +9,7 @@
       "124": "timeout"
     }
   },
-  "generated": "2026-12-23T17:41:00Z",
+  "generated": "2026-12-24T08:22:20Z",
   "count": 11,
   "harnesses": [
     {
@@ -91,12 +91,12 @@
           "label": "ChatGPT login (Plus/Pro)",
           "get_url": "https://chatgpt.com",
           "login_cmd": "codex login",
-          "aeon_cmd": "./aeon auth --harness codex",
+          "aeon_cmd": "./diel-cloud auth --harness codex",
           "cred_paths": [
             ".codex/auth.json"
           ],
           "expires": "codex refreshes at run start but a rotated token is not saved back, so the capture eventually expires",
-          "refresh": "re-run ./aeon auth --harness codex (or use an OpenAI key)"
+          "refresh": "re-run ./diel-cloud auth --harness codex (or use an OpenAI key)"
         },
         {
           "secret": "OPENAI_API_KEY",
@@ -105,7 +105,7 @@
           "label": "OpenAI API key",
           "prefix": "sk-",
           "get_url": "https://platform.openai.com/api-keys",
-          "aeon_cmd": "./aeon auth --harness codex --key <sk-...>"
+          "aeon_cmd": "./diel-cloud auth --harness codex --key <sk-...>"
         },
         {
           "secret": "OPENROUTER_API_KEY",
@@ -114,7 +114,7 @@
           "label": "OpenRouter key (one key covers most harnesses)",
           "prefix": "sk-or-",
           "get_url": "https://openrouter.ai/settings/keys",
-          "aeon_cmd": "./aeon secrets set OPENROUTER_API_KEY --stdin"
+          "aeon_cmd": "./diel-cloud secrets set OPENROUTER_API_KEY --stdin"
         }
       ],
       "native_control_path": "run-harness",
