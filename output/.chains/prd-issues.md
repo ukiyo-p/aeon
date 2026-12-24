@@ -1,33 +1,25 @@
-## prd-issues — create mode (`--create`), 2026-12-23
+## PRD → Issues: 3 new issues filed
 
-**Watched repos checked:** `ukiyo-p/ukiyo`, `ukiyo-p/aeon` (from `memory/watched-repos.md`).
+**Repo:** ukiyo-p/ukiyo
+**PRD:** [docs/product/PRD.md](https://github.com/ukiyo-p/ukiyo/blob/main/docs/product/PRD.md)
+**Mode:** create
 
-### PRD discovery
-- **ukiyo-p/ukiyo** — one PRD: `docs/product/PRD.md` on `main`, read completely (recursive tree `truncated=false`; no other files under `docs/prd/` or `docs/product/`).
-- **ukiyo-p/aeon** — clean skip: full recursive tree (`truncated=false`) contains no files under `docs/prd/` or `docs/product/`. The rename PRs (#28, #34) that would restructure docs are still unmerged.
+### Coverage analysis
 
-### Queue state (live, re-verified)
-22 open + 14 closed issues on ukiyo-p/ukiyo. Since yesterday's create-mode run, three issues **closed today** — #14 (integrity scrub, 19:24Z), #42 (deterministic replication planner, 19:25Z), #60 (per-object DEK contract, 19:29Z). No new issues opened; highest issue number anywhere is #60.
+Reviewed 31 existing issues (14 closed, 17 open) against the PRD. Most requirements (REQ-STO-001-012), security goals, and user stories are already covered. Three gaps identified and filed:
 
-### Coverage check against the freshly read PRD
-Every requirement maps to an existing issue (matched by meaning):
+### New issues
 
-| PRD section | Covered by |
-|---|---|
-| Goals / User stories / Security | open #17, #39, #40, #23, #18, #22, #19, #20, #21, #45, #43; closed #37, #38, #41, #42, #60 |
-| REQ-STO-001…012 | closed #9–#14; open #59 (006), #47 (002/004), #44 (002/009), #15 (010), #54 (011), #16 (012) |
-| Initial acceptance | open #28, #46, #44, #30, #32; closed #25, #29, #31, #42 |
+| # | Title | Priority | Complexity | Dependencies |
+|---|-------|----------|------------|--------------|
+| [#72](https://github.com/ukiyo-p/ukiyo/issues/72) | User account management and authentication service | P0 | L | #37, #39 |
+| [#73](https://github.com/ukiyo-p/ukiyo/issues/73) | Web client for browsing and managing the archive | P1 | L | #17, #18, #19, #72 |
+| [#74](https://github.com/ukiyo-p/ukiyo/issues/74) | Operator interface for protection status inspection and repair | P2 | M | #43, #59 |
 
-### Plan
-**0 new issues planned, 0 created, 0 duplicates skipped, 0 deferred.** No GitHub writes were made — `--create` authorizes filing, but there is nothing new to file.
+### Rationale
 
-**Standing human-review flag (sixth run):** the PRD goal "Mobile and web browsing experience" has no web-specific issue; #19 ("Upload and browse personal media") is platform-agnostic and may be the intended coverage. Not filed — uncertain duplicate, needs a human call.
+- **#72** - PRD requires "family multi-user access" and "user-controlled keys" but no issue covers the auth service binding identity to the key hierarchy.
+- **#73** - PRD goal: "Mobile and web browsing experience." Mobile is covered (#21, #45); no web client tracked.
+- **#74** - PRD user story: "Operators inspect protection status, repair replicas and migrate safely." Underlying data exists (#13, #59, #43) but no operator-facing interface.
 
-**Exit: `PRD_ISSUES_NO_NEW_WORK`.** No notification sent (no issues created, no partial failure — per skill step 8).
-
-## Summary
-- Read `skills/prd-issues/SKILL.md` and executed it with `var=--create`.
-- Verified both watched repos' default-branch trees, read ukiyo's PRD in full, and re-checked its open/closed issue queues live via `gh`.
-- Found full PRD coverage; three requirements completed (issues closed) since yesterday. No new issues warranted, none created.
-- Appended the run record to `memory/logs/2026-12-23.md` under `### prd-issues`.
-- Follow-up for the operator: decide whether the web-browsing goal needs its own issue or is covered by #19; #28 and #46 appear ready for human close (criteria met on main per prior feature runs).
+**ukiyo-p/aeon:** No PRD found - skipped.
