@@ -15,7 +15,20 @@ cat > "$TMP/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 if [ "$1" = api ] && [ "$2" = user ]; then
+  if [ "${TEST_USER_CODE:-200}" = 403 ]; then
+    # The real CLI prints the error body on stdout and the message on stderr.
+    printf '%s\n' '{"message":"Resource not accessible by integration","status":"403"}'
+    echo "gh: Resource not accessible by integration (HTTP 403)" >&2
+    exit 1
+  fi
   printf 'aeonframework\n'
+  exit 0
+fi
+if [ "$1" = auth ] && [ "$2" = status ]; then
+  printf '%s\n' "github.com
+  ✓ Logged in to github.com account ${TEST_AUTH_LOGIN:-ukiyo-runner-bot[bot]} (GH_TOKEN)
+  - Active account: true
+  - Git operations protocol: https" >&2
   exit 0
 fi
 if [ "$1" = api ] && [ "$2" = repos/acme/demo ]; then
@@ -42,6 +55,8 @@ case "$TEST_GH_SCENARIO:$calls" in
   concurrent-other:2) printf '[{"number":41,"author":{"login":"aeonframework"},"body":"old"},{"number":42,"author":{"login":"aeonframework"},"body":"summary\\n<!-- aeon-dispatch:chain-0123456789abcdef0123456789abcdef -->"},{"number":43,"author":{"login":"other-user"},"body":"unrelated"}]\n' ;;
   concurrent-same-actor:1) printf '41\n' ;;
   concurrent-same-actor:2) printf '[{"number":41,"author":{"login":"aeonframework"},"body":"old"},{"number":42,"author":{"login":"aeonframework"},"body":"unrelated same-actor pr"}]\n' ;;
+  app-bot:1) printf '41\n' ;;
+  app-bot:2) printf '[{"number":41,"author":{"login":"ukiyo-runner-bot[bot]"},"body":"old"},{"number":42,"author":{"login":"ukiyo-runner-bot[bot]"},"body":"summary\\n\\n<!-- aeon-dispatch:chain-0123456789abcdef0123456789abcdef -->"}]\n' ;;
   *) exit 1 ;;
 esac
 EOF
@@ -125,6 +140,21 @@ fi
 
 if bash "$CHECK" validate-target watched; then
   echo 'implicit watched target unexpectedly validated' >&2
+  exit 1
+fi
+
+# An App installation token cannot read /user. The handoff still has to find
+# the PR the App bot opened, and the 403 body must never become the author.
+printf '0\n' > "$calls"
+TEST_GH_CALLS="$calls" TEST_GH_SCENARIO=one PATH="$TMP/bin:$PATH" bash "$CHECK" snapshot external:acme/demo > "$before"
+app_out="$TMP/app-out"
+if ! TEST_USER_CODE=403 TEST_AUTH_LOGIN='ukiyo-runner-bot[bot]' TEST_GH_CALLS="$calls" TEST_GH_SCENARIO=app-bot DEV_LOOP_PR_VERIFY_ATTEMPTS=1 PATH="$TMP/bin:$PATH" bash "$CHECK" verify-new-pr external:acme/demo "$before" "$dispatch_id" > "$app_out"; then
+  echo 'app-token handoff failed to find the bot PR' >&2
+  exit 1
+fi
+[ "$(cat "$app_out")" = 'acme/demo#42' ]
+if grep -q 'Resource not accessible' "$app_out"; then
+  echo 'the /user error body leaked into the handoff result' >&2
   exit 1
 fi
 

@@ -4,6 +4,10 @@
 # before and after the run before asking pr-review to comment on anything.
 set -euo pipefail
 
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/actor.sh
+source "$HERE/lib/actor.sh"
+
 usage() {
   echo "usage: $0 validate-target|validate-owned-target <external:owner/repo[#issue]> | snapshot <target> | verify-new-pr <target> <before-file> <dispatch-id>" >&2
   exit 64
@@ -47,8 +51,15 @@ case "${1:-}" in
     [[ "$dispatch_id" =~ ^chain-[0-9a-f]{32}$ ]] || { echo "dev-loop: invalid feature dispatch ID" >&2; exit 1; }
     attempts="${DEV_LOOP_PR_VERIFY_ATTEMPTS:-3}"
     backoff="${DEV_LOOP_PR_VERIFY_BACKOFF:-2}"
-    actor=$(gh api user --jq .login)
-    [ -n "$actor" ] || { echo "dev-loop: could not determine the feature actor" >&2; exit 1; }
+    # /user answers a PAT. An App installation token gets HTTP 403, and that
+    # call prints the error body on stdout, so the exit status is what decides
+    # — reading the output would hand the author filter a JSON blob that
+    # matches no PR. `gh auth status` names the App bot; github-actions[bot]
+    # remains the last resort for a plain Actions token.
+    actor=$(gh api user --jq .login 2>/dev/null) || actor=""
+    valid_login "$actor" || actor=$(auth_status_login || true)
+    valid_login "$actor" || actor="github-actions[bot]"
+    echo "dev-loop: verifying the new PR as $actor" >&2
     for attempt in $(seq 1 "$attempts"); do
       after=$(mktemp)
       gh pr list -R "$repo" --state open --limit 100 --json number,author,body > "$after"
