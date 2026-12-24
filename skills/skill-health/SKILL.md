@@ -166,7 +166,7 @@ Always write `memory/skill-health/last-report.json`:
 **Body (notify-channel format, max 1 message):**
 
 ```
-*Skill Health - ${today}*
+**Skill Health - ${today}**
 HEALTH: CRITICAL(2)  [systemic: api.coingecko.com rate_limit - 3 skills]
 
 🔴 CRITICAL
@@ -469,7 +469,7 @@ If the file write fails (filesystem read-only, missing directory), log a warning
 Via `./notify`:
 
 ```
-*Skill Analytics - ${today}*
+**Skill Analytics - ${today}**
 ${verdict_line}
 
 Window: ${WINDOW_LABEL} · ${total_runs} runs · ${distinct_skills} skills · ${overall_success_pct}% success

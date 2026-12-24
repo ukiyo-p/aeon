@@ -169,7 +169,7 @@ Launching ads is an irreversible outbound side-effect (real ad spend), so it is 
 
 9. **Notify** via `./notify`. Keep it tight:
    ```
-   *Ads queued - ${today}${dryRunSuffix}*
+   **Ads queued - ${today}${dryRunSuffix}**
 
    <N> launches queued from <M> schedules.
 
@@ -374,7 +374,7 @@ Provisioning campaigns and ad sets is an irreversible outbound side-effect, so i
 
 11. **Notify via `./notify`.** Tight format:
     ```
-    *Campaigns queued - ${today}${dryRunSuffix}*
+    **Campaigns queued - ${today}${dryRunSuffix}**
 
     <N> campaigns, <M> ad sets queued for creation.
 

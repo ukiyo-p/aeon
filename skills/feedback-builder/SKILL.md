@@ -216,7 +216,7 @@ Prune `items` not seen for 60 days whose cluster has no PR. Keep every cluster t
 Notify only on signal: a PR opened, a new `UNSAFE` item, or a source that newly started failing. A run with nothing new sends nothing.
 
 ```
-*feedback-builder - [EXIT_CODE]*
+**feedback-builder - [EXIT_CODE]**
 [owner/repo]: [N] new reports, [K] clusters
 Built: [cluster-slug] ([weight] reports) - PR [url]
 Queued: [cluster-slug], [cluster-slug]

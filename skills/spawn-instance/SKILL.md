@@ -342,7 +342,7 @@ Append to `memory/logs/${today}.md`:
 
 On success (`SPAWN_OK` or `SPAWN_FORK_EXISTS_RECOVERED`):
 ```
-*New Diel Cloud Instance*
+**New Diel Cloud Instance**
 
 Repo: ${OWNER}/${REPO_NAME}
 Purpose: ${PURPOSE}

@@ -125,7 +125,7 @@ Append to `memory/logs/${today}.md`:
 Send via `./notify` only if any PRs were reworked or any critical findings were found:
 
 ```
-*PR Rework - ${today}*
+**PR Rework - ${today}**
 Found N PRs with unresolved review findings.
 Reworked M: owner/repo#A, owner/repo#B
 Skipped K (already approved / stale / bot / draft)

@@ -22,7 +22,7 @@ Read the last 2 days of `memory/logs/` to compare against previous readings and 
 
 ## Why this skill exists
 
-A table of prices isn't useful. An operator reading this notification wants to answer: **"is there a market worth forming a view on right now, and why?"** Every rule below exists to push output toward that question — suppress noise, rank by decision value, and demand one line of reasoning per alert. This skill covers two venues — **Polymarket** (crypto-native, CLOB + comments) and **Kalshi** (regulated, liquidity-weighted signals) — and dispatches to the branch(es) the selector asks for.
+A table of prices isn't useful. An operator reading this notification wants to answer: *"is there a market worth forming a view on right now, and why?"* Every rule below exists to push output toward that question — suppress noise, rank by decision value, and demand one line of reasoning per alert. This skill covers two venues — **Polymarket** (crypto-native, CLOB + comments) and **Kalshi** (regulated, liquidity-weighted signals) — and dispatches to the branch(es) the selector asks for.
 
 ## Dispatch
 
@@ -236,7 +236,7 @@ Rank events by the max `move_score` of any market within them. Cap the report at
 ## K6. Build the Kalshi report
 
 ```
-*Kalshi monitor - ${today}*
+**Kalshi monitor - ${today}**
 verdict: [1 sentence - dominant theme or "all quiet"]
 
 **[Event Title]** (EVENT_TICKER) - category
@@ -249,7 +249,7 @@ mover: [title] - rising on $82k vol, tight book
 [next event ...]
 
 **ALERTS** (moved >5pp on non-thin book)
-- [event/market]: 34% → 51% - *why it matters:* [one sentence grounded in the move's volume, spread, or news context if obvious from titles]
+- [event/market]: 34% → 51% - **why it matters:** [one sentence grounded in the move's volume, spread, or news context if obvious from titles]
 - ...
 
 **Trending (not tracked)**

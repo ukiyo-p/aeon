@@ -55,7 +55,7 @@ The mechanics (clone, write the entry, regenerate the registry, open the PR, fal
    ```
    Add `--dry-run` first to print the entry and the intended action without touching the registry, then drop it to actually open the PR. The helper prints the PR URL (or the issue URL on a fallback, or `already listed`).
 
-7. **Notify + exit.** Send a short note (hook name, chain, PR/issue URL). Exit `SUBMIT_HOOK_OK` (PR/issue opened or already listed).
+7. **Notify + exit.** Send a short note via `./notify` (hook name, chain, PR/issue URL). Exit `SUBMIT_HOOK_OK` (PR/issue opened or already listed).
 
 ## Degrade rules
 

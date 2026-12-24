@@ -99,7 +99,7 @@ Only flag explicit cases with a concrete example. "Reflexivity" without evidence
 Keep under 4000 chars. Lead with transitions and reflexivity — those are the decisions. Classification goes below.
 
 ```
-*Narrative Tracker - ${today}*
+**Narrative Tracker - ${today}**
 
 TRANSITIONS
 • NEW: <label> - <why it matters> - <link>
@@ -122,7 +122,7 @@ Peak: <labels>
 Fading: <labels>
 ```
 
-If absolutely nothing new or notable (no transitions, no reflexivity, no FRONT-RUN/FADE calls): send a one-line update instead of the full template — `*Narrative Tracker — ${today}*: no phase transitions, map unchanged from <last_date>.`
+If absolutely nothing new or notable (no transitions, no reflexivity, no FRONT-RUN/FADE calls): send a one-line update instead of the full template — `**Narrative Tracker — ${today}**: no phase transitions, map unchanged from <last_date>.`
 
 ### 6. Send via `./notify`
 

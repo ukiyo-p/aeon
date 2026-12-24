@@ -244,14 +244,14 @@ A single event can only carry one tag; pick by priority CEX > DEX > BRIDGE > MIN
 One notification per run. Sort all surviving events globally by `value_usd` desc; group the output by watch label (watches with zero surviving events are omitted entirely). Lead with a one-sentence TL;DR naming the single biggest move.
 
 ```
-*On-Chain Alert - ${today}*
+**On-Chain Alert - ${today}**
 TL;DR: My Wallet sent $1.2M USDC to Binance 14 (biggest move on any watch in 30d).
 
-*My Wallet* (ethereum)
+**My Wallet** (ethereum)
 • CEX-OUT $1.2M USDC → Binance 14 - [tx](https://etherscan.io/tx/0x...)
 • DEX-SWAP $42k WETH → USDC via Uniswap V3 Router - [tx](https://etherscan.io/tx/0x...)
 
-*Uniswap Pool* (ethereum)
+**Uniswap Pool** (ethereum)
 • WHALE-TRANSFER $850k WETH out → 0x9f...a1 - [tx](https://etherscan.io/tx/0x...)
 
 3 events on 2 watches | sources: alchemy=ok, coingecko=ok, etherscan=skipped | last_block→${block}

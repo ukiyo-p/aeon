@@ -183,7 +183,7 @@ Rules:
 Send one concise paragraph via `./notify`:
 
 ```
-*Changelog - Week of ${today}*
+**Changelog - Week of ${today}**
 ${total_repos} repos: ${total_user_facing} user-facing changes (${breaking_count} breaking, ${added_count} added, ${fixed_count} fixed, ${security_count} security). Top: ${one_line_most_important_change}. Full: output/articles/changelog-${today}.md
 ```
 
@@ -416,7 +416,7 @@ Always pass `--head` and `--base`: the shell's working dir is the clone, but `gh
 Send only on `DOCS_SYNC_OK` / `DOCS_SYNC_BOOTSTRAP` (a real entry was written) and on `DOCS_SYNC_NO_CONFIG` (one-line config prompt) / `DOCS_SYNC_NO_DATA_FILE` (one line: the site has a changelog page but the data file was not found). Stay silent on `DOCS_SYNC_NOTHING_NEW` / `DOCS_SYNC_BELOW_THRESHOLD`.
 
 ```
-*Changelog (push-to) - ${today}*
+**Changelog (push-to) - ${today}**
 ${PRODUCT_REPO} → ${WEBSITE_REPO}
 N new PRs → changelog entry "<title>"
 ```

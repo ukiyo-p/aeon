@@ -143,7 +143,7 @@ Record each PR identifier and its assigned tier in the log (step 5) for traceabi
 
 Compose **one** consolidated `./notify` message. Requirements:
 
-- Verdict line first: `*GitHub Monitor* — N repos scanned, M need action` (M = count of ACT NOW items).
+- Verdict line first: `**GitHub Monitor** — N repos scanned, M need action` (M = count of ACT NOW items).
 - Skip any empty tier entirely (no `▶ ACT NOW` header if zero items).
 - Every bullet **starts with an imperative verb** (Review, Triage, Unblock, Merge, Note, Close) and **ends with the item URL**.
 - Each bullet includes the one fact that justifies the tier (CI failing Nx, security label, reviewer idle Xh, major bump from v1.x, etc.) — not just the title.
@@ -151,7 +151,7 @@ Compose **one** consolidated `./notify` message. Requirements:
 
 Template:
 ```
-*GitHub Monitor* - 4 repos scanned, 2 need action
+**GitHub Monitor** - 4 repos scanned, 2 need action
 ▶ ACT NOW
   • Review owner/repo#12 - CI failing 3×, author pinged 26h ago - <url>
   • Triage owner/repo!30 - security label, opened 2h ago - <url>
@@ -221,7 +221,7 @@ Read the last 2 days of `memory/logs/` and extract any GitHub issue URLs already
 
 7. **Notify** (gated) — format and send via `./notify`. Skip empty buckets. Cap message at ~3500 chars; if over, truncate P3 first, then P2:
    ```
-   *GitHub Issues - ${today}*
+   **GitHub Issues - ${today}**
    <K> new issue(s) across <N> repo(s)
 
    🔴 P0 - security/critical
@@ -338,7 +338,7 @@ A prerelease that also has a `security` keyword promotes to 🔴 (security alway
 
 Always emit a **lead line**:
 ```
-*GitHub Releases - ${today}* - N updates · 🔴 A asap · 🟡 B soon · 🔵 C fyi · ⚪ D skipped
+**GitHub Releases - ${today}** - N updates · 🔴 A asap · 🟡 B soon · 🔵 C fyi · ⚪ D skipped
 ```
 
 If every tier is empty (N=0), log `GITHUB_RELEASES_NONE` and end — no notification.

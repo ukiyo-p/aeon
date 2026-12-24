@@ -268,7 +268,7 @@ Notify via `./notify` — but **only** if exit_mode ∈ {OK, FETCH_FAILED_PARTIA
 
 Template:
 ```
-*Auto-Workflow - ${today}*
+**Auto-Workflow - ${today}**
 ${exit_mode}
 
 ${verdict_one_line}
@@ -402,7 +402,7 @@ Capture the PR URL from `gh pr create`'s stdout. If `gh pr create` fails, log `S
 Send via `./notify`:
 
 ```
-*Auto-Workflow (enable) - ${today}*
+**Auto-Workflow (enable) - ${today}**
 
 Enabled ${N} skill(s) in diel-cloud.yml via PR:
 ${bullet_list_eligible_slugs}

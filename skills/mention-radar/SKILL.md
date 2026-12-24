@@ -82,7 +82,7 @@ Read the last 3 days of memory/logs/ to avoid re-surfacing already-noted mention
 
 6. **Format the output** (under 4000 chars):
    ```
-   *Mention Radar - ${today}*
+   **Mention Radar - ${today}**
 
    {PROJECT NAME, uppercased}
    - [source] - [what they said] - [category]

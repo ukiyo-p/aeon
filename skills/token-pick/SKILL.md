@@ -105,16 +105,16 @@ Pick the market with the largest edge that clears the gate. If you cannot defend
 Send via `./notify`:
 
 ```
-*Daily Pick - ${today}*
+**Daily Pick - ${today}**
 
-*Token: SYMBOL*  [HIGH | MEDIUM]  signal X/10
+**Token: SYMBOL**  [HIGH | MEDIUM]  signal X/10
 Price: $X.XX (±X.X% 24h / ±X.X% 7d) | mcap $XB | vol $XM (vol/mcap X.XX)
 Score breakdown: [trending+2, vol/mcap+3, RS vs BTC/ETH+2, narrative+1] = 8/10
 Catalyst: [one sentence - what's driving this right now, named source/event]
 Risk: [one sentence - concrete risk, not generic "could go down"]
 Vs recent picks: [first time / repeat with new catalyst: ...]
 
-*Market: "Question?"*  [HIGH | MEDIUM]  edge Xpp
+**Market: "Question?"**  [HIGH | MEDIUM]  edge Xpp
 Current: YES X¢ / NO Y¢ | 24h vol $Xm | resolves: DATE
 Fair YES: ~Y% (inputs: [src1], [src2], [src3])
 Thesis: [one sentence - why the market is wrong, action implied]
@@ -129,7 +129,7 @@ If only one of the two pick types qualifies, send just that one section (omit th
 ### 6b. Notification — skip day
 
 ```
-*Daily Pick - ${today}* - no picks
+**Daily Pick - ${today}** - no picks
 
 Token signals weak today (best: SYMBOL @ score 3/10).
 Markets either thin liquidity or no defensible edge ≥ 5pp (best: "Question?" edge 2pp).

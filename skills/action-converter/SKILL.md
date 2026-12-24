@@ -95,7 +95,7 @@ Order the 5 actions by descending quality score, then by descending urgency.
 Use this exact format (`./notify` renders the Markdown per-channel — just write it cleanly):
 
 ```
-*5 Actions - ${today}*
+**5 Actions - ${today}**
 Shape: <today's shape line>
 
 1. <action - one imperative sentence, names a specific entity>
@@ -128,7 +128,7 @@ sources: memory=<lines> logs=<days> topics=<files> prs=<open> cron_failing=<n> m
 
 Notification rules:
 - Drop any action whose `done:` line couldn't be written without hand-waving.
-- If mode is `ACTION_CONVERTER_NO_CONTEXT`, skip the action list entirely and notify: `*Action Converter — no context yet*` plus a one-line pointer ("Populate memory/MEMORY.md or run a skill to seed memory/logs/").
+- If mode is `ACTION_CONVERTER_NO_CONTEXT`, skip the action list entirely and notify: `**Action Converter — no context yet**` plus a one-line pointer ("Populate memory/MEMORY.md or run a skill to seed memory/logs/").
 - If mode is `ACTION_CONVERTER_BOOTSTRAP`, prefix the shape line with `Bootstrap mode: ` and pull all actions from the setup-completion pool.
 
 ### 7. Log to `memory/logs/${today}.md`

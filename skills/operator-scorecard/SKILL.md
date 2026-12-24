@@ -224,7 +224,7 @@ If `MODE == dry-run`: skip notify, log `OPERATOR_SCORECARD_DRY_RUN`, exit.
 Otherwise call `./notify`:
 
 ```
-*Operator Scorecard - ${today}*
+**Operator Scorecard - ${today}**
 ${verdict_emoji} ${verdict_label} - ${one_line_summary}
 
 Agent health: ${success_pct}% across ${total_runs} runs (${anomaly_count} anomalies, ${heartbeat_ok} clean heartbeats)
@@ -329,21 +329,21 @@ Read `memory/MEMORY.md` for context and `memory/issues/INDEX.md` for open issues
 9. **Compose and send the recap via `./notify`.**
 
    ```
-   *Ops Recap - ${TODAY}*
+   **Ops Recap - ${TODAY}**
    _TL;DR: <one-sentence verdict from step 8>_
 
-   *Headlines:*
+   **Headlines:**
    - [skill] - [one-line outcome] · <URL>
    - ...
 
-   *Notable:*  (omit section if empty)
+   **Notable:**  (omit section if empty)
    - [skill ×N] - [one-line]
    - ...
 
-   *Decisions for tomorrow:*  (omit if empty)
+   **Decisions for tomorrow:**  (omit if empty)
    - [specific ask, named target]
 
-   *Blockers:*  (omit if empty)
+   **Blockers:**  (omit if empty)
    - [skill] - [error in ≤8 words] · <run URL if available>
 
    _+M routine runs collapsed · sources: log=[ok|missing|empty] cron-state=[ok|unavailable]_
@@ -356,7 +356,7 @@ Read `memory/MEMORY.md` for context and `memory/issues/INDEX.md` for open issues
    - Never print "none" or "clean" — omit the section instead.
    - Always include the source-health footer line so future-you can debug "why was this recap empty".
    - Lead with shipped artifacts, not skills attempted.
-   - **Empty-day exit:** if `log=missing` AND no silent failures AND no decisions, send a single line `*Ops Recap — ${TODAY}*: quiet day, no activity recorded · sources: log=missing cron-state=ok` and stop.
+   - **Empty-day exit:** if `log=missing` AND no silent failures AND no decisions, send a single line `**Ops Recap — ${TODAY}**: quiet day, no activity recorded · sources: log=missing cron-state=ok` and stop.
 
 10. **Log to memory.** Append to `memory/logs/${TODAY}.md` (create the file if it didn't exist) under the shared `### operator-scorecard` heading (see the **Log** section) with a `branch: ops` discriminator:
     ```
@@ -556,7 +556,7 @@ Append to `memory/logs/${today}.md` under the shared `### operator-scorecard` he
 Otherwise send via `./notify`:
 
 ```
-*Push Recap - ${today}*
+**Push Recap - ${today}**
 <repo> - <verdict>
 
 Shipped to users:

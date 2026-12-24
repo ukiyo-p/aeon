@@ -15,7 +15,7 @@ metadata:
 
 > **${var}** — The x402 endpoint URL to check (e.g. `https://api.example.com/premium`). Required.
 
-If `${var}` is empty, stop and notify:
+If `${var}` is empty, stop and notify via `./notify`:
 ```
 cortx-reliability requires a URL - pass the x402 endpoint you want to check as var.
 ```

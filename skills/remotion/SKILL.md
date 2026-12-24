@@ -143,13 +143,13 @@ On-demand skill → a completed run always notifies. Deliver via `./notify -f` (
 ./notify --severity success -f notify-body.md
 ```
 
-- Keep `notify-body.md` short (≤ ~1000 chars): it is a plain text message on every channel, and the links are the whole payload.
+- Keep `notify-body.md` short (≤ ~1000 chars): write ordinary Markdown, and the links are the whole payload.
 - The links are the only way to reach the clip, so they must be in the body.
 
 Body template:
 
 ```
-*Remotion - <short title>*
+**Remotion - <short title>**
 <one-line description of the video>
 ▶︎ watch: <blob URL>
 direct: <raw URL>

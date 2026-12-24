@@ -176,7 +176,7 @@ the receipt, and the notification gate uses the verdict line as its signal.
 
 Send **one** combined message per run via `./notify`:
 ```
-*PR Review - ${today}*
+**PR Review - ${today}**
 Reviewed N, skipped K (drafts: x, bots: y [same-model z1, unknown z2], dup-SHA: z, bot-reviewed-recently: w).
 - owner/repo#123: [verdict] - N critical, M issues
 ```
@@ -415,7 +415,7 @@ When notifying, set `state.prs[k].last_notified_head_sha = head_sha` for every P
 ### 9. Notification format
 
 ```
-*PR Merge Queue - ${TARGET_REPO} - ${today}*
+**PR Merge Queue - ${TARGET_REPO} - ${today}**
 
 {open_count} open · {new_count} new since last run · {trusted_count} trusted (auto-merge)
 

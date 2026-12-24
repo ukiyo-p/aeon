@@ -283,7 +283,7 @@ To detect "since last run," diff today's categorization against the previous `me
 Append this section to the combined buffer (`.pending-notify-temp/vuln-tracker-${today}.md`). Keep the whole message under 4000 chars; if tight, drop the merged/opened/stale section bodies and keep counts only.
 
 ```
-*PR & advisory status*
+**PR & advisory status**
 
 ★ secured: <total_stars_secured> across <secured_repo_count> repos  (in flight: <total_stars_in_flight> / <in_flight_repo_count>)
 
@@ -400,7 +400,7 @@ resolved_at: 2026-05-21
 Append to the combined buffer:
 
 ```
-*PVR triage*
+**PVR triage**
 
 pvr triage: {total} advisories in flight. {changed_count} changed.
 
@@ -547,7 +547,7 @@ Append to the combined buffer.
 **Urgent format** (`escalate_count` > 0):
 
 ```
-*Disclosure queue*
+**Disclosure queue**
 
 disclosure queue: {escalate_count} past threshold (of {total} drafts).
 
@@ -570,7 +570,7 @@ fix: {fix estimate} unblocks {N} of {escalate_count + pending_count}
 **Daily digest format** (no escalation):
 
 ```
-*Disclosure queue*
+**Disclosure queue**
 
 disclosure queue: {total} drafts. {critical_count} CRITICAL, {high_count} HIGH, {other_count} MED/LOW.
 {pending_count} in-window, {operator_todo_count} operator-todo, {cleanup_count} cleanup candidates.
@@ -587,7 +587,7 @@ Record Arm C status `DISCLOSURE_TRACKER_OK` for the log.
 
 ## Notify (shared, runs once at the end)
 
-If the combined buffer `.pending-notify-temp/vuln-tracker-${today}.md` has at least one arm section, prepend the header line `*Vuln Tracker — ${today}*` and send once:
+If the combined buffer `.pending-notify-temp/vuln-tracker-${today}.md` has at least one arm section, prepend the header line `**Vuln Tracker — ${today}**` and send once:
 
 ```bash
 ./notify -f .pending-notify-temp/vuln-tracker-${today}.md

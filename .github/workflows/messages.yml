@@ -319,19 +319,9 @@ jobs:
           OTEL_SERVICE_NAME: ${{ vars.OTEL_SERVICE_NAME }}
           GITHUB_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-          DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
-          SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          # Buzz channel — ./notify signs + publishes via the buzz CLI (staged by
-          # "Stage Buzz CLI"); no-ops without BUZZ_PRIVATE_KEY.
-          BUZZ_PRIVATE_KEY: ${{ secrets.BUZZ_PRIVATE_KEY }}
-          BUZZ_CHANNEL_ID: ${{ secrets.BUZZ_CHANNEL_ID }}
-          BUZZ_RELAY_URL: ${{ vars.BUZZ_RELAY_URL }}
+          # ./notify only queues. Channel tokens stay on the post-run delivery
+          # step, which renders Slack Block Kit the same way skill runs do.
+          NOTIFY_PROBE_FILTER: "0"
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
           GROK_CREDENTIALS: ${{ secrets.GROK_CREDENTIALS }}   # grok harness: X-account OAuth (restored by run-grok.sh)
           GH_SECRETS_PAT: ${{ secrets.GH_SECRETS_PAT }}   # persist rotated grok refresh token → GROK_CREDENTIALS (run-grok.sh §2b)
@@ -393,47 +383,13 @@ jobs:
             DIELCLOUD_OTEL_COMPONENT=message source "${GITHUB_WORKSPACE}/scripts/langfuse-otel.sh"
           fi
 
-          cat > ./notify << 'NOTIFY_SCRIPT'
-          #!/usr/bin/env bash
-          set -euo pipefail
-          # Conversational-reply notify. Supports the same interactive flags as the
-          # canonical scripts/notify.sh (--buttons / --force-reply / --placeholder /
-          # --context) so Claude can attach buttons or ask a force_reply follow-up.
-          MSG=""; BUTTONS_JSON=""; FORCE_REPLY=""; PLACEHOLDER=""; CONTEXT=""; have_body=false
-          while [ $# -gt 0 ]; do
-            case "$1" in
-              --buttons)     BUTTONS_JSON="${2:-}"; shift 2 ;;
-              --force-reply) FORCE_REPLY=1; shift ;;
-              --placeholder) PLACEHOLDER="${2:-}"; shift 2 ;;
-              --context)     CONTEXT="${2:-}"; shift 2 ;;
-              --title|--severity|--link|--mute-key) shift 2 ;;
-              -f|--file|--body) MSG=$(cat "${2:-/dev/null}" 2>/dev/null || true); have_body=true; shift 2 ;;
-              *) if [ "$have_body" = false ]; then MSG="$1"; have_body=true; fi; shift ;;
-            esac
-          done
-          [ -n "$CONTEXT" ] && MSG="[$CONTEXT] $MSG"
-          RM="null"
-          if [ -n "$BUTTONS_JSON" ]; then
-            RM=$(jq -n --argjson kb "$BUTTONS_JSON" '{inline_keyboard:$kb}' 2>/dev/null || echo null)
-          elif [ -n "$FORCE_REPLY" ]; then
-            RM=$(jq -n --arg p "$PLACEHOLDER" '{force_reply:true} + (if $p!="" then {input_field_placeholder:$p} else {} end)')
-          fi
-          if [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
-            curl -sf -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-              -H "Content-Type: application/json" \
-              -d "$(jq -n --arg chat "$TELEGRAM_CHAT_ID" --arg text "$MSG" --argjson rm "$RM" '{chat_id: $chat, text: $text, parse_mode: "Markdown"} + (if $rm then {reply_markup: $rm} else {} end)')" > /dev/null || true
-          fi
-          if [ -n "${DISCORD_WEBHOOK_URL:-}" ]; then
-            curl -sf -X POST "$DISCORD_WEBHOOK_URL" \
-              -H "Content-Type: application/json" \
-              -d "$(jq -n --arg text "$MSG" '{content: $text}')" > /dev/null || true
-          fi
-          if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
-            curl -sf -X POST "$SLACK_WEBHOOK_URL" \
-              -H "Content-Type: application/json" \
-              -d "$(jq -n --arg text "$MSG" '{text: $text}')" > /dev/null || true
-          fi
-          NOTIFY_SCRIPT
+          # Queue outside the workspace, same contract as the skill runner.
+          DIELCLOUD_PENDING_DIR="${RUNNER_TEMP:-/tmp}/diel-cloud-pending"
+          mkdir -p "$DIELCLOUD_PENDING_DIR/notify-queue"
+          : > "$DIELCLOUD_PENDING_DIR/notify-sent-hashes"
+          echo "DIELCLOUD_PENDING_DIR=$DIELCLOUD_PENDING_DIR" >> "$GITHUB_ENV"
+          export DIELCLOUD_PENDING_DIR
+          cp scripts/notify.sh ./notify
           chmod +x ./notify
 
           ALLOWED="Read,Write,Edit,Glob,Grep,WebFetch,WebSearch"
@@ -621,6 +577,39 @@ jobs:
           echo "| Cache read | $CACHE_READ |" >> "$GITHUB_STEP_SUMMARY"
           echo "| Cache creation | $CACHE_CREATION |" >> "$GITHUB_STEP_SUMMARY"
           echo "| **Total** | **$TOTAL** |" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Send pending notifications
+        # Deliver even when the harness failed after it queued a reply.
+        # Cancellation is excluded so a killed job does not half-send.
+        if: ${{ !cancelled() && steps.msg.outputs.source != '' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          BUZZ_PRIVATE_KEY: ${{ secrets.BUZZ_PRIVATE_KEY }}
+          BUZZ_CHANNEL_ID: ${{ secrets.BUZZ_CHANNEL_ID }}
+          BUZZ_RELAY_URL: ${{ vars.BUZZ_RELAY_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          NOTIFY_EMAIL_TO: ${{ secrets.NOTIFY_EMAIL_TO }}
+          NOTIFY_EMAIL_FROM: ${{ vars.NOTIFY_EMAIL_FROM || 'aeon@notifications.aeon.bot' }}
+          NOTIFY_EMAIL_SUBJECT_PREFIX: ${{ vars.NOTIFY_EMAIL_SUBJECT_PREFIX || '[Diel Cloud]' }}
+          GITHUB_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          Q="${DIELCLOUD_PENDING_DIR:-${RUNNER_TEMP:-/tmp}/diel-cloud-pending}/notify-queue"
+          shopt -s nullglob
+          payloads=("$Q"/*.json)
+          if [ ${#payloads[@]} -eq 0 ]; then
+            echo "No pending notifications"
+            exit 0
+          fi
+          ok=0
+          for p in "${payloads[@]}"; do
+            echo "Delivering: $(basename "$p")"
+            if bash scripts/notify-deliver.sh "$p"; then ok=$((ok+1)); else echo "notify-deliver failed for $(basename "$p")"; fi
+          done
+          echo "Delivered $ok/${#payloads[@]} pending payload(s) via notify-deliver.sh"
 
       - name: Commit results
         if: steps.msg.outputs.source != ''

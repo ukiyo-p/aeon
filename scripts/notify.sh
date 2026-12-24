@@ -132,7 +132,9 @@ fi
 # severity marks a deliberate message, so those are never treated as probes.
 MSG_LEN=${#MSG}
 PROBE_RE='^[[:space:]]*((quick|just a|a)[[:space:]]+)?(test|testing|ping|debug|trace|hello|hi)([^a-z0-9].{0,20})?$'
-if [ -z "$TITLE" ] && [ "$(rank "$SEVERITY")" -eq 0 ]; then
+# Message replies set NOTIFY_PROBE_FILTER=0: a chat answer of "hi" or "hello"
+# is the operator's reply, not a diagnostic probe.
+if [ "${NOTIFY_PROBE_FILTER:-1}" != "0" ] && [ -z "$TITLE" ] && [ "$(rank "$SEVERITY")" -eq 0 ]; then
   MSG_LOWER=$(printf '%s' "$MSG" | tr '[:upper:]' '[:lower:]')
   if [[ "$MSG_LOWER" =~ $PROBE_RE ]]; then
     echo "notify: suppressing trace/test message ($MSG_LEN chars): $MSG" >&2

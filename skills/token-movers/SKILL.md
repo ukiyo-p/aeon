@@ -130,23 +130,23 @@ When the preamble resolved a `category` (rules 6 / 10), scope the whole pipeline
 Via `./notify`, under 4000 chars:
 
 ```
-*Token Movers: ${today}*
+**Token Movers: ${today}**
 
 _[one-sentence market pulse from step 5]_
 
-*Top Winners (24h)*
+**Top Winners (24h)**
 1. SYMBOL (Name): $price  +24.1% / 7d +18% / 1h +2.3%  •  $vol / #rank  [TAGS]
 2. ...
 
-*Top Losers (24h)*
+**Top Losers (24h)**
 1. SYMBOL (Name): $price  −18.4% / 7d −22% / 1h −3.1%  •  $vol / #rank  [TAGS]
 2. ...
 
-*Trending*
+**Trending**
 1. NAME (SYMBOL): #rank, $price, 24h ±X.X%  [TAGS]
 2. ...
 
-*Notable*
+**Notable**
 • SYMBOL: trending + up 42% on 6× volume - strong signal
 • SYMBOL: #212 rank up 85% - PUMP-RISK, low liquidity
 • [1-4 bullets, skip section if none worth calling out]
@@ -157,7 +157,7 @@ Formatting rules:
 - Round % to one decimal. Volume and mcap abbreviated (e.g. `$4.2B`, `$380M`).
 - Only include the `Notable` section if at least one signal earned `[TRENDING+UP]`, `[BREAKOUT]`, `[CAPITULATION]`, or `[PUMP-RISK]`.
 - If a coin appeared in the last 2 days of logs with the same direction and similar magnitude, skip it unless it now has a new tag (e.g. yesterday's winner is now [CAPITULATION]).
-- If `category` is set, title the message `*Token Movers — <category> — ${today}*`.
+- If `category` is set, title the message `**Token Movers — <category> — ${today}**`.
 
 ### 8. Log (coingecko movers)
 
@@ -294,7 +294,7 @@ From the last 2 days of `memory/logs/`, extract any runner token names previousl
 Send via `./notify`. Format:
 
 ```
-*runners - ${today}* - verdict: STRONG
+**runners - ${today}** - verdict: STRONG
 
 1. [TAG] TOKEN (chain) +X% 24h ★ repeat
 vol $X.Xm | liq $X.Xm | fdv $Xm | h1 +X% | buys:sells X:Y
@@ -320,8 +320,8 @@ vibe: [one-line read on overall tape mood]
 - The one-line take MUST say something the operator can act on — not a restatement of the numbers. Good: "clean breakout, pool <24h old but already $500k liq locked". Bad: "price went up a lot with high volume".
 
 **Edge cases:**
-- If verdict is **SLEEPY** (<5 pools passed): send a short note instead - `*runners - ${today}* - sleepy session, only N pools cleared quality gate. Skipping top-5.` Include the 1-2 survivors if any.
-- If ALL sources failed (every fetch in step 1 noted as failed: `GLOBAL_OK=0`, `NEW_OK=0` and every NET_STATUS entry `fail`): send `*runners - ${today}* - MONITOR_RUNNERS_ERROR, all GeckoTerminal endpoints failed. Check rate-limits/network.` and skip the rest.
+- If verdict is **SLEEPY** (<5 pools passed): send a short note instead - `**runners - ${today}** - sleepy session, only N pools cleared quality gate. Skipping top-5.` Include the 1-2 survivors if any.
+- If ALL sources failed (every fetch in step 1 noted as failed: `GLOBAL_OK=0`, `NEW_OK=0` and every NET_STATUS entry `fail`): send `**runners - ${today}** - MONITOR_RUNNERS_ERROR, all GeckoTerminal endpoints failed. Check rate-limits/network.` and skip the rest.
 
 ### 8. Log (runners)
 
@@ -668,7 +668,7 @@ The `TOKEN_REPORT_STATE:` line is a contract — step 3 of the next single-token
 Lead with the verdict, not raw numbers. One short paragraph plus metrics.
 
 ```
-*$TOKEN: [LABEL]*
+**$TOKEN: [LABEL]**
 
 [One sentence citing the driving number(s).]
 
@@ -684,13 +684,13 @@ The `Treasury:` line is included ONLY when step 2b populated treasury_eth_total 
 **Skip rules:**
 - `TOKEN_REPORT_NO_CONFIG` (no token configured): log only, **no notification, no article**.
 - `TOKEN_REPORT_NO_DATA` (step 1 bailout): log only, **no notification, no article**.
-- `QUIET` verdict with whales=0 AND abs(Δprice 24h) <1%: send a single-line notification `$TOKEN quiet — $X.XXXX flat, vol $X.XK.` (no table). This confirms the skill ran without pinging channels with filler on dead days. **Exception:** if `treasury_low_alert` is true, override QUIET and send the full notification with a leading `*Treasury gas reserve low — X.XXXX on treasury, floor 0.01.*` line. A token going quiet on a day when the agent can no longer pay for gas is the exact regime where the operator needs to see it.
+- `QUIET` verdict with whales=0 AND abs(Δprice 24h) <1%: send a single-line notification `$TOKEN quiet — $X.XXXX flat, vol $X.XK.` (no table). This confirms the skill ran without pinging channels with filler on dead days. **Exception:** if `treasury_low_alert` is true, override QUIET and send the full notification with a leading `**Treasury gas reserve low — X.XXXX on treasury, floor 0.01.**` line. A token going quiet on a day when the agent can no longer pay for gas is the exact regime where the operator needs to see it.
 - Any other verdict: full notification above.
 
 **Treasury alert (independent of verdict):** if `treasury_low_alert` is true on any run, prepend this line to the notification body — even on QUIET, even on CONSOLIDATING:
 
 ```
-⚠️ *Treasury gas reserve low - X.XXXX on treasury (floor 0.01).*
+⚠️ **Treasury gas reserve low - X.XXXX on treasury (floor 0.01).**
 ```
 
 ---

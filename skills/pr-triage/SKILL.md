@@ -208,7 +208,7 @@ Send `./notify` only if the run produced any:
 For routine NEEDS-CHANGES / DEFER outcomes, the comment on the PR is the signal — no notify.
 
 ```
-*PR Triage - ${today}*
+**PR Triage - ${today}**
 Triaged N across M repos. Accepted: a, needs-changes: nc, deferred: d, out-of-scope: oos.
 - owner/repo#143 - ACCEPTED (first PR by @newcomer): <title>
 - owner/repo#150 - OUT-OF-SCOPE (touches .github/workflows): closed
