@@ -84,7 +84,7 @@ skills:
   pr-rework: { enabled: true, schedule: "0 14 * * *", var: "" }
   auto-merge: { enabled: true, schedule: "0 14 * * 6" }
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" }
-  prd-issues: { enabled: true, schedule: "0 20 * * *", var: "--create", harness: "qwen", model: "qwen4-max" }
+  prd-issues: { enabled: true, schedule: "0 20 * * *", var: "--create", harness: "qwen" }
   github-monitor: { enabled: true, schedule: "30 12 * * *", var: "" }
   github-trending: { enabled: false, schedule: "0 9 * * *", var: "" }
   token-movers: { enabled: false, schedule: "0 12 * * *", var: "" }
