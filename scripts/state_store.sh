@@ -15,6 +15,8 @@
 #                                                        folded projection to <file> (for readers)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/actor.sh
+source "$HERE/lib/actor.sh"
 
 # Bash 3.2 (the macOS system bash) treats expansion of an empty array as an
 # unbound variable under `set -u`. Keep the documented no-GH_REPO/current-repo
@@ -80,19 +82,7 @@ _append() {
 # nothing. A filter keyed on a value that is not a login matches no comment, and
 # "no trusted comment" folds to {} — indistinguishable from a ledger nobody has
 # appended to yet.
-valid_login() { [[ "${1:-}" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\[bot\])?$ ]]; }
-
-# The account gh is logged in as, without reading /user. gh reports this on
-# stderr; the active account wins when more than one is configured.
-auth_status_login() {
-  gh auth status 2>&1 | awk '
-    /Logged in to .* account / {
-      for (i = 1; i <= NF; i++) if ($i == "account") { login = $(i + 1); if (first == "") first = login }
-    }
-    /Active account: true/ { if (login != "") { print login; active = 1; exit } }
-    END { if (active != 1 && first != "") print first }
-  '
-}
+# valid_login and auth_status_login are in scripts/lib/actor.sh.
 
 # The login this token comments as. /user answers for a PAT (GH_GLOBAL) but 403s
 # for both other token kinds, and those two do not comment as the same

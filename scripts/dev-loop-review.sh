@@ -2,6 +2,10 @@
 # Verify the review leg of dev-loop from GitHub state, not agent prose.
 set -euo pipefail
 
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/actor.sh
+source "$HERE/lib/actor.sh"
+
 usage() {
   echo "usage: $0 parse|submit <owner/repo#pr> <40-char-head-sha> <review-body-file> [comments.json] | verify|body|reviewed <owner/repo#pr> <40-char-head-sha>" >&2
   exit 64
@@ -77,23 +81,7 @@ parse_body() {
 # shellcheck disable=SC2016 # $actor and $sha are jq variables, bound with --arg
 RECEIPTS='[.[] | select(.user.login == $actor and .commit_id == $sha) | .body // empty | select(contains("<!-- aeon-review:"))]'
 
-# A login is alphanumeric with hyphens, and a bot's ends in "[bot]". Anything
-# else must not reach the receipt filter: a filter keyed on a login that is not
-# a login matches no review, and "no receipt found" is the answer that posts a
-# second review over one this account already submitted.
-valid_login() { [[ "$1" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\[bot\])?$ ]]; }
-
-# The account gh is logged in as, without reading /user. gh reports this on
-# stderr; the active account wins when more than one is configured.
-auth_status_login() {
-  gh auth status 2>&1 | awk '
-    /Logged in to .* account / {
-      for (i = 1; i <= NF; i++) if ($i == "account") { login = $(i + 1); if (first == "") first = login }
-    }
-    /Active account: true/ { if (login != "") { print login; active = 1; exit } }
-    END { if (active != 1 && first != "") print first }
-  '
-}
+# valid_login and auth_status_login are in scripts/lib/actor.sh.
 
 # The login that posts this run's reviews. A PAT (GH_GLOBAL) can read /user.
 # The Actions GITHUB_TOKEN cannot (HTTP 403) and reviews as github-actions[bot],
