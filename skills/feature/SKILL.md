@@ -6,6 +6,7 @@ metadata:
   category: dev
   var: ""
   mode: write
+  max_turns: 120
   commits: true
   permissions:
     - contents:write
