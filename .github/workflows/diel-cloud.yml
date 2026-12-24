@@ -188,11 +188,37 @@ jobs:
     timeout-minutes: 50
 
     steps:
+      # GitHub App mode (fallback-gated): when GH_APP_ID + GH_APP_PRIVATE_KEY are
+      # set, mint a 1-hour installation token and every consumer below authenticates
+      # through AEON_GH_TOKEN. GH_APP_ID unset => the mint step skips, the chain
+      # degrades to GH_GLOBAL/GITHUB_TOKEN. The gate goes through "Check app mode"
+      # because the secrets context is unavailable in step-level if: expressions.
+      # No continue-on-error: a bad PEM fails the job closed. "Install harness CLI"
+      # stays on GH_GLOBAL — App tokens cannot write repo secrets.
+      - name: Check app mode
+        id: app-check
+        env:
+          GH_APP_ID: ${{ secrets.GH_APP_ID }}
+        run: |
+          if [ -n "$GH_APP_ID" ]; then echo "enabled=true"; else echo "enabled=false"; fi >> "$GITHUB_OUTPUT"
+
+      - name: Mint app token
+        id: app-token
+        if: steps.app-check.outputs.enabled == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      - name: Resolve GitHub token
+        run: echo "AEON_GH_TOKEN=${{ steps.app-token.outputs.token || secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}" >> "$GITHUB_ENV"
+
       - name: Early checkout
         if: github.event_name == 'issues'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          token: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
+          token: ${{ env.AEON_GH_TOKEN }}
           persist-credentials: true  # explicit: this run commits and pushes its results
 
       - name: Determine skill
@@ -261,7 +287,7 @@ jobs:
         if: steps.work.outputs.mode != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          token: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
+          token: ${{ env.AEON_GH_TOKEN }}
 
       - name: Configure git identity
         if: steps.work.outputs.mode != ''
@@ -952,8 +978,8 @@ jobs:
           OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
           OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
           OTEL_SERVICE_NAME: ${{ vars.OTEL_SERVICE_NAME }}
-          GITHUB_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
-          GH_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ env.AEON_GH_TOKEN }}
+          GH_TOKEN: ${{ env.AEON_GH_TOKEN }}
           # #912 Phase 2: the notify channel tokens (TELEGRAM_*/DISCORD_WEBHOOK_URL/
           # SLACK_WEBHOOK_URL/BUZZ_*/NOTIFY_EMAIL_TO) are NO LONGER bound in the skill
           # run env. ./notify is a queue-writer; the post-run "Send pending
@@ -1190,9 +1216,10 @@ jobs:
           else
             # Shadow is research-only. Remove both declared and ambient credentials
             # before the harness starts; post-run workflow steps retain their own env.
-            unset ALL_SECRETS GH_GLOBAL GH_TOKEN GITHUB_TOKEN RESEND_API_KEY RESEND_FROM RESEND_REPLY_TO XAI_API_KEY
+            unset ALL_SECRETS GH_GLOBAL GH_TOKEN GITHUB_TOKEN AEON_GH_TOKEN RESEND_API_KEY RESEND_FROM RESEND_REPLY_TO XAI_API_KEY
             echo "Riva shadow mode: declared and disclosure credentials withheld"
           fi
+          if [ -n "${GH_GLOBAL:-}" ]; then export GITHUB_TOKEN="$GH_GLOBAL" GH_TOKEN="$GH_GLOBAL"; fi
           [ -n "$INJECTED" ] && echo "::notice::Injected declared secrets for ${SKILL_NAME}:${INJECTED}"
           export DIELCLOUD_SECRETCURL_ALLOW="$([ "$SHADOW_MODE" = "1" ] || bash scripts/skill_requires.sh "$SKILL_NAME" 2>/dev/null | tr '\n' ' ')"
 
@@ -1396,7 +1423,7 @@ jobs:
       - name: Lock git config
         if: always() && steps.work.outputs.mode != ''
         env:
-          DIELCLOUD_GIT_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
+          DIELCLOUD_GIT_TOKEN: ${{ env.AEON_GH_TOKEN }}
         run: git show "$GITHUB_SHA:scripts/git-config-guard.sh" | bash
 
       # Egress hardening P2: publish the warn-mode audit log. always() so it lands
@@ -2207,7 +2234,7 @@ jobs:
           NOTIFY_EMAIL_SUBJECT_PREFIX: ${{ vars.NOTIFY_EMAIL_SUBJECT_PREFIX || '[Diel Cloud]' }}
           # Trusted post-run credential (reply_markup is precomputed by notify.sh; this
           # is here for a future re-probe path). NOT a skill-facing token.
-          GITHUB_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ env.AEON_GH_TOKEN }}
           SKILL_NAME: ${{ steps.skill.outputs.name }}
         run: |
           # Deliver the structured payloads ./notify queued during the run. Rich render
