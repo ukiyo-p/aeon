@@ -1,19 +1,29 @@
-Ambient heartbeat check complete at 2026-12-23 17:52 UTC.
+Ambient check ran (`var` was empty). Everything is green — no notification needed.
 
-**P0 — Failed & stuck skills:** clean. All 8 enabled skills show `last_status: success`, `consecutive_failures: 0`, success rates 80–100%. No entry is `failed`, no dispatch is stale (newest dispatch 2026-12-22T23:30:37Z, already resolved to success within minutes), no `consecutive_failures ≥ 3`, no chronic failure. Heartbeat self-check fine (14/14, last success 23.6h ago, under the 36h bar).
+## Heartbeat — 2026-12-24 06:52 UTC
 
-**P1 — PRs & issues:** no new signal. Open sets: `ukiyo-p/aeon` #30, #29, #28; `ukiyo-p/ukiyo` #70, #69, #67, #66, #65, #52, #51, #50. Everything older than 24h is already in the 2026-12-22 github-monitor tier list and inside the 48h dedup window; #70 is 23h old. No urgent-labelled issues on either repo — aeon's only open issue is #26 (`health: pr-review`, unlabelled), ukiyo's 24 open issues carry only one `enhancement` label (#35).
+**Overall:** 🟢 OK · STATUS_PAGE=OK
 
-**P2 — Memory:** Next Priorities in MEMORY.md is still the untouched template — flagged since 2026-12-20, memory hygiene not re-notified. Nothing else flagged.
+**P0 — failed/stuck skills: clean**
+- No `last_status: "failed"` entries in `memory/cron-state.json`.
+- No stuck dispatches: newest dispatch is `pr-review` at `2026-12-23T22:50:07Z` (~8.0h), and every entry's `last_status` is `success` — so nothing is hung mid-flight.
+- No API degradation (`consecutive_failures` = 0 for all 10 tracked skills), no chronic failures (lowest `success_rate` 0.82 = aeon-update, oldest failure 2026-12-08).
+- Heartbeat self-check: `last_success` 2026-12-23 17:54 UTC, 15/15, 13.0h ago — well under the 36h bar.
 
-**P3 — Missing schedules:** every enabled skill has a cron-state entry and is well inside 2× its interval (daily skills 18–24h old; aeon-update 2.1d of a 14d window; auto-merge 4.0d of 14d).
+**P1 — stalled PRs & urgent issues: clean**
+- `ukiyo-p/aeon` has one open PR — #34 (created 2026-12-23 20:17 UTC, updated 23:00 UTC, 10.6h old, `gate` SUCCESS) — under the 24h threshold.
+- `ukiyo-p/aeon` has 0 open issues; `ukiyo-p/ukiyo` has 0 open PRs and 22 open issues carrying no `urgent` label (only `enhancement` on #35).
 
-**Status page:** `docs/status.md` regenerated — overall 🟢 OK, Updated 2026-12-23 17:52 UTC, 0 open issues, all 8 skills ✅, next run pr-review at 19:00 UTC. Token pulse section omitted (no `output/articles/token-report-*.md` exists).
+**P2 — memory: nothing new.** `Next Priorities` in MEMORY.md is still the unconfigured template — noted since 2026-12-20, a hygiene item, not re-notified.
 
-**Notification:** none sent — nothing needs attention.
+**P3 — schedule coverage: clean.** All 8 enabled skills have cron-state entries and sit inside 2x their interval: daily skills 7.9-13.0h (2x = 48h), aeon-update 10.5h, auto-merge 4.5d (weekly, 2x = 14d).
+
+**Status page:** rewrote `docs/status.md` — Updated 2026-12-24 06:52 UTC, 8 skills in the health table sorted by last-run, 0 open issues, next scheduled run `heartbeat` at 12:10 UTC. The Token pulse section is omitted (no `output/articles/token-report-*.md` exists).
+
+**Notified?** No — nothing needs attention, and per the skill a quiet fleet sends no notification.
 
 ## Summary
-- Verified fleet health from `memory/cron-state.json`, `aeon.yml`, `memory/issues/INDEX.md`, and live `gh` reads of both watched repos (PRs, issues, #26, aeon#29 checks).
-- Rewrote `docs/status.md` with a fresh `date -u` timestamp and the current skill table.
-- Created `memory/logs/2026-12-23.md` with the `### heartbeat` / `mode: ambient` entry.
-- Result: `HEARTBEAT_OK · STATUS_PAGE=OK`. No notification sent, no PR or issue changes made.
+- Ran the ambient branch of `heartbeat`: P0 through P3 checks against `memory/cron-state.json`, `gh pr list`/`gh issue list` on both watched repos, MEMORY.md, and `aeon.yml`.
+- Wrote `docs/status.md` (public status page, verdict 🟢 OK).
+- Created `memory/logs/2026-12-24.md` with the `### heartbeat` / `mode: ambient` entry.
+- No notification sent; no follow-up action required.
