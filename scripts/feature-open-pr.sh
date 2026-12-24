@@ -22,6 +22,10 @@
 #     printing its state (closed, pull-request, missing). exit 2 on API error.
 set -euo pipefail
 
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/actor.sh
+source "$HERE/lib/actor.sh"
+
 usage() {
   echo "usage: $0 covered <owner/repo> <branch> [issue] | issue-open <owner/repo> <issue>" >&2
   exit 2
@@ -29,10 +33,6 @@ usage() {
 
 valid_repo() { [[ "$1" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; }
 valid_num() { [[ "$1" =~ ^[1-9][0-9]*$ ]]; }
-# A login is alphanumeric with hyphens, and a bot's ends in "[bot]". Anything
-# else must not reach an --author filter: a filter that matches nothing answers
-# "no open PRs", which this gate cannot tell from "nothing covers it".
-valid_login() { [[ "$1" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\[bot\])?$ ]]; }
 
 cmd=${1:-}
 case "$cmd" in
@@ -52,13 +52,7 @@ covered)
   # active account wins when several are logged in. github-actions[bot] is the
   # last resort, for a plain Actions token that cannot read either.
   actor=$(gh api user --jq .login 2>/dev/null) || actor=""
-  valid_login "$actor" || actor=$(gh auth status --hostname github.com 2>&1 | awk '
-    /Logged in to .* account / {
-      for (i = 1; i <= NF; i++) if ($i == "account") { login = $(i + 1); if (first == "") first = login }
-    }
-    /Active account: true/ { if (login != "") { print login; active = 1; exit } }
-    END { if (active != 1 && first != "") print first }
-  ' || true)
+  valid_login "$actor" || actor=$(auth_status_login || true)
   valid_login "$actor" || actor="github-actions[bot]"
   echo "feature-open-pr: covering $repo as $actor" >&2
   if ! prs=$(gh pr list -R "$repo" --state open --author "$actor" --limit 100 --json number,url,title,body,headRefName 2>/dev/null); then
