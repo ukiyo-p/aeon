@@ -12,6 +12,29 @@ class TestReduce(unittest.TestCase):
     def test_empty(self):
         self.assertEqual(sr.reduce_events([]), {})
 
+    def test_unrelated_json_does_not_record_failed_runs(self):
+        events = sr.parse_jsonl("""
+            {"skill":"report","status":"success"}
+            {"skill":"report","note":"retry tomorrow"}
+            [{"skill":"report","status":"queued"},{"skill":"report","status":null}]
+        """)
+        self.assertEqual(sr.reduce_events(events), sr.reduce_events(events[:1]))
+
+    def test_malformed_identifiers_do_not_abort_the_fold(self):
+        good = {"skill": "chain:morning", "status": "failed"}
+        events = [
+            {"skill": ["broken"], "status": "failed"},
+            {"skill": {"name": "bad"}, "status": "success"},
+            {"skill": "  ", "status": "success"},
+            {"skill": 5, "status": "dispatched"},
+            good,
+        ]
+        self.assertEqual(sr.reduce_events(events), sr.reduce_events([good]))
+
+    def test_non_string_timestamp_is_not_a_legacy_event(self):
+        events = [{"skill": "x", "ts": ts, "status": "failed"} for ts in (0, [], False, {})]
+        self.assertEqual(sr.reduce_events(events), {})
+
     def test_single_success(self):
         st = sr.reduce_events([{"skill": "x", "status": "success", "ts": "2026-06-17T10:00:00Z", "quality_score": 4}])
         x = st["x"]

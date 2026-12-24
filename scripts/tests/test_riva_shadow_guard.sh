@@ -46,6 +46,12 @@ done
 )
 
 grep -q 'resolve-riva-capabilities.sh' "$RUN_SH"
+# Scheduled runs execute diel-cloud.yml's inline Run body, not run-skill.sh.
+LIVE="$ROOT/.github/workflows/diel-cloud.yml"
+if [ -f "$LIVE" ]; then
+  grep -q 'source scripts/resolve-riva-capabilities.sh' "$LIVE"
+  grep -q 'unset ALL_SECRETS GH_GLOBAL GH_TOKEN GITHUB_TOKEN AEON_GH_TOKEN' "$LIVE"
+fi
 grep -q 'SHADOW_MODE.*!=.*1' "$RUN_SH"
 grep -q 'If `KERNEL=shadow`' "$SKILL"
 grep -q 'do not execute A5' "$SKILL"

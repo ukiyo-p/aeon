@@ -9,7 +9,7 @@ Diel Cloud ships an **[Agent Skill](https://code.claude.com/docs/en/skills)** (`
 
 It's a portable skill, not tied to one product: [Claude Code](https://claude.com/claude-code) is the primary host (it auto-loads skills from `.claude/skills/`, so it's zero-install there), but the skill is just a `SKILL.md` in the open Agent Skills format — it works with **Claude Code, Codex, Hermes, or OpenClaw**, and any other agent tool that supports skills.
 
-> **This is not a Diel Cloud skill.** The 93 skills under [`skills/`](../skills) run unattended on GitHub Actions. **This** one runs inside *your* agent session on *your* machine - it's the operator's assistant for configuring the instance, not something that runs on a schedule. It doesn't appear in `diel-cloud.yml`, the packs, or the catalog.
+> **This is not a Diel Cloud skill.** The 95 skills under [`skills/`](../skills) run unattended on GitHub Actions. **This** one runs inside *your* agent session on *your* machine - it's the operator's assistant for configuring the instance, not something that runs on a schedule. It doesn't appear in `diel-cloud.yml`, the packs, or the catalog.
 
 ## What it does
 

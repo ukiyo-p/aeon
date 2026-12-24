@@ -168,6 +168,48 @@ test('collectReactiveRefs: ignores commented-out example rows', () => {
   assert.equal(r.conditions.length, 0);
 });
 
+test('collectReactiveRefs: checks every rule on a line and unquoted block conditions', () => {
+  const r = collectReactiveRefs(reactiveBlock(
+`  fixer: { trigger: [{ on: "first", when: "last_status = failed" }, { on: 'second', when: 'success_rate < 80' }] }
+  notifier:
+    trigger:
+      - on: third
+        when: consecutive_failures >= 3 and last_status = success # unsupported
+      - { on: fourth, when: "" }`));
+  assert.deepEqual(r.sources.map((s) => s.name), ['first', 'second', 'third', 'fourth']);
+  assert.deepEqual(r.conditions.map((c) => [c.lineNum, validateWhen(c.when)]),
+    [[2, true], [2, false], [6, false], [7, false]]);
+});
+
+test('collectReactiveRefs: reads a value written below its key', () => {
+  const r = collectReactiveRefs(reactiveBlock(
+`  fixer:
+    trigger:
+      - on: >-
+          first
+        when: >-
+          consecutive_failures
+          >= 3
+      - when:
+          "last_status = failed"
+        on: second
+      - on: third
+        when: | # unsupported
+          success_rate < 0.5
+          and last_status = failed
+      - on: fourth
+        when:`));
+  assert.deepEqual(r.sources.map((s) => s.name), ['first', 'second', 'third', 'fourth']);
+  assert.deepEqual(r.conditions.map((c) => c.when),
+    ['consecutive_failures >= 3', 'last_status = failed', 'success_rate < 0.5 and last_status = failed', '']);
+  assert.deepEqual(r.conditions.map((c) => validateWhen(c.when)), [true, true, false, false]);
+});
+
+test('validateWhen: success_rate is a fraction', () => {
+  for (const value of ['0', '0.01', '1', '1.000']) assert.equal(validateWhen('success_rate >= ' + value), true);
+  for (const value of ['80', '1.001', '0.1.2', '00.2']) assert.equal(validateWhen('success_rate < ' + value), false);
+});
+
 test('validateWhen: accepts the three documented condition forms', () => {
   assert.equal(validateWhen('consecutive_failures >= 3'), true);
   assert.equal(validateWhen('last_status = success'), true);
@@ -207,6 +249,13 @@ test('validateChainWhen: rejects malformed and non-integer ordering', () => {
   assert.equal(validateChainWhen('score >'), false);      // no value
   assert.equal(validateChainWhen('> 5'), false);          // no key
   assert.equal(validateChainWhen(''), false);
+});
+
+test('validateSchedule: names must be range endpoints or list items', () => {
+  for (const bad of ['0 9 * JAN0 *', '0 9 * * SUNMON', '0 9 * * */MON', '0 9 * * MON-FRI,']) {
+    assert.ok(validateSchedule(bad), bad);
+  }
+  assert.equal(validateSchedule('0 9 * 9-NOV MON,WED-FRI/2'), null);
 });
 
 test('validateSchedule: accepts cron forms scripts/cron-due.sh can fire', () => {
@@ -338,6 +387,81 @@ chains:
     steps:
       - { skill: feature }`.split('\n');
   assert.deepEqual(analyzeSkillKeys(lines), []);
+});
+
+test('a consumed input still needs its own trigger', () => {
+  const lines = `skills:
+  digest: { enabled: true }
+  report: { enabled: true }
+chains:
+  morning:
+    steps:
+      - { skill: report, consume: [digest] }`.split('\n');
+  const errors = analyzeSkillKeys(lines);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /"digest".*has no schedule/);
+});
+
+test('parallel steps dispatch every member and ignore comments and variable text', () => {
+  const lines = `skills:
+  first: { enabled: true }
+  second: { enabled: true }
+  third: { enabled: true }
+  fourth: { enabled: true }
+  absent: { enabled: true }
+chains:
+  morning:
+    steps:
+      - parallel:
+          - "first"
+          # another producer
+          - second
+      - { parallel: [third,
+                     'fourth'] }
+      - { skill: report, var: "use skill: absent" } # parallel: [absent]`.split('\n');
+  const errors = analyzeSkillKeys(lines);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /"absent".*has no schedule/);
+});
+
+test('a list on the next line and a single name count as parallel steps', () => {
+  const lines = `skills:
+  first: { enabled: true }
+  second: { enabled: true }
+  third: { enabled: true }
+  fourth: { enabled: true }
+  input: { enabled: true }
+chains:
+  morning:
+    steps:
+      - parallel:
+          [first, second]
+      - parallel: third
+      - { parallel: "fourth", consume: input }`.split('\n');
+  const errors = analyzeSkillKeys(lines);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /"input".*has no schedule/);
+});
+
+test('the validator checks multiline consumed inputs and reports their own line', () => {
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vc-refs-'));
+  try {
+    const filename = path.join(root, 'diel-cloud.yml');
+    fs.writeFileSync(filename, `chains:
+  morning:
+    steps:
+      - skill: feature
+        consume:
+          - missing-input
+      - parallel: [feature,
+                   missing-producer]`);
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'validate-config.js'), filename], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout + r.stderr, /"missing-input" \(line 6\)/);
+    assert.match(r.stdout + r.stderr, /"missing-producer" \(line 8\)/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('PASS: a quoted chain step, a commented reactive target and a flow-form target all count as triggers', () => {

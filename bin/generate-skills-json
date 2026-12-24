@@ -20,6 +20,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SKILLS_DIR="$ROOT/skills"
 OUTPUT="$ROOT/catalog/skills.json"
 
+# Glob order follows the caller's locale. CI regenerates under the C locale, so
+# pin it here: otherwise a local regen sorts `autoresearch` ahead of
+# `auto-workflow` and the catalog gate fails.
+export LC_ALL=C
+
 # Rename bridge: an old skill dir kept as a byte copy of its renamed skill (an
 # old key in scripts/lib/skill-aliases.json whose skills/<new>/SKILL.md exists,
 # e.g. skills/aeon-update) is not a catalog skill of its own. Skip it.

@@ -32,9 +32,12 @@ STATE_JSON="$(cat)"
 
 field() { printf '%s' "$STATE_JSON" | jq -r "$1"; }
 
-re_consec='consecutive_failures[[:space:]]*>=[[:space:]]*([0-9]+)'
-re_status='last_status[[:space:]]*=[[:space:]]*([a-z]+)'
-re_rate='success_rate[[:space:]]*(<=|>=|<|>)[[:space:]]*([0-9.]+)'
+# Match the entire condition. Accepting just the first comparison in a
+# compound expression can dispatch a handler the operator meant to skip.
+# Keep the grammar in sync with validateWhen in validate-config.js.
+re_consec='^[[:space:]]*consecutive_failures[[:space:]]*>=[[:space:]]*([0-9]+)[[:space:]]*$'
+re_status='^[[:space:]]*last_status[[:space:]]*=[[:space:]]*([a-z]+)[[:space:]]*$'
+re_rate='^[[:space:]]*success_rate[[:space:]]*(<=|>=|<|>)[[:space:]]*(0([.][0-9]+)?|1([.]0+)?)[[:space:]]*$'
 
 if [[ "$WHEN" =~ $re_consec ]]; then
   THRESHOLD="${BASH_REMATCH[1]}"

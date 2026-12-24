@@ -60,7 +60,7 @@ jobs:
 
       - name: Determine and dispatch scheduled skills
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
           STATE_BACKEND: ${{ vars.STATE_BACKEND }}
           BREAKER_THRESHOLD_OVERRIDE: ${{ vars.BREAKER_THRESHOLD }}
           BREAKER_COOLDOWN_OVERRIDE: ${{ vars.BREAKER_COOLDOWN_MIN }}
@@ -314,10 +314,11 @@ jobs:
           fi
 
           # --- Parse depends_on from SKILL.md frontmatter ---
-          declare -A SKILL_DEPS
+          declare -A SKILL_DEPS SKILL_RUNS
           for SKILL in "${MATCHED[@]}"; do
             # An old key reads the renamed skill's SKILL.md once it exists.
-            SKILL_FILE="skills/$(dielcloud_skill_name "$SKILL" .)/SKILL.md"
+            SKILL_RUNS["$SKILL"]=$(dielcloud_skill_name "$SKILL" .)
+            SKILL_FILE="skills/${SKILL_RUNS[$SKILL]}/SKILL.md"
             if [ -f "$SKILL_FILE" ]; then
               # depends_on may be inline (`[a, b]`) or block (`- a` lines), top-level
               # or nested under `metadata:` (Agent Skills spec form). Emit comma-joined.
@@ -343,16 +344,39 @@ jobs:
           done
 
           # --- Order dispatches: dependencies first, then dependents ---
-          DEPS_FIRST=()
-          DEPS_LAST=()
-          for SKILL in "${MATCHED[@]}"; do
-            if [ -n "${SKILL_DEPS[$SKILL]:-}" ]; then
-              DEPS_LAST+=("$SKILL")
-            else
-              DEPS_FIRST+=("$SKILL")
+          # Two buckets only work for one level. Drain ready skills in
+          # config order, considering only dependencies due this tick. Names are
+          # compared as the skill that runs, so an old config key and a new
+          # depends_on name (or the reverse) still match.
+          declare -A PENDING
+          for SKILL in "${MATCHED[@]}"; do PENDING["${SKILL_RUNS[$SKILL]}"]=1; done
+          ORDERED=()
+          REMAINING=("${MATCHED[@]}")
+          while [ "${#REMAINING[@]}" -gt 0 ]; do
+            BLOCKED=()
+            READY=()
+            for SKILL in "${REMAINING[@]}"; do
+              IFS=, read -ra DEPS <<< "${SKILL_DEPS[$SKILL]:-}"
+              for DEP in "${DEPS[@]}"; do
+                # Quoted names are valid in both block and inline YAML.
+                DEP=${DEP//\"/}
+                DEP=${DEP//\'/}
+                if [[ "$DEP" =~ ^[a-zA-Z0-9_-]+$ ]] && DEP=$(dielcloud_skill_name "$DEP" .) && [ -n "${PENDING[$DEP]:-}" ]; then
+                  BLOCKED+=("$SKILL")
+                  continue 2
+                fi
+              done
+              READY+=("$SKILL")
+            done
+            if [ "${#READY[@]}" -eq 0 ]; then
+              echo "::warning::Dependency cycle blocks ordering for ${BLOCKED[*]} — keeping config order"
+              ORDERED+=("${BLOCKED[@]}")
+              break
             fi
+            for SKILL in "${READY[@]}"; do PENDING["${SKILL_RUNS[$SKILL]}"]=""; done
+            ORDERED+=("${READY[@]}")
+            REMAINING=("${BLOCKED[@]}")
           done
-          ORDERED=("${DEPS_FIRST[@]}" "${DEPS_LAST[@]}")
 
           # --- Chains (parsed above with the skills) ---
           CHAIN_COVERED_SKILLS=()
@@ -425,7 +449,13 @@ jobs:
           # cooldown) can't monopolize the handler while others never get a turn.
           # Matches skill-repair's 24h cooldown; tune here.
           REACTIVE_SOURCE_COOLDOWN_MIN=1440
-          declare -A REACTIVE_SOURCE
+          # A handler can also owe a cron slot. Keep its existing position
+          # (including dependency ordering) and attach the reactive source
+          # to the same dispatch instead of queuing an identical run twice.
+          declare -A REACTIVE_SOURCE ALREADY_QUEUED
+          for SKILL in "${ORDERED[@]}"; do
+            ALREADY_QUEUED["$SKILL"]=1
+          done
           # Check reactive triggers against cron state
           for RSKILL in "${!REACTIVE_TRIGGERS[@]}"; do
             # A handler switched off in its own skills: entry stays off.
@@ -482,7 +512,9 @@ jobs:
                 LAST_DISPATCH_EPOCH=$(date -u -d "$LAST_DISPATCH" +%s 2>/dev/null || echo 0)
                 MINUTES_SINCE=$(( (NOW_EPOCH - LAST_DISPATCH_EPOCH) / 60 ))
                 if [ "$MINUTES_SINCE" -ge 90 ]; then
-                  ORDERED+=("$RSKILL")
+                  if [ -z "${ALREADY_QUEUED[$RSKILL]:-}" ]; then
+                    ORDERED+=("$RSKILL")
+                  fi
                   REACTIVE_SOURCE["$RSKILL"]="$MATCHED_SOURCE"
                   # Hand the handler the skill that tripped it, so a reactive handler
                   # (e.g. skill-repair on `on: "*"`) knows WHICH skill to act on. Only

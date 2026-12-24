@@ -190,7 +190,7 @@ To turn it on:
 3. Generate a private key (.pem) on the App's settings page.
 4. Store both, stdin-only (never argv, never chat): `./aeon secrets set GH_APP_ID --stdin` (the App ID) and `./aeon secrets set GH_APP_PRIVATE_KEY --stdin` (the full PEM block including the BEGIN/END lines).
 
-The run workflow then mints a token per run and routes checkout, git pushes, `gh` calls and the notification step through it. Keep `GH_GLOBAL` **set** during rollout and afterwards if you use the skills below — the Run step keeps a classic-PAT escape hatch: a skill that declares `requires: GH_GLOBAL` (advisories / PVR) gets the PAT back as its ambient `GITHUB_TOKEN`/`GH_TOKEN` for that run. A malformed PEM fails the job closed (no silent fallback to the PAT).
+The run workflow then mints a token per run and routes checkout, git pushes, `gh` calls and the notification step through it. Scheduled and chained runs dispatch `.github/workflows/diel-cloud.yml`; a kept full `.github/workflows/aeon.yml` mints the same token. Keep `GH_GLOBAL` **set** during rollout and afterwards if you use the skills below — the Run step keeps a classic-PAT escape hatch: a skill that declares `requires: GH_GLOBAL` (advisories / PVR) gets the PAT back as its ambient `GITHUB_TOKEN`/`GH_TOKEN` for that run. A malformed PEM fails the job closed (no silent fallback to the PAT).
 
 Known constraints of app mode:
 

@@ -44,12 +44,21 @@ def _parse_ts(ts):
 
 
 def _valid_events(events, now=None):
-    """Drop events with an unparseable or future ts. Events without a ts are kept."""
+    """Keep run events and dispatches, including legacy entries without a ts."""
     now = now or datetime.now(timezone.utc)
     limit = now + FUTURE_SKEW
     out = []
     for e in events:
+        # Issue comments can contain unrelated JSON. A missing or unknown
+        # status must not count as a failure and trip the circuit breaker.
+        if not isinstance(e, dict) or e.get("status") not in ("dispatched", "success", "failed"):
+            continue
+        skill = e.get("skill")
+        if not isinstance(skill, str) or not skill.strip():
+            continue
         ts = e.get("ts")
+        if ts is not None and not isinstance(ts, str):
+            continue
         if ts:
             dt = _parse_ts(ts)
             if dt is None or dt > limit:
@@ -86,23 +95,19 @@ def reduce_events(events, now=None):
     state = {}
     events = _valid_events(events, now)
     for e in sorted(events, key=_event_sort_key):
-        skill = e.get("skill")
-        if not skill:
-            continue
-        s = state.setdefault(skill, _blank())
-        raw = e.get("status")
+        s = state.setdefault(e["skill"], _blank())
+        status = e["status"]
         # A "dispatched" event is the scheduler recording that it kicked off a run.
         # It advances the dispatch watermark + last_status only — it is NOT a run
         # outcome, so it must not touch run counters or consecutive_failures (else
         # every dispatch would fold as a failure and spike reactive triggers).
-        if raw == "dispatched":
+        if status == "dispatched":
             s["last_status"] = "dispatched"
             if e.get("ts"):
                 s["last_dispatch"] = e["ts"]
                 if e.get("source"):
                     s.setdefault("reactive_sources", {})[str(e["source"])] = e["ts"]
             continue
-        status = "success" if raw == "success" else "failed"
         s["total_runs"] += 1
         if status == "success":
             s["total_successes"] += 1

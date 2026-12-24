@@ -169,6 +169,18 @@ check "minute out of range"            "61 * * * *"    2026-07-07T09:30:00Z neve
 check "six fields"                     "0 0 * * * *"   2026-07-07T09:30:00Z never                6  skip
 check "garbage field"                  "0 x * * *"     2026-07-07T09:30:00Z never                6  skip
 
+# A name must be a complete endpoint, never part of a number or a step.
+# JUL0 becomes 70, but JAN0 silently becomes October and SUNMON becomes Monday.
+for bad in "0 9 * JAN0 *" "0 9 * * SUNMON" "0 9 * * */MON" "0 9 * * 1," "0 9 * * MON-FRI,"; do
+  err=$(bash "$SCRIPT" "$bad" "$(parse_iso 2026-10-05T09:05:00Z)" 0 1 2>&1 >/dev/null); rc=$?
+  if [ "$rc" -eq 1 ] && [[ "$err" == *"invalid schedule"* ]]; then
+    pass=$((pass+1))
+  else
+    fail=$((fail+1)); printf 'FAIL: %s should report an invalid schedule (rc=%s)\n' "$bad" "$rc"
+  fi
+done
+check "mixed month range and weekday list" "0 9 * 9-NOV MON,WED-FRI/2" 2026-10-05T09:05:00Z never 1 due
+
 # An invalid schedule warns on stderr instead of crashing (rc 1, message).
 err=$(bash "$SCRIPT" "*/0 * * * *" "$(parse_iso 2026-07-07T09:30:00Z)" 0 6 2>&1 >/dev/null); rc=$?
 if [ "$rc" -eq 1 ] && [[ "$err" == *"invalid schedule"* ]]; then

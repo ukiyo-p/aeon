@@ -40,7 +40,7 @@ export interface TelegramStatus {
 
 // --- Skill packs ---
 // A skill inside a first-party pack, joined with its live enabled state from
-// aeon.yml. `slug` is the skill dir name; `name` is the display name.
+// diel-cloud.yml. `slug` is the skill dir name; `name` is the display name.
 export interface PackSkill {
   slug: string
   name: string
@@ -119,23 +119,11 @@ export const GATEWAY_PROVIDERS: GatewayProvider[] = ['auto', 'direct', ...GATEWA
 // Which agent CLI runs skills. `claude` = Claude Code (default, uses the gateway
 // above); `grok` = Grok Build CLI (own auth, own models). codex/pi/vibe/kimi run
 // through harness-adapter's `run-harness` on one OPENROUTER_API_KEY (see
-// harness-adapter/docs/aeon-integration.md and scripts/run-grok.sh for the seam).
+// harness-adapter/docs/integration.md and scripts/run-grok.sh for the seam).
 // `fx` also runs through run-harness but has NO OpenRouter fallback (Vercel AI
 // Gateway / VERCEL_OIDC_TOKEN only) — see lib/harness-auth.ts's fx entry and
 // resolve-harness.sh's fx case.
-export type Harness =
-  | 'claude'
-  | 'grok'
-  | 'codex'
-  | 'fx'
-  | 'pi'
-  | 'vibe'
-  | 'kimi'
-  | 'cursor'
-  | 'hermes'
-  | 'droid'
-  | 'qwen'
-export const HARNESSES: Harness[] = [
+const HARNESS_IDS = [
   'claude',
   'grok',
   'codex',
@@ -147,7 +135,9 @@ export const HARNESSES: Harness[] = [
   'hermes',
   'droid',
   'qwen',
-]
+] as const
+export type Harness = (typeof HARNESS_IDS)[number]
+export const HARNESSES: Harness[] = [...HARNESS_IDS]
 
 export interface UploadFile {
   path: string
