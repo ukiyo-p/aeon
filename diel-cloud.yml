@@ -82,9 +82,10 @@ skills:
   pr-triage: { enabled: false, schedule: "30 9 * * *", var: "" }
   pr-review: { enabled: true, schedule: "0 19 * * *", var: "" }
   pr-rework: { enabled: true, schedule: "0 14 * * *", var: "" }
+  feature: { enabled: true, schedule: "0 13 * * *", var: ""}
   auto-merge: { enabled: true, schedule: "0 14 * * 6" }
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" }
-  prd-issues: { enabled: true, schedule: "0 20 * * *", var: "--create", harness: "qwen" }
+  prd-issues: { enabled: true, schedule: "0 20 * * *", var: "--create" }
   github-monitor: { enabled: true, schedule: "30 12 * * *", var: "" }
   github-trending: { enabled: false, schedule: "0 9 * * *", var: "" }
   token-movers: { enabled: false, schedule: "0 12 * * *", var: "" }
@@ -151,7 +152,6 @@ skills:
   soul-builder: { enabled: false, schedule: "workflow_dispatch", var: "" }
   mention-radar: { enabled: false, schedule: "25 7 2/2 * *", var: "" }
   inbox-triage: { enabled: false, schedule: "30 11 * * *" }
-  feature: { enabled: true, schedule: "0 13 * * *", var: "", harness: "qwen" }
   feedback-builder: { enabled: false, schedule: "0 */6 * * *", var: "" }
   write-tweet: { enabled: false, schedule: "0 21 * * *", var: "" }
   bd-radar: { enabled: false, schedule: "20 7 * * *", var: "" }

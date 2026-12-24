@@ -1,3 +1,3 @@
-🔴 FAILED: heartbeat (failed 1h ago, 3 consecutive - grok: error: harness grok exited 1)
+I'll read the heartbeat skill and follow it.The selector is empty, so this is the ambient fleet check. I'll load memory, recent logs, and cron state first.Fleet has completed runs, so this is a full ambient check. I'll read recent logs, config, and issues next.NOW is 2026-12-24 09:08 UTC. Cron state looks recovered since the 08:15 failure; I'll confirm PRs, issues, and whether that failure was already notified.The 07:02 heartbeat failure has recovered. I'll regenerate the status page and log the check.HEARTBEAT_OK · STATUS_PAGE=OK
 
-Issue ukiyo-p/aeon#35 (`health: heartbeat`) opened 2026-12-24 06:57 UTC tracks the same streak.
+The fleet is healthy again. Heartbeat's 07:02 UTC failure (3 consecutive, harness grok exited 1) recovered at 08:15 UTC, so `consecutive_failures` is back to 0 and that alert was not re-sent. All 8 enabled skills show success, nothing is stuck, and there are no stalled PRs or urgent issues. Status page regenerated at 2026-12-24 09:08 UTC. Next scheduled run: heartbeat at 12:10 UTC.
