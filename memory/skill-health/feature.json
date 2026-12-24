@@ -1,10 +1,10 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-23T18:25:09Z",
-  "quality_score": 5,
-  "assessment": "Real, verifiable PR (ukiyo-p/ukiyo#71: 5 files, +50/-0, title and body match every specific claimed — mutation verification, 145 vs 142 test baseline, deliberate OKF doc exclusion with #58/#61 cited); substantive reasoning about the conformance-suite gap rather than boilerplate.",
+  "last_analyzed": "2026-12-24T09:21:26Z",
+  "quality_score": 4,
+  "assessment": "Substantive, well-structured output describing a legitimate refactoring PR that extracts shared actor-resolution primitives; all claims verified (PR #37 exists with correct file changes, PRs #29/#30/#33 confirmed merged, implementation matches description)",
   "flags": [],
-  "avg_score": 4.32,
+  "avg_score": 4.3,
   "history": [
     {
       "date": "2026-12-08",
@@ -138,6 +138,13 @@
       "ts": "2026-12-23T18:25:09Z",
       "harness": "qwen",
       "model": "qwen3.8-max"
+    },
+    {
+      "date": "2026-12-24",
+      "score": 4,
+      "ts": "2026-12-24T09:21:26Z",
+      "harness": "qwen",
+      "model": "qwen3.7-plus"
     }
   ]
 }
