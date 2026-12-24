@@ -70,7 +70,6 @@ channels:
 telegram:
   enabled: true
 
-
 # Enable skills by setting enabled: true. Multiple skills at the same time run in parallel.
 # Set var: "value" to pass a default parameter to the skill.
 # Set model: "claude-haiku-5-5" per skill to override the default model (cost optimization).
@@ -238,9 +237,9 @@ chains:
   #     - { parallel: [token-movers, github-trending] }
   #     - { skill: digest, consume: [token-movers, github-trending] }
 
-# Observability (optional) — no config lives here; it's credential-driven.
-# Set the repo secrets LANGFUSE_PUBLIC_KEY + LANGFUSE_SECRET_KEY and every
-# Claude Code run streams to your Langfuse project as a trace (LLM calls,
-# tokens, cost, prompts/responses). Region/toggles are repo variables:
-# LANGFUSE_HOST (default EU cloud), LANGFUSE_TRACING (0 to disable),
-# LANGFUSE_LOG_CONTENT (0 = metadata only). See docs/langfuse.md.
+  # Observability (optional) — no config lives here; it's credential-driven.
+  # Set the repo secrets LANGFUSE_PUBLIC_KEY + LANGFUSE_SECRET_KEY and every
+  # Claude Code run streams to your Langfuse project as a trace (LLM calls,
+  # tokens, cost, prompts/responses). Region/toggles are repo variables:
+  # LANGFUSE_HOST (default EU cloud), LANGFUSE_TRACING (0 to disable),
+  # LANGFUSE_LOG_CONTENT (0 = metadata only). See docs/langfuse.md.
