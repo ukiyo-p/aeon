@@ -64,6 +64,12 @@ jobs:
           fi
           NOW_ISO=$(date -u +%FT%TZ)
           echo "Running chain: $CHAIN"
+          # Config through the name resolver: legacy aeon.yml while it exists,
+          # else diel-cloud.yml. Deleting aeon.yml must not break chain lookup.
+          # shellcheck source=scripts/lib/names.sh
+          . scripts/lib/names.sh
+          CONFIG_FILE=$(DIELCLOUD_NAMES_QUIET=1 dielcloud_config_path .)
+          CONFIG_FILE="${CONFIG_FILE#./}"
 
           # dev-loop must never let feature fall back to its broad `watched`
           # selector. Require one explicit external repository (and optional issue).
@@ -215,7 +221,7 @@ jobs:
             echo "$ctx_file"
           }
 
-          # --- Parse chain definition from aeon.yml ---
+          # --- Parse chain definition from the operator config ---
           # Extract the chain block using awk
           CHAIN_BLOCK=$(awk -v chain="$CHAIN" '
             /^chains:/ { in_chains=1; next }
@@ -223,10 +229,10 @@ jobs:
             in_chains && $0 ~ "^  " chain ":" { in_chain=1; next }
             in_chain && /^  [^ ]/ && !($0 ~ "^    ") { in_chain=0 }
             in_chain { print }
-          ' aeon.yml)
+          ' "$CONFIG_FILE")
 
           if [ -z "$CHAIN_BLOCK" ]; then
-            echo "::error::Chain '$CHAIN' not found in aeon.yml"
+            echo "::error::Chain '$CHAIN' not found in $CONFIG_FILE"
             exit 1
           fi
 

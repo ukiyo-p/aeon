@@ -896,6 +896,9 @@ jobs:
           # so a skill can ask for a message but cannot read the credential that sends
           # it. GITHUB_TOKEN/GH_GLOBAL stay in-run (deferred, broad gh surface).
           GROK_CREDENTIALS: ${{ secrets.GROK_CREDENTIALS }}
+          # grok API-key auth is read by the adapter at run time; install does not
+          # persist it to ~/.grok/auth.json. Chain steps still dispatch this runner.
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
           HERMES_AUTH: ${{ secrets.HERMES_AUTH }}
           CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
           QWEN_API_KEY: ${{ secrets.QWEN_API_KEY }}
@@ -916,8 +919,9 @@ jobs:
           # statically for every skill. Each skill now receives ONLY the keys it
           # declares in its `requires:` frontmatter — resolved from ALL_SECRETS in the
           # Run step below (see the "Injected declared secrets" loop). Removed from the
-          # shared env: XAI_API_KEY, COINGECKO_API_KEY, ALCHEMY_API_KEY, BANKR_API_KEY,
-          # VERCEL_TOKEN. Model-gateway / GITHUB_TOKEN / GROK / LANGFUSE stay (infra).
+          # shared env: COINGECKO_API_KEY, ALCHEMY_API_KEY, BANKR_API_KEY,
+          # VERCEL_TOKEN. XAI_API_KEY stays: grok harness auth and the grok gateway
+          # read it during Run. Model-gateway / GITHUB_TOKEN / GROK / LANGFUSE stay (infra).
           # BEAMR_* removed: no consumer in scripts/ or skills/ (dead ambient binding).
           JSONRENDER_ENABLED: ${{ vars.JSONRENDER_ENABLED || 'true' }}
           # Mainnet opt-in lock for deploy-uni-hook, read by hook-deploy.sh. A

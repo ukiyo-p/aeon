@@ -41,6 +41,11 @@ describe("resolveServiceMark", () => {
     assert.equal(core.get("GLM_API_KEY"), "Core");
   });
 
+  it("lists each catalogued secret once", () => {
+    const names = BUILTIN_SECRETS.map(secret => secret.name);
+    assert.equal(new Set(names).size, names.length, `duplicate secret names: ${names.filter((name, i) => names.indexOf(name) !== i).join(", ")}`);
+  });
+
   it("prefers a vendored logo over the favicon service", () => {
     assert.equal(resolveServiceMark({ domain: "langfuse.com" }).src, "/icons/langfuse.svg");
   });

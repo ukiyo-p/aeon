@@ -206,18 +206,24 @@ for h, spec in H.items():
             check(aux in steps.get("Install harness CLI", set()),
                   f"aeon.yml 'Install harness CLI' env lacks {aux} ({h} {s} refresh)")
 # Gateway secrets must reach the Run step, where llm-gateway.sh is sourced.
-# Known gap, kept visible: XAI_API_KEY was dropped from the Run step's shared env
-# (per-skill least privilege; it is injected only for skills that list it in
-# `requires:`), so the `grok` GATEWAY resolves only for those skills. The grok
-# HARNESS is unaffected (Install harness CLI binds it). This entry must be
-# removed the day the binding comes back - the test fails if it does.
-RUN_ENV_KNOWN_GAPS = {"XAI_API_KEY"}
+# XAI_API_KEY is also grok harness auth: the adapter reads it at run time, and
+# install does not persist an API-key login to ~/.grok/auth.json.
 for g in gateways:
     for s in g["secrets"]:
-        if s in RUN_ENV_KNOWN_GAPS:
-            check(s not in steps.get("Run", set()), f"aeon.yml Run env now binds {s}: drop it from RUN_ENV_KNOWN_GAPS")
-            continue
         check(s in steps.get("Run", set()), f"aeon.yml 'Run' env lacks gateway secret {s} ({g['id']})")
+
+# Scheduled runs use diel-cloud.yml. That runner must bind the same grok key.
+live_runner = ".github/workflows/diel-cloud.yml"
+if os.path.exists(os.path.join(root, live_runner)):
+    live = yaml.safe_load(read(live_runner))
+    live_run = set()
+    for job in live.get("jobs", {}).values():
+        for st in job.get("steps", []) or []:
+            if st.get("name") == "Run":
+                live_run |= set((st.get("env") or {}).keys())
+    if live_run:
+        check("XAI_API_KEY" in live_run,
+              "diel-cloud.yml 'Run' env lacks XAI_API_KEY (grok harness API-key auth)")
 
 # --- 4. OPENROUTER_API_KEY only where a real OpenRouter path exists ------------
 def install_arm(h):

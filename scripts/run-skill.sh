@@ -5,8 +5,15 @@ set -e
 
 TODAY=$(date -u +%Y-%m-%d)
 export SKILL_NAME
-CONFIG_MODEL=$(grep -E '^model:' aeon.yml | sed 's/^model: *//' | tr -d ' ')
-# Per-skill model override in aeon.yml (single-line OR block entry shapes).
+# Operator config: legacy aeon.yml while it exists, else diel-cloud.yml.
+# Sourced from the workspace: this script is executed via process substitution.
+if [ -z "${CONFIG_FILE:-}" ]; then
+  # shellcheck source=scripts/lib/names.sh
+  . scripts/lib/names.sh
+  CONFIG_FILE=$(DIELCLOUD_NAMES_QUIET=1 dielcloud_config_path .)
+fi
+CONFIG_MODEL=$(grep -E '^model:' "$CONFIG_FILE" | sed 's/^model: *//' | tr -d ' ')
+# Per-skill model override in the operator config (single-line OR block entry shapes).
 # scripts/skill_entry.sh captures the whole entry, so a block entry's model: is not missed.
 SKILL_MODEL=$(bash scripts/skill_entry.sh "$SKILL_NAME" | sed -n 's/.*model:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
 if [ -n "$INPUT_MODEL" ] && [ "$INPUT_MODEL" != "(config default)" ]; then
@@ -54,7 +61,7 @@ if [ "$HARNESS" != "claude" ]; then
   # GATEWAY anyway so the output is always defined (readers gate on HARNESS == 'claude').
   echo "GATEWAY=$HARNESS" >> "$GITHUB_OUTPUT"
 else
-  GATEWAY=$(grep -A1 '^gateway:' aeon.yml | grep 'provider:' | sed 's/.*provider:[[:space:]]*//' | sed "s/[\"' ]//g" || true)
+  GATEWAY=$(grep -A1 '^gateway:' "$CONFIG_FILE" | grep 'provider:' | sed 's/.*provider:[[:space:]]*//' | sed "s/[\"' ]//g" || true)
   GATEWAY="${GATEWAY:-auto}"
   if [ "$GATEWAY" = "auto" ]; then
     CANDIDATES=$(AEON_LIST_CANDIDATES=1 bash "$GW")

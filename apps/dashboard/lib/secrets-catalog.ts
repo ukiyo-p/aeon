@@ -83,12 +83,6 @@ export const BUILTIN_SECRETS: Omit<Secret, 'isSet'>[] = [
       'Qwen Token Plan API key for the Qwen Code CLI harness (`qwen`). Set it here or with `diel-cloud auth --harness qwen --key`; the key is stored as a GitHub Actions secret and never committed. Create one on the Token Plan page of the Alibaba Cloud Model Studio console (modelstudio.console.alibabacloud.com). Runs use the Singapore Token Plan endpoint unless the repo variable QWEN_BASE_URL names another one.',
   },
   {
-    name: 'QWEN_API_KEY',
-    group: 'Core',
-    description:
-      'Qwen Token Plan API key for the Qwen Code CLI harness. Set it here or with `aeon auth --harness qwen --key`; the key is stored as a GitHub Actions secret and never committed. See docs.qwencloud.com/token-plan/overview for how to get one.',
-  },
-  {
     name: 'GLM_API_KEY',
     group: 'Core',
     description:

@@ -9,7 +9,7 @@
  */
 
 import { readFileSync, existsSync } from "fs";
-import { join } from "path";
+import { isAbsolute, join } from "path";
 import { spawn, spawnSync } from "child_process";
 
 export interface Skill {
@@ -69,9 +69,23 @@ function skillConfigLine(cfg: string, slug: string): string | undefined {
   return found ? out.join("\n") : undefined;
 }
 
+/**
+ * The operator config: DIELCLOUD_CONFIG (or legacy AEON_YML_PATH / AEON_YML,
+ * relative = from the repo root), else aeon.yml while it exists (legacy wins),
+ * else diel-cloud.yml. Same rule as apps/dashboard/lib/names.ts configPath.
+ */
+export function configPath(repoRoot: string): string {
+  for (const key of ["DIELCLOUD_CONFIG", "AEON_YML_PATH", "AEON_YML"]) {
+    const v = process.env[key];
+    if (v) return isAbsolute(v) ? v : join(repoRoot, v);
+  }
+  const legacy = join(repoRoot, "aeon.yml");
+  return existsSync(legacy) ? legacy : join(repoRoot, "diel-cloud.yml");
+}
+
 function readConfig(repoRoot: string): string {
   try {
-    return readFileSync(join(repoRoot, "aeon.yml"), "utf-8");
+    return readFileSync(configPath(repoRoot), "utf-8");
   } catch {
     return "";
   }
