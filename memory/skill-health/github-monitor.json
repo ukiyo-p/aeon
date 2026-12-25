@@ -1,10 +1,10 @@
 {
   "skill": "github-monitor",
-  "last_analyzed": "2026-12-09T23:23:58Z",
+  "last_analyzed": "2026-12-25T09:29:35Z",
   "quality_score": 3,
-  "assessment": "Reports a plausible clean scan with specific threshold-based findings and a repo count; the output is concise but offers little detail to independently verify the scan.",
+  "assessment": "Completed a two-repo scan with a clear no-action result and verifiable unlabeled-issue notes and URLs, but the digest is thin and truncates one item.",
   "flags": [],
-  "avg_score": 2.33,
+  "avg_score": 2.5,
   "history": [
     {
       "date": "2026-12-08",
@@ -26,6 +26,12 @@
       "ts": "2026-12-09T23:23:58Z",
       "harness": "codex",
       "model": "gpt-6-luna"
+    },
+    {
+      "date": "2026-12-25",
+      "score": 3,
+      "ts": "2026-12-25T09:29:35Z",
+      "harness": "grok"
     }
   ]
 }
