@@ -17,6 +17,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 - **Eleventh harness: Qwen Code CLI (`qwen`).** The `qwen` harness runs `@qwen-code/qwen-code` (pinned 0.30.2) headless (`qwen --auth-type openai -o json`, prompt on stdin) on a Qwen Token Plan key, `QWEN_API_KEY` (`./diel-cloud auth --harness qwen --key <key>`). The adapter maps the key into the CLI's OpenAI-compatible env only for the run, points `OPENAI_BASE_URL` at the Alibaba Cloud Model Studio Token Plan endpoint (Singapore by default, `QWEN_BASE_URL` for another region), and defaults to `qwen3.7-plus`. Token usage (input, output, cache read) comes from the CLI's JSON `result` message; no USD cost. `is_error` results fail the run. No OpenRouter fallback, like cursor and droid. (#1445)
 
+### Fixed
+
+- **Skill runs export `AEON_MODEL` again.** The live runner (`.github/workflows/diel-cloud.yml`) inlines the Run step and never exported the resolved model, so `feature` omitted `<!-- aeon-model:... -->` receipts and `pr-review` skipped every bot PR as `bot-unknown-model`. The Run step now exports `AEON_MODEL` from the same banner model `scripts/run-skill.sh` already uses.
+
 ### Changed
 
 - **The `aeon.yml` Run step body moved to `scripts/run-skill.sh`.** Inline, its `run:` scalar hit

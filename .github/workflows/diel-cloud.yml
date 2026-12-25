@@ -1085,6 +1085,8 @@ jobs:
             claude|grok) BANNER_MODEL="$MODEL" ;;
             *)           BANNER_MODEL="${RH_HARNESS_MODEL:-$MODEL}" ;;
           esac
+          # Skills record/compare this (feature PR receipts, pr-review bot skips).
+          export AEON_MODEL="$BANNER_MODEL"
           echo "Using harness: $HARNESS  |  model: $BANNER_MODEL"
           echo "SKILL_MODEL=$MODEL" >> "$GITHUB_OUTPUT"
           echo "HARNESS=$HARNESS" >> "$GITHUB_OUTPUT"   # read by the post-run scorer / feed-convert steps

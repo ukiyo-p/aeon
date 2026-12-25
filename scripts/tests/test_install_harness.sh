@@ -145,6 +145,12 @@ run vibe HM=mistralai/mistral-medium-3-5 AUTH_MODE=openrouter OPENROUTER_API_KEY
 CFG="$H_DIR/.vibe/config.toml"
 grep -q 'alias = "or-cheap"' "$CFG" 2>/dev/null \
   && pass "vibe/openrouter: alias config written" || bad "vibe openrouter config"
+# Per-skill DeepSeek pick: vibe selects by alias, so the OpenRouter id must land
+# in [[models]] name (resolve-harness leaves MODEL_ARG empty on purpose).
+run vibe HM=deepseek/deepseek-v4.1-flash AUTH_MODE=openrouter OPENROUTER_API_KEY=sk-test
+CFG="$H_DIR/.vibe/config.toml"
+grep -q 'name = "deepseek/deepseek-v4.1-flash"' "$CFG" 2>/dev/null \
+  && pass "vibe/openrouter: DeepSeek id staged as the model name" || bad "vibe DeepSeek model name"
 # With a Mistral key, vibe's DEFAULT provider is already Mistral — writing an
 # OpenRouter config would silently redirect the operator's own account.
 run vibe AUTH_MODE=native-key

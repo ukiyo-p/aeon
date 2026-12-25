@@ -80,7 +80,7 @@ telegram:
 skills:
   miroshark-matchday: { enabled: false, schedule: "0 9 * * 5", var: "" }
   pr-triage: { enabled: false, schedule: "30 9 * * *", var: "" }
-  pr-review: { enabled: true, schedule: "0 19 * * *", var: "" }
+  pr-review: { enabled: true, schedule: "0 19 * * *", var: "", harness: "vibe", model: "deepseek/deepseek-v4.1-flash" }
   pr-rework: { enabled: true, schedule: "0 14 * * *", var: "" }
   feature: { enabled: true, schedule: "0 13 * * *", var: ""}
   auto-merge: { enabled: true, schedule: "0 14 * * 6" }

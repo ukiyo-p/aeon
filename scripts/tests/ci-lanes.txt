@@ -42,6 +42,7 @@
 9 | vibe adapter usage + prompt-file tests | bash scripts/tests/test_vibe_adapter.sh
 1 | harness capability manifest tests | bash scripts/tests/test_generate_harnesses_json.sh
 8 | harness resolution tests | bash scripts/tests/test_resolve_harness.sh
+8 | AEON_MODEL export + pr-review harness/model tests | bash scripts/tests/test_aeon_model_export.sh
 # harnesses.json credentials/default_model + gateways.json mirror code in
 # resolve-harness.sh, llm-gateway.sh, install-harness.sh, the runner workflow and the
 # dashboard registries; this fails the moment any of them drifts.
