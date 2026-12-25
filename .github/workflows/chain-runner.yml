@@ -46,7 +46,11 @@ jobs:
 
       - name: Run chain
         env:
-          GH_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
+          # Same-repo workflow_dispatch needs the Actions token. GH_GLOBAL is a
+          # PAT and 403s on `gh workflow run`. Cross-repo dev-loop calls still
+          # need that PAT, so it is bound separately and applied only there.
+          GH_TOKEN: ${{ github.token }}
+          GH_GLOBAL: ${{ secrets.GH_GLOBAL }}
           _INPUT_CHAIN: ${{ inputs.chain }}
           _INPUT_TARGET: ${{ inputs.target }}
         run: |
@@ -64,6 +68,11 @@ jobs:
           fi
           NOW_ISO=$(date -u +%FT%TZ)
           echo "Running chain: $CHAIN"
+          # GITHUB_TOKEN cannot read another repository. Fall back to it only
+          # when GH_GLOBAL is unset, matching the previous PAT-or-Actions chain.
+          with_cross_repo_token() {
+            GH_TOKEN="${GH_GLOBAL:-$GH_TOKEN}" "$@"
+          }
           # Config file and skill names through the Diel Cloud name resolver
           # (scripts/lib/names.sh): the legacy aeon.yml while it exists.
           . scripts/lib/names.sh
@@ -88,7 +97,7 @@ jobs:
               echo "CHAIN_STATUS=invalid-dispatch" >> "$GITHUB_ENV"
               exit 1
             fi
-            if ! bash scripts/dev-loop-pr.sh validate-owned-target "$CHAIN_TARGET" >/dev/null; then
+            if ! with_cross_repo_token bash scripts/dev-loop-pr.sh validate-owned-target "$CHAIN_TARGET" >/dev/null; then
               echo "::error::dev-loop requires a repository where the authenticated operator has push access"
               echo "CHAIN_STATUS=invalid-dispatch" >> "$GITHUB_ENV"
               exit 1
@@ -392,7 +401,7 @@ jobs:
             for skill in "${SKILL_LIST[@]}"; do
               if [ "$CHAIN" = "dev-loop" ] && [ "$skill" = "feature" ]; then
                 FEATURE_OPEN_BEFORE=$(mktemp)
-                if ! bash scripts/dev-loop-pr.sh snapshot "$CHAIN_TARGET" > "$FEATURE_OPEN_BEFORE"; then
+                if ! with_cross_repo_token bash scripts/dev-loop-pr.sh snapshot "$CHAIN_TARGET" > "$FEATURE_OPEN_BEFORE"; then
                   echo "::error::dev-loop could not snapshot open PRs before feature"
                   CHAIN_FAILED=true
                   break
@@ -400,7 +409,7 @@ jobs:
               fi
 
               if [ "$CHAIN" = "dev-loop" ] && [ "$skill" = "pr-review" ]; then
-                REVIEW_SHA=$(bash scripts/dev-loop-repair.sh head "$FEATURE_PR") || {
+                REVIEW_SHA=$(with_cross_repo_token bash scripts/dev-loop-repair.sh head "$FEATURE_PR") || {
                   echo "::error::dev-loop could not bind review to the current PR head"
                   CHAIN_FAILED=true
                   break
@@ -479,7 +488,7 @@ jobs:
               # Verify one newly opened PR from GitHub state before reviewing it.
               if [ "$CHAIN" = "dev-loop" ] && [ "$SKILLS" = "feature" ]; then
                 VERIFY_RC=0
-                FEATURE_PR=$(bash scripts/dev-loop-pr.sh verify-new-pr "$CHAIN_TARGET" "$FEATURE_OPEN_BEFORE" "$FEATURE_DISPATCH_ID") || VERIFY_RC=$?
+                FEATURE_PR=$(with_cross_repo_token bash scripts/dev-loop-pr.sh verify-new-pr "$CHAIN_TARGET" "$FEATURE_OPEN_BEFORE" "$FEATURE_DISPATCH_ID") || VERIFY_RC=$?
                 case "$VERIFY_RC" in
                   0) echo "  Verified feature PR: $FEATURE_PR" ;;
                   3) FEATURE_PR=""; CHAIN_NO_ACTION=true; echo "::notice::dev-loop feature completed without a verified PR; reviewer will not run" ;;
@@ -488,7 +497,7 @@ jobs:
               fi
 
               if [ "$CHAIN" = "dev-loop" ] && [ "$SKILLS" = "pr-review" ]; then
-                REVIEW_RESULT=$(bash scripts/dev-loop-review.sh verify "$FEATURE_PR" "$REVIEW_SHA") || {
+                REVIEW_RESULT=$(with_cross_repo_token bash scripts/dev-loop-review.sh verify "$FEATURE_PR" "$REVIEW_SHA") || {
                   echo "::error::dev-loop could not verify the review receipt against GitHub"
                   CHAIN_FAILED=true
                   break
@@ -505,7 +514,7 @@ jobs:
           if [ "$CHAIN" = "dev-loop" ] && [ "$CHAIN_FAILED" = "false" ] &&
              [ -n "$REVIEW_RESULT" ] &&
              [ "$(jq -r '.actionable' <<<"$REVIEW_RESULT")" = "true" ]; then
-            REPAIR_VAR=$(bash scripts/dev-loop-repair.sh repair-target "$FEATURE_PR" "$REVIEW_SHA") || {
+            REPAIR_VAR=$(with_cross_repo_token bash scripts/dev-loop-repair.sh repair-target "$FEATURE_PR" "$REVIEW_SHA") || {
               echo "::error::dev-loop review became stale before repair"
               CHAIN_FAILED=true
             }
@@ -513,7 +522,7 @@ jobs:
             if [ "$CHAIN_FAILED" = "false" ]; then
               REPAIR_CONTEXT="output/.chains/.chain-context-feature-repair.md"
               mkdir -p output/.chains
-              bash scripts/dev-loop-review.sh body "$FEATURE_PR" "$REVIEW_SHA" > "$REPAIR_CONTEXT"
+              with_cross_repo_token bash scripts/dev-loop-review.sh body "$FEATURE_PR" "$REVIEW_SHA" > "$REPAIR_CONTEXT"
               git add output/.chains/ 2>/dev/null || true
               if ! git diff --staged --quiet 2>/dev/null; then
                 git commit -m "chore(chain): context for bounded repair"
@@ -537,7 +546,7 @@ jobs:
             fi
 
             if [ "$CHAIN_FAILED" = "false" ]; then
-              REPAIRED_SHA=$(bash scripts/dev-loop-repair.sh verify-change "$FEATURE_PR" "$REVIEW_SHA") || {
+              REPAIRED_SHA=$(with_cross_repo_token bash scripts/dev-loop-repair.sh verify-change "$FEATURE_PR" "$REVIEW_SHA") || {
                 echo "::error::dev-loop repair did not produce a verifiable new PR head"
                 CHAIN_FAILED=true
               }
@@ -547,7 +556,7 @@ jobs:
               CHECK_RESULT=""
               for attempt in $(seq 1 60); do
                 CHECK_RC=0
-                CHECK_RESULT=$(bash scripts/dev-loop-repair.sh verify-checks "$FEATURE_PR" "$REPAIRED_SHA" 2>&1) || CHECK_RC=$?
+                CHECK_RESULT=$(with_cross_repo_token bash scripts/dev-loop-repair.sh verify-checks "$FEATURE_PR" "$REPAIRED_SHA" 2>&1) || CHECK_RC=$?
                 if [ "$CHECK_RC" -eq 0 ]; then
                   echo "  Verified repaired checks: $CHECK_RESULT"
                   break
@@ -590,7 +599,7 @@ jobs:
             fi
 
             if [ "$CHAIN_FAILED" = "false" ]; then
-              FINAL_REVIEW=$(bash scripts/dev-loop-review.sh verify "$FEATURE_PR" "$REPAIRED_SHA") || {
+              FINAL_REVIEW=$(with_cross_repo_token bash scripts/dev-loop-review.sh verify "$FEATURE_PR" "$REPAIRED_SHA") || {
                 echo "::error::dev-loop could not verify the re-review receipt"
                 CHAIN_FAILED=true
               }
@@ -623,7 +632,7 @@ jobs:
             fi
 
             if [ "$CHAIN_PROOF_MISSING" = "false" ]; then
-              PROOF_RESULT=$(bash scripts/dev-loop-proof.sh verify "$FEATURE_PR" "$PROOF_SHA") || {
+              PROOF_RESULT=$(with_cross_repo_token bash scripts/dev-loop-proof.sh verify "$FEATURE_PR" "$PROOF_SHA") || {
                 echo "::error::dev-loop has no verified live behavioral proof for $FEATURE_PR@$PROOF_SHA"
                 CHAIN_PROOF_MISSING=true
               }
@@ -658,7 +667,9 @@ jobs:
       - name: Update cron state
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
+          # Same-repo Issues API and git bookkeeping. Checkout still uses
+          # GH_GLOBAL so the cron-state commit keeps that identity.
+          GH_TOKEN: ${{ github.token }}
           STATE_BACKEND: ${{ vars.STATE_BACKEND }}
           _INPUT_CHAIN: ${{ inputs.chain }}
         run: |
