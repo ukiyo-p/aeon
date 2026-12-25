@@ -1,10 +1,12 @@
 {
   "skill": "prd-issues",
-  "last_analyzed": "2026-12-24T09:51:43Z",
+  "last_analyzed": "2026-12-25T09:30:20Z",
   "quality_score": 4,
-  "assessment": "The run created a real, dependency-ordered GitHub issue for an uncovered PRD recovery story, with accurate links and a correct skip of the repo without a PRD; the summary is thin but verifiable.",
-  "flags": [],
-  "avg_score": 3.33,
+  "assessment": "Create-mode no-op is a completed, well-structured coverage map: watched repos, PRD path, aeon skip, and issue links match the live queue and PRD, with a stale open-count (26 vs 30) that does not invent requirements.",
+  "flags": [
+    "stale_data"
+  ],
+  "avg_score": 3.38,
   "history": [
     {
       "date": "2026-11-29",
@@ -107,6 +109,12 @@
       "date": "2026-12-24",
       "score": 4,
       "ts": "2026-12-24T09:51:43Z",
+      "harness": "grok"
+    },
+    {
+      "date": "2026-12-25",
+      "score": 4,
+      "ts": "2026-12-25T09:30:20Z",
       "harness": "grok"
     }
   ]
