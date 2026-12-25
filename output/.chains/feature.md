@@ -1,24 +1,24 @@
 ✅ Feature built - ukiyo-p/aeon
 
-**Feature Built - 2026-12-24 - ukiyo-p/aeon**
+**Feature Built - 2026-12-25 - ukiyo-p/aeon**
 
-Health votes read the repo they were cast on
+State ledger reads the repo it was written to
 
-The command that counts thumbs-up and thumbs-down on a skill's health thread now looks at the repo the runner named, instead of the repo the checkout happens to be.
+The run-state ledger now folds comments from the repository named in GH_REPO. Before this, a scheduled run could write its events to the right issue and then read them back from a different repository, so the folded state came back empty.
 
 Why this matters:
-Opening a health thread and commenting on it already honor GH_REPO, and the runner always sets it. Counting votes did not. It asked GitHub for reactions on whatever repo the checkout was, which on a fork is not the repo the thread was opened on. The failed call was turned into a zero, so a thread people had voted on looked unvoted. Repair ranking reads that number first, so a voted regression sorted as if nobody cared.
+Every skill that reads cron state depends on this fold. ensure and append already honored GH_REPO, which the runner always sets. read asked GitHub for repos/{owner}/{repo}, and that placeholder is filled from the checkout. On a fork the checkout is not the repository the ledger was opened on, so the fold found no comments. materialize then refuses to replace a populated cron-state file with an empty fold, and every reader keeps the committed file while the ledger grows unread. That is the same shape already fixed for health votes, which is a separate open pull request.
 
 What was built:
-- scripts/health_issue.sh: the votes command uses GH_REPO when it is set, and falls back to the current checkout only when it is not. That is the same split the other two commands already make.
-- scripts/tests/test_health_issue.sh: an offline case where the stub answers 3 only when the request names GH_REPO. The live reaction call in the same file uses that same repo.
+- scripts/state_store.sh: read uses GH_REPO when it is set, and falls back to gh repo view only when it is not. That is the current-repo path ensure already takes. The trust filter is unchanged.
+- scripts/tests/test_state_store.sh: the fake gh records the comments URL. A new case fails when that URL is still repos/{owner}/{repo}.
 
 How it works:
-ensure and comment go through one helper that adds --repo when GH_REPO is set. votes was a direct API call with the {owner}/{repo} placeholder, which gh fills from the checkout. It now builds the repo the same way: GH_REPO when present, otherwise gh repo view. The test sources a stub gh that returns 3 for the GH_REPO URL and 0 for any other, then runs the real script. With the fix removed, that case returns 0. With it restored, it returns 3.
+The comments API has no --repo flag, so the repository has to be in the path. The script now builds repos/$repo/issues/N/comments from GH_REPO, and only asks the checkout when GH_REPO is unset. The offline suite passes, including the new case. With the fix stashed, that case fails and prints the old URL, api repos/{owner}/{repo}/issues/1/comments. shellcheck at error severity is clean on both files.
 
 What's next:
-The live round-trip in the same test file still needs HEALTH_ISSUE_LIVE=1. It was not run here, because it opens and closes a real issue.
+health_issue.sh votes still has the same placeholder and is already an open pull request. This change does not touch that file.
 
-PR: https://github.com/ukiyo-p/aeon/pull/43
+PR: https://github.com/ukiyo-p/aeon/pull/46
 
-🔗 https://github.com/ukiyo-p/aeon/pull/43
+🔗 https://github.com/ukiyo-p/aeon/pull/46
