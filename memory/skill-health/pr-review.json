@@ -1,0 +1,16 @@
+{
+  "skill": "pr-review",
+  "last_analyzed": "2026-12-25T09:28:56Z",
+  "quality_score": 4,
+  "assessment": "Correct default-branch no-op: all six open bot PRs skipped as bot-unknown-model, with matching log, no notify, and PR numbers that check out.",
+  "flags": [],
+  "avg_score": 4,
+  "history": [
+    {
+      "date": "2026-12-25",
+      "score": 4,
+      "ts": "2026-12-25T09:28:56Z",
+      "harness": "grok"
+    }
+  ]
+}

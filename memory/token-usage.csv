@@ -119,3 +119,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-24,prd-issues,grok-4.7,49425,5153,803968,0
 2026-12-24,feature,grok-4.7,155027,19471,6693504,0
 2026-12-24,feature,grok-4.7,178865,16182,11507328,0
+2026-12-25,pr-review,grok-4.7,48651,1584,203904,0
