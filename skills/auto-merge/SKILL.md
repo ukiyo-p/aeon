@@ -32,6 +32,7 @@ A PR merges only when every one of the following holds:
 - **No opt-out label**: none of {`do-not-merge`, `wip`, `hold`, `needs-review`, `blocked`} present.
 - **Mergeable state**: `mergeStateStatus == "CLEAN"` (this is stricter than `mergeable == "MERGEABLE"` — CLEAN additionally requires branch-protection gates to be satisfied).
 - **Reviews**: `reviewDecision != "CHANGES_REQUESTED"`.
+- **aeon-review receipts**: the latest trusted `aeon-review` receipt **at the PR's current head SHA** is not `blocked` and not `discussion-needed`. `pr-review` posts `COMMENT` reviews, so a flagged PR can still look `CLEAN` on a repo without required human approvals. Receipts for older SHAs are ignored. A later `approve-ready` at the same SHA supersedes an earlier blocking receipt. No receipt at the current head does not fail this gate.
 - **Checks**: every entry in `statusCheckRollup` has `conclusion` in `{SUCCESS, NEUTRAL, SKIPPED}`. Any `FAILURE`, `TIMED_OUT`, `CANCELLED`, `PENDING`, or `null` conclusion disqualifies the PR.
 - **Retry cap**: this PR has been attempted fewer than 3 times. A PR that has hit `MERGE_FAIL` three times across runs is paused — repeated failure on a CLEAN-looking PR usually means something subtle (a required check that didn't surface, branch-protection drift, token scope drift). Surface it and stop looping.
 
@@ -77,7 +78,13 @@ A PR merges only when every one of the following holds:
    ```
    A non-empty state (e.g. `QUEUED`, `AWAITING_CHECKS`, `MERGEABLE`) skips the PR as `SKIP:already-queued:<state>`. A failed lookup skips it as `SKIP:merge-queue-unknown`. Neither counts as an attempt: do not touch its `attempts`, and leave its state entry as is.
 
-3. **Apply the safety policy** to each PR. Record a verdict for every PR: either `MERGE` or `SKIP:<specific-reason>`. Reasons must name the failing gate — e.g. `SKIP:author-not-allowlisted:contributor123`, `SKIP:size-cap:823-lines`, `SKIP:mergeStateStatus=BEHIND`, `SKIP:label:do-not-merge`, `SKIP:check-failed:lint`, `SKIP:retry-cap:3-attempts`. Vague reasons like `SKIP:not-ready` are not acceptable.
+3. **Apply the safety policy** to each PR. Record a verdict for every PR: either `MERGE` or `SKIP:<specific-reason>`. Reasons must name the failing gate — e.g. `SKIP:author-not-allowlisted:contributor123`, `SKIP:size-cap:823-lines`, `SKIP:mergeStateStatus=BEHIND`, `SKIP:label:do-not-merge`, `SKIP:check-failed:lint`, `SKIP:retry-cap:3-attempts`, `SKIP:aeon-review:blocked`, `SKIP:aeon-review:discussion-needed`. Vague reasons like `SKIP:not-ready` are not acceptable.
+
+   After the other gates, check the current-head `aeon-review` receipt. Do not re-implement the receipt rules:
+   ```bash
+   ./scripts/aeon-review-gate.sh auto-merge-pr owner/repo#NUMBER
+   ```
+   stdout is `MERGE` or `SKIP:aeon-review:blocked` / `SKIP:aeon-review:discussion-needed`. Exit `0` → this gate passes; exit `1` → skip with that reason; exit `2` → skip as `SKIP:aeon-review-unavailable` and let the next run retry. A `COMMENT` review with a blocking receipt must skip even when `reviewDecision` is empty and `mergeStateStatus` is `CLEAN`.
 
 4. **Merge qualifying PRs**, up to MAX_AUTO_MERGE (default 3):
    - If `AUTO_MERGE_DRY_RUN=1`, log `DRY_RUN:would-merge #N` and continue — **do NOT** invoke merge.
@@ -122,7 +129,7 @@ A PR merges only when every one of the following holds:
    - `Skipped`: `#N SKIP:<reason>` per line
    - `Retry-capped`: `owner/repo#N — <last_error>` per line (empty if none)
    - `Totals`: `merged=X queued=Q qualified=Y considered=Z retry_capped=R`
-   - If zero qualified, include a verdict breakdown: `AUTO_MERGE_SKIP: 0/Z qualifying (behind=B blocked=L failing=F draft=D already-queued=U author-blocked=A size-blocked=S retry-capped=R)`
+   - If zero qualified, include a verdict breakdown: `AUTO_MERGE_SKIP: 0/Z qualifying (behind=B blocked=L failing=F draft=D already-queued=U author-blocked=A size-blocked=S retry-capped=R review-blocked=V)`
 
 ## Network note
 
@@ -131,6 +138,7 @@ A PR merges only when every one of the following holds:
 ## Constraints
 
 - Never merge a PR whose author is not allowlisted, even if every other gate is green.
+- Never merge a PR whose latest `aeon-review` receipt at the current head SHA is `blocked` or `discussion-needed`, even if `reviewDecision` is not `CHANGES_REQUESTED` and `mergeStateStatus` is `CLEAN`.
 - Never bypass the size cap without the explicit `auto-merge-large` label (set by a human, not a bot).
 - Never auto-retry a `MERGE_FAIL` within the same run — if the first merge attempt fails, log and move on.
 - After 3 failed attempts across runs, stop retrying that PR. Surface it once via the retry-cap notification and let the operator investigate.
