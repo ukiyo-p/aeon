@@ -65,12 +65,13 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
 - `isDraft: true`
 - title matches `^(WIP|\[WIP\]|Draft:)` (case-insensitive)
 - has label `no-review`, `do-not-merge`, `wip`, or `blocked`
-- author login contains `[bot]` (dependabot, renovate, etc.) or equals `aeonframework`: **skip only if the PR is from the same model as this run or its model is unknown.** Read `$AEON_MODEL` (the model this run uses) and the PR body's `<!-- aeon-model:X -->` marker. If a marker exists and `X != $AEON_MODEL`, the PR is reviewable — do not skip it (record `bot-different-model` in the run summary). Same model, no marker, or an empty `$AEON_MODEL` → skip (record `bot-same-model` or `bot-unknown-model`). This is what lets a claude review rework a qwen-authored bot PR while never re-reviewing output from the same model (including dependabot/renovate PRs, which never carry a marker).
-- this account already posted a receipt-bearing review on this PR at its current `headRefOid`. Ask GitHub:
+- model and SHA eligibility. Write the PR body to a temp file and ask the helper (do not re-implement these rules):
   ```bash
-  ./scripts/dev-loop-review.sh reviewed owner/repo#NUMBER <headRefOid>
+  ./scripts/pr-review-skip.sh decide owner/repo#NUMBER <headRefOid> "<author-login>" /tmp/pr-review-body-NUMBER.md
   ```
-  exit `0` → skip as `dup-SHA`; exit `2` (the reviews could not be read) → skip as `review-check-unavailable` and let the next run decide; exit `1` → not yet reviewed at this commit. It counts exactly what the dev-loop gate counts, so a second review can never make the gate see two receipts. It works on either token: with `GH_GLOBAL` it counts that account's reviews, and on the `GITHUB_TOKEN` fallback (which cannot read `/user`) it counts `github-actions[bot]`, the login that token reviews as.
+  stdout is `review:<reason>` or `skip:<reason>`. Exit `0` → review; exit `1` → skip with that reason; exit `2` → skip as `review-check-unavailable` and let the next run decide.
+  The helper skips a bot PR (`[bot]` in the login, or `aeonframework`) only when its `<!-- aeon-model:X -->` marker equals this run's `$AEON_MODEL` (`skip:bot-same-model`). Unmarked / unknown-model bot PRs are reviewable (`review:bot-unknown-model`), as are bot PRs from a different model (`review:bot-different-model`). An empty or unset `$AEON_MODEL` cannot match a recorded model, so those PRs stay reviewable. Human PRs are `review:human`.
+  After the model check, the helper asks GitHub whether this account already posted a receipt-bearing review at the current `headRefOid` (`./scripts/dev-loop-review.sh reviewed`). A matching receipt → `skip:dup-SHA`. A new head SHA (new commits, rebase, or force-push) is reviewable again. Comment-only `updatedAt` changes do not reopen review. This applies to unknown-model PRs the same way as every other eligible PR: once reviewed at a commit, later runs skip until the code changes.
 - a bot reviewer (`coderabbitai`, `copilot-pull-request-reviewer`, `claude`) posted a review in the last 30 min — skip to avoid piling on. Check via:
   ```bash
   gh api repos/owner/repo/pulls/NUMBER/reviews --jq '.[] | {user: .user.login, submitted_at}'
@@ -177,7 +178,7 @@ the receipt, and the notification gate uses the verdict line as its signal.
 Send **one** combined message per run via `./notify`:
 ```
 **PR Review - ${today}**
-Reviewed N, skipped K (drafts: x, bots: y [same-model z1, unknown z2], dup-SHA: z, bot-reviewed-recently: w).
+Reviewed N, skipped K (drafts: x, bots: y [same-model z1], dup-SHA: z, bot-reviewed-recently: w).
 - owner/repo#123: [verdict] - N critical, M issues
 ```
 
