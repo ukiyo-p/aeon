@@ -50,6 +50,14 @@ yq '.jobs.schedule.steps[] | select(.name == "Determine and dispatch scheduled s
   "$REPO/.github/workflows/scheduler.yml" > "$TMP/tick.sh"
 [ -s "$TMP/tick.sh" ] || { echo "FAIL - could not extract the scheduler step"; exit 1; }
 
+# Dispatch authenticates as the workflow token. GH_GLOBAL is a PAT and GitHub
+# rejects its workflow_dispatch calls with HTTP 403, while the tick still ends
+# green because a failed dispatch is only a warning.
+DISPATCH_TOKEN=$(yq -r '.jobs.schedule.steps[] | select(.name == "Determine and dispatch scheduled skills") | .env.GH_TOKEN' \
+  "$REPO/.github/workflows/scheduler.yml")
+[ "$DISPATCH_TOKEN" = '${{ github.token }}' ] && ok "scheduler dispatch uses github.token" \
+  || bad "scheduler dispatch GH_TOKEN is '$DISPATCH_TOKEN', want github.token"
+
 # Fake gh (records `workflow run` calls), no-op sleep, and a date pinned to
 # $FAKE_NOW whenever the caller asks for "now" (no -d).
 mkdir -p "$TMP/bin"
