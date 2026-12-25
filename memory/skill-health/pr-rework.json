@@ -1,0 +1,16 @@
+{
+  "skill": "pr-rework",
+  "last_analyzed": "2026-12-25T09:29:51Z",
+  "quality_score": 4,
+  "assessment": "Correct fleet no-op: six open bot-authored PRs on the watched repos had no aeon-review receipts, so zero reworks and no notify matches the skill and is independently verifiable.",
+  "flags": [],
+  "avg_score": 4,
+  "history": [
+    {
+      "date": "2026-12-25",
+      "score": 4,
+      "ts": "2026-12-25T09:29:51Z",
+      "harness": "grok"
+    }
+  ]
+}

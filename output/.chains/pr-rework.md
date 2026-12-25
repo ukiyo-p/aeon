@@ -1,27 +1,9 @@
-Scan complete. No PR qualified for rework this run — log-only, no notification per step 6.
+I'll read the skill and follow it.The skill is a fleet-wide rework of open PRs with unresolved review findings. I'll load memory, recent logs, and the watched-repo list first.`${var}` is empty, so this is a fleet scan of both watched repos. I'll list open PRs and their review receipts.All 6 open PRs are bot-authored, so they are out of scope. I'll still pull review receipts so the skip log matches the skill's checks.The review queries returned empty. I'll confirm whether those PRs have any reviews at all, and whether the receipt lives in comments instead.Reviews are empty. I'll check issue comments, since the receipt might be posted there.Issue comments are empty too. I'll check review comments and confirm the pulls listing is complete.No receipts on any open PR, and every author is a bot, so nothing qualifies for rework. I'll confirm today's log file and append the run summary.Today's log does not exist yet. I'll create it with the fleet-scan result.Fleet scan found nothing to rework. No notification sent.
 
-## PR Rework — 2026-12-23 (fleet mode)
+Scanned 6 open PRs across `ukiyo-p/ukiyo` (#79, #78, #77, #75) and `ukiyo-p/aeon` (#43, #42). Every one is authored by `ukiyo-runner-bot[bot]`, and none has an `aeon-review` receipt (0 reviews, 0 issue comments, 0 review comments). Bot-authored PRs are excluded and route to `auto-merge`.
 
-**Scope:** both watched repos, 11 open PRs scanned (ukiyo-p/ukiyo: #70, #69, #67, #66, #65, #52, #51, #50; ukiyo-p/aeon: #30, #29, #28).
+- Found: 0 PRs with unresolved findings
+- Reworked: 0
+- Skipped: 6 (all bot-authored)
 
-**Result: 0 PRs reworked, 0 qualifying.** Every open PR falls into a skip category:
-
-| Reason | PRs |
-|---|---|
-| Bot-authored (route to `auto-merge`) | ukiyo#70, #69, #67, #66, #52 (runner-bot), #65 (aikido-autofix); aeon#30, #29, #28 |
-| Already `approve-ready` at current head | ukiyo#51 @ab97576d, ukiyo#50 @ba76185f |
-| Stale receipt SHA | ukiyo#52 (`approve-ready`@a77acc22 vs head 17f5f187) — also bot-authored |
-
-**Method:** parsed every `<!-- aeon-review:{...} -->` marker on every open PR against the live API and compared each receipt's `sha` to `.head.sha`, rather than inheriting `pr-review`'s skip list.
-
-Three PRs carry a receipt at their exact head SHA, and **all three are bot-authored**, so none reaches step 2: ukiyo#70 @95a2047b `discussion-needed` (1 issue — `counted_existing` at `crates/storage/storage-placement/src/lib.rs:98` ignores replica state), ukiyo#66 @62a5be3f `discussion-needed` (1 issue), ukiyo#69 and #67 and aeon#30 `approve-ready`.
-
-**Resolved since yesterday:** aeon#23 — the blocked-fork PR that blocked two consecutive runs — is now **closed unmerged** (17:20 UTC); aeon#21 and #22 merged at 17:49 UTC. No blocked-fork PR remains in the open set. aeon#29 picked up a commit at 17:52 UTC, so its `approve-ready` receipt is now stale and the next `pr-review` will re-review it.
-
-**No `./notify` sent** — no rework and no critical finding on a non-bot PR.
-**No clones or pushes** — the run checkout was never touched.
-
-## Summary
-- Scanned 11 open PRs across ukiyo-p/ukiyo and ukiyo-p/aeon; all skipped (8 bot, 2 already approved at head, 1 stale SHA).
-- Created `memory/logs/2026-12-23.md` with the `### pr-rework` entry.
-- Follow-up: none for this skill. The two remaining unresolved `discussion-needed` findings (ukiyo#70, ukiyo#66) sit on bot-authored PRs and are outside this skill's constraints — they'd need `auto-merge` or a human decision.
+Logged to `memory/logs/2026-12-25.md`.
