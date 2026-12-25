@@ -60,7 +60,10 @@ jobs:
 
       - name: Determine and dispatch scheduled skills
         env:
-          GH_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
+          # Same-repo workflow_dispatch needs the Actions token. GH_GLOBAL is a
+          # PAT and 403s here ("Resource not accessible by personal access token");
+          # checkout still uses GH_GLOBAL so cron-state commits keep that identity.
+          GH_TOKEN: ${{ github.token }}
           STATE_BACKEND: ${{ vars.STATE_BACKEND }}
           BREAKER_THRESHOLD_OVERRIDE: ${{ vars.BREAKER_THRESHOLD }}
           BREAKER_COOLDOWN_OVERRIDE: ${{ vars.BREAKER_COOLDOWN_MIN }}

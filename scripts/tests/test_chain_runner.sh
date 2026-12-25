@@ -21,6 +21,21 @@ fail=0
 ok() { pass=$((pass + 1)); }
 no() { fail=$((fail + 1)); printf 'FAIL: %s\n' "$1"; }
 
+# Same-repo dispatch authenticates as the workflow token. GH_GLOBAL stays
+# bound for the cross-repo dev-loop calls, which GITHUB_TOKEN cannot make.
+awk '
+  $0 == "      - name: Run chain" { on=1; next }
+  on && $0 ~ /^      - name:/ { exit }
+  on && $0 ~ /GH_TOKEN: \$\{\{ github\.token \}\}/ { token=1 }
+  on && $0 ~ /GH_GLOBAL: \$\{\{ secrets\.GH_GLOBAL \}\}/ { global=1 }
+  END { exit (token && global) ? 0 : 1 }
+' "$WORKFLOW" && ok || no "Run chain must dispatch with github.token and keep GH_GLOBAL for cross-repo calls"
+grep -q 'with_cross_repo_token bash scripts/dev-loop-pr.sh validate-owned-target' "$WORKFLOW" \
+  && ok || no "dev-loop ownership check must use the cross-repo token"
+grep -q 'gh workflow run "$RUNNER_WF"' "$WORKFLOW" \
+  && ! grep -q 'with_cross_repo_token gh workflow run' "$WORKFLOW" \
+  && ok || no "skill dispatch must stay on github.token"
+
 # The fake CLI records dispatches and returns both runs in reverse order.
 cat > "$TMP/bin/gh" <<'FAKE_GH'
 #!/usr/bin/env bash
