@@ -112,12 +112,22 @@ actor_login() {
 # issue, and an unfiltered fold let a drive-by comment (e.g. a far-future ts)
 # suppress a skill or trip its breaker.
 _read() {
-  local n="${1:?issue number required}" me
+  local n="${1:?issue number required}" me repo
   me=$(actor_login)
+  # ensure and append already honor GH_REPO. The comments API has no --repo
+  # flag, and {owner}/{repo} is the checkout: on a fork that is not the repo
+  # the ledger was opened on, so the fold reads nothing and materialize keeps
+  # the committed file. Fall back to the checkout only when GH_REPO is unset,
+  # which is the current-repo path ensure already takes.
+  if [ -n "${GH_REPO:-}" ]; then
+    repo="$GH_REPO"
+  else
+    repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+  fi
   # Report the resolved principal: an empty fold is otherwise indistinguishable
   # from a fold that trusted nobody, which is the failure this hides.
   echo "state_store: folding ledger #$n as $me" >&2
-  gh api "repos/{owner}/{repo}/issues/$n/comments" --paginate 2>/dev/null \
+  gh api "repos/$repo/issues/$n/comments" --paginate 2>/dev/null \
     | jq -r --arg me "$me" '.[]
         | select((.user.login // "") as $l
             | ($me != "" and $l == $me)
