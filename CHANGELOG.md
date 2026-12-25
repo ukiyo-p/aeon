@@ -23,6 +23,8 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
+- **`pr-review` reviews unknown-model bot PRs and still skips unchanged heads.** A bot PR is skipped on the model check only when its `<!-- aeon-model:... -->` marker matches this run's `$AEON_MODEL`. Unmarked PRs, and runs with an empty `$AEON_MODEL`, are reviewable. `scripts/pr-review-skip.sh` applies that rule and the existing SHA receipt check, so a PR already reviewed at its current head is not reviewed again until the code changes.
+
 - **The `aeon.yml` Run step body moved to `scripts/run-skill.sh`.** Inline, its `run:` scalar hit
   GitHub's 21,000-character expression limit and the whole workflow failed at parse time (zero
   jobs). The step is now a one-liner — `bash <(git show "$GITHUB_SHA:scripts/run-skill.sh")` —

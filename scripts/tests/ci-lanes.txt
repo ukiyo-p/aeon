@@ -97,6 +97,7 @@
 3 | Standing instructions restore tests | bash scripts/tests/test_standing_instructions_restore.sh
 1 | dev-loop deterministic handoff tests | bash scripts/tests/test_dev_loop_handoff.sh
 8 | dev-loop review contract tests | bash scripts/tests/test_dev_loop_review.sh
+8 | pr-review skip rules (model + unchanged SHA) | bash scripts/tests/test_pr_review_skip.sh
 3 | dev-loop bounded repair gate tests | bash scripts/tests/test_dev_loop_repair.sh
 6 | dev-loop live proof gate tests | bash scripts/tests/test_dev_loop_proof.sh
 6 | dev-loop verify-run proof gate tests | bash scripts/tests/test_dev_loop_proof_verify_run.sh

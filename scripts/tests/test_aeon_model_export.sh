@@ -2,10 +2,11 @@
 # AEON_MODEL export + pr-review harness/model resolution.
 #
 # feature writes <!-- aeon-model:$AEON_MODEL --> on PRs it opens; pr-review
-# compares that marker to $AEON_MODEL. The live runner is diel-cloud.yml, whose
+# compares that marker to $AEON_MODEL and skips only a same-model match.
+# Unmarked bot PRs stay reviewable. The live runner is diel-cloud.yml, whose
 # Run step is inlined (aeon.yml executes scripts/run-skill.sh, which already
-# exports the variable). An empty AEON_MODEL makes every bot PR skip as
-# bot-unknown-model.
+# exports the variable). An empty AEON_MODEL cannot match a recorded model,
+# so those PRs stay reviewable.
 #
 # Run: bash scripts/tests/test_aeon_model_export.sh
 set -uo pipefail
