@@ -1,3 +1,3 @@
-I'll read the heartbeat skill and follow it.The selector is empty, so this is the ambient fleet check. I'll load memory, recent logs, and cron state first.Fleet state is loaded. Next I’ll check schedules, open PRs and issues, and the current time so the status page uses a real timestamp.NOW is 2026-12-25 09:28 UTC. I'll check open PRs and urgent issues, and confirm which skills are enabled.P0 is clean and nothing needs a notification. I'll regenerate the status page and log the run.The skill table should be ordered by last run. I'll fix that sort.HEARTBEAT_OK · STATUS_PAGE=OK
+⚠️ Heartbeat
 
-Fleet is healthy. All 8 enabled skills last succeeded, with no consecutive failures and success rates from 82% to 100%. No stalled PRs, no urgent issues, and no skill past twice its schedule interval. Status page regenerated at 2026-12-25 09:28 UTC. No notification sent.
+🟡 STALLED: ukiyo-p/ukiyo#75 (open 32h), #77 (open 31h), #78 (open 30h), #79 (open 27h); ukiyo-p/aeon#42 (open 30h), #43 (open 27h). All bot-authored, updated 3.6h ago by pr-review, waiting on CODEOWNER review. aeon#46 is 7h old (under the bar).
