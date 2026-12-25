@@ -1,24 +1,24 @@
-✅ Feature built - ukiyo-p/aeon
+✅ Feature Built - ukiyo-p/ukiyo
 
-**Feature Built - 2026-12-25 - ukiyo-p/aeon**
+**Feature Built - 2026-12-25 - ukiyo-p/ukiyo**
 
-State ledger reads the repo it was written to
+Journal fields survive record separators
 
-The run-state ledger now folds comments from the repository named in GH_REPO. Before this, a scheduled run could write its events to the right issue and then read them back from a different repository, so the folded state came back empty.
+A job journal can now store a checkpoint name or a failure reason that contains a tab, a newline, or a carriage return, and read it back unchanged after a restart. Before this, any of those characters made the write fail, so that step was never recorded.
 
 Why this matters:
-Every skill that reads cron state depends on this fold. ensure and append already honored GH_REPO, which the runner always sets. read asked GitHub for repos/{owner}/{repo}, and that placeholder is filled from the checkout. On a fork the checkout is not the repository the ledger was opened on, so the fold found no comments. materialize then refuses to replace a populated cron-state file with an empty fold, and every reader keeps the committed file while the ledger grows unread. That is the same shape already fixed for health votes, which is a separate open pull request.
+The journal is what a restarted drain or copy rebuilds from. A step whose name included a tab, or a failure whose reason included a line break, could not be appended at all. The restart then had no record of work that had already started. The encoder already contained the escapes for those characters, but it rejected the characters before it could use them, so the escapes never ran.
 
 What was built:
-- scripts/state_store.sh: read uses GH_REPO when it is set, and falls back to gh repo view only when it is not. That is the current-repo path ensure already takes. The trust filter is unchanged.
-- scripts/tests/test_state_store.sh: the fake gh records the comments URL. A new case fails when that URL is still repos/{owner}/{repo}.
+- crates/storage/storage-scheduler/src/lib.rs: encode_field now percent-encodes tab, newline, and carriage return, and still refuses an empty field. A percent is refused too, because the reader only understands the three separator escapes and a recorded percent would be a line the restart could not read.
+- crates/storage/storage-scheduler/src/lib.rs: a round-trip test writes a checkpoint name and a failure reason that contain those separators, reopens the journal, and checks the values come back unchanged. A second test checks that an empty field and a percent are refused and that neither refusal writes a record.
 
 How it works:
-The comments API has no --repo flag, so the repository has to be in the path. The script now builds repos/$repo/issues/N/comments from GH_REPO, and only asks the checkout when GH_REPO is unset. The offline suite passes, including the new case. With the fix stashed, that case fails and prints the old URL, api repos/{owner}/{repo}/issues/1/comments. shellcheck at error severity is clean on both files.
+The journal stores one record per line, with tabs between the fields. A tab, a newline, or a carriage return inside a field would split that record, so those three bytes are written as %09, %0A, and %0D and turned back into the original characters on replay. The old code rejected those bytes first and then tried to encode them, which meant the encoding was dead. Empty stays refused because the reader treats an empty field as a broken record. A percent stays refused for the same reason: the reader accepts only those three escapes, and writing a percent would store a line the next open would reject.
 
 What's next:
-health_issue.sh votes still has the same placeholder and is already an open pull request. This change does not touch that file.
+A name that needs a literal percent still cannot be recorded. Teaching the reader the %25 escape, and then allowing a percent through the writer, is the follow-up. It is a format change and belongs in its own change.
 
-PR: https://github.com/ukiyo-p/aeon/pull/46
+PR: https://github.com/ukiyo-p/ukiyo/pull/80
 
-🔗 https://github.com/ukiyo-p/aeon/pull/46
+🔗 https://github.com/ukiyo-p/ukiyo/pull/80
