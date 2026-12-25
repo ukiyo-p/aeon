@@ -1,6 +1,5 @@
 # Long-term Memory
-*Last consolidated: never*
-
+*Last consolidated: 2026-12-25*
 ## About This Repo
 - Autonomous agent running on GitHub Actions via a coding-agent harness (Claude Code by default)
 - Slack notification/inbound channel: `ukiyo` (renamed from `aeon` on 2026-12-19; wired by `SLACK_CHANNEL_ID` + webhook, so the name is cosmetic)
@@ -18,15 +17,11 @@
 |-------|------|-------|
 
 ## Lessons Learned
-- (none yet - durable lessons from runs get promoted here by `memory-flush` / `reflect`)
+- App-token `/user` 403: resolve the login from `gh auth status`, never the error body. Shared helper is `scripts/lib/actor.sh` (aeon #29/#30/#33/#37). Detail: [topics/lessons.md](topics/lessons.md). [source: logs/2026-12-23#feature]
+- `gh pr view --json files` is capped; paginate `pulls/N/files` for large PRs. Per-page jq is per-page. [source: logs/2026-12-22#feature]
+- Do not restore `.github/workflows/ci-tests.yml`: deleted on purpose in `1e9cc64e` (2026-12-08). [source: logs/2026-12-23#feature]
+- OKF: correcting certified `docs/architecture/storage-resilience-core.md` resets `human_reviewed`. Operator call, not a bundled PR. [source: logs/2026-12-23#feature]
 
 ## Next Priorities
-- Configure notification channels (Telegram, Discord, or Slack)
-- Run a first skill (`heartbeat` is on by default), then enable a few more
-
-## Recent Activity (2026-12-18)
-- PR review: Reviewed 3 PRs from macmiranda
-  - #51: discussion-needed (1 issue - plan reproducibility depends on placement target order)
-  - #50: approve-ready (no blockers, comprehensive test suite)
-  - #49: discussion-needed (3 issues - error handling imprecision in derive_key_from_password, derive_subkey, verify)
-- Skipped 4 bot-authored PRs (#61, #58, #56, #52) — authored by ukiyo-runner-bot[bot]
+- CODEOWNER review of open approve-ready PRs: ukiyo #75/#77/#78, aeon #42/#43/#46. #79 is discussion-needed. [source: logs/2026-12-25#pr-review]
+- After #34 merged, confirm `aeon.yml` readers (`chain-runner.yml`, `run-skill.sh`, `skill-executor.ts`) resolve both names. [source: logs/2026-12-23#pr-review]

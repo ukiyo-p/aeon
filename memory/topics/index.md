@@ -4,3 +4,5 @@ Durable knowledge notes live under `memory/topics/`, one concept per markdown fi
 
 # Reference
 
+- [lessons.md](lessons.md) — durable lessons (App-token actor resolution, paginated PR files, ci-tests deletion, OKF reset)
+
