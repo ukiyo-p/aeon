@@ -119,5 +119,15 @@
     "success_rate": 1,
     "last_error": null,
     "last_dispatch": "2026-12-19T14:36:01Z"
+  },
+  "memory-flush": {
+    "last_status": "success",
+    "last_success": "2026-12-25T13:17:40Z",
+    "total_runs": 1,
+    "total_successes": 1,
+    "total_failures": 0,
+    "consecutive_failures": 0,
+    "success_rate": 1,
+    "last_error": null
   }
 }
