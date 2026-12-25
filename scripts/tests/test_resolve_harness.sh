@@ -214,6 +214,21 @@ mkfixture codex openai/gpt-5
   && pass "per-skill model reaches HARNESS_MODEL" || bad "per-skill model (got '$(get HARNESS_MODEL odd-one)')"
 [ -z "$(get MODEL_ARG odd-one)" ] \
   && pass "per-skill model still not forwarded to vibe" || bad "vibe must not receive --model"
+# Instance shape: global grok + grok-4.7, pr-review pinned to vibe + DeepSeek.
+# grok-* is skipped for vibe, so the per-skill OpenRouter id must become
+# HARNESS_MODEL (the id install-harness.sh bakes into vibe's config alias).
+{ echo "model: grok-4.7"; echo "harness: grok"; echo "skills:"
+  echo '  feature: { enabled: true, schedule: "0 13 * * *", var: "" }'
+  echo '  pr-review: { enabled: true, schedule: "0 19 * * *", var: "", harness: "vibe", model: "deepseek/deepseek-v4.1-flash" }'
+} > diel-cloud.yml
+[ "$(get HARNESS pr-review)" = "vibe" ] \
+  && pass "pr-review: per-skill vibe harness beats global grok" || bad "pr-review harness (got '$(get HARNESS pr-review)')"
+[ "$(get HARNESS_MODEL pr-review)" = "deepseek/deepseek-v4.1-flash" ] \
+  && pass "pr-review: per-skill DeepSeek id reaches HARNESS_MODEL" || bad "pr-review model (got '$(get HARNESS_MODEL pr-review)')"
+[ -z "$(get MODEL_ARG pr-review)" ] \
+  && pass "pr-review: vibe still gets no --model (config alias decides)" || bad "pr-review vibe MODEL_ARG"
+[ "$(get HARNESS feature)" = "grok" ] \
+  && pass "feature stays on the global grok harness" || bad "feature harness (got '$(get HARNESS feature)')"
 
 # --- 5b. block-style entries ------------------------------------------------
 # The config's comment documents the block shape for model:; harness:/model: on a

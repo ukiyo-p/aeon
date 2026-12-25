@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# AEON_MODEL export + pr-review harness/model resolution.
+#
+# feature writes <!-- aeon-model:$AEON_MODEL --> on PRs it opens; pr-review
+# compares that marker to $AEON_MODEL. The live runner is diel-cloud.yml, whose
+# Run step is inlined (aeon.yml executes scripts/run-skill.sh, which already
+# exports the variable). An empty AEON_MODEL makes every bot PR skip as
+# bot-unknown-model.
+#
+# Run: bash scripts/tests/test_aeon_model_export.sh
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT" || exit 1
+# shellcheck source=scripts/tests/lib/runner-paths.sh
+. "$ROOT/scripts/tests/lib/runner-paths.sh"
+fail=0
+pass() { echo "ok   - $1"; }
+bad()  { echo "FAIL - $1"; fail=1; }
+
+WF="$(runner_workflow "$ROOT")"
+CFG="$(config_file "$ROOT")"
+RUN_SKILL="$ROOT/scripts/run-skill.sh"
+RESOLVE="$ROOT/scripts/resolve-harness.sh"
+
+# --- 1. both run paths export the banner model --------------------------------
+if grep -q 'export AEON_MODEL="$BANNER_MODEL"' "$RUN_SKILL"; then
+  pass "run-skill.sh exports AEON_MODEL from BANNER_MODEL"
+else
+  bad "run-skill.sh missing export AEON_MODEL=\"\$BANNER_MODEL\""
+fi
+
+# The live runner inlines Run, so the export has to live in that scalar too.
+if python3 - "$WF" <<'PY'
+import sys, yaml
+wf = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))
+run = None
+for job in wf.get("jobs", {}).values():
+    for step in job.get("steps", []) or []:
+        if isinstance(step, dict) and step.get("name") == "Run":
+            run = step.get("run")
+            break
+if not isinstance(run, str):
+    raise SystemExit("Run step missing")
+# aeon.yml's Run is a one-liner that executes run-skill.sh; diel-cloud.yml inlines.
+if "scripts/run-skill.sh" in run and "export AEON_MODEL" not in run:
+    raise SystemExit(0)
+if 'export AEON_MODEL="$BANNER_MODEL"' not in run:
+    raise SystemExit("inline Run step does not export AEON_MODEL from BANNER_MODEL")
+# Export after the banner is chosen, before the harness starts.
+banner = run.find('BANNER_MODEL="${RH_HARNESS_MODEL:-$MODEL}"')
+export = run.find('export AEON_MODEL="$BANNER_MODEL"')
+if banner < 0 or export < 0 or export < banner:
+    raise SystemExit("AEON_MODEL export is missing or precedes BANNER_MODEL")
+if len(run) > 20500:
+    raise SystemExit(f"Run step is {len(run)} characters (guard 20500)")
+PY
+then
+  pass "runner workflow exports AEON_MODEL (or delegates to run-skill.sh)"
+else
+  bad "runner workflow AEON_MODEL export"
+fi
+
+# --- 2. banner model is the id that actually runs -----------------------------
+banner() {  # banner HARNESS MODEL RH_HARNESS_MODEL
+  local HARNESS="$1" MODEL="$2" RH_HARNESS_MODEL="$3" BANNER_MODEL
+  case "$HARNESS" in
+    claude|grok) BANNER_MODEL="$MODEL" ;;
+    *)           BANNER_MODEL="${RH_HARNESS_MODEL:-$MODEL}" ;;
+  esac
+  printf '%s' "$BANNER_MODEL"
+}
+[ "$(banner grok grok-4.7 '')" = "grok-4.7" ] \
+  && pass "grok banner is the native grok id" || bad "grok banner"
+[ "$(banner vibe grok-4.7 'deepseek/deepseek-v4.1-flash')" = "deepseek/deepseek-v4.1-flash" ] \
+  && pass "vibe banner is the resolved harness model, not grok-4.7" || bad "vibe banner"
+
+# --- 3. live config: feature on grok, pr-review on vibe + DeepSeek ------------
+# Unquoted harness:/model: is silently ignored (skill_entry.sh requires quotes).
+ENTRY=$(bash "$ROOT/scripts/skill_entry.sh" pr-review "$CFG")
+case "$ENTRY" in
+  *'harness: "vibe"'*) pass "pr-review harness override is double-quoted" ;;
+  *) bad "pr-review harness override missing or unquoted (got: $ENTRY)" ;;
+esac
+case "$ENTRY" in
+  *'model: "deepseek/deepseek-v4.1-flash"'*) pass "pr-review model is the vibe-supported DeepSeek id" ;;
+  *) bad "pr-review model override (got: $ENTRY)" ;;
+esac
+
+# Native Mistral auth would ignore the DeepSeek pick; resolve as OpenRouter.
+get() {
+  local key="$1" skill="$2"
+  env -u MISTRAL_API_KEY -u INPUT_HARNESS -u INPUT_MODEL -u HARNESS_MODEL \
+    bash "$RESOLVE" "$skill" 2>/dev/null | sed -n "s/^${key}=//p"
+}
+[ "$(get HARNESS pr-review)" = "vibe" ] \
+  && pass "live config: pr-review resolves to vibe" || bad "live pr-review harness (got '$(get HARNESS pr-review)')"
+[ "$(get HARNESS_MODEL pr-review)" = "deepseek/deepseek-v4.1-flash" ] \
+  && pass "live config: pr-review HARNESS_MODEL is DeepSeek V4.1 Flash" || bad "live pr-review model (got '$(get HARNESS_MODEL pr-review)')"
+[ -z "$(get MODEL_ARG pr-review)" ] \
+  && pass "live config: vibe MODEL_ARG stays empty (staged alias)" || bad "live pr-review MODEL_ARG"
+[ "$(get AUTH_MODE pr-review)" = "openrouter" ] \
+  && pass "live config: pr-review vibe auth is OpenRouter without MISTRAL_API_KEY" || bad "live pr-review auth (got '$(get AUTH_MODE pr-review)')"
+[ "$(get HARNESS feature)" = "grok" ] \
+  && pass "live config: feature stays on grok" || bad "live feature harness (got '$(get HARNESS feature)')"
+
+# feature's grok banner vs pr-review's DeepSeek banner must differ, otherwise
+# pr-review would skip the bot PRs as bot-same-model once receipts exist.
+FEATURE_MODEL=$(banner grok grok-4.7 '')
+REVIEW_MODEL=$(get HARNESS_MODEL pr-review)
+if [ -n "$FEATURE_MODEL" ] && [ -n "$REVIEW_MODEL" ] && [ "$FEATURE_MODEL" != "$REVIEW_MODEL" ]; then
+  pass "feature ($FEATURE_MODEL) and pr-review ($REVIEW_MODEL) resolve to different models"
+else
+  bad "feature/pr-review models are not distinct ($FEATURE_MODEL vs $REVIEW_MODEL)"
+fi
+
+echo "---"
+[ "$fail" = "0" ] && echo "ALL PASS" || echo "SOME FAILED"
+exit "$fail"
