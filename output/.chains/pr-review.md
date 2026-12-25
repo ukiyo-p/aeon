@@ -1,14 +1,10 @@
 ℹ️ PR Review - 2026-12-25
 
 **PR Review - 2026-12-25**
-Reviewed 7, skipped 0 (drafts: 0, bots: 0, dup-SHA: 0, bot-reviewed-recently: 0).
 
-- ukiyo-p/ukiyo#79: discussion-needed - 0 critical, 1 issue
-- ukiyo-p/ukiyo#78: approve-ready - 0 critical, 0 issues
-- ukiyo-p/ukiyo#77: approve-ready - 0 critical, 0 issues
-- ukiyo-p/ukiyo#75: approve-ready - 0 critical, 0 issues (test-only)
-- ukiyo-p/aeon#46: approve-ready - 0 critical, 0 issues
-- ukiyo-p/aeon#43: approve-ready - 0 critical, 0 issues
-- ukiyo-p/aeon#42: approve-ready - 0 critical, 0 issues
+Reviewed 2, skipped 6 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 6, bot-reviewed-recently: 0).
 
-Note: all seven PRs are `ukiyo-runner-bot[bot]`-authored with no `<!-- aeon-model:X -->` marker. The skip helper now returns `review:bot-unknown-model` (exit 0) for these, so this run reviewed them rather than skipping - the prior run's log recorded them as skipped, which no longer matches the helper's behaviour.
+- ukiyo-p/ukiyo#80: blocked - 1 critical, 0 issues (new PR; encoder now rejects any `%` field)
+- ukiyo-p/ukiyo#79: approve-ready - 0 critical, 0 issues (rework, new head SHA)
+
+#80 adds a `value.contains('%')` guard that main does not have: `main` writes `%25` and `decode_field` still decodes it, so a checkpoint like `disk 95% full` can no longer be journaled. The PR's comment calling `%25` a dead escape is false.
