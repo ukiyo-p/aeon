@@ -69,6 +69,37 @@ matrix receipt_duplicate reject 'mutate "$d" comments.json ". + [.[1]]"'
 matrix receipt_from_stranger reject 'mutate "$d" comments.json ".[1].user.login = \"mallory\""'
 matrix pr_head_moved reject 'mutate "$d" "$PULL" ".head.sha = \"$OLD\""'
 
+# An App installation token cannot read /user: the CLI prints the error body on
+# stdout and exits 1. The gate has to match the proof comment as the login
+# `gh auth status` reports, not as that JSON blob and not as github-actions[bot].
+d=$WORK/app_token
+base "$d"
+sync_comments "$d"
+printf '%s\n' '{"message":"Resource not accessible by integration","status":"403"}' > "$d/$(stub_name user)"
+printf '403\n' > "$d/$(stub_name user).http"
+if GH_AUTH_LOGIN=$PROVER dlp_accepts "$d"; then
+  ok "app token matches its own proof through auth status"
+else
+  bad "app token rejected its own proof: $(cat "$d/dlp.err")"
+fi
+if grep -q 'matching proof as '"$PROVER" "$d/dlp.err"; then
+  ok "app token reports the login it matched as"
+else
+  bad "app token did not report its resolved login: $(cat "$d/dlp.err")"
+fi
+# The same 403 with no auth-status login falls back to github-actions[bot],
+# which owns neither the comment nor the evidence run, so the gate refuses.
+d=$WORK/app_token_no_status
+base "$d"
+sync_comments "$d"
+printf '%s\n' '{"message":"Resource not accessible by integration","status":"403"}' > "$d/$(stub_name user)"
+printf '403\n' > "$d/$(stub_name user).http"
+if dlp_accepts "$d"; then
+  bad "a 403 with no resolvable login unexpectedly accepted"
+else
+  ok "a 403 with no resolvable login fails closed"
+fi
+
 # missing evidence: when scripts/epoch-evidence.sh is absent next to dev-loop-proof.sh,
 # a verify-run receipt must fail closed with a clear reason, never fall back to accepting it.
 d=$WORK/missing_evidence_script

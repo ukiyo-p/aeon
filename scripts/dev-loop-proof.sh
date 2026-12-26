@@ -3,6 +3,24 @@
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=scripts/lib/actor.sh
+source "$SCRIPT_DIR/lib/actor.sh"
+
+# The login this token comments and dispatches as. A PAT can read /user. An
+# App installation token cannot: that call prints the error body on stdout and
+# exits 1, so reading the output would hand the comment filter a JSON blob
+# that matches no proof. `gh auth status` names the App bot; github-actions[bot]
+# remains the last resort for a plain Actions token. A value that is not a
+# login never reaches the filter, because a filter keyed on one also finds
+# nothing, which is the silence this fallback exists to remove.
+proof_actor() {
+  local login
+  login=$(gh api user --jq .login 2>/dev/null) || login=""
+  valid_login "$login" || login=$(auth_status_login || true)
+  valid_login "$login" || login="github-actions[bot]"
+  echo "dev-loop proof: matching proof as $login" >&2
+  printf '%s\n' "$login"
+}
 
 usage() {
   echo "usage: $0 parse <owner/repo#pr> <40-char-head-sha> <proof-body-file> | verify <owner/repo#pr> <40-char-head-sha>" >&2
@@ -72,7 +90,7 @@ fetch_verified_body() {
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 2
   repo=${target%#*}
   number=${target##*#}
-  actor=$(gh api user --jq .login)
+  actor=$(proof_actor)
   current_sha=$(gh api "repos/$repo/pulls/$number" --jq .head.sha)
   [ "$current_sha" = "$sha" ] || {
     echo "dev-loop proof: PR head changed after proof dispatch" >&2
@@ -104,7 +122,7 @@ check_verify_run_evidence() {
     echo "dev-loop proof: scripts/epoch-evidence.sh is missing next to this script (copy it from the epoch pack's upstream/ folder)" >&2
     return 1
   }
-  actor=$(gh api user --jq .login)
+  actor=$(proof_actor)
   order_repo=${EPOCH_ORDER_REPO:-${GITHUB_REPOSITORY:-}}
   [ -n "$order_repo" ] || order_repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
   bash "$SCRIPT_DIR/epoch-evidence.sh" check "$target" "$sha" "$receipt" "$order_repo" "$actor" || {

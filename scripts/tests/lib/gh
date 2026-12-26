@@ -10,6 +10,14 @@ munge() { printf '%s' "$1" | tr -c 'A-Za-z0-9' '_'; }
 
 serve() { # name paginate jq-filter
   local name=$1 paginate=$2 filter=$3 out
+  # A file named NAME.http holds a status code. `gh api` exits with that code
+  # and prints the error body on stdout, which is what a 403 from /user does.
+  # The stub applies --jq only after a successful read, matching the CLI.
+  if [ -f "$dir/$name.http" ]; then
+    cat "$dir/$name"
+    echo "gh: HTTP $(cat "$dir/$name.http")" >&2
+    exit "$(cat "$dir/$name.http")"
+  fi
   if [ -f "$dir/$name.p1" ]; then
     if [ "$paginate" = 1 ]; then out=$(cat "$dir"/"$name".p[0-9]*); else out=$(cat "$dir/$name.p1"); fi
   elif [ -f "$dir/$name" ]; then
@@ -48,6 +56,19 @@ case "$cmd" in
     ;;
   repo)
     printf 'acme/widget\n'
+    ;;
+  auth)
+    # `gh auth status` prints to stderr. Tests that need the App-token fallback
+    # set GH_AUTH_LOGIN; without it the call fails, which is what a stub that
+    # has no account configured does.
+    if [ "${1:-}" = "status" ] && [ -n "${GH_AUTH_LOGIN:-}" ]; then
+      echo "github.com" >&2
+      echo "  ✓ Logged in to github.com account ${GH_AUTH_LOGIN} (GH_TOKEN)" >&2
+      echo "  - Active account: true" >&2
+      exit 0
+    fi
+    echo "gh stub: unsupported: auth $*" >&2
+    exit 1
     ;;
   *)
     echo "gh stub: unsupported: $cmd $*" >&2
