@@ -13,11 +13,17 @@
 #   github-actions[bot]     Actions GITHUB_TOKEN
 # External bots (dependabot[bot], renovate[bot], aikido-autofix[bot], ...) stay
 # out of pr-rework. Human authors remain reworkable.
+#
+# The needs-rework label is an operator override: it asks for rework whatever
+# the latest receipt says, including approve-ready and no current receipt. It
+# does not override the draft or external-bot skips.
 set -euo pipefail
+
+REWORK_LABEL='needs-rework'
 
 usage() {
   echo "usage: $0 receipt|auto-merge <owner/repo#pr> <40-char-head-sha> <reviews.json>" >&2
-  echo "       $0 rework <owner/repo#pr> <40-char-head-sha> <author-login> <true|false> <reviews.json>" >&2
+  echo "       $0 rework <owner/repo#pr> <40-char-head-sha> <author-login> <true|false> <reviews.json> [labels-csv]" >&2
   echo "       $0 rework-author <author-login>" >&2
   echo "       $0 auto-merge-pr|rework-pr <owner/repo#pr>" >&2
   exit 64
@@ -139,10 +145,12 @@ rework_author_decision() {
   return 0
 }
 
-# Prints rework:unresolved or skip:<reason>. Exit 0 = rework, 1 = skip, 2 = error.
+# Prints rework:unresolved, rework:labeled or skip:<reason>. Exit 0 = rework,
+# 1 = skip, 2 = error. labels_csv is a comma-separated list of the PR's labels;
+# needs-rework overrides an approve-ready or missing receipt.
 rework_decision() {
-  local target="$1" sha="$2" author="$3" draft="$4" reviews_file="$5"
-  local author_out author_rc=0 latest verdict
+  local target="$1" sha="$2" author="$3" draft="$4" reviews_file="$5" labels_csv="${6:-}"
+  local author_out author_rc=0 latest verdict labels
   validate_target "$target" || return $?
   validate_sha "$sha" || return $?
   case "$draft" in
@@ -167,13 +175,24 @@ rework_decision() {
   latest=$(latest_receipt "$target" "$sha" "$reviews_file") || return $?
   verdict=$(printf '%s' "$latest" | jq -r '.verdict // empty')
   case "$verdict" in
-    approve-ready)
-      printf 'skip:approve-ready\n'
-      return 1
-      ;;
     blocked|discussion-needed)
       printf 'rework:unresolved\n'
       return 0
+      ;;
+  esac
+
+  labels=",$(printf '%s' "$labels_csv" | tr '[:upper:]' '[:lower:]'),"
+  case "$labels" in
+    *,"$REWORK_LABEL",*)
+      printf 'rework:labeled\n'
+      return 0
+      ;;
+  esac
+
+  case "$verdict" in
+    approve-ready)
+      printf 'skip:approve-ready\n'
+      return 1
       ;;
     *)
       printf 'skip:no-current-receipt\n'
@@ -199,6 +218,7 @@ load_pr() {
   HEAD_SHA=$(printf '%s' "$PR_JSON" | jq -r '.head.sha // empty')
   AUTHOR=$(printf '%s' "$PR_JSON" | jq -r '.user.login // empty')
   DRAFT=$(printf '%s' "$PR_JSON" | jq -r '.draft // false')
+  LABELS=$(printf '%s' "$PR_JSON" | jq -r '[.labels[]?.name] | join(",")')
   validate_sha "$HEAD_SHA" || return 2
   REVIEWS_FILE=$(mktemp)
   if ! fetch_reviews "$repo" "$number" > "$REVIEWS_FILE"; then
@@ -227,8 +247,8 @@ case "${1:-}" in
     auto_merge_decision "$2" "$3" "$4"
     ;;
   rework)
-    [ "$#" -eq 6 ] || usage
-    rework_decision "$2" "$3" "$4" "$5" "$6"
+    [ "$#" -eq 6 ] || [ "$#" -eq 7 ] || usage
+    rework_decision "$2" "$3" "$4" "$5" "$6" "${7:-}"
     ;;
   rework-author)
     [ "$#" -eq 2 ] || usage
@@ -244,7 +264,7 @@ case "${1:-}" in
     [ "$#" -eq 2 ] || usage
     trap cleanup_live EXIT
     load_pr "$2" || exit $?
-    rework_decision "$2" "$HEAD_SHA" "$AUTHOR" "$DRAFT" "$REVIEWS_FILE"
+    rework_decision "$2" "$HEAD_SHA" "$AUTHOR" "$DRAFT" "$REVIEWS_FILE" "$LABELS"
     ;;
   *) usage ;;
 esac
