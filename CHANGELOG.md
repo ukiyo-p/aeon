@@ -23,6 +23,8 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
+- **`pr-rework` also reworks PRs labeled `needs-rework`.** An operator-applied `needs-rework` label requests rework whatever the latest `aeon-review` receipt says, including `approve-ready` and no receipt at the current head; it does not override the draft or external-bot skips. `scripts/aeon-review-gate.sh rework` takes the PR's labels as an optional argument and returns `rework:labeled`, and `rework-pr` reads them from the PR. A labeled PR with no concrete finding in its reviews, comments or diff is skipped as `skip:labeled-no-findings` with the label left in place rather than guessed at. The label is removed after a fix is pushed, and the skill's `permissions:` gains `issues:write` for that.
+
 - **`pr-review` reviews unknown-model bot PRs and still skips unchanged heads.** A bot PR is skipped on the model check only when its `<!-- aeon-model:... -->` marker matches this run's `$AEON_MODEL`. Unmarked PRs, and runs with an empty `$AEON_MODEL`, are reviewable. `scripts/pr-review-skip.sh` applies that rule and the existing SHA receipt check, so a PR already reviewed at its current head is not reviewed again until the code changes.
 
 - **The `aeon.yml` Run step body moved to `scripts/run-skill.sh`.** Inline, its `run:` scalar hit
