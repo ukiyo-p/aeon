@@ -130,6 +130,34 @@ else
 fi
 rm -f "$ORIG_H" "$GH_FAKE_LIB"
 
+# --- offline: votes must read GH_REPO, not the checkout ---
+# ensure and comment already honor GH_REPO. votes used to call
+# repos/{owner}/{repo}, which gh resolves to the checkout. On a fork that is
+# not the repo the health thread was opened on, so a voted thread reads as 0.
+VOTE_FAKE="$(mktemp)"
+cat > "$VOTE_FAKE" <<'FAKEGH'
+gh() {
+  # votes calls `gh api repos/$repo/issues/$n/reactions`. The repo is in $2.
+  case "${1:-}" in
+    api)
+      case "${2:-}" in
+        *"repos/${GH_REPO}/"*) echo 3 ;;
+        *) echo 0 ;;
+      esac
+      ;;
+    *) return 0 ;;
+  esac
+}
+export -f gh
+FAKEGH
+VOTE_N=$(GH_REPO="owner/other" HEALTH_ISSUE_SH="$H" bash -c 'source "$1"; bash "$HEALTH_ISSUE_SH" votes 7' bash "$VOTE_FAKE")
+if [ "$VOTE_N" = "3" ]; then
+  pass "votes reads reactions from GH_REPO, not the checkout"
+else
+  bad "votes ignored GH_REPO (got $VOTE_N, want 3)"
+fi
+rm -f "$VOTE_FAKE"
+
 # --- live integration (requires gh auth + explicit opt-in) ------------------
 # ensure/comment + vote round-trip. Gated (creates + closes a throwaway issue,
 # adds a reaction):
@@ -154,8 +182,14 @@ bash "$H" comment "$N" "Regression: score 1, flags [api_error] on $(date -u +%FT
 V0=$(bash "$H" votes "$N")
 [ "$V0" = "0" ] && pass "initial votes = 0" || bad "initial votes (got $V0)"
 
-# react 👍 as the authenticated user, then re-read
-gh api "repos/{owner}/{repo}/issues/$N/reactions" -f content=+1 >/dev/null 2>&1
+# react 👍 as the authenticated user, then re-read. Same repo votes reads:
+# GH_REPO when set, otherwise the checkout.
+if [ -n "${GH_REPO:-}" ]; then
+  VOTE_REPO="$GH_REPO"
+else
+  VOTE_REPO=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+fi
+gh api "repos/$VOTE_REPO/issues/$N/reactions" -f content=+1 >/dev/null 2>&1
 sleep 1
 V1=$(bash "$H" votes "$N")
 [ "$V1" = "1" ] && pass "vote registered (net = 1)" || bad "vote after 👍 (got $V1)"

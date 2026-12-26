@@ -53,7 +53,16 @@ case "$cmd" in
     _gh_issue comment "$n" --body "$*" >/dev/null ;;
   votes)
     n="${1:?issue number required}"
-    gh api "repos/{owner}/{repo}/issues/$n/reactions" \
+    # ensure and comment honor GH_REPO. votes must too: the runner always sets
+    # GH_REPO, and {owner}/{repo} otherwise resolves to the checkout, which on a
+    # fork is not the repo the health thread was opened on. A wrong read comes
+    # back as 0, so every voted thread looks unvoted.
+    if [ -n "${GH_REPO:-}" ]; then
+      repo="$GH_REPO"
+    else
+      repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+    fi
+    gh api "repos/$repo/issues/$n/reactions" \
       --jq '[.[].content] | (map(select(.=="+1")) | length) - (map(select(.=="-1")) | length)' \
       2>/dev/null || echo 0 ;;
   *)
