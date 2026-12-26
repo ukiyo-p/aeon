@@ -45,6 +45,9 @@ gh() {
       printf '%s\n' "$AUTH_STATUS" >&2
       ;;
     "api repos/"*"/comments")
+      # The URL is the whole assertion: a fold that ignores GH_REPO asks the
+      # checkout ({owner}/{repo}) and reads a different ledger.
+      printf '%s\n' "${args[*]}" > "${API_URL_FILE:?}"
       cat "${COMMENTS_FILE:?}"
       ;;
     "issue list")
@@ -178,7 +181,7 @@ printf '1\taeon:cron-state\tclosed\n' > "$WORK/store"
 materialize() {  # materialize <comments-json> <out-file> [gh-user] [auth-status]
   printf '%s' "$1" > "$WORK/comments.json"
   ( export GH_REPO="fake/fake" STORE="$WORK/store" COMMENTS_FILE="$WORK/comments.json" \
-           GH_USER="${3:-}" AUTH_STATUS="${4:-}"
+           API_URL_FILE="$WORK/api-url" GH_USER="${3:-}" AUTH_STATUS="${4:-}"
     source "$GH_FAKE_LIB"
     bash "$S" materialize "aeon:cron-state" "$2" ) 2>/dev/null
 }
@@ -222,6 +225,15 @@ if materialize "$COMMENTS" "$WORK/trust.json" "aeonbot" \
 else
   bad "author filter: got $(jq -c 'with_entries(.value |= .last_status)' "$WORK/trust.json" 2>/dev/null)"
 fi
+# The fold must read the repo GH_REPO names. The stub records the URL, so a
+# call that still expands {owner}/{repo} from the checkout is visible here
+# even though that path also returns the fixture.
+if grep -q 'repos/fake/fake/issues/1/comments' "$WORK/api-url"; then
+  pass "read folds the ledger on GH_REPO, not the checkout"
+else
+  bad "GH_REPO ignored: $(cat "$WORK/api-url" 2>/dev/null)"
+fi
+
 # With GITHUB_TOKEN (/user unreadable) the bot + collaborators still count.
 rm -f "$WORK/trust.json"
 if materialize "$COMMENTS" "$WORK/trust.json" "" \
@@ -322,7 +334,7 @@ fi
 materialize_state() {  # materialize_state <script> <comments> <out> <gh-user> <auth-status>
   printf '%s' "$2" > "$WORK/comments.json"
   ( export GH_REPO="fake/fake" STORE="$WORK/store" COMMENTS_FILE="$WORK/comments.json" \
-           GH_USER="$4" AUTH_STATUS="$5"
+           API_URL_FILE="$WORK/api-url" GH_USER="$4" AUTH_STATUS="$5"
     source "$GH_FAKE_LIB"
     bash "$1" materialize "aeon:cron-state" "$3" ) >/dev/null 2>&1
 }
