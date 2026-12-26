@@ -2,13 +2,12 @@
 
 **Auto Merge - 2026-12-26**
 
-Merged 1 PR on ukiyo-p/aeon:
-- #42: fix: resolve the proof actor when /user is forbidden (+72/-2, by @app/ukiyo-runner-bot) - squash merged `fbe98ada`
+Merged 2 PR(s) on ukiyo-p/aeon:
+- #46: fix: fold the state ledger from GH_REPO (+26/-4, by @app/ukiyo-runner-bot) - squash merged 89f025e
+- #43: fix: read health votes from GH_REPO (+46/-3, by @app/ukiyo-runner-bot) - squash merged c39f380
 
-Queued in the ukiyo merge queue (accepted, **not merged yet**):
-- ukiyo-p/ukiyo#75: test(replication): prove the plan and the policy agree on durability (+132/-2)
-- ukiyo-p/ukiyo#78: feat(placement): hold a replacement while a dropped replica is inside the stickiness window (+229/-8)
+Also cleared the ukiyo queue: #75 (f11c289) and #78 (8ef7c84) that this skill queued earlier today have now merged on ukiyo-p/ukiyo.
 
-Qualified but over this run's cap of 3 merge attempts: ukiyo-p/ukiyo#77, ukiyo-p/aeon#43, ukiyo-p/aeon#46 (all green, no blocking receipt - next run picks them up; #77 shares a file with queued #75, so its base has to settle first).
+Queue cleared. Self-improve cycle unblocked.
 
-Not eligible: ukiyo-p/ukiyo#79 and ukiyo-p/ukiyo#80 - `mergeStateStatus=BLOCKED` despite passing checks.
+Open but not ready: ukiyo-p/ukiyo #80 and #79 (mergeStateStatus=BLOCKED), #77 (conflict/DIRTY).
