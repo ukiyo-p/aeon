@@ -243,11 +243,14 @@ fi
 
 # --- Slack — Block Kit rich text, one POST per message ----------------------
 if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
-  # The queue payload stores links separately; include a Slack-native link in the
-  # rendered message so failure cards expose the run URL, not just hidden metadata.
+  # Only the generic skill-failure card gets a run link. Other queued Slack
+  # notifications retain their existing content and formatting.
   SLACK_MSG="$MSG"
-  if [[ "$LINK" =~ ^https://[^[:space:]]+$ ]]; then
-    SLACK_MSG="${SLACK_MSG}"  while IFS= read -r SL_PAYLOAD; do
+  if [[ "$TITLE" == "Skill run failed:"* && "$LINK" =~ ^https://[^[:space:]]+$ ]]; then
+    SLACK_MSG="${SLACK_MSG}"$'\n\n' "<${LINK}|View GitHub Actions run>"
+  fi
+  SLACK_PAYLOADS=$(printf '%s' "$SLACK_MSG" | python3 "$FMT" slack --title "$TITLE" --severity "$SEVERITY" || true)
+  while IFS= read -r SL_PAYLOAD; do
     [ -z "$SL_PAYLOAD" ] && continue
     if [ "${NOTIFY_DRY_RUN:-}" = "1" ]; then
       mkdir -p "$QUEUE_DIR"
