@@ -1,19 +1,12 @@
 {
-  "last_run": "2026-12-26T12:43:48Z",
+  "last_run": "2026-12-26T15:40:40Z",
   "prs": {
-    "ukiyo-p/aeon#46": {
-      "first_seen": "2026-12-26T12:43:48Z",
-      "last_attempt": "2026-12-26T12:43:48Z",
+    "ukiyo-p/ukiyo#77": {
+      "first_seen": "2026-12-26T15:40:40Z",
+      "last_attempt": "2026-12-26T15:40:40Z",
       "attempts": 1,
-      "last_outcome": "merged",
-      "last_error": "merged 89f025ef1125ffdf7fb7ce7fa6feeaa953fba3e4"
-    },
-    "ukiyo-p/aeon#43": {
-      "first_seen": "2026-12-26T12:43:48Z",
-      "last_attempt": "2026-12-26T12:43:48Z",
-      "attempts": 1,
-      "last_outcome": "merged",
-      "last_error": "merged c39f380e8f32ecc34093bbf3af52b8a1fe19b32a"
+      "last_outcome": "queued",
+      "last_error": ""
     }
   }
 }
