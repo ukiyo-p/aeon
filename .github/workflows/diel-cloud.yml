@@ -2280,6 +2280,52 @@ jobs:
           fi
           rm -f "$Q"/*.json
 
+      # Infrastructure-level failure alert: unlike skill-authored ./notify calls,
+      # this runs even when the harness cannot start or the model provider rejects
+      # the request. Avoid duplicate Slack alerts when a queued notification already
+      # reached Slack successfully.
+      - name: Notify Slack on skill failure
+        if: ${{ !cancelled() && steps.run.outcome == 'failure' && steps.work.outputs.mode != '' && (github.ref_name == github.event.repository.default_branch || vars.NOTIFY_ON_BRANCH == '1') }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SKILL_NAME: ${{ steps.skill.outputs.name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          AUDIT_LOG: ${{ env.DIELCLOUD_AUDIT_LOG }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SLACK_WEBHOOK_URL:-}" ]; then
+            echo "::warning::SLACK_WEBHOOK_URL is not configured; failure alert was not sent"
+            exit 0
+          fi
+
+          # notify-deliver.sh writes one audit record per queued payload. If any
+          # payload was successfully delivered to Slack, the operator already has
+          # an alert and this fallback is unnecessary.
+          if [ -n "${AUDIT_LOG:-}" ] && [ -f "$AUDIT_LOG" ] \
+            && grep -Eq 'channels=[^ ]*slack[^ ]* delivered=true' "$AUDIT_LOG"; then
+            echo "Slack already received a notification for this failed run"
+            exit 0
+          fi
+
+          MESSAGE=":rotating_light: Aeon skill failure: *${SKILL_NAME}* (attempt ${RUN_ATTEMPT}). The skill runner failed before delivering a Slack notification. <${RUN_URL}|View GitHub Actions run>."
+          PAYLOAD=$(jq -n --arg text "$MESSAGE" '{text:$text}')
+          HTTP=$(curl --silent --show-error --max-time 15 \
+            --output /tmp/aeon-slack-failure-response.txt \
+            --write-out '%{http_code}' \
+            --request POST "$SLACK_WEBHOOK_URL" \
+            --header 'Content-Type: application/json' \
+            --data "$PAYLOAD") || {
+              echo "::warning::Slack failure notification request failed"
+              exit 0
+            }
+          BODY=$(cat /tmp/aeon-slack-failure-response.txt)
+          if [ "$HTTP" = "200" ] && [ "$BODY" = "ok" ]; then
+            echo "Slack failure notification delivered"
+          else
+            echo "::warning::Slack failure notification was rejected (HTTP $HTTP)"
+          fi
+
       - name: Read-only capability guard
         # !cancelled() (same idiom "Send pending notifications" already uses for
         # #912 R1, not always() — a manually-cancelled job should still skip
