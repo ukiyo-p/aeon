@@ -199,6 +199,39 @@ class TestChannels(unittest.TestCase):
             self.assertLessEqual(len(c), 15000)
             self.assertTrue(c.rstrip().endswith(f"[{i + 1}/{n}]"))
 
+    def test_buzz_chunks_stay_within_limit_once_the_index_grows_past_one_digit(self):
+        # The [i/N] footer is appended after chunking and widens with the digits
+        # of N, so a ten-chunk body used to land one character over the limit.
+        chunks = nf.buzz(("a" * 14992 + "\n\n") * 10, title="", severity="info", limit=15000)
+        self.assertGreater(len(chunks), 9, "the fixture must produce a two-digit chunk count")
+        width = max(len(f"[{i + 1}/{len(chunks)}]") for i in range(len(chunks)))
+        for c in chunks:
+            self.assertLessEqual(len(c), 15000, f"footer of width {width} pushed a chunk over")
+
+    def test_buzz_footer_survives_the_re_chunk(self):
+        for paragraphs in (9, 10, 99, 100):
+            chunks = nf.buzz(("a" * 14992 + "\n\n") * paragraphs,
+                             title="", severity="info", limit=15000)
+            n = len(chunks)
+            for i, c in enumerate(chunks):
+                self.assertLessEqual(len(c), 15000)
+                self.assertTrue(c.rstrip().endswith(f"[{i + 1}/{n}]"),
+                                f"{paragraphs} paragraphs, chunk {i + 1} lost its footer")
+
+    def test_buzz_small_limit_still_bounds_every_chunk(self):
+        # Cheap enough for CI: at a small limit the footer is a larger share of
+        # the budget, which is where the post-chunk footer overflowed worst.
+        chunks = nf.buzz(("a" * 192 + "\n\n") * 150, title="", severity="info", limit=200)
+        self.assertGreater(len(chunks), 1)
+        for c in chunks:
+            self.assertLessEqual(len(c), 200)
+
+    def test_buzz_unfit_footer_terminates_rather_than_looping(self):
+        # A limit too small to hold any footer cannot be satisfied by reserving;
+        # chunking must still return promptly instead of spinning.
+        chunks = nf.buzz("a" * 500, title="", severity="info", limit=9)
+        self.assertTrue(chunks)
+
 
 # ---- Slack Block Kit rich text ---------------------------------------------
 # Structural schema from https://docs.slack.dev/block-kit/formatting-with-rich-text/
