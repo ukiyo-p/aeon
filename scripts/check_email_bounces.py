@@ -27,7 +27,20 @@ from datetime import datetime, timezone, timedelta
 
 LEDGER = "memory/email-log.json"
 API = "https://api.resend.com/emails/"
-MAX_AGE_DAYS = int(os.environ.get("EMAIL_BOUNCE_LOOKBACK_DAYS", "30"))
+
+
+def lookback_days():
+    """MAX_AGE_DAYS from the env, defaulting when it is not a positive integer.
+
+    Parsed inside main(), not at import: an unparseable value must not stop the
+    script before it can print its summary and exit 0 (advisory only).
+    """
+    raw = os.environ.get("EMAIL_BOUNCE_LOOKBACK_DAYS", "30")
+    try:
+        days = int(raw)
+    except (TypeError, ValueError):
+        return 30
+    return days if days > 0 else 30
 
 # Resend last_event -> our terminal delivery_status bucket.
 GOOD = {"delivered", "opened", "clicked"}
@@ -63,9 +76,14 @@ def get_email(eid, key):
 
 def flag_draft(path):
     """After a hard bounce, mark a disclosure draft's contact unverified so the
-    emailer's eligibility gate never retries a dead address."""
-    if ".." in path:
-        raise Exception("Invalid file path")
+    emailer's eligibility gate never retries a dead address.
+
+    Best effort, like every other step here: a path or write this cannot
+    complete leaves the draft as it was instead of ending the run. The ledger
+    row is already recorded by the caller, so the bounce is not lost.
+    """
+    if not path or ".." in path:
+        return
     try:
         with open(path) as f:
             txt = f.read()
@@ -93,7 +111,7 @@ def main():
         print("bounce-check: no ledger - skipped")
         return 0
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=MAX_AGE_DAYS)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=lookback_days())
     changed = False
     checked = 0
     alerts = []
