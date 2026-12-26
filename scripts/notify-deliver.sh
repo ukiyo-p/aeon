@@ -52,6 +52,7 @@ TITLE=$(jq -r '.title // ""' "$PAYLOAD")
 SEVERITY=$(jq -r '.severity // "info"' "$PAYLOAD")
 MSG=$(jq -r '.body // ""' "$PAYLOAD")
 PLAIN=$(jq -r '.plain // .body // ""' "$PAYLOAD")
+LINK=$(jq -r '.link // ""' "$PAYLOAD")
 SKILL_FROM_JSON=$(jq -r '.skill_name // ""' "$PAYLOAD")
 HASH=$(jq -r '.hash // ""' "$PAYLOAD")
 # reply_markup is stored as embedded JSON (null or an object). Keep it as a compact
@@ -242,7 +243,12 @@ fi
 
 # --- Slack — Block Kit rich text, one POST per message ----------------------
 if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
-  SLACK_PAYLOADS=$(printf '%s' "$MSG" | python3 "$FMT" slack --title "$TITLE" --severity "$SEVERITY" || true)
+  # Add the workflow URL only to the generic skill-run failure notification.
+  SLACK_MSG="$MSG"
+  if [[ "$TITLE" == "Skill run failed:"* && "$LINK" == https://* ]]; then
+    SLACK_MSG="$MSG"$'\n\n'"View GitHub Actions run: $LINK"
+  fi
+  SLACK_PAYLOADS=$(printf '%s' "$SLACK_MSG" | python3 "$FMT" slack --title "$TITLE" --severity "$SEVERITY" || true)
   while IFS= read -r SL_PAYLOAD; do
     [ -z "$SL_PAYLOAD" ] && continue
     if [ "${NOTIFY_DRY_RUN:-}" = "1" ]; then
