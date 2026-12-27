@@ -155,11 +155,12 @@ Go plan and every higher plan use the same CLI and key.
    `./diel-cloud auth --harness cmd --key <key>` or the dashboard.
 2. Select it with `harness: cmd` in `diel-cloud.yml`, `harness: "cmd"` on one
    skill entry, or the `harness` input of a manual run.
-3. Optionally pick a model. The default is `deepseek/deepseek-v4.1-flash` and
-   `deepseek/deepseek-v4-pro` is also offered; both are served on the Go plan.
-   Any other id from `command-code --list-models` works through `model:` or
-   `vars.HARNESS_MODEL` when your plan includes it. If the CLI does not know the
-   id, the adapter retries once on the default and warns
+3. Optionally pick a model. Use the full Command Code catalog id (provider
+   prefix included) — e.g. `deepseek/deepseek-v4.1-flash` (default),
+   `deepseek/deepseek-v4-pro`, or `z-ai/glm-5.3-flash`. Do not pin the short name
+   after the `/`. Any other id from `command-code --list-models` works through
+   `model:` or `vars.HARNESS_MODEL` when your plan includes it. If the CLI does
+   not know the id, the adapter retries once on the default and warns
    `cmd refused model <id>; retried on deepseek/deepseek-v4.1-flash`.
 
 The workflow installs `command-code@1.100.3`. Each run uses a scratch home, turns

@@ -75,16 +75,28 @@ banner() {  # banner HARNESS MODEL RH_HARNESS_MODEL
 [ "$(banner vibe grok-4.7 'deepseek/deepseek-v4.1-flash')" = "deepseek/deepseek-v4.1-flash" ] \
   && pass "vibe banner is the resolved harness model, not grok-4.7" || bad "vibe banner"
 
-# --- 3. live config: feature on grok, pr-review on vibe + DeepSeek ------------
+# --- 3. live config: feature on grok-4.8, pr-review on vibe + DeepSeek 1214 ---
 # Unquoted harness:/model: is silently ignored (skill_entry.sh requires quotes).
+# vibe stages OpenRouter provider ids (anything with a `/`) as the or-cheap
+# alias name and leaves MODEL_ARG empty — flash-1214 takes that path, same as
+# deepseek/deepseek-v4.1-flash.
 ENTRY=$(bash "$ROOT/scripts/skill_entry.sh" pr-review "$CFG")
 case "$ENTRY" in
   *'harness: "vibe"'*) pass "pr-review harness override is double-quoted" ;;
   *) bad "pr-review harness override missing or unquoted (got: $ENTRY)" ;;
 esac
 case "$ENTRY" in
-  *'model: "deepseek/deepseek-v4.1-flash"'*) pass "pr-review model is the vibe-supported DeepSeek id" ;;
+  *'model: "deepseek/deepseek-v4.1-flash-1214"'*) pass "pr-review model is the vibe-supported DeepSeek 1214 id" ;;
   *) bad "pr-review model override (got: $ENTRY)" ;;
+esac
+FEATURE_ENTRY=$(bash "$ROOT/scripts/skill_entry.sh" feature "$CFG")
+case "$FEATURE_ENTRY" in
+  *'harness: "grok"'*) pass "feature harness override is double-quoted" ;;
+  *) bad "feature harness override missing or unquoted (got: $FEATURE_ENTRY)" ;;
+esac
+case "$FEATURE_ENTRY" in
+  *'model: "grok-4.8"'*) pass "feature model is grok-4.8" ;;
+  *) bad "feature model override (got: $FEATURE_ENTRY)" ;;
 esac
 
 # Native Mistral auth would ignore the DeepSeek pick; resolve as OpenRouter.
@@ -95,8 +107,8 @@ get() {
 }
 [ "$(get HARNESS pr-review)" = "vibe" ] \
   && pass "live config: pr-review resolves to vibe" || bad "live pr-review harness (got '$(get HARNESS pr-review)')"
-[ "$(get HARNESS_MODEL pr-review)" = "deepseek/deepseek-v4.1-flash" ] \
-  && pass "live config: pr-review HARNESS_MODEL is DeepSeek V4.1 Flash" || bad "live pr-review model (got '$(get HARNESS_MODEL pr-review)')"
+[ "$(get HARNESS_MODEL pr-review)" = "deepseek/deepseek-v4.1-flash-1214" ] \
+  && pass "live config: pr-review HARNESS_MODEL is DeepSeek V4.1 Flash 1214" || bad "live pr-review model (got '$(get HARNESS_MODEL pr-review)')"
 [ -z "$(get MODEL_ARG pr-review)" ] \
   && pass "live config: vibe MODEL_ARG stays empty (staged alias)" || bad "live pr-review MODEL_ARG"
 [ "$(get AUTH_MODE pr-review)" = "openrouter" ] \
@@ -106,7 +118,7 @@ get() {
 
 # feature's grok banner vs pr-review's DeepSeek banner must differ, otherwise
 # pr-review would skip the bot PRs as bot-same-model once receipts exist.
-FEATURE_MODEL=$(banner grok grok-4.7 '')
+FEATURE_MODEL=$(banner grok grok-4.8 '')
 REVIEW_MODEL=$(get HARNESS_MODEL pr-review)
 if [ -n "$FEATURE_MODEL" ] && [ -n "$REVIEW_MODEL" ] && [ "$FEATURE_MODEL" != "$REVIEW_MODEL" ]; then
   pass "feature ($FEATURE_MODEL) and pr-review ($REVIEW_MODEL) resolve to different models"
