@@ -20,7 +20,7 @@ on:
         # missing here is rejected with HTTP 422 at dispatch time.
         # scripts/tests/test_dashboard_model_choices.sh enforces it.
         # Each harness runs its own native family: codex uses openai/* ids; grok
-        # grok-4.7 (default) + grok-4.8 + grok-4.6; kimi moonshotai/kimi-k2.7-code
+        # grok-4.7 (default) + grok-4.6; kimi moonshotai/kimi-k2.7-code
         # (default) + kimi-k3; vibe mistralai/mistral-medium-3-5 (default) +
         # deepseek/deepseek-v4.1-flash + deepseek-v4.1-flash-1214; pi
         # deepseek/deepseek-v4.1-flash (default) + deepseek-v4-pro; cursor its own
@@ -41,7 +41,6 @@ on:
           - claude-opus-4-8
           - claude-haiku-4-5-20251001
           - grok-4.7
-          - grok-4.8
           - grok-4.6
           - grok-4.5
           - openai/gpt-6-luna

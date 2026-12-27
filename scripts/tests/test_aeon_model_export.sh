@@ -75,7 +75,7 @@ banner() {  # banner HARNESS MODEL RH_HARNESS_MODEL
 [ "$(banner vibe grok-4.7 'deepseek/deepseek-v4.1-flash')" = "deepseek/deepseek-v4.1-flash" ] \
   && pass "vibe banner is the resolved harness model, not grok-4.7" || bad "vibe banner"
 
-# --- 3. live config: feature on grok-4.8, pr-review on vibe + DeepSeek 1214 ---
+# --- 3. live config: feature on grok-4.7, pr-review on vibe + DeepSeek 1214 ---
 # Unquoted harness:/model: is silently ignored (skill_entry.sh requires quotes).
 # vibe stages OpenRouter provider ids (anything with a `/`) as the or-cheap
 # alias name and leaves MODEL_ARG empty — flash-1214 takes that path, same as
@@ -95,7 +95,7 @@ case "$FEATURE_ENTRY" in
   *) bad "feature harness override missing or unquoted (got: $FEATURE_ENTRY)" ;;
 esac
 case "$FEATURE_ENTRY" in
-  *'model: "grok-4.8"'*) pass "feature model is grok-4.8" ;;
+  *'model: "grok-4.7"'*) pass "feature model is grok-4.7" ;;
   *) bad "feature model override (got: $FEATURE_ENTRY)" ;;
 esac
 
@@ -118,7 +118,7 @@ get() {
 
 # feature's grok banner vs pr-review's DeepSeek banner must differ, otherwise
 # pr-review would skip the bot PRs as bot-same-model once receipts exist.
-FEATURE_MODEL=$(banner grok grok-4.8 '')
+FEATURE_MODEL=$(banner grok grok-4.7 '')
 REVIEW_MODEL=$(get HARNESS_MODEL pr-review)
 if [ -n "$FEATURE_MODEL" ] && [ -n "$REVIEW_MODEL" ] && [ "$FEATURE_MODEL" != "$REVIEW_MODEL" ]; then
   pass "feature ($FEATURE_MODEL) and pr-review ($REVIEW_MODEL) resolve to different models"

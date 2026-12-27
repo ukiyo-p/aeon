@@ -84,7 +84,7 @@ skills:
   pr-triage: { enabled: false, schedule: "30 9 * * *", var: "" }
   pr-review: { enabled: true, schedule: "0 19 * * *", var: "", harness: "vibe", model: "deepseek/deepseek-v4.1-flash-1214" }
   pr-rework: { enabled: true, schedule: "0 14 * * *", var: "", harness: "cmd", model: "z-ai/glm-5.3-flash" }
-  feature: { enabled: true, schedule: "0 13 * * *", var: "", harness: "grok", model: "grok-4.8" }
+  feature: { enabled: true, schedule: "0 13 * * *", var: "", harness: "grok", model: "grok-4.7" }
   auto-merge: { enabled: true, schedule: "0 14 * * 6" }
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" }
   prd-issues: { enabled: true, schedule: "0 20 * * *", var: "--create", harness: "qwen", model: "qwen3.8-max" }
