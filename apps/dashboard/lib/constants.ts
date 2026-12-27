@@ -19,9 +19,10 @@ export const MODELS = [
 // `grok models` on grok CLI 1.0.46 (verified 2026-10-01) lists grok-4.7 (its
 // default: the flagship reasoning model that powers Grok Build, multi-agent-capable;
 // the grok adapter passes --no-subagents in CI), grok-4.6 and grok-4.5. Offered
-// here: grok-4.7 (dashboard default), grok-4.8 (newer pin used by feature), and
-// grok-4.6. grok-4.5 stays a workflow_dispatch choice so an existing pin still
-// dispatches and renders via RETIRED_MODEL_LABELS.
+// here: grok-4.7 (dashboard default) and grok-4.6. grok-4.5 stays a
+// workflow_dispatch choice so an existing pin still dispatches and renders via
+// RETIRED_MODEL_LABELS. Do not list invented ids such as grok-4.8 — the CLI
+// rejects them with "unknown model id".
 // Older api.x.ai ids (grok-composer-2.5-fast, grok-build, grok-build-0.1,
 // grok-4.3) are model *strings*, NOT valid CLI --model values on the X-account
 // OAuth login: the grok CLI rejects each with "unknown model id" (verified live
@@ -32,7 +33,6 @@ export const MODELS = [
 // .github/workflows/diel-cloud.yml — a mismatch 422s at dispatch time.
 export const GROK_MODELS = [
   { id: 'grok-4.7', label: 'Grok 4.7' },
-  { id: 'grok-4.8', label: 'Grok 4.8' },
   { id: 'grok-4.6', label: 'Grok 4.6' },
 ]
 
