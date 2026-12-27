@@ -246,10 +246,34 @@ elif [ "$INBOUND_OK" = true ]; then
   # inline_keyboard = optional skill --buttons rows, then the global quick-action row.
   KB="[]"
   if [ -n "$BUTTONS_JSON" ]; then
-    KB=$(jq -n --argjson kb "$BUTTONS_JSON" '$kb' 2>/dev/null || echo "null")
+    KB=$(printf '%s' "$BUTTONS_JSON" | jq -c '.' 2>/dev/null || echo "null")
     if [ -z "$KB" ] || [ "$KB" = "null" ]; then
       echo "notify: --buttons is not valid JSON, ignoring" >&2
       KB="[]"
+      # Valid JSON was not enough: Telegram's inline_keyboard is an array of ROWS,
+      # each row an array of button objects. A flat array of buttons (or any other
+      # shape) produced a keyboard sendMessage rejects with 400, and the plaintext
+      # fallback re-sends the same markup — so the whole alert was lost rather than
+      # arriving without its buttons. Drop the keyboard, keep the message.
+    elif ! printf '%s' "$KB" | jq -e '
+      type == "array"
+      and all(.[]; type == "array" and length > 0 and all(.[]; type == "object"))' >/dev/null 2>&1; then
+      echo "notify: --buttons must be an array of rows (each row an array of button objects), ignoring" >&2
+      KB="[]"
+    else
+      # Telegram rejects the whole sendMessage (400) when one button's
+      # callback_data exceeds its 64-byte limit. The global row below is bounded
+      # by the SKILL_NAME length check, a skill's own buttons are not — so drop
+      # the offending rows (each row is one visual line; a half-row reads as a
+      # bug) and keep the alert with the buttons that do fit.
+      _kb_kept=$(printf '%s' "$KB" | jq -c \
+        '[.[] | select(all(.[]; ((.callback_data // "") | tostring | utf8bytelength) <= 64))]')
+      _kb_dropped=$(jq -n --argjson was "$KB" --argjson now "${_kb_kept:-[]}" \
+        '($was | length) - ($now | length)')
+      if [ "${_kb_dropped:-0}" -gt 0 ]; then
+        echo "notify: dropped $_kb_dropped --buttons row(s) whose callback_data is over Telegram's 64-byte limit" >&2
+      fi
+      KB="${_kb_kept:-[]}"
     fi
   fi
   if [ -n "$GLOBAL_ROW" ]; then
