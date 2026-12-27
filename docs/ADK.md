@@ -345,7 +345,7 @@ Total infrastructure on your side: one GitHub App and a session store. No agent 
 
 - **Hosted MCP server** ([www.aeon.fun/connect/mcp](https://www.aeon.fun/connect/mcp)) - the Diel Cloud dashboard's remote MCP server (Streamable HTTP, OAuth 2.1 with GitHub sign-in): users drive their own instance from ChatGPT, Claude, Claude Code or Cursor, with runs on the instance's own GitHub Actions. Secret values are never readable or writable over it.
 - **Local MCP server** ([`apps/mcp-server`](../apps/mcp-server/README.md)) - every skill as a `diel-cloud-<slug>` tool in Claude Desktop/Code; the local, push-button complement to your hosted integration.
-- **`ai-build` label** - label any GitHub issue `ai-build` and the `feature` skill prefers it when opening a PR; `prd-issues` attaches `ai-build` to every issue it creates (creating the label on the repo if missing). Unlabeled low-complexity open issues are a narrow fallback when no `ai-build` issue is eligible. Your app can create labeled issues to request work.
+- **`ai-build` + complexity labels** - label any GitHub issue `ai-build` and the `feature` skill prefers it when opening a PR; `prd-issues` attaches `ai-build` and `complexity:<S|M|L|XL|XXL>` to every issue it creates (creating those labels on the repo if missing). `feature` also reads `size:<…>` / `complexity:<…>` for low-complexity fallbacks. Your app can create labeled issues to request work.
 - **Telegram instant mode** ([`apps/webhook`](../apps/webhook/README.md)) - ~1s command replies via a Cloudflare Worker, if your product fronts a chat surface.
 
 ---

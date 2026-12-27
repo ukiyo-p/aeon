@@ -100,15 +100,15 @@ The **send phase** (the default, empty `var`) does the actual on-chain send via 
 
 ## 🤖 Autonomous real-world action
 
-### <img src="assets/skill-icons/feature.svg" width="20" height="20" align="top" alt=""> [`feature`](../skills/feature/SKILL.md) — builds open GitHub issues on watched repos
+### <img src="assets/skill-icons/feature.svg" width="20" height="20" align="top" alt=""> [`feature`](../skills/feature/SKILL.md) — builds open issues (or repo-actions / MEMORY.md work) on watched repos
 
-**Input:** empty (every watched repo), `external:owner/repo`, `external:owner/repo#N`, or `dormant`
+**Input:** empty (every watched repo), `external:owner/repo`, `external:owner/repo#N`, `build:<issue>`, or `dormant`
 
-Picks **one** open GitHub issue per repo from `scripts/feature-pick-issue.sh`: issues labelled `ai-build` first, then low-complexity issues with no labels. A repo with no eligible issue is skipped. It then clones the repo and reads it (CLAUDE.md, manifests, recent commits, open issues / PRs, test setup).
+Picks **one** work item per repo: open issues from `scripts/feature-pick-issue.sh` (`ai-build` first, then low-complexity via `size:` / `complexity:` labels or body), then `repo-actions` / `MEMORY.md` ideas when no issue fits. A repo with no eligible source is skipped. It then clones the repo and reads it (CLAUDE.md, manifests, recent commits, open issues / PRs, test setup).
 
-Implements it matching the repo's exact style on a branch, commits with conventional-commit format (`Closes #N`), pushes, and opens a PR.
+Implements it matching the repo's exact style on a branch, commits with conventional-commit format (`Closes #N` when closing an issue), pushes, and opens a PR.
 
-Hard rules: one issue per repo per run, never push to main, no unrelated refactors, "if there is no eligible issue, log and exit."
+Hard rules: one change per repo per run, never push to main, no unrelated refactors, "if there is no eligible work source, log and exit."
 
 ### <img src="assets/skill-icons/deploy-prototype.svg" width="20" height="20" align="top" alt=""> [`deploy-prototype`](../skills/deploy-prototype/SKILL.md) — generates a live web app and ships it to Vercel
 

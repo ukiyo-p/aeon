@@ -27,9 +27,9 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
-- **`feature` builds only from open GitHub issues.** Watched, external, and dormant branches pick via `scripts/feature-pick-issue.sh`: prefer open `ai-build` issues, else low-complexity issues with no labels; issues with an open blocker are left out, and a repo is skipped when none are eligible. Proactive picks from `repo-actions` / `MEMORY.md` / stale-signal audits are removed. `repair:`, explicit `external:…#N` / `build:` issue targets, open-PR dedupe, and `Closes #N` verification stay. `--fix-issues` is a no-op legacy flag.
+- **`feature` prefers open issues, keeps repo-actions / MEMORY.md, and tightens `build:`.** Watched / external / dormant pick via `scripts/feature-pick-issue.sh` (prefer `ai-build`, else low-complexity from `size:` / `complexity:` labels or body `S`); blockers that are still open are left out. `repo-actions` and `MEMORY.md` remain valid interim work sources until a sweeper turns them into issues; inventing work with none of those sources is still forbidden. `build:` accepts only an issue URL / `owner/repo#N` / `#N` (no free-text). `repair:`, open-PR dedupe, and `Closes #N` verification stay. `--fix-issues` skips repo-actions / MEMORY.md for that run.
 
-- **`prd-issues` labels every created issue `ai-build`.** Before filing, `scripts/prd-ensure-ai-build-label.sh` creates the label on the repo when missing; each `gh issue create` passes `--label ai-build`. Other labels are still not invented.
+- **`prd-issues` labels every created issue `ai-build` and `complexity:<S|M|L|XL|XXL>`.** Before filing, `scripts/prd-ensure-ai-build-label.sh` creates `ai-build` and every complexity label on the repo when missing; each `gh issue create` passes both labels. Other labels are still not invented. Complexity scale is `S|M|L|XL|XXL`.
 
 - **`prd-issues` always creates issues.** The `--create` flag and plan-only / preview-only mode are removed; every run files the planned GitHub issues after the preview. `${var}` still selects an optional PRD path or public HTTPS URL (empty discovers PRDs under `docs/prd/` and `docs/product/` in each watched repo). Instance config should use `var: ""` rather than `var: "--create"`.
 

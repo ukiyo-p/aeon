@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # feature-pick-issue.sh lists the open issues the feature skill may build:
-# ai-build first, then unlabeled low-complexity ones.
+# ai-build first, then low-complexity (size:/complexity:S or body S), then
+# unlabeled unrated.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -38,43 +39,55 @@ issue() {
     '{number: $n, title: "issue \($n)", body: $body, url: "https://github.com/acme/demo/issues/\($n)",
       state: "OPEN", labels: [$ARGS.positional[] | {name: .}]}' --args "$@"
 }
-# list <issue-json>... stores the issues and runs the picker
 list() {
   printf '%s\n' "$@" | jq -s . > "$TEST_ISSUES"
   set +e; out=$(bash "$CHECK" candidates acme/demo 2>/dev/null); got=$?; set -e
-  order=$(printf '%s' "$out" | jq -r 'map("\(.number):\(.tier)") | join(" ")')
+  order=$(printf '%s' "$out" | jq -r 'map("\(.number):\(.tier):\(.complexity)") | join(" ")')
 }
 want() { [ "$order" = "$1" ] || fail "$2: got '$order', want '$1'"; }
 
-# ai-build comes before every unlabeled issue, whatever its complexity
-list "$(issue 1 'Complexity: S')" "$(issue 2 'Fix the typo in the README')" "$(issue 9 'Complexity: L' ai-build)"
-want "9:ai-build 1:unlabeled-s 2:unlabeled-unrated" "tier order"
+# ai-build comes before every low-s / unlabeled issue
+list "$(issue 1 'Complexity: S')" "$(issue 2 'Fix the typo in the README')" \
+  "$(issue 9 'Complexity: XXL' ai-build)"
+want "9:ai-build:XXL 1:low-s:S 2:unlabeled-unrated:unknown" "tier order"
 grep -q -- '-R acme/demo' "$TEST_ARGS" || fail "repo not passed: $(cat "$TEST_ARGS")"
 grep -q -- '--state open' "$TEST_ARGS" || fail "must list open issues only"
 
-# the label matches in any case and beside other labels
-list "$(issue 3 '' bug AI-Build)"
-want "3:ai-build" "case-insensitive ai-build"
+# size: and complexity: labels set complexity; S is low-s without other labels
+list "$(issue 1 '' 'size:S')" "$(issue 2 '' 'complexity:S')" \
+  "$(issue 3 '' 'size:M')" "$(issue 4 '' 'complexity:XL')" \
+  "$(issue 5 '' 'complexity:XXL')" "$(issue 6 '' 'SIZE:s' 'complexity:m')"
+want "1:low-s:S 2:low-s:S" "size/complexity labels"
+# highest label wins when both appear
+list "$(issue 7 '' 'size:S' 'complexity:L')"
+want "" "higher complexity label excludes low-s"
 
-# unlabeled M and L, other labels, and machine-managed threads are left out
+# ai-build still matches beside other labels; case-insensitive
+list "$(issue 3 '' bug AI-Build)"
+want "3:ai-build:unknown" "case-insensitive ai-build"
+
+# unlabeled M/L/XL/XXL, other labels, and machine-managed threads are left out
 list "$(issue 1 'Complexity: M (estimate — small scope)')" \
   "$(issue 2 $'## Complexity\nL\n')" \
   "$(issue 3 '- Complexity: medium')" \
   "$(issue 4 'Complexity: S' enhancement)" \
-  "$(issue 5 'Health thread for `feature`. Machine-managed.')"
+  "$(issue 5 'Health thread for `feature`. Machine-managed.')" \
+  "$(issue 6 '' 'complexity:S' enhancement)"
 want "" "ineligible issues"
 [ "$got" = 1 ] || fail "no candidate should exit 1, got $got"
 
-# every way prd-issues has written complexity is read
+# body complexity formats still work; XL/XXL recognized
 list "$(issue 1 '**Complexity:** S')" "$(issue 2 $'## Complexity\n\nS\n')" \
-  "$(issue 3 'Priority: P1, complexity: small')" "$(issue 4 'Reduce the complexity of small helpers')"
-want "3:unlabeled-s 1:unlabeled-s 2:unlabeled-s 4:unlabeled-unrated" "complexity formats"
+  "$(issue 3 'Priority: P1, complexity: small')" "$(issue 4 'Reduce the complexity of small helpers')" \
+  "$(issue 5 'Complexity: XL')" "$(issue 6 'Complexity: XXL')"
+want "3:low-s:S 1:low-s:S 2:low-s:S 4:unlabeled-unrated:unknown" "complexity formats"
 
 # within a tier: priority, then complexity, then age
 list "$(issue 1 'Complexity: L' ai-build)" "$(issue 2 'Complexity: S' ai-build)" \
-  "$(issue 3 $'Priority: P2\nComplexity: S' ai-build)" "$(issue 4 $'## Priority\nP0\n\n## Complexity\nM' ai-build)" \
-  "$(issue 5 'Complexity: S' ai-build)"
-want "4:ai-build 3:ai-build 2:ai-build 5:ai-build 1:ai-build" "order within a tier"
+  "$(issue 3 $'Priority: P2\nComplexity: S' ai-build)" \
+  "$(issue 4 $'## Priority\nP0\n\n## Complexity\nM' ai-build)" \
+  "$(issue 5 'Complexity: S' ai-build)" "$(issue 6 '' 'complexity:XXL' ai-build)"
+want "4:ai-build:M 3:ai-build:S 2:ai-build:S 5:ai-build:S 1:ai-build:L 6:ai-build:XXL" "order within a tier"
 
 # an issue waits only while a blocker is still open
 list "$(issue 1 'Complexity: L')" \
@@ -89,7 +102,7 @@ list "$(issue 1 'Complexity: L')" \
   "$(issue 10 'Depends on other/repo#5' ai-build)" \
   "$(issue 11 '' ai-build blocked)" \
   "$(issue 12 $'Complexity: S\nBlocked by #1')"
-want "3:ai-build 5:ai-build 7:ai-build 8:ai-build" "blockers"
+want "3:ai-build:unknown 5:ai-build:unknown 7:ai-build:unknown 8:ai-build:unknown" "blockers"
 
 # closed issues and pull requests are never candidates
 printf '%s\n' "$(issue 1 '' ai-build | jq -c '.state = "CLOSED"')" \
@@ -113,18 +126,28 @@ FEATURE="$ROOT/skills/feature/SKILL.md"
 has() { grep -Fq -- "$1" "$FEATURE" || fail "feature skill missing: $1"; }
 lacks() { if grep -Fq -- "$1" "$FEATURE"; then fail "feature skill still has: $2"; fi; }
 has './scripts/feature-pick-issue.sh candidates'
-has 'FEATURE_SKIP: <repo> — no eligible open issue'
-has 'EXTERNAL_SKIP: <repo> — no eligible open issue'
+has 'output/articles/repo-actions-*.md'
+has 'memory/MEMORY.md'
+has 'for planned features or next priorities'
+has 'FEATURE_SKIP: <repo> — no eligible work source'
+has 'EXTERNAL_SKIP: <repo> — no eligible work source'
 has 'REPO_REVIVE_SKIP: <repo> — no eligible open issue'
 has 'repair:<owner/repo#N>@'
 has 'external:<owner/repo>#N'
 has 'build:'
+has 'issue URL or owner/repo#N required'
 has './scripts/feature-open-pr.sh covered'
 has './scripts/feature-open-pr.sh issue-open'
-lacks "Check yesterday's" 'repo-actions picks'
-lacks 'for planned features or next priorities' 'MEMORY.md picks'
+has 'size:S'
+has 'complexity:S'
 lacks 'Priority 2 — Code improvements' 'proactive external picks'
 lacks 'Audit what' 'dormant stale audit'
+has 'issue URL or owner/repo#N required'
+has 'no free-text builds'
+# Acceptable mentions refuse free text; these phrases meant the old allow path.
+if grep -Eq 'using the trailing text|match an eligible open issue.*build:' "$FEATURE"; then
+  fail 'feature skill still allows free-text build:'
+fi
 [ "$(grep -c '^Closes #N$' "$FEATURE")" -ge 3 ] || fail 'every PR template must carry Closes #N'
 
 echo "feature-pick-issue: ok"

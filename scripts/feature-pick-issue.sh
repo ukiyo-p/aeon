@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Candidate issues for the feature skill. feature builds only from this list.
+# Candidate issues for the feature skill.
 #
 #   feature-pick-issue.sh candidates <owner/repo>
 #     Print a JSON array of the repo's candidate open issues, best first, and
@@ -8,9 +8,12 @@
 #
 # Each candidate is {number, title, url, body, tier, complexity, priority}:
 #   ai-build           labelled ai-build, any complexity
-#   unlabeled-s        no labels and a declared complexity of S
+#   low-s              no non-meta labels, complexity S from size:/complexity:
+#                      labels or from the issue body
 #   unlabeled-unrated  no labels and no declared complexity; the skill must
 #                      judge it low complexity before building it
+# Complexity is read from labels `size:<S|M|L|XL|XXL>` and
+# `complexity:<S|M|L|XL|XXL>` first (highest wins), then from the body.
 # An issue is left out while any issue it names as a blocker is still open.
 # Within a tier, higher priority comes first, then lower complexity, then the
 # older issue.
@@ -47,19 +50,38 @@ candidates=$(printf '%s' "$issues" | jq -c --arg repo "$repo" '
   def label_names: [(.labels // [])[] | (.name // "") | ascii_downcase];
   def text: (.body // "") | gsub("\r"; "");
 
+  def norm_complexity:
+    if test("^(s|xs|small|low)$") then "S"
+    elif test("^(m|medium)$") then "M"
+    elif test("^(l|large|high)$") then "L"
+    elif test("^(xl|extra[- ]?large)$") then "XL"
+    elif test("^(xxl|extra[- ]?extra[- ]?large)$") then "XXL"
+    else empty end;
+
   # Values of a "Name: value" field or of a "## Name" heading.
   def field($name):
-    [ match("(?im)(?:^|[^A-Za-z])" + $name + "\\**[ \\t]*:\\**[ \\t]*\\**(?<v>[A-Za-z0-9]+)"; "g"),
-      match("(?im)^#+[ \\t]*" + $name + "[ \\t]*\\n(?:[ \\t]*\\n)*[ \\t]*(?:[-*][ \\t]+)?\\**(?<v>[A-Za-z0-9]+)"; "g")
+    [ match("(?im)(?:^|[^A-Za-z])" + $name + "\\**[ \\t]*:\\**[ \\t]*\\**(?<v>[A-Za-z0-9-]+)"; "g"),
+      match("(?im)^#+[ \\t]*" + $name + "[ \\t]*\\n(?:[ \\t]*\\n)*[ \\t]*(?:[-*][ \\t]+)?\\**(?<v>[A-Za-z0-9-]+)"; "g")
       | .captures[0].string | ascii_downcase ];
 
+  def label_complexity:
+    [ label_names[]
+      | capture("^(?:size|complexity):(?<v>.+)$")
+      | .v
+      | norm_complexity ];
+
+  def body_complexity:
+    [ text | field("complexity")[] | norm_complexity ];
+
+  # Prefer the highest declared complexity when several appear.
   def complexity:
-    [ text | field("complexity")[]
-      | if test("^(s|xs|small|low)$") then "S"
-        elif test("^(m|medium)$") then "M"
-        elif test("^(l|xl|large|high)$") then "L"
-        else empty end ]
-    | if index("L") then "L" elif index("M") then "M" elif index("S") then "S" else "unknown" end;
+    (label_complexity + body_complexity) as $vals
+    | if ($vals | index("XXL")) then "XXL"
+      elif ($vals | index("XL")) then "XL"
+      elif ($vals | index("L")) then "L"
+      elif ($vals | index("M")) then "M"
+      elif ($vals | index("S")) then "S"
+      else "unknown" end;
 
   def priority:
     [ text | field("priority")[] | select(test("^p[0-3]$")) | ascii_upcase ] | min // "unknown";
@@ -90,13 +112,18 @@ candidates=$(printf '%s' "$issues" | jq -c --arg repo "$repo" '
     (label_names | index("blocked")) != null
     or any(blockers[]; (.repo | ascii_downcase) != ($repo | ascii_downcase) or ($open[.number | tostring] // false));
 
+  # Labels that are only size:/complexity: metadata (plus ai-build counted separately).
+  def other_labels:
+    [ label_names[]
+      | select(. != "ai-build" and (test("^(size|complexity):") | not)) ];
+
   def tier($c):
     label_names as $labels
     | if ($labels | index("ai-build")) != null then "ai-build"
-      elif ($labels | length) > 0 then empty
+      elif (other_labels | length) > 0 then empty
       elif (text | test("Machine-managed")) then empty
-      elif $c == "S" then "unlabeled-s"
-      elif $c == "unknown" then "unlabeled-unrated"
+      elif $c == "S" then "low-s"
+      elif $c == "unknown" and ($labels | length) == 0 then "unlabeled-unrated"
       else empty end;
 
   def order($list): . as $v | ($list | index($v)) // ($list | length);
@@ -108,9 +135,9 @@ candidates=$(printf '%s' "$issues" | jq -c --arg repo "$repo" '
       | complexity as $c
       | {number, title, url, body, tier: tier($c), complexity: $c, priority: priority} ]
   | sort_by(
-      (.tier | order(["ai-build", "unlabeled-s", "unlabeled-unrated"])),
+      (.tier | order(["ai-build", "low-s", "unlabeled-unrated"])),
       (.priority | order(["P0", "P1", "P2", "P3"])),
-      (.complexity | order(["S", "M", "L"])),
+      (.complexity | order(["S", "M", "L", "XL", "XXL"])),
       .number)
 ') || {
   echo "could not rank the open issues on $repo" >&2

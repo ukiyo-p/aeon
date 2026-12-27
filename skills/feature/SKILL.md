@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Build from open GitHub issues only - prefer ai-build, else low-complexity unlabeled - across watched, external, and dormant repos.
+description: Build open GitHub issues (prefer ai-build, else low-complexity) or repo-actions/MEMORY.md work across watched, external, and dormant repos.
 metadata:
   title: Feature
   category: dev
@@ -20,7 +20,7 @@ When the run prompt supplies a `Workflow correlation ID`, include the exact mark
 
 Every PR body you create must also carry a model receipt: the exact marker `<!-- aeon-model:$AEON_MODEL -->` (bash expands it; the Run step exports the model this run uses). pr-review reads it to decide whether an aeon bot PR may be reviewed by this run: a different model may, an unmarked / unknown-model PR may, and the same model may not. Include it in every `gh pr create` body, keep it on the last line, and do not alter or omit it. If `$AEON_MODEL` is empty, omit the marker rather than emitting an empty one.
 
-> **${var}** — Selector `target[:arg] [--fix-issues]`, `target ∈ {watched, external, dormant}`. Empty or `watched` = ship one issue-backed PR per watched repo; `external:<owner/repo>` = one best open-issue fix on that repo; `dormant` = revive the highest-scoring dormant repo via an eligible open issue. `repair:<owner/repo#N>@<sha>` is the dev-loop's bounded repair pass: update only that open PR at that exact reviewed SHA using the consumed review findings. A leading `build:<owner/repo | issue-url | free-text instruction>` — the shape the Telegram "ship which opportunity?" force-reply sends via `repo-scanner`'s offer — is intercepted **first** and routed into the **external** branch on that target/instruction. Builds always require an open GitHub issue (except the bounded `repair:` pass); `--fix-issues` is accepted as a no-op legacy flag. Full grammar below.
+> **${var}** — Selector `target[:arg] [--fix-issues]`, `target ∈ {watched, external, dormant}`. Empty or `watched` = ship one PR per watched repo from an open issue or a repo-actions/MEMORY.md item; `external:<owner/repo>` = one best fix on that repo; `dormant` = revive via an eligible open issue. `repair:<owner/repo#N>@<sha>` is the dev-loop's bounded repair pass. A leading `build:<issue-url | owner/repo#N | #N>` is intercepted first and routed into the **external** branch on that issue (issue reference required — no free-text builds). `--fix-issues` restricts the pick to open issues only (skips repo-actions / MEMORY.md). Full grammar below.
 
 This skill merges three repo-work modes behind one selector so no capability is lost:
 
@@ -47,33 +47,38 @@ or requested fix is ambiguous, make no change and report the blocker. One repair
 invocation is one pass: never recursively dispatch another agent or claim that a
 subsequent review passed.
 
-**Telegram force-reply interception — check this immediately after the repair interception, before parsing normal selectors.** If `${var}` starts with `build:`, it is the "ship which opportunity?" force-reply that `repo-scanner` offers (routed here as `feature` with `var="build:<the operator's reply>"`). Strip the prefix with `${var#build:}` and treat the remainder as an **external build target/instruction** — route it straight into the **external** branch (§B), reusing that branch's existing logic (do **not** run the watched or dormant branches for a `build:` value, and do not duplicate §B). Normalize the remainder into a §B target:
+**Telegram force-reply interception — check this immediately after the repair interception, before parsing normal selectors.** If `${var}` starts with `build:`, it is the "ship which opportunity?" force-reply that `repo-scanner` offers (routed here as `feature` with `var="build:<the operator's reply>"`). Strip the prefix with `${var#build:}`. **`build:` requires an issue reference** — normalize only these forms into §B and refuse anything else:
 
-- `owner/repo` → run §B as if `external:owner/repo` (B2 picks an eligible open issue on that repo).
-- an issue URL (`https://github.com/owner/repo/issues/N`) or `owner/repo#N` → run §B as if `external:owner/repo#N` (B2 "fetch that issue").
-- free text like `owner/repo: add retry to the client` → run §B on `owner/repo`, using the trailing text only to **match an eligible open issue** (see §B2 — never invent a PR without one).
-- anything else with no parseable repo → run §B passing the whole remainder as a matching hint; §B2 still requires an eligible open issue.
+- an issue URL (`https://github.com/owner/repo/issues/N`) → run §B as if `external:owner/repo#N`.
+- `owner/repo#N` → run §B as if `external:owner/repo#N`.
+- `#N` alone → if a single watched repo is configured, run §B as if `external:<that-repo>#N`; otherwise log `EXTERNAL_SKIP: build: — ambiguous #N without owner/repo` and exit.
 
-The remainder may itself contain colons — keep them. This is a complete run once §B ships its PR (or cleanly skips); do not then fall through to the normal selector.
+Bare `owner/repo`, free-text instructions (`owner/repo: add retry…`), or any other remainder **must not** be built: log `EXTERNAL_SKIP: build: — issue URL or owner/repo#N required` and exit without a PR. Do **not** run the watched or dormant branches for a `build:` value. This is a complete run once §B ships its PR (or cleanly skips); do not then fall through to the normal selector.
 
 Parse `${var}` into a **target** and optional flags:
 
-- Empty or `watched` → **watched** branch (§A): sweep every watched repo, ship one issue-backed PR each.
-- `watched:<feature-spec>` → **watched** branch on the **FIRST watched repo only**, still requiring an open issue that matches `<feature-spec>` (do not invent work without an issue).
-- `external` → **external** branch (§B): auto-pick one catalog/watched repo that has an eligible open issue.
-- `external:<owner/repo>` → **external** branch on that specific repo (still issue-only).
+- Empty or `watched` → **watched** branch (§A): sweep every watched repo, ship one PR each from an eligible source.
+- `watched:<feature-spec>` → **watched** branch on the **FIRST watched repo only**, matching `<feature-spec>` to an eligible open issue or a repo-actions/MEMORY.md item (do not invent work with no source).
+- `external` → **external** branch (§B): auto-pick one catalog/watched repo with an eligible source.
+- `external:<owner/repo>` → **external** branch on that specific repo.
 - `external:<owner/repo>#N` → **external** branch on that specific open issue (operator-dispatched issue target).
 - `dormant` → **dormant** branch (§C): auto-select the highest-scoring dormant repo that has an eligible open issue.
-- `dormant:<owner/repo>` → **dormant** branch on that specific repo (skip dormancy selection; still issue-only).
-- Trailing `--fix-issues` (with any target) → accepted for back-compat; every branch is already issue-only, so the flag changes nothing.
+- `dormant:<owner/repo>` → **dormant** branch on that specific repo (skip dormancy selection; still needs an eligible open issue).
+- Trailing `--fix-issues` (with any target) → accepted for back-compat; when present, restrict the pick to open issues only (skip repo-actions / MEMORY.md for that run).
 
-Example values: `` (empty → watched sweep), `watched`, `watched:dark mode toggle`, `external`, `external:acme/api`, `external:acme/api#42`, `dormant`, `dormant:acme/legacy-lib`, `external --fix-issues`, `dormant --fix-issues`.
+Example values: `` (empty → watched sweep), `watched`, `watched:dark mode toggle`, `external`, `external:acme/api`, `external:acme/api#42`, `build:https://github.com/acme/api/issues/42`, `build:acme/api#42`, `dormant`, `dormant:acme/legacy-lib`, `external --fix-issues`.
 
 Dispatch to exactly one branch. Do not run branches you weren't selected into.
 
-## Issue-only rule (all branches)
+## Work sources (all branches)
 
-Every new PR this skill opens **must** implement an **open GitHub issue**. Do **not** invent proactive fixes from `output/articles/repo-actions-*.md`, `memory/MEMORY.md`, TODOs, stale README signals, or "the codebase looks incomplete". If a repo has no eligible open issue, log a skip and move on (no notification).
+Every new PR this skill opens **must** come from an explicit work source. Valid sources, in priority order:
+
+1. **Open GitHub issues** (preferred) — via `./scripts/feature-pick-issue.sh` (below).
+2. **`repo-actions` ideas** scoped to this repo in `output/articles/repo-actions-*.md` (most recent file). Keep until a separate sweeper turns those ideas into GitHub issues.
+3. **`memory/MEMORY.md`** planned features / next priorities tied to this repo. Same interim reason as repo-actions.
+
+Do **not** invent unasked-for "proactive fixes" from TODOs, stale README signals, or "the codebase looks incomplete" when none of the sources above yield work. If a repo has no eligible source, log a skip and move on (no notification). With `--fix-issues`, use **only** open issues (skip repo-actions and MEMORY.md for that run).
 
 Run `./scripts/feature-pick-issue.sh` and `./scripts/feature-open-pr.sh` from the Diel Cloud repository root, where those scripts live. Note that root before cloning, and `cd` back to it before calling either script.
 
@@ -81,21 +86,21 @@ Run `./scripts/feature-pick-issue.sh` and `./scripts/feature-open-pr.sh` from th
 ./scripts/feature-pick-issue.sh candidates "$REPO"
 ```
 
-- exit `0`: prints a JSON array of candidates (`number`, `title`, `url`, `body`, `tier`, `complexity`, `priority`), best first.
-- exit `1`: no candidate. Log the branch's skip line and skip the repo.
+- exit `0`: prints a JSON array of issue candidates (`number`, `title`, `url`, `body`, `tier`, `complexity`, `priority`), best first.
+- exit `1`: no issue candidate (still check repo-actions / MEMORY.md unless `--fix-issues`).
 - exit `2`: GitHub could not be read in full. Skip the repo; never open a PR blind.
 
-Walk the candidates in the order printed and take the first one that is eligible:
+Walk issue candidates in the order printed:
 
 1. `ai-build`: open issues labelled `ai-build`, of any complexity.
-2. `unlabeled-s`: open issues with no labels whose body declares `Complexity: S`.
+2. `low-s`: open issues whose complexity is `S` from a `size:S` / `complexity:S` label or from the body, with no other non-meta labels.
 3. `unlabeled-unrated`: open issues with no labels and no declared complexity. Take one only when you judge it **low complexity**: small, clearly scoped, and unblocked, comparable to an `S` task. Skip it when in doubt.
 
-The script leaves out issues whose blockers are still open, unlabeled issues declared `M` or `L`, issues that carry only other labels, and machine-managed threads. An unlabeled candidate is a fallback: reach it only after every `ai-build` candidate has been ruled out. Rule a candidate out when the open-PR check below says it is covered, or when it is blocked in a way the script cannot see (for example, it needs code that is still in an unmerged PR). Log each ruled-out candidate and why.
+The script leaves out issues whose blockers are still open, issues rated `M`/`L`/`XL`/`XXL` (via `size:` / `complexity:` labels or body) when they lack `ai-build`, issues that carry non-meta labels without `ai-build`, and machine-managed threads. Reach low-complexity fallbacks only after every `ai-build` candidate has been ruled out. Rule a candidate out when the open-PR check below says it is covered, or when it is blocked in a way the script cannot see. Log each ruled-out candidate and why.
 
-When the operator named a specific issue (`external:<owner/repo>#N`, or a `build:` value that resolves to one), build that issue whatever its labels or complexity, provided it is open. Do not substitute another issue.
+When the operator named a specific issue (`external:<owner/repo>#N`, or a `build:` issue URL / `owner/repo#N` / `#N`), build that issue whatever its labels or complexity, provided it is open. Do not substitute another issue.
 
-When the operator gave free text (`build:owner/repo: <instruction>` or `watched:<feature-spec>`), consider only candidates that match that text. If none matches, skip.
+When `${var}` is `watched:<feature-spec>`, consider only sources that match that text. If none matches, skip.
 
 The `repair:<owner/repo#N>@<sha>` pass updates an existing PR and does not use this rule.
 
@@ -156,11 +161,16 @@ Set `REPO` to the repo being processed (`REPO="owner/repo"`); the steps below an
 
 ### A3. Pick what to build for this repo
 
-Pick one issue with the **Issue-only rule** above. Do **not** consult `output/articles/repo-actions-*.md` or `memory/MEMORY.md` for build ideas.
+In this priority order (see **Work sources**):
 
-For each candidate, before cloning, set `BRANCH="feat/<short-feature-name>"` and run the open-PR check (see "Before building") with the issue number. On exit `0`, move to the next candidate. On exit `2`, skip the repo.
+a. **Open GitHub issues** from `./scripts/feature-pick-issue.sh candidates "$REPO"` — prefer `ai-build`, then `low-s`, then judged `unlabeled-unrated`.
+b. **Unless `--fix-issues`:** check yesterday's `repo-actions` output in `output/articles/repo-actions-*.md` (most recent file) for ideas scoped to THIS repo. Pick the highest-impact idea that's autonomously implementable.
+c. **Unless `--fix-issues`:** check `memory/MEMORY.md` for planned features or next priorities tied to this repo.
+d. **If none of the above yields anything for this repo**, log `FEATURE_SKIP: <repo> — no eligible work source` and **skip to the next repo. Do NOT send a notification for skipped repos.**
 
-If no candidate is eligible, log `FEATURE_SKIP: <repo> — no eligible open issue` and **skip to the next repo. Do NOT send a notification for skipped repos.** If the candidate list could not be read, log `FEATURE_SKIP: <repo> — could not list open issues` and skip the repo.
+If the issue list could not be read (exit `2`), log `FEATURE_SKIP: <repo> — could not list open issues` and skip the repo.
+
+For each picked issue candidate, before cloning, set `BRANCH="feat/<short-feature-name>"` and run the open-PR check (see "Before building") with the issue number. On exit `0`, move to the next candidate. On exit `2`, skip the repo. For a repo-actions or MEMORY.md item (no issue), run the open-PR check with the branch only; put no `Closes #N` unless you later confirm a matching open issue.
 
 ### A4. Clone the repo
 
@@ -212,7 +222,7 @@ gh pr create -R "$REPO" \
 Closes #N
 
 ## Why
-<What triggered this — open GitHub issue #N (ai-build or low-complexity unlabeled)>
+<What triggered this — open GitHub issue #N, repo-actions idea, or MEMORY.md priority>
 
 ## Changes
 - file1: what changed
@@ -277,13 +287,13 @@ Runs when `${var}` starts with `external`. Ships **one** issue-backed PR to **on
 
 Read `memory/MEMORY.md` for current priorities.
 
-### B2. Pick a target and an issue
+### B2. Pick a target and a work item
 
-Pick the issue before cloning, so a repo with nothing eligible is skipped without a clone.
+Pick before cloning, so a repo with nothing eligible is skipped without a clone.
 
-- If `${var}` is `external:<owner/repo>#N` — fetch that issue and work on it. It must be open (`./scripts/feature-open-pr.sh issue-open "$REPO" N` exits `0`); otherwise log `EXTERNAL_SKIP: <repo>#N — not an open issue` and exit.
-- If `${var}` is `external:<owner/repo>` — pick an issue on that repo with the **Issue-only rule**.
-- If `${var}` is `external` (no arg) — find a repo that has an eligible open issue:
+- If `${var}` is `external:<owner/repo>#N` (or `build:` resolved to an issue) — fetch that issue and work on it. It must be open (`./scripts/feature-open-pr.sh issue-open "$REPO" N` exits `0`); otherwise log `EXTERNAL_SKIP: <repo>#N — not an open issue` and exit.
+- If `${var}` is `external:<owner/repo>` — pick work on that repo using **Work sources** (issues first, then repo-actions / MEMORY.md unless `--fix-issues`).
+- If `${var}` is `external` (no arg) — find a repo with an eligible source:
   - Read `memory/topics/repos.md` for the full repo catalog with descriptions, stack, and opportunities.
   - If it doesn't exist, fall back to reading `memory/watched-repos.md` for the OWNER, then:
     ```bash
@@ -292,11 +302,9 @@ Pick the issue before cloning, so a repo with nothing eligible is skipped withou
     ```
   - Also check `memory/watched-repos.md` if it exists.
 
-  Consider repos that are listed as **active** or **maintained** in the catalog, align with topics tracked in MEMORY.md, and haven't been enhanced by this skill recently (check last 7 days of logs). Apply the **Issue-only rule** to each in turn and use the first repo with an eligible issue. If none has one, log `EXTERNAL_SKIP: no eligible open issue across candidates` and exit.
+  Consider repos that are listed as **active** or **maintained** in the catalog, align with topics tracked in MEMORY.md, and haven't been enhanced by this skill recently (check last 7 days of logs). Apply **Work sources** to each in turn and use the first repo with eligible work. If none has any, log `EXTERNAL_SKIP: no eligible work source across candidates` and exit.
 
-**Requested enhancement (force-reply `build:` path with free text).** If this run was reached via `build:` carrying a trailing instruction (e.g. `owner/repo: add retry to the client`), use that text only to **choose among eligible open issues** (title/body must match the ask). If no eligible open issue matches, log `EXTERNAL_SKIP: <repo> — no matching open issue for requested enhancement` and exit — do not invent a PR from free text alone.
-
-For each candidate issue, set the branch for it (`BRANCH="ai/SHORT-DESCRIPTION"`) and run the open-PR check (see "Before building") with the issue number. On exit `0`, move to the next candidate; if the run named a specific `#N`, log the skip and exit without a PR. On exit `2`, exit without a PR. If no candidate is eligible, log `EXTERNAL_SKIP: <repo> — no eligible open issue` and exit without a PR.
+For each candidate issue, set the branch for it (`BRANCH="ai/SHORT-DESCRIPTION"`) and run the open-PR check (see "Before building") with the issue number. On exit `0`, move to the next candidate; if the run named a specific `#N`, log the skip and exit without a PR. On exit `2`, exit without a PR. If no issue is eligible and `--fix-issues` is set (or repo-actions / MEMORY.md also yield nothing), log `EXTERNAL_SKIP: <repo> — no eligible work source` and exit without a PR.
 
 ### B3. Clone and understand the repo
 
@@ -319,7 +327,7 @@ Before doing anything, deeply understand the codebase:
 
 ### B4. Scope the change
 
-Implement what the issue picked in B2 asks for, and nothing else. Do **not** fall back to TODOs, proactive features, DX polish, or CI scaffolding. If reading the code shows that the issue cannot be built, go back to the Diel Cloud repository root and take the next eligible candidate from B2, or skip.
+Implement what the work item picked in B2 asks for, and nothing else. Do **not** fall back to TODOs, proactive features, DX polish, or CI scaffolding that the source did not request. If reading the code shows that the item cannot be built, go back to the Diel Cloud repository root and take the next eligible candidate from B2, or skip.
 
 If generating a governance/policy file (`CODE_OF_CONDUCT.md`, abuse/harassment docs) as part of closing the picked issue, follow the **content-filter-sensitive documents** procedure in §A6 — `curl -o` the canonical body straight to disk, never free-generate it.
 
@@ -343,7 +351,7 @@ git commit -m "TYPE: [description]
 [optional body explaining why]"
 ```
 
-Use conventional commit types: `fix:`, `feat:`, `test:`, `docs:`, `chore:`. Always add `Closes #N` to the commit body and the PR body for the picked issue, and run the issue check after B7 opens the PR.
+Use conventional commit types: `fix:`, `feat:`, `test:`, `docs:`, `chore:`. When the pick is an issue, add `Closes #N` to the commit body and the PR body, and run the issue check after B7 opens the PR. When the pick is a repo-actions / MEMORY.md item with no matching open issue, omit `Closes #N`.
 
 ### B7. Push and open a PR
 
@@ -415,7 +423,7 @@ If zero repos pass the filters: log `REPO_REVIVE_SKIP: no eligible repos` and ex
 
 ### C2. Pick an eligible open issue
 
-Pick one issue with the **Issue-only rule**. If the repo has none, log `REPO_REVIVE_SKIP: <repo> — no eligible open issue`. On bare `dormant`, try the next repo in score order; otherwise exit (no notification).
+Pick one issue with **Work sources** (dormant is issue-only — do not use repo-actions / MEMORY.md here). If the repo has none, log `REPO_REVIVE_SKIP: <repo> — no eligible open issue`. On bare `dormant`, try the next repo in score order; otherwise exit (no notification).
 
 Before cloning, run the open-PR check (see "Before building"), passing `'chore/revive-*'` as the branch and the issue number. The prefix matches a revival PR from any earlier day, so a dormant repo picked again does not get a second one. On exit `0`, skip the repo when the printed PR is an earlier revival, and otherwise move to the next candidate. On exit `2`, skip the repo.
 
@@ -514,7 +522,7 @@ Per-repo skips/failures each get their own line: `- FEATURE_SKIP: <repo> — <re
 - **PR:** <url>
 - **Why:** <what prompted it - open issue #N, tier ai-build|unlabeled-s|unlabeled-unrated|explicit>
 ```
-No eligible issue: `- EXTERNAL_SKIP: <repo> — no eligible open issue`.
+No eligible source: `- EXTERNAL_SKIP: <repo> — no eligible work source`.
 
 **Dormant branch:**
 ```markdown
@@ -553,7 +561,7 @@ All GitHub operations go through the `gh` CLI — it handles auth internally via
 - Small, high-quality PRs > ambitious rewrites. A 10-line bug fix beats a 500-line refactor.
 - If the repo has CI, make sure your changes won't break it.
 - Never push to main/master. Always branch.
-- On every branch, if there is no eligible open issue, skip cleanly — that is a valid outcome. Never invent work from repo-actions, MEMORY.md, TODOs, or stale-signal audits without an open issue.
+- On every branch, if there is no eligible work source (open issue, repo-actions, or MEMORY.md — issues only for dormant / `--fix-issues`), skip cleanly. Never invent work from TODOs or stale-signal audits alone.
 - The **dormant** branch's goal is still a small, visible fix — but only when an eligible open issue asks for it.
 - Prioritize changes that make the project more useful, not just "cleaner."
 - Don't add unnecessary abstractions, comments, or documentation the repo doesn't need.
