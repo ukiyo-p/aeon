@@ -226,6 +226,59 @@ p="$(payload)"
 { [ -n "$p" ] && jq -e '.reply_markup.inline_keyboard[-1][0].callback_data=="run:token-movers"' "$p" >/dev/null 2>&1; } \
   && pass "TELEGRAM_FORCE_BUTTONS=1 overrides disabled workflow" || bad "TELEGRAM_FORCE_BUTTONS=1 overrides disabled workflow"
 
+# 15f. --buttons that is a flat array of buttons (not an array of ROWS) is dropped
+#      rather than queued: Telegram's inline_keyboard is array-of-arrays, so a flat
+#      array is a 400 on sendMessage and the plaintext fallback re-sends the same
+#      markup - the alert was lost instead of arriving without its buttons.
+reset
+TELEGRAM_BOT_TOKEN=x TELEGRAM_CHAT_ID=123 DIELCLOUD_MESSAGES_WF_STATE=active SKILL_NAME=token-movers \
+  bash "$NOTIFY" "A broadcast body long enough to clear the probe filter here now" \
+  --buttons '[{"text":"Open","callback_data":"run:x"}]' >/dev/null 2>&1
+p="$(payload)"
+{ [ -n "$p" ] && jq -e '.reply_markup.inline_keyboard|length==1' "$p" >/dev/null 2>&1 \
+  && jq -e '.reply_markup.inline_keyboard[0][0].callback_data=="run:token-movers"' "$p" >/dev/null 2>&1; } \
+  && pass "--buttons flat array dropped, message kept with global row" \
+  || bad "--buttons flat array dropped, message kept with global row"
+
+# 15g. --buttons that is a JSON object (not an array at all) must not abort the queue
+#      write. Before the shape check this crashed jq inside the `KB + [$row]` add,
+#      under `set -e`, so notify exited 5 and the notification was never queued.
+reset
+TELEGRAM_BOT_TOKEN=x TELEGRAM_CHAT_ID=123 DIELCLOUD_MESSAGES_WF_STATE=active SKILL_NAME=token-movers \
+  bash "$NOTIFY" "A broadcast body long enough to clear the probe filter here now" \
+  --buttons '{"text":"Open"}' >/dev/null 2>&1
+ec=$?
+p="$(payload)"
+{ [ "$ec" = "0" ] && [ -n "$p" ] \
+  && jq -e '.reply_markup.inline_keyboard[-1][0].callback_data=="run:token-movers"' "$p" >/dev/null 2>&1; } \
+  && pass "--buttons JSON object ignored, alert still queued (exit $ec)" \
+  || bad "--buttons JSON object ignored, alert still queued (exit $ec)"
+
+# 15h. a row whose callback_data exceeds Telegram's 64-byte limit is dropped (the send
+#      would 400); rows that fit, and the global row, survive.
+LONG_CB=$(printf 'c%.0s' $(seq 1 80))
+reset
+TELEGRAM_BOT_TOKEN=x TELEGRAM_CHAT_ID=123 DIELCLOUD_MESSAGES_WF_STATE=active SKILL_NAME=token-movers \
+  bash "$NOTIFY" "A broadcast body long enough to clear the probe filter here now" \
+  --buttons "[[{\"text\":\"OK\",\"callback_data\":\"run:x\"}],[{\"text\":\"Too long\",\"callback_data\":\"$LONG_CB\"}]]" >/dev/null 2>&1
+p="$(payload)"
+{ [ -n "$p" ] && jq -e '.reply_markup.inline_keyboard|length==2' "$p" >/dev/null 2>&1 \
+  && jq -e '.reply_markup.inline_keyboard[0][0].callback_data=="run:x"' "$p" >/dev/null 2>&1 \
+  && jq -e '[.reply_markup.inline_keyboard[][] | (.callback_data // "") | length] | max <= 64' "$p" >/dev/null 2>&1; } \
+  && pass "--buttons row with over-long callback_data dropped, fitting rows kept" \
+  || bad "--buttons row with over-long callback_data dropped, fitting rows kept"
+
+# 15i. an empty row is dropped too (Telegram rejects a zero-length row), and a
+#      row that is not an array of button objects is refused.
+reset
+TELEGRAM_BOT_TOKEN=x TELEGRAM_CHAT_ID=123 DIELCLOUD_MESSAGES_WF_STATE=active SKILL_NAME=token-movers \
+  bash "$NOTIFY" "A broadcast body long enough to clear the probe filter here now" \
+  --buttons '[["not a button"]]' >/dev/null 2>&1
+p="$(payload)"
+{ [ -n "$p" ] && jq -e '.reply_markup.inline_keyboard|length==1' "$p" >/dev/null 2>&1; } \
+  && pass "--buttons row of non-objects dropped" \
+  || bad "--buttons row of non-objects dropped"
+
 # 16. read-only cwd (a read-only skill under the OS sandbox): the queue lives OUTSIDE
 #     the workspace, so notify must still succeed AND still queue.
 reset
