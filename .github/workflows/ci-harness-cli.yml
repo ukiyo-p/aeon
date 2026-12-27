@@ -17,10 +17,7 @@ name: ci-harness-cli
 # 127.0.0.1. ci-gate.yml's `gate` waits on this workflow like any other sibling.
 #
 # fx, cursor and hermes are not covered here: they install from pinned vendor
-# release artifacts (scripts/install-harness.sh), not npm/PyPI. cmd (Command
-# Code) is npm-installable but talks to Command Code's cloud API with no
-# redirectable base URL for the fake upstream, so it is covered by
-# scripts/tests/test_cmd_adapter.sh instead of this matrix.
+# release artifacts (scripts/install-harness.sh), not npm/PyPI.
 
 on:
   pull_request:
@@ -73,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        harness: [claude, grok, codex, pi, kimi, vibe, qwen, ccr]
+        harness: [claude, grok, codex, pi, kimi, vibe, qwen, cmd, ccr]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Same Node major as diel-cloud.yml / messages.yml, where these CLIs really run.

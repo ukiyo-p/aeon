@@ -203,7 +203,7 @@ case "$HARNESS" in
   cursor) DEFAULT_HM="auto" ;;                         # Cursor's router (CURSOR_MODELS[0])
   droid) DEFAULT_HM="default" ;;                        # Droid's own default (claude-opus-5-5; DROID_MODELS[0])
   qwen)  DEFAULT_HM="qwen3.7-plus" ;;                   # Qwen Token Plan default (QWEN_MODELS[0])
-  cmd)   DEFAULT_HM="deepseek/deepseek-v4.1-flash" ;;   # Command Code default (CMD_MODELS[0]; cmd --list-models)
+  cmd)   DEFAULT_HM="deepseek/deepseek-v4.1-flash" ;;   # Command Code default (CMD_MODELS[0])
   *)     DEFAULT_HM="openai/gpt-5-mini" ;;              # generic fallback: only claude/grok hit it (and don't consume it)
 esac
 HM="${HARNESS_MODEL:-${REQ_MODEL:-$DEFAULT_HM}}"

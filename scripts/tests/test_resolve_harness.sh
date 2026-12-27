@@ -126,6 +126,13 @@ mkfixture qwen
 mkfixture cmd
 [ "$(get MODEL_ARG "" COMMAND_CODE_API_KEY=xx)" = "deepseek/deepseek-v4.1-flash" ] \
   && pass "cmd: Command Code default model forwarded" || bad "cmd model forwarding (got '$(get MODEL_ARG "" COMMAND_CODE_API_KEY=xx)')"
+[ "$(get MODEL_ARG "" COMMAND_CODE_API_KEY=xx INPUT_MODEL=deepseek/deepseek-v4-pro)" = "deepseek/deepseek-v4-pro" ] \
+  && pass "cmd: dispatch model forwarded" || bad "cmd dispatch model"
+{ echo "model: claude-sonnet-5-5"; echo "harness: claude"; echo "skills:"
+  echo '  daily-brief: { enabled: true, harness: "cmd", model: "deepseek/deepseek-v4-pro" }'; } > diel-cloud.yml
+[ "$(get HARNESS daily-brief COMMAND_CODE_API_KEY=xx)/$(get MODEL_ARG daily-brief COMMAND_CODE_API_KEY=xx)" = "cmd/deepseek/deepseek-v4-pro" ] \
+  && pass "cmd: per-skill harness and model override" || bad "cmd per-skill override"
+[ "$(get HARNESS "" INPUT_HARNESS=cmd)" = "cmd" ] && pass "cmd: dispatch harness override" || bad "cmd dispatch harness"
 mkfixture hermes
 [ "$(get MODEL_ARG "" HERMES_AUTH=xx)" = "default" ] \
   && pass "hermes: Portal model override forwarded" || bad "hermes model forwarding"

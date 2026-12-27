@@ -27,7 +27,7 @@ model: deepseek/deepseek-v4.1-flash-1214
 #   hermes            - Nous Research Hermes Agent (HERMES_AUTH or OpenRouter).
 #   droid             - Factory Droid CLI (FACTORY_API_KEY; no OpenRouter fallback).
 #   qwen              - Qwen Code CLI (QWEN_API_KEY, Token Plan; no OpenRouter fallback).
-#   cmd               - Command Code CLI (`cmd`; COMMAND_CODE_API_KEY; no OpenRouter
+#   cmd               - Command Code CLI (COMMAND_CODE_API_KEY; no OpenRouter
 #                       fallback). Go/GOAT/Pro/Max plans all use this same harness.
 # All twelve run through harness-adapter/run-harness (one Claude-Code-shaped
 # contract). GLM is a gateway provider, not a harness. See docs/harnesses.md for

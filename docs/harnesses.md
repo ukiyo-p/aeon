@@ -87,7 +87,7 @@ login locally, store the session as a repo secret, restore it on the runner):
 | `hermes` | Nous Portal OAuth | `./diel-cloud auth --harness hermes` → `HERMES_AUTH`; the adapter restores `~/.hermes/auth.json`. |
 | `droid` | Factory API key | `./diel-cloud auth --harness droid --key <key>` → `FACTORY_API_KEY`; headless entry point is `droid exec -o json -f <file>`. `--auto high` is write-mode only; read-only is the default. No OpenRouter fallback. |
 | `qwen` | Qwen Token Plan API key | `./diel-cloud auth --harness qwen --key <key>` -> `QWEN_API_KEY`; headless entry point is `qwen --auth-type openai -o json` with the prompt on stdin. The adapter maps the key to the CLI's `OPENAI_API_KEY` for the run only and sets `OPENAI_BASE_URL` to the Alibaba Cloud Model Studio Token Plan endpoint, Singapore (`https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1`) by default; set the repo variable `QWEN_BASE_URL` for Beijing (`https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1`) or a QwenCloud Token Plan endpoint. Get the key from the Token Plan page of the Model Studio console. No OpenRouter fallback. |
-| `cmd` | Command Code API key | `./diel-cloud auth --harness cmd --key <key>` → `COMMAND_CODE_API_KEY`; headless entry point is `cmd -p --output-format json --yolo --trust --skip-onboarding` with the prompt on stdin (documented CI path). Requires Node.js 22+. Defaults to `deepseek/deepseek-v4.1-flash` (`cmd --list-models`); also offers `deepseek/deepseek-v4-pro`. Token usage (input/output/cache read/write) comes from the NDJSON `result` line; `subtype: error` fails the run even when the CLI exits 0. Create a key in [Command Code Studio](https://commandcode.ai/docs/studio#api-keys). No OpenRouter fallback. |
+| `cmd` | Command Code API key | `./diel-cloud auth --harness cmd --key <key>` → `COMMAND_CODE_API_KEY`; headless entry point is `command-code -p --output-format json --yolo --skip-onboarding` with the prompt on stdin. Requires Node.js 22+. Create a key in [Command Code Studio](https://commandcode.ai/docs/studio#api-keys). No OpenRouter fallback. |
 
 Which one runs is decided at dispatch by **which secret is set**, native first,
 OpenRouter last (`authSecretsForHarness` / the `HARNESS_AUTH` registry in
@@ -114,6 +114,7 @@ or the local dashboard, and `./diel-cloud init`, walk you through the same list;
 | harness | precedence (first set wins) | default model |
 |---------|-----------------------------|---------------|
 | `claude` | 1. `CLAUDE_CODE_OAUTH_TOKEN` - Claude subscription (Pro/Max) (login token; [get](https://claude.ai), `./diel-cloud auth --harness claude-code`)<br>2. `ANTHROPIC_API_KEY` - Anthropic API key (pay as you go) (API key; [get](https://console.anthropic.com/settings/keys), `./diel-cloud auth --key <sk-ant-api...>`)<br>then any [gateway key](CONFIGURATION.md#llm-gateways) (openrouter, bankr, usepod, venice, surplus, grok, glm, hivemindos) | `claude-sonnet-5-5` |
+| `cmd` | 1. `COMMAND_CODE_API_KEY` - Command Code API key (API key; [get](https://commandcode.ai/docs/studio#api-keys), `./diel-cloud auth --harness cmd --key <key>`) | `deepseek/deepseek-v4.1-flash` |
 | `codex` | 1. `CODEX_AUTH` - ChatGPT login (Plus/Pro) (login capture; [get](https://chatgpt.com), `./diel-cloud auth --harness codex`)<br>2. `OPENAI_API_KEY` - OpenAI API key (API key; [get](https://platform.openai.com/api-keys), `./diel-cloud auth --harness codex --key <sk-...>`)<br>3. `OPENROUTER_API_KEY` - OpenRouter key (one key covers most harnesses) (API key; [get](https://openrouter.ai/settings/keys), `./diel-cloud secrets set OPENROUTER_API_KEY --stdin`) | `openai/gpt-6-luna` |
 | `cursor` | 1. `CURSOR_API_KEY` - Cursor API key (API key; [get](https://cursor.com/dashboard), `./diel-cloud auth --harness cursor --key <key>`) | `auto` |
 | `droid` | 1. `FACTORY_API_KEY` - Factory API key (API key; [get](https://app.factory.ai/settings/api-keys), `./diel-cloud auth --harness droid --key <key>`) | `default` |
@@ -128,7 +129,7 @@ or the local dashboard, and `./diel-cloud init`, walk you through the same list;
 Notes: `GROK_CREDENTIALS` needs `GH_GLOBAL` (or the optional `GH_SECRETS_PAT`) to save its
 rotating refresh token after each run (see Token accounting below) — in App mode `GH_GLOBAL`
 is not ambient, so the writeback needs `GH_SECRETS_PAT` once the PAT secret is removed. `cursor`, `fx`,
-`droid` and `qwen` have no OpenRouter fallback; with no key `cursor`, `droid` and `qwen`
+`droid`, `qwen` and `cmd` have no OpenRouter fallback; with no key `cursor`, `droid`, `qwen` and `cmd`
 report `AUTH_MODE=none` and stop at install.
 
 
@@ -143,6 +144,27 @@ The full deployment runbook — the added/modified workflow steps, per-harness
 install and config, runner gotchas (AppArmor, the codex pin), and the measured
 reasons `opencode`/`copilot`/`agy` are excluded — is
 [`harness-adapter/docs/integration.md`](../harness-adapter/docs/integration.md).
+
+### Command Code (`cmd`) setup
+
+`cmd` runs the [Command Code](https://commandcode.ai/docs/quickstart) CLI. The
+Go plan and every higher plan use the same CLI and key.
+
+1. Create an API key in [Command Code Studio](https://commandcode.ai/docs/studio#api-keys)
+   and store it as the `COMMAND_CODE_API_KEY` repo secret with
+   `./diel-cloud auth --harness cmd --key <key>` or the dashboard.
+2. Select it with `harness: cmd` in `diel-cloud.yml`, `harness: "cmd"` on one
+   skill entry, or the `harness` input of a manual run.
+3. Optionally pick a model. The default is `deepseek/deepseek-v4.1-flash` and
+   `deepseek/deepseek-v4-pro` is also offered; both are served on the Go plan.
+   Any other id from `command-code --list-models` works through `model:` or
+   `vars.HARNESS_MODEL` when your plan includes it. If the CLI does not know the
+   id, the adapter retries once on the default and warns
+   `cmd refused model <id>; retried on deepseek/deepseek-v4.1-flash`.
+
+The workflow installs `command-code@1.100.3`. Each run uses a scratch home, turns
+off taste learning and auto-update, and loads only the MCP servers enabled for
+that run. Reaching the `--max-turns` limit (100 by default) fails the run.
 
 ## Verification status
 
@@ -204,6 +226,11 @@ is a live run with a real `QWEN_API_KEY` — that credential was not available o
 the machine where the adapter was built. Treat it as "should work, mechanically
 verified end-to-end short of a real model call", like `fx`.
 
+**`cmd` has not been dispatched live with a real `COMMAND_CODE_API_KEY`.**
+`scripts/tests/test_cmd_adapter.sh` covers it against a stubbed CLI, and the
+`ci-harness-cli` smoke job drives the real pinned CLI through `run-harness`
+against a local fake model, in write and read-only modes and with MCP.
+
 ## Token accounting
 
 Every harness runs through `run-harness`, which normalizes usage into the
@@ -215,6 +242,9 @@ exposes differs:
   input/output/cache tokens + cost (`harness-adapter/adapters/grok.sh`) — the older
   `scripts/run-grok.sh` plain-`json` path reported 0, but the unified adapter does
   not.
+- **cmd** reports real usage on the final NDJSON `result` line. Its
+  `inputTokens` includes cached tokens, so the adapter subtracts cache reads and
+  writes from `input_tokens`.
 - **fx** also reports real usage, but not inline: `fx ask --json` doesn't carry
   it, so the adapter makes a second call, `fx session <session_id> --json`, to
   pull `input_tokens`/`output_tokens`/`cache_read_tokens`/`total_cost` once the
@@ -342,7 +372,7 @@ the harness is already executing as the agent's workspace.
 
 **Other harnesses.** MCP is not grok-only: `claude`, `codex`, `vibe` and `kimi`
 all call live MCP tools too (codex and kimi needed their own dispatcher fixes —
-see the [harness-adapter README](../harness-adapter/README.md#the-eleven-harnesses)).
+see the [harness-adapter README](../harness-adapter/README.md#the-twelve-harnesses)).
 `pi` joined them with its built-in MCP support (0.99+): the adapter translates
 `.mcp.json` into pi's `mcp.json` inside a temp `PI_CODING_AGENT_DIR` (the user's
 own `~/.pi/agent/mcp.json` is never read or written) and declares each server's
@@ -352,7 +382,7 @@ hard-coded 10s; a server slower than that misses the first turn. pi rejects the
 legacy `sse` transport, so `sse` entries are skipped with a warning (as are other
 types and server names outside letters, digits, `_` and `-`); the run itself goes
 on. See footnote 9 in the
-[harness-adapter README](../harness-adapter/README.md#the-eleven-harnesses).
+[harness-adapter README](../harness-adapter/README.md#the-twelve-harnesses).
 
 ## Newer grok knobs (opt-in per skill)
 

@@ -32,7 +32,7 @@ stdout  { "result": "<text>",
           "usage": { "input_tokens": N, "output_tokens": N,
                      "cache_read_input_tokens": N, "cache_creation_input_tokens": N },
           "session_id": "<optional>", "total_cost_usd": <optional>,
-          "model": "<optional: the model the harness says it ran (codex, vibe today)>" }
+          "model": "<optional: the model the harness says it ran (codex, vibe, cmd today)>" }
 stderr  diagnostics only
 exit    0 ok · 3 abnormal model stop with no output · 124 timeout · other = error
 ```
@@ -88,7 +88,7 @@ The two newer adapters are:
 | hermes | `hermes -z --usage-file <path>` | `HERMES_AUTH` (Nous Portal OAuth archive) or OpenRouter | usage/session from the usage file |
 | droid | `droid exec -o json -f <promptfile>` | `FACTORY_API_KEY` | full (input/output/cache); no USD cost |
 | qwen | `qwen -p <prompt> --output-format json --auth-type openai` | `QWEN_API_KEY` (Token Plan; env-mapped to `OPENAI_API_KEY` + `OPENAI_BASE_URL`) | full (input/output/cache); no USD cost |
-| cmd | `cmd -p --output-format json --yolo --trust --skip-onboarding` | `COMMAND_CODE_API_KEY` (Command Code Studio; Go/GOAT/Pro/Max plans) | full (input/output/cache read/write); no USD cost |
+| cmd | `command-code -p --output-format json --yolo --skip-onboarding` | `COMMAND_CODE_API_KEY` (Command Code Studio; Go/GOAT/Pro/Max plans) | full (input/output/cache read/write); no USD cost |
 
 ¹ grok reports usage **only** on `--output-format streaming-json`, whose terminal
 `{"type":"end"}` event carries usage, `total_cost_usd` and `sessionId`; the adapter

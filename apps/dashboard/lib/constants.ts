@@ -132,10 +132,10 @@ export const QWEN_MODELS = [
 ]
 
 // cmd (Command Code) runs on a Command Code Studio API key, so its ids are the
-// catalog ids adapters/cmd.sh passes to `cmd -m` (resolve-harness.sh forwards
-// the pick on native-key). deepseek/deepseek-v4.1-flash first = the default
-// (`cmd --list-models` marks it "(default)" on 1.100.3); deepseek-v4-pro is the
-// quality option. Every id must also appear in the runner workflow's
+// catalog ids adapters/cmd.sh passes to `command-code --model` (resolve-harness.sh
+// forwards the pick on native-key). deepseek/deepseek-v4.1-flash first = the
+// default (`command-code --list-models` marks it "(default)" on 1.100.3);
+// deepseek-v4-pro is the quality option. Both are served on the Go plan. Every id must also appear in the runner workflow's
 // workflow_dispatch `model` choice (scripts/tests/test_dashboard_model_choices.sh
 // enforces it).
 export const CMD_MODELS = [
@@ -156,7 +156,6 @@ export const CMD_MODELS = [
 export const HARNESSES = [
   { id: 'claude', label: 'Claude' },
   { id: 'codex', label: 'Codex' },
-  { id: 'cmd', label: 'Command' },
   { id: 'grok', label: 'Grok' },
   { id: 'kimi', label: 'Kimi' },
   { id: 'fx', label: 'fx' },
@@ -166,6 +165,7 @@ export const HARNESSES = [
   { id: 'hermes', label: 'Hermes' },
   { id: 'droid', label: 'Droid' },
   { id: 'qwen', label: 'Qwen' },
+  { id: 'cmd', label: 'Command Code' },
 ] as const satisfies readonly { id: Harness; label: string }[]
 
 // Labels for ids no longer offered in any picker but still valid dispatch

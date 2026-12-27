@@ -18,7 +18,7 @@ const ROOT = process.cwd();
 const HEALTH_DIR = join(ROOT, 'memory', 'skill-health');
 const TOKEN_FILE = join(ROOT, 'memory', 'token-usage.csv');
 // Harness allowlist mirrors scripts/resolve-harness.sh; keep in sync.
-const HARNESSES = new Set(['claude', 'grok', 'codex', 'pi', 'vibe', 'kimi', 'fx', 'cursor', 'hermes', 'droid', 'qwen']);
+const HARNESSES = new Set(['claude', 'grok', 'codex', 'pi', 'vibe', 'kimi', 'fx', 'cursor', 'hermes', 'droid', 'qwen', 'cmd']);
 
 function usage() {
   console.error(`usage: node scripts/skill-health-routing.mjs <skill-name>`);
@@ -88,7 +88,7 @@ function taggedScores(history) {
   return { groups, modelHints };
 }
 
-function knownHarnessForModel(model, modelHints) {
+function knownHarnessForModel(model, modelHints, seen) {
   const exact = modelHints.get(model);
   if (exact?.size === 1) return [...exact][0];
   if (exact?.size > 1) return null;
@@ -108,9 +108,12 @@ function knownHarnessForModel(model, modelHints) {
   // OpenRouter id (openai/...), pi prefixes it with openrouter/, cursor forwards
   // its own bare ids (`auto`, its default router, or older gpt-5.1 rows), and
   // hermes forwards `default` (its configured provider); qwen forwards its bare Token Plan id (qwen3.7-plus). vibe/kimi never forward an id (they write `<harness>-default`),
-  // so deepseek/* only reaches the csv through pi.
+  // so deepseek/* only reached the csv through pi. cmd forwards bare deepseek/*
+  // ids too, so a skill that has run on cmd claims them, or leaves them
+  // unattributed when it has also run on pi.
   if (/(^|\/)gpt-[^/]*-codex/.test(model)) return 'codex';
   if (/^openai\/gpt-/.test(model)) return 'codex';
+  if (/^deepseek\//.test(model) && seen.has('cmd')) return seen.has('pi') ? null : 'cmd';
   if (/^openrouter\//.test(model) || /^deepseek\//.test(model)) return 'pi';
   if (/^gpt-/.test(model) || model === 'auto') return 'cursor';
   if (model === 'default') return 'hermes';
@@ -122,7 +125,7 @@ function knownHarnessForModel(model, modelHints) {
   return null;
 }
 
-function readTokenRows(skill, modelHints) {
+function readTokenRows(skill, modelHints, seen) {
   if (!existsSync(TOKEN_FILE)) return { rows: [], unattributed: [], invalid: [] };
   const lines = readFileSync(TOKEN_FILE, 'utf8').split(/\r?\n/).filter(Boolean);
   if (!lines.length) return { rows: [], unattributed: [], invalid: [] };
@@ -146,7 +149,7 @@ function readTokenRows(skill, modelHints) {
       input,
       cacheRead,
     };
-    const harness = knownHarnessForModel(row.model, modelHints);
+    const harness = knownHarnessForModel(row.model, modelHints, seen);
     if (harness) rows.push({ ...row, harness });
     else unattributed.push({ ...row, reason: 'model-to-harness mapping unavailable' });
   }
@@ -237,7 +240,7 @@ if (!skill || skill.startsWith('-')) {
   try {
     const history = readHealth(skill);
     const { groups, modelHints } = taggedScores(history);
-    const tokenData = readTokenRows(skill, modelHints);
+    const tokenData = readTokenRows(skill, modelHints, groups);
     printComparison(skill, groups, tokenData);
   } catch (error) {
     fail(error.message);

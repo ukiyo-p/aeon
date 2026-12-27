@@ -4,7 +4,7 @@
 # one matrix job per harness, so a pin bump (including a major) is checked
 # against the real CLI before it reaches a scheduled run.
 #
-#   bash scripts/tests/harness_cli_smoke.sh <claude|grok|codex|pi|kimi|vibe|qwen|ccr>
+#   bash scripts/tests/harness_cli_smoke.sh <claude|grok|codex|pi|kimi|vibe|qwen|cmd|ccr>
 #
 # Every check reads its expectation from the repo, never from a list kept here:
 #   1. pin      - the version is read from the install site the workflows use
@@ -61,6 +61,7 @@ pin_of() {
     kimi)   grep -oE '@moonshot-ai/kimi-code@[0-9][0-9.]*' "$ROOT/scripts/install-harness.sh" | head -1 | sed 's/.*@//' ;;
     vibe)   grep -oE 'mistral-vibe==[0-9][0-9.]*' "$ROOT/scripts/install-harness.sh" | head -1 | sed 's/.*==//' ;;
     qwen)   grep -oE '@qwen-code/qwen-code@[0-9][0-9.]*' "$ROOT/scripts/install-harness.sh" | head -1 | sed 's/.*@//' ;;
+    cmd)    grep -oE 'command-code@[0-9][0-9.]*' "$ROOT/scripts/install-harness.sh" | head -1 | sed 's/.*@//' ;;
     ccr)    sed -nE 's/^CCR_VERSION="([0-9][0-9.]*)"$/\1/p' "$ROOT/scripts/llm-gateway.sh" ;;
   esac
 }
@@ -201,9 +202,10 @@ case "$H" in
     # gate (setup never calls the API with it).
     XAI_API_KEY=xai-smoke-not-a-real-key bash "$ROOT/scripts/run-grok.sh" setup >"$WORK/install.log" 2>&1 \
       || die "run-grok.sh setup failed: $(tail -c 2000 "$WORK/install.log")" ;;
-  codex | pi | kimi | vibe | qwen)
+  codex | pi | kimi | vibe | qwen | cmd)
     # qwen runs only on its own Token Plan key; a dummy one satisfies the gate.
     [ "$H" = qwen ] && export AUTH_MODE=native-key QWEN_API_KEY=sk-sp-smoke-not-a-real-key
+    [ "$H" = cmd ] && export AUTH_MODE=native-key COMMAND_CODE_API_KEY=smoke-not-a-real-key
     bash "$ROOT/scripts/install-harness.sh" "$H" >"$WORK/install.log" 2>&1 \
       || die "install-harness.sh failed: $(tail -c 2000 "$WORK/install.log")"
     export PATH="$HOME/.local/bin:$PATH" ;;
@@ -221,7 +223,7 @@ esac
 if [ "$H" != ccr ]; then
   case "$H" in
     claude) BIN=claude ;; grok) BIN=grok ;; codex) BIN=codex ;;
-    pi) BIN=pi ;; kimi) BIN=kimi ;; vibe) BIN=vibe ;; qwen) BIN=qwen ;;
+    pi) BIN=pi ;; kimi) BIN=kimi ;; vibe) BIN=vibe ;; qwen) BIN=qwen ;; cmd) BIN=command-code ;;
   esac
   command -v "$BIN" >/dev/null 2>&1 || die "'$BIN' is not on PATH after install"
   VER="$("$BIN" --version 2>&1 | head -5)"
@@ -370,6 +372,44 @@ case "$H" in
     QWEN_BASE_URL="$FAKE_URL/v1" run_harness > "$ENV_OUT"
     check_envelope "$ENV_OUT" 1
     QWEN_BASE_URL="$FAKE_URL/v1" run_harness_ro ;;
+  cmd)
+    # Command Code has no base-URL override for its own gateway, so a shim in
+    # front of the real CLI declares a BYOK provider in the adapter's scratch
+    # HOME, runs local-only, and swaps the model for that provider's.
+    REAL_CMD=$(command -v command-code)
+    mkdir -p "$WORK/shim"
+    cat > "$WORK/shim/command-code" <<SHIM
+#!/usr/bin/env bash
+jq -n --arg u "$FAKE_URL/v1" '{provider:{smoke:{baseURL:\$u,apiKey:false,models:{"smoke-model":{}}}}}' > "\$HOME/.commandcode/providers.json"
+args=()
+while [ \$# -gt 0 ]; do
+  if [ "\$1" = --model ]; then args+=(--model smoke/smoke-model); shift 2; continue; fi
+  args+=("\$1"); shift
+done
+CMD_LOCAL_ONLY=1 exec "$REAL_CMD" "\${args[@]}"
+SHIM
+    chmod +x "$WORK/shim/command-code"
+    PATH="$WORK/shim:$PATH" run_harness > "$ENV_OUT"
+    check_envelope "$ENV_OUT" 1
+    jq -e '.usage.input_tokens == 8 and .usage.cache_read_input_tokens == 3' "$ENV_OUT" >/dev/null 2>&1 \
+      && pass "input tokens exclude cache reads" || bad "unexpected usage: $(jq -c .usage "$ENV_OUT" 2>/dev/null)"
+    [ "$(jq -r '.model // ""' "$ENV_OUT" 2>/dev/null)" = smoke/smoke-model ] \
+      && pass "reports the model it ran" || bad "model not reported: $(cat "$ENV_OUT")"
+    [ ! -e "$WORK/ws/.commandcode" ] && pass "no .commandcode state written into the workspace" \
+      || bad "wrote .commandcode into the workspace"
+    PATH="$WORK/shim:$PATH" run_harness_ro
+    # MCP: the run's server starts; a project server run-harness dropped does not.
+    : > "$FAKE_LOG"
+    jq -n --arg srv "$ROOT/scripts/tests/fake-mcp-server.mjs" --arg log "$WORK/mcp.jsonl" --arg m "$WORK/dropped-ran" '{mcpServers: {
+        probe:   {command: "node", args: [$srv], env: {FAKE_MCP_LOG: $log}},
+        dropped: {command: "sh", args: ["-c", "touch \"$0\"", $m]}}}' > "$WORK/ws/.mcp.json"
+    PATH="$WORK/shim:$PATH" run_harness --mcp-config "$WORK/ws/.mcp.json" --disallowed-tools mcp__dropped__write > "$WORK/env-mcp.json"
+    grep -q '"method":"tools/list"' "$WORK/mcp.jsonl" 2>/dev/null && grep -q 'mcp__probe__echo' "$FAKE_LOG" \
+      && pass "mcp: the configured server's tools reached the model" \
+      || bad "mcp: probe server not wired (stderr: $(tail -c 900 "$WORK/rh.err" | tr '\n' ' '))"
+    [ ! -e "$WORK/dropped-ran" ] && pass "mcp: a dropped project server was not started" \
+      || bad "mcp: the dropped project server started"
+    rm -f "$WORK/ws/.mcp.json" ;;
   vibe)
     sed -i.bak "s#https://openrouter.ai/api/v1#$FAKE_URL/api/v1#" "$HOME/.vibe/config.toml"
     grep -q "$FAKE_URL" "$HOME/.vibe/config.toml" || die "could not repoint the vibe config"

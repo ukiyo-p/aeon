@@ -9,7 +9,7 @@
       "124": "timeout"
     }
   },
-  "generated": "2026-12-27T19:44:21Z",
+  "generated": "2026-12-27T19:51:13Z",
   "count": 12,
   "harnesses": [
     {
@@ -70,10 +70,10 @@
       "label": "Command Code",
       "cli": {
         "install": "npm i -g --ignore-scripts command-code@1.100.3",
-        "bin": "cmd",
+        "bin": "command-code",
         "min_version": "1.100.3"
       },
-      "invoke": "cmd -p --output-format json --yolo --trust --skip-onboarding",
+      "invoke": "command-code -p --output-format json --yolo --skip-onboarding < prompt",
       "round_trip": true,
       "token_usage": "full",
       "cost": false,
