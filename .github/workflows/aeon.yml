@@ -71,7 +71,6 @@ on:
           - qwen3.7-plus
           - qwen3.8-max
           - z-ai/glm-5.3-flash
-          - glm-5.3-flash
       harness:
         description: 'Agent harness'
         required: false

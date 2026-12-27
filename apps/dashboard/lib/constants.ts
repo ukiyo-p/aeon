@@ -143,9 +143,9 @@ export const QWEN_MODELS = [
 // forwards the pick on native-key). deepseek/deepseek-v4.1-flash first = the
 // default (`command-code --list-models` marks it "(default)" on 1.100.3);
 // deepseek-v4-pro is the quality option; z-ai/glm-5.3-flash is the cheap GLM
-// coding option (Command Code also accepts the short form `glm-5.3-flash`).
-// All three are served on the Go plan. Every id must also appear in the runner
-// workflow's workflow_dispatch `model` choice
+// coding option (Command Code catalog id — use the full provider-prefixed form,
+// not the short name after the `/`). All three are served on the Go plan. Every
+// id must also appear in the runner workflow's workflow_dispatch `model` choice
 // (scripts/tests/test_dashboard_model_choices.sh enforces it).
 export const CMD_MODELS = [
   { id: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
@@ -197,8 +197,6 @@ const RETIRED_MODEL_LABELS: Record<string, string> = {
   'grok-4.5': 'Grok 4.5',
   'moonshotai/kimi-k2.6': 'Kimi K2.6',
   'moonshotai/kimi-k2.5': 'Kimi K2.5',
-  // Short form accepted by command-code --model (resolves to z-ai/glm-5.3-flash).
-  'glm-5.3-flash': 'GLM 5.3 Flash',
 }
 
 // fx has no model picker: unlike codex/pi/vibe/kimi's OpenRouter path, fx's
