@@ -50,14 +50,14 @@
     "last_failed": "2026-12-13T12:10:08Z"
   },
   "feature": {
-    "last_status": "dispatched",
-    "last_success": "2026-12-27T17:05:06Z",
-    "total_runs": 35,
-    "total_successes": 29,
+    "last_status": "success",
+    "last_success": "2026-12-27T21:29:35Z",
+    "total_runs": 36,
+    "total_successes": 30,
     "total_failures": 6,
-    "consecutive_failures": 1,
+    "consecutive_failures": 0,
     "success_rate": 0.83,
-    "last_error": "grok: error: harness grok exited 1",
+    "last_error": null,
     "last_quality_score": 4,
     "last_failed": "2026-12-27T21:12:42Z",
     "last_dispatch": "2026-12-27T21:23:49Z"
