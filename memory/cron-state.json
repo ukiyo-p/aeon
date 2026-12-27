@@ -24,7 +24,7 @@
     "last_quality_score": 2
   },
   "prd-issues": {
-    "last_status": "success",
+    "last_status": "dispatched",
     "last_success": "2026-12-26T23:39:58Z",
     "total_runs": 32,
     "total_successes": 26,
@@ -33,7 +33,7 @@
     "success_rate": 0.81,
     "last_error": null,
     "last_quality_score": 4,
-    "last_dispatch": "2026-12-26T23:36:18Z",
+    "last_dispatch": "2026-12-27T21:23:49Z",
     "last_failed": "2026-12-26T12:33:44Z"
   },
   "github-monitor": {
@@ -50,7 +50,7 @@
     "last_failed": "2026-12-13T12:10:08Z"
   },
   "feature": {
-    "last_status": "failed",
+    "last_status": "dispatched",
     "last_success": "2026-12-27T17:05:06Z",
     "total_runs": 35,
     "total_successes": 29,
@@ -60,7 +60,7 @@
     "last_error": "grok: error: harness grok exited 1",
     "last_quality_score": 4,
     "last_failed": "2026-12-27T21:12:42Z",
-    "last_dispatch": "2026-12-27T16:55:10Z"
+    "last_dispatch": "2026-12-27T21:23:49Z"
   },
   "heartbeat": {
     "last_dispatch": "2026-12-27T16:55:10Z",
@@ -85,7 +85,7 @@
     "last_error": null
   },
   "pr-review": {
-    "last_status": "success",
+    "last_status": "dispatched",
     "last_success": "2026-12-26T19:45:23Z",
     "total_runs": 21,
     "total_successes": 20,
@@ -93,7 +93,7 @@
     "consecutive_failures": 0,
     "success_rate": 0.95,
     "last_error": null,
-    "last_dispatch": "2026-12-26T19:41:48Z",
+    "last_dispatch": "2026-12-27T21:23:49Z",
     "last_failed": "2026-12-20T21:50:07Z",
     "last_quality_score": 4
   },
