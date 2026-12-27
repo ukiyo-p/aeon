@@ -77,7 +77,7 @@ echo "$WT" | grep -q "Bash(./scripts/vuln-poc-gate.sh:\*)" \
 echo "$WT" | grep -q "Bash(./scripts/feature-open-pr.sh:\*)" \
   && pass "write tier includes the feature open-PR check" || bad "write tier missing feature open-PR check"
 echo "$RT" | grep -q "feature-open-pr" && bad "read-only tier must not include the feature open-PR check" || pass "read-only tier excludes the feature open-PR check"
-for helper in feature-pick-issue prd-ensure-ai-build-label; do
+for helper in feature-pick-issue prd-ensure-labels; do
   echo "$WT" | grep -q "Bash(./scripts/$helper.sh:\*)" \
     && pass "write tier includes $helper" || bad "write tier missing $helper"
   echo "$RT" | grep -q "$helper" && bad "read-only tier must not include $helper" || pass "read-only tier excludes $helper"

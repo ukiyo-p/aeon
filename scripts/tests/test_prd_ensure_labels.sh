@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# prd-ensure-ai-build-label.sh creates ai-build and every complexity:* label
+# prd-ensure-labels.sh creates ai-build and every complexity:* label
 # when missing so prd-issues can always attach them.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-CHECK="$ROOT/scripts/prd-ensure-ai-build-label.sh"
+CHECK="$ROOT/scripts/prd-ensure-labels.sh"
 SKILL="$ROOT/skills/prd-issues/SKILL.md"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
@@ -20,7 +20,10 @@ if [ "$1" = api ] && [ "$2" = -i ]; then
     # decode jq @uri's %3A → :
     name=${name//'%3A'/:}
     name=${name//'%3a'/:}
-    printf '%s\n' "$name" >> "$TEST_READS"
+    if [ -n "${TEST_READ_FAIL:-}" ]; then
+      printf 'HTTP/2.0 500\r\n\r\n{}\n'
+      exit 1
+    fi
     if printf '%s\n' "${TEST_EXISTING:-}" | grep -Fxq -- "$name"; then
       printf 'HTTP/2.0 200\r\n\r\n{}\n'
       exit 0
@@ -39,6 +42,10 @@ if [ "$1" = label ] && [ "$2" = create ]; then
   printf '%s\n' "$*" >> "$TEST_CREATE_ARGS"
   name=$3
   [ -n "${TEST_LABEL_CREATE_FAIL:-}" ] && exit 1
+  if [ -n "${TEST_RACE:-}" ]; then
+    printf '%s\n' "$name" >> "$TEST_CREATED"
+    exit 1
+  fi
   printf '%s\n' "$name" >> "$TEST_CREATED"
   exit 0
 fi
@@ -48,10 +55,8 @@ chmod +x "$TMP/bin/gh"
 export PATH="$TMP/bin:$PATH"
 export TEST_CREATE_ARGS="$TMP/create-args"
 export TEST_CREATED="$TMP/created-labels"
-export TEST_READS="$TMP/reads"
 : > "$TEST_CREATE_ARGS"
 : > "$TEST_CREATED"
-: > "$TEST_READS"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 expect() {
@@ -91,6 +96,18 @@ grep -Fq -- 'label create complexity:XL' "$TEST_CREATE_ARGS" || fail "should cre
 grep -Fq -- 'label create complexity:XXL' "$TEST_CREATE_ARGS" || fail "should create complexity:XXL"
 if grep -Fq -- 'label create ai-build' "$TEST_CREATE_ARGS"; then fail "should not recreate ai-build"; fi
 
+# created by someone else in the meantime
+TEST_EXISTING=
+: > "$TEST_CREATE_ARGS"
+: > "$TEST_CREATED"
+TEST_RACE=1 expect 0 bash "$CHECK" acme/demo
+[ "$out" = exists ] || fail "race should report exists, got $out"
+
+# read failure → 2, nothing created
+: > "$TEST_CREATE_ARGS"
+TEST_READ_FAIL=1 expect 2 bash "$CHECK" acme/demo
+if [ -s "$TEST_CREATE_ARGS" ]; then fail "create should not run after a failed read"; fi
+
 # create failure → 2
 TEST_EXISTING=
 : > "$TEST_CREATE_ARGS"
@@ -101,17 +118,13 @@ expect 2 bash "$CHECK" 'acme/demo;rm'
 expect 2 bash "$CHECK" acme/demo extra
 
 # skill contract
-grep -Fq './scripts/prd-ensure-ai-build-label.sh' "$SKILL" || fail 'prd-issues missing ensure helper'
+grep -Fq './scripts/prd-ensure-labels.sh' "$SKILL" || fail 'prd-issues missing ensure helper'
 grep -Fq -- '--label ai-build' "$SKILL" || fail 'prd-issues create missing --label ai-build'
 grep -Fq -- '--label complexity:' "$SKILL" || fail 'prd-issues create missing --label complexity:'
-grep -Fq 'S|M|L|XL|XXL' "$SKILL" || grep -Fq '`S`, `M`, `L`, `XL`, or `XXL`' "$SKILL" \
-  || fail 'prd-issues must document S|M|L|XL|XXL complexity'
+grep -Fq '`S`, `M`, `L`, `XL`, or `XXL`' "$SKILL" || fail 'prd-issues must document S|M|L|XL|XXL complexity'
 grep -Fq 'do not invent any other labels' "$SKILL" || fail 'prd-issues must still forbid inventing other labels'
 if grep -Fq 'never create or assume labels' "$SKILL"; then
   fail 'prd-issues still forbids creating the required labels'
 fi
-if grep -Fq 'The sole label this skill attaches is `ai-build`' "$SKILL"; then
-  fail 'prd-issues must attach complexity labels too'
-fi
 
-echo "prd-ensure-ai-build-label: ok"
+echo "prd-ensure-labels: ok"

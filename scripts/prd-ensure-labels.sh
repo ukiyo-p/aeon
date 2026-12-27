@@ -2,7 +2,7 @@
 # Make sure a repo has the labels prd-issues attaches before it files issues:
 # ai-build, plus every complexity:S|M|L|XL|XXL label.
 #
-#   prd-ensure-ai-build-label.sh <owner/repo>
+#   prd-ensure-labels.sh <owner/repo>
 #     exit 0 and print "exists" when every required label is already present
 #     exit 0 and print "created" when at least one missing label was created
 #     exit 2 on bad input or when GitHub could not be read or written

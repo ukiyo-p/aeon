@@ -62,6 +62,18 @@ want "1:low-s:S 2:low-s:S" "size/complexity labels"
 list "$(issue 7 '' 'size:S' 'complexity:L')"
 want "" "higher complexity label excludes low-s"
 
+# every size above S is excluded from the fallback, for both label families
+for family in size complexity; do
+  for size in M L XL XXL; do
+    list "$(issue 1 'Complexity: S' "$family:$size")" "$(issue 2 '' ai-build "$family:$size")"
+    want "2:ai-build:$size" "$family:$size"
+  done
+done
+
+# a label overrides the body; an unknown size label is just another label
+list "$(issue 1 'Complexity: L' 'size:S')" "$(issue 2 '' 'size:huge')"
+want "1:low-s:S" "label precedence"
+
 # ai-build still matches beside other labels; case-insensitive
 list "$(issue 3 '' bug AI-Build)"
 want "3:ai-build:unknown" "case-insensitive ai-build"
@@ -131,23 +143,19 @@ has 'memory/MEMORY.md'
 has 'for planned features or next priorities'
 has 'FEATURE_SKIP: <repo> — no eligible work source'
 has 'EXTERNAL_SKIP: <repo> — no eligible work source'
-has 'REPO_REVIVE_SKIP: <repo> — no eligible open issue'
+has 'REPO_REVIVE_SKIP: <repo> — no eligible work source'
 has 'repair:<owner/repo#N>@'
 has 'external:<owner/repo>#N'
 has 'build:'
 has 'issue URL or owner/repo#N required'
 has './scripts/feature-open-pr.sh covered'
 has './scripts/feature-open-pr.sh issue-open'
-has 'size:S'
-has 'complexity:S'
+has 'size:<S|M|L|XL|XXL>'
+has 'complexity:<S|M|L|XL|XXL>'
 lacks 'Priority 2 — Code improvements' 'proactive external picks'
 lacks 'Audit what' 'dormant stale audit'
-has 'issue URL or owner/repo#N required'
-has 'no free-text builds'
-# Acceptable mentions refuse free text; these phrases meant the old allow path.
-if grep -Eq 'using the trailing text|match an eligible open issue.*build:' "$FEATURE"; then
-  fail 'feature skill still allows free-text build:'
-fi
-[ "$(grep -c '^Closes #N$' "$FEATURE")" -ge 3 ] || fail 'every PR template must carry Closes #N'
+lacks 'using the trailing text' 'free-text build:'
+lacks 'unlabeled-s' 'old tier name'
+[ "$(grep -c 'Closes #N' "$FEATURE")" -ge 4 ] || fail 'every branch must add Closes #N for an issue'
 
 echo "feature-pick-issue: ok"
