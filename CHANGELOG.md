@@ -27,6 +27,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
+- **`feature` builds only from open GitHub issues.** Watched, external, and dormant branches pick via `scripts/feature-pick-issue.sh`: prefer open `ai-build` issues, else unlabeled low-complexity (`S`) unblocked issues; skip a repo when none are eligible. Proactive picks from `repo-actions` / `MEMORY.md` / stale-signal audits are removed. `repair:`, explicit `external:…#N` / `build:` issue targets, open-PR dedupe, and `Closes #N` verification stay. `--fix-issues` is a no-op legacy flag.
+
+- **`prd-issues` labels every created issue `ai-build`.** Before filing, `scripts/prd-ensure-ai-build-label.sh` creates the label on the repo when missing; each `gh issue create` passes `--label ai-build`. Other labels are still not invented.
+
 - **`prd-issues` always creates issues.** The `--create` flag and plan-only / preview-only mode are removed; every run files the planned GitHub issues after the preview. `${var}` still selects an optional PRD path or public HTTPS URL (empty discovers PRDs under `docs/prd/` and `docs/product/` in each watched repo). Instance config should use `var: ""` rather than `var: "--create"`.
 
 - **`pr-rework` also reworks PRs labeled `needs-rework`.** An operator-applied `needs-rework` label requests rework whatever the latest `aeon-review` receipt says, including `approve-ready` and no receipt at the current head; it does not override the draft or external-bot skips. `scripts/aeon-review-gate.sh rework` takes the PR's labels as an optional argument and returns `rework:labeled`, and `rework-pr` reads them from the PR. A labeled PR with no concrete finding in its reviews, comments or diff is skipped as `skip:labeled-no-findings` with the label left in place rather than guessed at. The label is removed after a fix is pushed, and the skill's `permissions:` gains `issues:write` for that.

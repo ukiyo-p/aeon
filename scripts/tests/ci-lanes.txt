@@ -104,6 +104,8 @@
 6 | dev-loop live proof gate tests | bash scripts/tests/test_dev_loop_proof.sh
 6 | dev-loop verify-run proof gate tests | bash scripts/tests/test_dev_loop_proof_verify_run.sh
 4 | feature open-PR and closing-issue checks | bash scripts/tests/test_feature_open_pr.sh
+4 | feature issue-pick ranking checks | bash scripts/tests/test_feature_pick_issue.sh
+5 | prd-issues ai-build label ensure checks | bash scripts/tests/test_prd_ensure_ai_build_label.sh
 4 | prd-issues create-default contract | bash scripts/tests/test_prd_issues_create_default.sh
 4 | skill-scan calibration (fires on sinks, not benign syntax) | bash scripts/tests/test_skill_scan_calibration.sh
 4 | skill-scan SARIF output (valid 2.1.0, error-level on sinks) | bash scripts/tests/test_skill_scan_sarif.sh
