@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Make sure a repo has the labels prd-issues attaches before it files issues:
-# ai-build, plus every complexity:S|M|L|XL|XXL label.
+# ai-build, plus every effort:S|M|L|XL|XXL label.
 #
 #   prd-ensure-labels.sh <owner/repo>
 #     exit 0 and print "exists" when every required label is already present
@@ -20,15 +20,15 @@ repo=$1
 # name|description|color
 REQUIRED=(
   'ai-build|Eligible for autonomous feature builds|0E8A16'
-  'complexity:S|PRD complexity S (small)|0E8A16'
-  'complexity:M|PRD complexity M (medium)|FBCA04'
-  'complexity:L|PRD complexity L (large)|D93F0B'
-  'complexity:XL|PRD complexity XL (extra large)|B60205'
-  'complexity:XXL|PRD complexity XXL (extra extra large)|5319E7'
+  'effort:S|PRD effort S (small)|0E8A16'
+  'effort:M|PRD effort M (medium)|FBCA04'
+  'effort:L|PRD effort L (large)|D93F0B'
+  'effort:XL|PRD effort XL (extra large)|B60205'
+  'effort:XXL|PRD effort XXL (extra extra large)|5319E7'
 )
 
 label_status() {
-  # Percent-encode the label name for the Labels API (complexity:S → complexity%3AS).
+  # Percent-encode the label name for the Labels API (effort:S → effort%3AS).
   local encoded
   encoded=$(printf '%s' "$1" | jq -sRr @uri)
   gh api -i "repos/$repo/labels/$encoded" 2>/dev/null \

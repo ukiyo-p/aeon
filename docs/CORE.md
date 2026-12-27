@@ -104,7 +104,7 @@ The **send phase** (the default, empty `var`) does the actual on-chain send via 
 
 **Input:** empty (every watched repo), `external:owner/repo`, `external:owner/repo#N`, `build:<issue>`, `dormant`, or any of those with `--fix-issues`
 
-Picks **one** work item per repo. **Default:** open issues from `scripts/feature-pick-issue.sh` only (`ai-build` first, then low-complexity via `size:` / `complexity:` labels or body) — no `repo-actions` / `MEMORY.md` fallback. **`--fix-issues`:** only `memory/MEMORY.md` and `output/articles/repo-actions-*.md`, for problems surfaced in recent runs that do not yet have a formal issue. A repo with no eligible source for the active mode is skipped. It then clones the repo and reads it (CLAUDE.md, manifests, recent commits, open issues / PRs, test setup).
+Picks **one** work item per repo. **Default:** open issues from `scripts/feature-pick-issue.sh` only (`ai-build` first, then low-effort via `size:` / `effort:` labels or body) — no `repo-actions` / `MEMORY.md` fallback. **`--fix-issues`:** only `memory/MEMORY.md` and `output/articles/repo-actions-*.md`, for problems surfaced in recent runs that do not yet have a formal issue. A repo with no eligible source for the active mode is skipped. It then clones the repo and reads it (CLAUDE.md, manifests, recent commits, open issues / PRs, test setup).
 
 Implements it matching the repo's exact style on a branch, commits with conventional-commit format (`Closes #N` when closing an issue), pushes, and opens a PR.
 

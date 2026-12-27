@@ -91,10 +91,10 @@ Run `./scripts/feature-pick-issue.sh` and `./scripts/feature-open-pr.sh` from th
 Walk issue candidates in the order printed:
 
 1. `ai-build`: open issues labelled `ai-build`, of any complexity.
-2. `low-s`: open issues rated `S` that have no labels other than `size:` or `complexity:` labels.
-3. `unlabeled-unrated`: open issues with no labels and no declared complexity. Take one only when you judge it **low complexity**: small, clearly scoped, and unblocked, comparable to an `S` task. Skip it when in doubt.
+2. `low-s`: open issues rated `S` that have no labels other than `size:` or `effort:` labels.
+3. `unlabeled-unrated`: open issues with no labels and no declared effort. Take one only when you judge it **low effort**: small, clearly scoped, and unblocked, comparable to an `S` task. Skip it when in doubt.
 
-The script reads complexity from `size:<S|M|L|XL|XXL>` and `complexity:<S|M|L|XL|XXL>` labels, or from a `Complexity:` field in the body when neither label is present. It leaves out issues whose blockers are still open, issues without `ai-build` that are rated `M`, `L`, `XL`, or `XXL`, issues without `ai-build` that carry any other label, and machine-managed threads. Reach low-complexity fallbacks only after every `ai-build` candidate has been ruled out. Rule a candidate out when the open-PR check below says it is covered, or when it is blocked in a way the script cannot see. Log each ruled-out candidate and why.
+The script reads effort from `size:<S|M|L|XL|XXL>` and `effort:<S|M|L|XL|XXL>` labels, or from an `Effort:` / `Complexity:` field in the body when neither label is present. It leaves out issues whose blockers are still open, issues without `ai-build` that are rated `M`, `L`, `XL`, or `XXL`, issues without `ai-build` that carry any other label, and machine-managed threads. Reach low-effort fallbacks only after every `ai-build` candidate has been ruled out. Rule a candidate out when the open-PR check below says it is covered, or when it is blocked in a way the script cannot see. Log each ruled-out candidate and why.
 
 When the operator named a specific issue (`external:<owner/repo>#N`, or a `build:` issue URL / `owner/repo#N` / `#N`), build that issue whatever its labels or complexity, provided it is open. Do not substitute another issue. Explicit issue targets ignore `--fix-issues`.
 

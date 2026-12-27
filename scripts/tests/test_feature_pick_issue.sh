@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # feature-pick-issue.sh lists the open issues the feature skill may build:
-# ai-build first, then low-complexity (size:/complexity:S or body S), then
+# ai-build first, then low-effort (size:/effort:S or body S), then
 # unlabeled unrated.
 set -euo pipefail
 
@@ -53,17 +53,17 @@ want "9:ai-build:XXL 1:low-s:S 2:unlabeled-unrated:unknown" "tier order"
 grep -q -- '-R acme/demo' "$TEST_ARGS" || fail "repo not passed: $(cat "$TEST_ARGS")"
 grep -q -- '--state open' "$TEST_ARGS" || fail "must list open issues only"
 
-# size: and complexity: labels set complexity; S is low-s without other labels
-list "$(issue 1 '' 'size:S')" "$(issue 2 '' 'complexity:S')" \
-  "$(issue 3 '' 'size:M')" "$(issue 4 '' 'complexity:XL')" \
-  "$(issue 5 '' 'complexity:XXL')" "$(issue 6 '' 'SIZE:s' 'complexity:m')"
-want "1:low-s:S 2:low-s:S" "size/complexity labels"
+# size: and effort: labels set effort; S is low-s without other labels
+list "$(issue 1 '' 'size:S')" "$(issue 2 '' 'effort:S')" \
+  "$(issue 3 '' 'size:M')" "$(issue 4 '' 'effort:XL')" \
+  "$(issue 5 '' 'effort:XXL')" "$(issue 6 '' 'SIZE:s' 'effort:m')"
+want "1:low-s:S 2:low-s:S" "size/effort labels"
 # highest label wins when both appear
-list "$(issue 7 '' 'size:S' 'complexity:L')"
-want "" "higher complexity label excludes low-s"
+list "$(issue 7 '' 'size:S' 'effort:L')"
+want "" "higher effort label excludes low-s"
 
 # every size above S is excluded from the fallback, for both label families
-for family in size complexity; do
+for family in size effort; do
   for size in M L XL XXL; do
     list "$(issue 1 'Complexity: S' "$family:$size")" "$(issue 2 '' ai-build "$family:$size")"
     want "2:ai-build:$size" "$family:$size"
@@ -84,21 +84,21 @@ list "$(issue 1 'Complexity: M (estimate — small scope)')" \
   "$(issue 3 '- Complexity: medium')" \
   "$(issue 4 'Complexity: S' enhancement)" \
   "$(issue 5 'Health thread for `feature`. Machine-managed.')" \
-  "$(issue 6 '' 'complexity:S' enhancement)"
+  "$(issue 6 '' 'effort:S' enhancement)"
 want "" "ineligible issues"
 [ "$got" = 1 ] || fail "no candidate should exit 1, got $got"
 
-# body complexity formats still work; XL/XXL recognized
-list "$(issue 1 '**Complexity:** S')" "$(issue 2 $'## Complexity\n\nS\n')" \
-  "$(issue 3 'Priority: P1, complexity: small')" "$(issue 4 'Reduce the complexity of small helpers')" \
-  "$(issue 5 'Complexity: XL')" "$(issue 6 'Complexity: XXL')"
-want "3:low-s:S 1:low-s:S 2:low-s:S 4:unlabeled-unrated:unknown" "complexity formats"
+# body Effort:/Complexity: formats still work; XL/XXL recognized
+list "$(issue 1 '**Effort:** S')" "$(issue 2 $'## Effort\n\nS\n')" \
+  "$(issue 3 'Priority: P1, effort: small')" "$(issue 4 'Reduce the complexity of small helpers')" \
+  "$(issue 5 'Effort: XL')" "$(issue 6 'Complexity: XXL')"
+want "3:low-s:S 1:low-s:S 2:low-s:S 4:unlabeled-unrated:unknown" "effort/complexity body formats"
 
-# within a tier: priority, then complexity, then age
-list "$(issue 1 'Complexity: L' ai-build)" "$(issue 2 'Complexity: S' ai-build)" \
-  "$(issue 3 $'Priority: P2\nComplexity: S' ai-build)" \
-  "$(issue 4 $'## Priority\nP0\n\n## Complexity\nM' ai-build)" \
-  "$(issue 5 'Complexity: S' ai-build)" "$(issue 6 '' 'complexity:XXL' ai-build)"
+# within a tier: priority, then effort, then age
+list "$(issue 1 'Effort: L' ai-build)" "$(issue 2 'Effort: S' ai-build)" \
+  "$(issue 3 $'Priority: P2\nEffort: S' ai-build)" \
+  "$(issue 4 $'## Priority\nP0\n\n## Effort\nM' ai-build)" \
+  "$(issue 5 'Complexity: S' ai-build)" "$(issue 6 '' 'effort:XXL' ai-build)"
 want "4:ai-build:M 3:ai-build:S 2:ai-build:S 5:ai-build:S 1:ai-build:L 6:ai-build:XXL" "order within a tier"
 
 # an issue waits only while a blocker is still open
@@ -156,7 +156,8 @@ has 'issue URL or owner/repo#N required'
 has './scripts/feature-open-pr.sh covered'
 has './scripts/feature-open-pr.sh issue-open'
 has 'size:<S|M|L|XL|XXL>'
-has 'complexity:<S|M|L|XL|XXL>'
+has 'effort:<S|M|L|XL|XXL>'
+lacks 'complexity:<' 'old complexity: label prefix'
 lacks 'Priority 2 — Code improvements' 'proactive external picks'
 lacks 'Audit what' 'dormant stale audit'
 lacks 'using the trailing text' 'free-text build:'

@@ -7,15 +7,15 @@
 #     input is invalid or GitHub could not be read in full.
 #
 # Each candidate is {number, title, url, body, tier, complexity, priority}:
-#   ai-build           labelled ai-build, any complexity
-#   low-s              complexity S and no labels besides size:/complexity:
-#   unlabeled-unrated  no labels and no declared complexity; the skill must
-#                      judge it low complexity before building it
-# Complexity comes from size:<S|M|L|XL|XXL> and complexity:<S|M|L|XL|XXL>
+#   ai-build           labelled ai-build, any effort
+#   low-s              effort S and no labels besides size:/effort:
+#   unlabeled-unrated  no labels and no declared effort; the skill must
+#                      judge it low effort before building it
+# Effort comes from size:<S|M|L|XL|XXL> and effort:<S|M|L|XL|XXL>
 # labels, or from the issue body when neither is present. When several
 # values are declared, the highest wins.
 # An issue is left out while any issue it names as a blocker is still open.
-# Within a tier, higher priority comes first, then lower complexity, then the
+# Within a tier, higher priority comes first, then lower effort, then the
 # older issue.
 set -euo pipefail
 
@@ -58,13 +58,13 @@ candidates=$(printf '%s' "$issues" | jq -c --arg repo "$repo" '
       match("(?im)^#+[ \\t]*" + $name + "[ \\t]*\\n(?:[ \\t]*\\n)*[ \\t]*(?:[-*][ \\t]+)?\\**(?<v>[A-Za-z0-9]+)"; "g")
       | .captures[0].string | ascii_downcase ];
 
-  def is_size_label: test("^(size|complexity):(s|m|l|xl|xxl)$");
+  def is_size_label: test("^(size|effort):(s|m|l|xl|xxl)$");
 
   def label_complexity:
     [ label_names[] | select(is_size_label) | split(":")[1] | ascii_upcase ];
 
   def body_complexity:
-    [ text | field("complexity")[]
+    [ text | (field("effort") + field("complexity"))[]
       | if test("^(s|xs|small|low)$") then "S"
         elif test("^(m|medium)$") then "M"
         elif test("^(l|large|high)$") then "L"

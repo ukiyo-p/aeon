@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# prd-ensure-labels.sh creates ai-build and every complexity:* label
+# prd-ensure-labels.sh creates ai-build and every effort:* label
 # when missing so prd-issues can always attach them.
 set -euo pipefail
 
@@ -65,7 +65,7 @@ expect() {
   [ "$got" = "$want" ] || fail "$* exited $got, want $want (out: $out)"
 }
 
-REQUIRED=(ai-build complexity:S complexity:M complexity:L complexity:XL complexity:XXL)
+REQUIRED=(ai-build effort:S effort:M effort:L effort:XL effort:XXL)
 
 # all present → exists, no create
 export TEST_EXISTING
@@ -86,14 +86,14 @@ for name in "${REQUIRED[@]}"; do
 done
 
 # partial: only create the missing ones
-TEST_EXISTING=$'ai-build\ncomplexity:S\ncomplexity:M'
+TEST_EXISTING=$'ai-build\neffort:S\neffort:M'
 : > "$TEST_CREATE_ARGS"
 : > "$TEST_CREATED"
 expect 0 bash "$CHECK" acme/demo
 [ "$out" = created ] || fail "partial should create, got $out"
-grep -Fq -- 'label create complexity:L' "$TEST_CREATE_ARGS" || fail "should create complexity:L"
-grep -Fq -- 'label create complexity:XL' "$TEST_CREATE_ARGS" || fail "should create complexity:XL"
-grep -Fq -- 'label create complexity:XXL' "$TEST_CREATE_ARGS" || fail "should create complexity:XXL"
+grep -Fq -- 'label create effort:L' "$TEST_CREATE_ARGS" || fail "should create effort:L"
+grep -Fq -- 'label create effort:XL' "$TEST_CREATE_ARGS" || fail "should create effort:XL"
+grep -Fq -- 'label create effort:XXL' "$TEST_CREATE_ARGS" || fail "should create effort:XXL"
 if grep -Fq -- 'label create ai-build' "$TEST_CREATE_ARGS"; then fail "should not recreate ai-build"; fi
 
 # created by someone else in the meantime
@@ -120,8 +120,8 @@ expect 2 bash "$CHECK" acme/demo extra
 # skill contract
 grep -Fq './scripts/prd-ensure-labels.sh' "$SKILL" || fail 'prd-issues missing ensure helper'
 grep -Fq -- '--label ai-build' "$SKILL" || fail 'prd-issues create missing --label ai-build'
-grep -Fq -- '--label complexity:' "$SKILL" || fail 'prd-issues create missing --label complexity:'
-grep -Fq '`S`, `M`, `L`, `XL`, or `XXL`' "$SKILL" || fail 'prd-issues must document S|M|L|XL|XXL complexity'
+grep -Fq -- '--label effort:' "$SKILL" || fail 'prd-issues create missing --label effort:'
+grep -Fq '`S`, `M`, `L`, `XL`, or `XXL`' "$SKILL" || fail 'prd-issues must document S|M|L|XL|XXL effort'
 grep -Fq 'do not invent any other labels' "$SKILL" || fail 'prd-issues must still forbid inventing other labels'
 if grep -Fq 'never create or assume labels' "$SKILL"; then
   fail 'prd-issues still forbids creating the required labels'
