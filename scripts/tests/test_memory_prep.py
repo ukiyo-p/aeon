@@ -110,6 +110,26 @@ class TestStampText(unittest.TestCase):
                       mp.stamp_memory_md(text, D(2026, 8, 22)))
         self.assertNotIn("2026-06-11", mp.stamp_memory_md(text, D(2026, 8, 22)))
 
+    def test_updates_the_line_without_reflowing_the_document(self):
+        """Stamping replaces the marker line only; the blank line after it stays."""
+        text = "# Title\n\n*Last consolidated: 2026-06-11*\n\nbody\n"
+        self.assertEqual(
+            mp.stamp_memory_md(text, D(2026, 8, 22)),
+            "# Title\n\n*Last consolidated: 2026-08-22*\n\nbody\n",
+        )
+        # More than one blank line keeps its length too.
+        spaced = "# Title\n\n*Last consolidated: 2026-06-11*\n\n\nbody\n"
+        self.assertEqual(
+            mp.stamp_memory_md(spaced, D(2026, 8, 22)),
+            "# Title\n\n*Last consolidated: 2026-08-22*\n\n\nbody\n",
+        )
+        # Trailing whitespace on the marker line is still the marker line.
+        padded = "# Title\n\n*Last consolidated: 2026-06-11*   \n\nbody\n"
+        self.assertEqual(
+            mp.stamp_memory_md(padded, D(2026, 8, 22)),
+            "# Title\n\n*Last consolidated: 2026-08-22*\n\nbody\n",
+        )
+
     def test_inserts_under_title_when_missing(self):
         out = mp.stamp_memory_md("# Title\n\nbody", D(2026, 8, 22))
         lines = out.split("\n")

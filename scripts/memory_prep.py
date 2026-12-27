@@ -56,7 +56,7 @@ MEMORY_MAX_LINE = 300   # chars; a longer line is detail that belongs in a topic
 SKILL = "memory-flush"
 
 _DAILY_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\.md$")
-_CONSOLIDATED_RE = re.compile(r"^\*Last consolidated:.*\*\s*$", re.IGNORECASE | re.MULTILINE)
+_CONSOLIDATED_RE = re.compile(r"^\*Last consolidated:.*\*[ \t]*$", re.IGNORECASE | re.MULTILINE)
 _HEADING_RE = re.compile(r"^#{1,6}\s+(.*?)\s*$")
 _ARCHIVE_MARK_RE = re.compile(r"^<!-- (\d{4}-\d{2}-\d{2}\.md) -->\s*$")
 _SOURCE_RE = re.compile(r"^(?:memory/)?logs/(\d{4}-\d{2}-\d{2})(?:\.md)?#([A-Za-z0-9_-]+)$")
