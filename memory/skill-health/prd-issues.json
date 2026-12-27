@@ -1,12 +1,10 @@
 {
   "skill": "prd-issues",
-  "last_analyzed": "2026-12-25T09:30:20Z",
-  "quality_score": 4,
-  "assessment": "Create-mode no-op is a completed, well-structured coverage map: watched repos, PRD path, aeon skip, and issue links match the live queue and PRD, with a stale open-count (26 vs 30) that does not invent requirements.",
-  "flags": [
-    "stale_data"
-  ],
-  "avg_score": 3.38,
+  "last_analyzed": "2026-12-27T21:28:05Z",
+  "quality_score": 5,
+  "assessment": "Verified real, correctly-titled issues #87/#88 created from a PRD gap analysis, with explicit requirement-to-issue coverage mapping, dependency notes, estimate caveats, and a flagged human architecture decision.",
+  "flags": [],
+  "avg_score": 3.47,
   "history": [
     {
       "date": "2026-11-29",
@@ -116,6 +114,13 @@
       "score": 4,
       "ts": "2026-12-25T09:30:20Z",
       "harness": "grok"
+    },
+    {
+      "date": "2026-12-27",
+      "score": 5,
+      "ts": "2026-12-27T21:28:05Z",
+      "harness": "qwen",
+      "model": "qwen3.8-max"
     }
   ]
 }
