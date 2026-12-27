@@ -164,6 +164,7 @@ export const HARNESSES = [
   "hermes",
   "droid",
   "qwen",
+  "cmd",
 ] as const;
 export type Harness = (typeof HARNESSES)[number];
 const isHarness = (v: string): v is Harness => (HARNESSES as readonly string[]).includes(v);

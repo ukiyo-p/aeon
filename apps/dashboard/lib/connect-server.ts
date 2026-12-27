@@ -150,6 +150,7 @@ export const FOUND_ENV_KEYS = [
   'AI_GATEWAY_API_KEY',
   'FACTORY_API_KEY',
   'QWEN_API_KEY',
+  'COMMAND_CODE_API_KEY',
 ]
 
 export interface FoundItem {

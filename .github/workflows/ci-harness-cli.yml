@@ -70,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        harness: [claude, grok, codex, pi, kimi, vibe, qwen, ccr]
+        harness: [claude, grok, codex, pi, kimi, vibe, qwen, cmd, ccr]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Same Node major as diel-cloud.yml / messages.yml, where these CLIs really run.

@@ -131,6 +131,18 @@ export const QWEN_MODELS = [
   { id: 'qwen3.8-max', label: 'Qwen3.8 Max' },
 ]
 
+// cmd (Command Code) runs on a Command Code Studio API key, so its ids are the
+// catalog ids adapters/cmd.sh passes to `command-code --model` (resolve-harness.sh
+// forwards the pick on native-key). deepseek/deepseek-v4.1-flash first = the
+// default (`command-code --list-models` marks it "(default)" on 1.100.3);
+// deepseek-v4-pro is the quality option. Both are served on the Go plan. Every id must also appear in the runner workflow's
+// workflow_dispatch `model` choice (scripts/tests/test_dashboard_model_choices.sh
+// enforces it).
+export const CMD_MODELS = [
+  { id: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
+  { id: 'deepseek/deepseek-v4-pro', label: 'DeepSeek V4 Pro' },
+]
+
 // Harnesses (agent CLIs). `claude` = Claude Code (default, AI Gateway), labelled
 // "Anthropic"; `grok` = Grok Build (own X-account/API-key auth, own models),
 // "xAI". codex/pi/vibe/kimi run through harness-adapter's run-harness on a
@@ -153,6 +165,7 @@ export const HARNESSES = [
   { id: 'hermes', label: 'Hermes' },
   { id: 'droid', label: 'Droid' },
   { id: 'qwen', label: 'Qwen' },
+  { id: 'cmd', label: 'Command Code' },
 ] as const satisfies readonly { id: Harness; label: string }[]
 
 // Labels for ids no longer offered in any picker but still valid dispatch
@@ -199,6 +212,7 @@ export function pickerOptions(list: readonly { id: string; label: string }[], cu
     HERMES_MODELS,
     DROID_MODELS,
     QWEN_MODELS,
+    CMD_MODELS,
   ]
     .flat()
     .find(m => m.id === current)
@@ -216,6 +230,7 @@ export function modelsForHarness(harness: string) {
   if (harness === 'hermes') return HERMES_MODELS
   if (harness === 'droid') return DROID_MODELS
   if (harness === 'qwen') return QWEN_MODELS
+  if (harness === 'cmd') return CMD_MODELS
   return MODELS
 }
 

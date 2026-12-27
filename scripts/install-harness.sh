@@ -437,6 +437,14 @@ TOML
     npm install -g --ignore-scripts @qwen-code/qwen-code@0.30.2
     need QWEN_API_KEY "a Qwen Token Plan API key (Alibaba Cloud Model Studio, Token Plan page)"
     echo "qwen: Token Plan key staged via QWEN_API_KEY (endpoint: ${QWEN_BASE_URL:-Model Studio Singapore default})" ;;
+  cmd)
+    # PINNED + --ignore-scripts: same supply-chain hardening as pi/kimi/qwen.
+    # command-code 1.100.3 = npm latest on 2026-12-27. Auth is env-only
+    # (COMMAND_CODE_API_KEY); adapters/cmd.sh runs under a scratch HOME, so
+    # nothing is staged under the runner $HOME here. Requires Node.js 22+.
+    npm install -g --ignore-scripts command-code@1.100.3
+    need COMMAND_CODE_API_KEY "a Command Code API key (Studio → API keys at commandcode.ai)"
+    echo "cmd: Command Code key staged via COMMAND_CODE_API_KEY" ;;
   hermes)
     # hermes-agent.nousresearch.com/install.sh serves main's installer, which
     # clones main HEAD. Instead take scripts/install.sh from the pinned release

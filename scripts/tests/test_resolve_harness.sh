@@ -106,6 +106,11 @@ mkfixture qwen
   && pass "qwen: QWEN_API_KEY -> native-key" || bad "qwen native-key"
 [ "$(get AUTH_MODE "" OPENROUTER_API_KEY=xx OPENAI_API_KEY=xx)" = "none" ] \
   && pass "qwen: no QWEN_API_KEY -> none (no OpenRouter or OPENAI_API_KEY fallback)" || bad "qwen none label (got '$(get AUTH_MODE "" OPENROUTER_API_KEY=xx)')"
+mkfixture cmd
+[ "$(get AUTH_MODE "" COMMAND_CODE_API_KEY=xx)" = "native-key" ] \
+  && pass "cmd: COMMAND_CODE_API_KEY -> native-key" || bad "cmd native-key"
+[ "$(get AUTH_MODE "" OPENROUTER_API_KEY=xx OPENAI_API_KEY=xx)" = "none" ] \
+  && pass "cmd: no COMMAND_CODE_API_KEY -> none (no OpenRouter fallback)" || bad "cmd none label (got '$(get AUTH_MODE "" OPENROUTER_API_KEY=xx)')"
 mkfixture glm
 [ "$(get HARNESS)" = "claude" ] \
   && pass "glm: dead harness name → claude" || bad "glm dead name (got '$(get HARNESS)')"
@@ -118,6 +123,16 @@ mkfixture droid
 mkfixture qwen
 [ "$(get MODEL_ARG "" QWEN_API_KEY=xx)" = "qwen3.7-plus" ] \
   && pass "qwen: Token Plan default model forwarded" || bad "qwen model forwarding (got '$(get MODEL_ARG "" QWEN_API_KEY=xx)')"
+mkfixture cmd
+[ "$(get MODEL_ARG "" COMMAND_CODE_API_KEY=xx)" = "deepseek/deepseek-v4.1-flash" ] \
+  && pass "cmd: Command Code default model forwarded" || bad "cmd model forwarding (got '$(get MODEL_ARG "" COMMAND_CODE_API_KEY=xx)')"
+[ "$(get MODEL_ARG "" COMMAND_CODE_API_KEY=xx INPUT_MODEL=deepseek/deepseek-v4-pro)" = "deepseek/deepseek-v4-pro" ] \
+  && pass "cmd: dispatch model forwarded" || bad "cmd dispatch model"
+{ echo "model: claude-sonnet-5-5"; echo "harness: claude"; echo "skills:"
+  echo '  daily-brief: { enabled: true, harness: "cmd", model: "deepseek/deepseek-v4-pro" }'; } > diel-cloud.yml
+[ "$(get HARNESS daily-brief COMMAND_CODE_API_KEY=xx)/$(get MODEL_ARG daily-brief COMMAND_CODE_API_KEY=xx)" = "cmd/deepseek/deepseek-v4-pro" ] \
+  && pass "cmd: per-skill harness and model override" || bad "cmd per-skill override"
+[ "$(get HARNESS "" INPUT_HARNESS=cmd)" = "cmd" ] && pass "cmd: dispatch harness override" || bad "cmd dispatch harness"
 mkfixture hermes
 [ "$(get MODEL_ARG "" HERMES_AUTH=xx)" = "default" ] \
   && pass "hermes: Portal model override forwarded" || bad "hermes model forwarding"

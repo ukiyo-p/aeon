@@ -129,6 +129,12 @@ const HARNESS_AUTH_SPECS = {
     authSecrets: ['QWEN_API_KEY'],
     apiKey: { secret: 'QWEN_API_KEY', placeholder: 'Qwen Token Plan API key (sk-sp-...)' },
   },
+  // cmd (Command Code / Command Go plan) runs only on a Studio API key; no
+  // OpenRouter path. The CLI reads COMMAND_CODE_API_KEY from the env.
+  cmd: {
+    authSecrets: ['COMMAND_CODE_API_KEY'],
+    apiKey: { secret: 'COMMAND_CODE_API_KEY', placeholder: 'Command Code API key' },
+  },
   hermes: {
     authSecrets: ['HERMES_AUTH', 'OPENROUTER_API_KEY'],
     oauth: {
