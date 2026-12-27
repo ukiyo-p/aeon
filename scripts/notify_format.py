@@ -874,8 +874,25 @@ def buzz(text, title, severity, limit=15000):
     body = text
     if title:
         body = "%s **%s**\n\n%s" % (meta["emoji"], title, body)
-    chunks = chunk(body, limit)
-    n = len(chunks)
+    # chunk() leaves 8 chars of headroom for the fence rebalance it may add, not
+    # for the "[i/N]" footer appended below: that footer is sized from the chunk
+    # count, which is only known after chunking, and it grows with the digits of
+    # n. So the footer is applied only once the chunks fit with it, and the text
+    # is re-chunked with that much less room when they do not - the same
+    # reservation telegram() makes up front.
+    reserve = 0
+    while True:
+        chunks = chunk(body, max(1, limit - reserve))
+        n = len(chunks)
+        footer = len(f"\n\n[{n}/{n}]") if n > 1 else 0
+        if not chunks or max(len(c) for c in chunks) + footer <= limit:
+            break
+        # A footer wider than the whole limit can never fit; stop rather than
+        # re-chunk forever. Reserve grows every round, so this terminates.
+        grown = max(reserve + 1, footer)
+        if grown >= limit:
+            break
+        reserve = grown
     if n > 1:
         chunks = [c + f"\n\n[{i + 1}/{n}]" for i, c in enumerate(chunks)]
     return chunks  # list[str] of Markdown, one message per chunk
