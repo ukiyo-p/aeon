@@ -45,5 +45,17 @@ check "empty expression body"   '{"score":7}'      "score" 2
 check "score 0 vs >0 no fire"   '{"score":0}' "score > 0"  1
 check "score 0 == 0 fires"      '{"score":0}' "score == 0" 0
 
+# --- leading zeros are decimal, not octal (08 used to error or compare as 0) ---
+check "08 is not greater than 8" '{"score":8}' "score > 08"  1
+check "7 is below 08"            '{"score":7}' "score < 08"  0
+check "8 is not below 08"        '{"score":8}' "score < 08"  1
+check "9 is above 08"            '{"score":9}' "score > 08"  0
+check "8 meets 08"               '{"score":8}' "score >= 08" 0
+check "8 is within 08"           '{"score":8}' "score <= 08" 0
+check "010 is ten, not eight"    '{"score":9}' "score > 010" 1
+check "11 is above 010"          '{"score":11}' "score > 010" 0
+check "negative 08 is minus eight" '{"score":-9}' "score < -08" 0
+check "negative 08 is not below itself" '{"score":-8}' "score < -08" 1
+
 printf '\nchain_when: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
