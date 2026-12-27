@@ -1,47 +1,20 @@
-🚨 Heartbeat: prd-issues failing (5x, 402 credits)
+⚠️ Heartbeat
 
-# Heartbeat - fleet check 2026-12-26 15:48 UTC
+## Heartbeat - 🟡 WATCH
 
-**Overall:** 🔴 DEGRADED
+**4 PRs crossed the 24h review bar since yesterday's pass**
 
-## 🔴 FAILED - prd-issues (5 consecutive failures, last at 2026-12-26 12:33 UTC)
+| PR | Open | Title |
+|----|-----:|-------|
+| ukiyo-p/ukiyo#80 | 48.0h | fix: record journal fields that contain record separators |
+| ukiyo-p/ukiyo#81 | 25.0h | feat: withhold quarantine when it would drop a blob below its policy |
+| ukiyo-p/ukiyo#82 | 24.6h | feat(replication): refuse targets that cannot hold the copy being planned |
+| ukiyo-p/aeon#53 | 24.6h | fix(email): keep the bounce preflight advisory on every input |
 
-`last_success` 2026-12-25 09:30 UTC - it has not completed a run since. Every dispatch
-in between died on the same error:
+ukiyo-p/ukiyo#79 is 75.4h open (reported 2026-12-25, not re-sent). All bot-authored, none has a review decision. Open PRs total 9 across both repos (ukiyo 6, aeon 3) while 6 merged yesterday - the build loop is outrunning review.
 
-| Run (UTC) | Result |
-|-----------|--------|
-| 2026-12-25 21:55 | failure |
-| 2026-12-26 02:14 | failure |
-| 2026-12-26 08:59 | failure |
-| 2026-12-26 12:04 | failure |
-| 2026-12-26 12:33 | failure |
+**Recovered**
 
-**Root cause:** the fleet's default harness was `grok` (native `XAI_API_KEY`). Every
-one of those runs exited at the very first turn with
-`API error (status 402 Payment Required): personal-team-blocked:spending-limit -
-You have run out of credits or need a Grok subscription`, surfacing as
-`grok: error: harness grok exited 1`.
+- prd-issues returned ✅ at 2026-12-26 23:39 UTC after five straight grok-402 failures; the harness flip to vibe holds, consecutive_failures back to 0. aeon#45 (`health: prd-issues`) is now stale.
 
-**Fix already landed:** commit `d38f7b78` (2026-12-26 12:37 UTC, three minutes after the
-last failure) switched `diel-cloud.yml` to `harness: vibe` +
-`model: deepseek/deepseek-v4.1-flash-1214`. Nothing has exercised that path for
-prd-issues yet - the next scheduled run at **20:00 UTC** is the confirmation. If it
-passes, the streak resets.
-
-Lifetime success is 25/31 (81%); issue [#45](https://github.com/ukiyo-p/aeon/issues/45)
-`health: prd-issues` already carries five `run_failed` regression comments from the
-same streak.
-
-## Not re-notified (deduped, reported in the last 48h)
-
-- ukiyo-p/ukiyo #77 and #79 are still open past 24h (30h and 26h), both waiting on
-  CODEOWNER review - reported 2026-12-25 16:50 UTC. #77 was reworked today
-  (6839e8b, `needs-rework` label removed) and is now CLEAN.
-- ukiyo-p/ukiyo #80 (23h) is under the 24h bar. ukiyo-p/aeon has no open PRs.
-
-## Everything else green
-
-6 of 8 enabled skills show ✅ success with `consecutive_failures = 0`; success rates
-82-100%; heartbeat self-check fine; every enabled skill has a cron-state entry and is
-inside 2x its schedule interval.
+Fleet otherwise green: no failed or stuck skills, every enabled skill inside 2x its schedule interval, 0 open health issues.
