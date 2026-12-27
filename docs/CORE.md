@@ -100,15 +100,15 @@ The **send phase** (the default, empty `var`) does the actual on-chain send via 
 
 ## 🤖 Autonomous real-world action
 
-### <img src="assets/skill-icons/feature.svg" width="20" height="20" align="top" alt=""> [`feature`](../skills/feature/SKILL.md) — ships code to watched repos unprompted
+### <img src="assets/skill-icons/feature.svg" width="20" height="20" align="top" alt=""> [`feature`](../skills/feature/SKILL.md) — builds open issues on watched repos (`--fix-issues` for MEMORY / repo-actions)
 
-**Input:** `owner/repo`, `owner/repo#N`, or empty (auto-pick)
+**Input:** empty (every watched repo), `external:owner/repo`, `external:owner/repo#N`, `build:<issue>`, `dormant`, or any of those with `--fix-issues`
 
-Clones the repo, deeply reads it (CLAUDE.md, manifests, recent commits, open issues / PRs, test setup), then picks **one** change by priority: (1) fix an open issue, (2) code improvement — TODOs, missing error handling, untested critical paths, security fixes, (3) a new feature / DX improvement if the codebase is clean.
+Picks **one** work item per repo. **Default:** open issues from `scripts/feature-pick-issue.sh` only (`ai-build` first, then low-effort via `size:` / `effort:` labels or body) — no `repo-actions` / `MEMORY.md` fallback. **`--fix-issues`:** only `memory/MEMORY.md` and `output/articles/repo-actions-*.md`, for problems surfaced in recent runs that do not yet have a formal issue. A repo with no eligible source for the active mode is skipped. It then clones the repo and reads it (CLAUDE.md, manifests, recent commits, open issues / PRs, test setup).
 
-Implements it matching the repo's exact style on a branch (`ai/...`), commits with conventional-commit format (`Closes #N`), pushes, and opens a PR.
+Implements it matching the repo's exact style on a branch, commits with conventional-commit format (`Closes #N` when closing an issue), pushes, and opens a PR.
 
-Hard rules: one enhancement per run, never push to main, no unrelated refactors, "if nothing's worth doing, log and exit." `feature` is the batch version that does this across the whole watched-repo list, preferring yesterday's repo.
+Hard rules: one change per repo per run, never push to main, no unrelated refactors, "if there is no eligible work source for the active mode, log and exit."
 
 ### <img src="assets/skill-icons/deploy-prototype.svg" width="20" height="20" align="top" alt=""> [`deploy-prototype`](../skills/deploy-prototype/SKILL.md) — generates a live web app and ships it to Vercel
 
