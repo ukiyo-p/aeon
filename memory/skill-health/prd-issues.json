@@ -1,10 +1,7 @@
 {
-  "skill": "prd-issues",
-  "last_analyzed": "2026-12-27T21:28:05Z",
-  "quality_score": 5,
-  "assessment": "Verified real, correctly-titled issues #87/#88 created from a PRD gap analysis, with explicit requirement-to-issue coverage mapping, dependency notes, estimate caveats, and a flagged human architecture decision.",
+  "assessment": "Seven real, dependency-ordered issues filed against the PRD's actual gaps (verified #91-#97 exist on ukiyo-p/ukiyo with matching titles), with clear priorities, complexity, blockers, overlap reasoning against existing queue items, and explicit open decisions flagged for the operator.",
+  "avg_score": 3.56,
   "flags": [],
-  "avg_score": 3.47,
   "history": [
     {
       "date": "2026-11-29",
@@ -121,6 +118,16 @@
       "ts": "2026-12-27T21:28:05Z",
       "harness": "qwen",
       "model": "qwen3.8-max"
+    },
+    {
+      "date": "2026-12-27",
+      "score": 5,
+      "ts": "2026-12-27T21:39:16Z",
+      "harness": "qwen",
+      "model": "qwen3.8-max"
     }
-  ]
+  ],
+  "last_analyzed": "2026-12-27T21:39:16Z",
+  "quality_score": 5,
+  "skill": "prd-issues"
 }

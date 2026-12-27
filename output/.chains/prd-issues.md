@@ -1,25 +1,32 @@
-ℹ️ PRD → Issues: 2 created
+ℹ️ PRD to Issues: 7 filed on ukiyo
 
-## PRD → Issues (create mode)
+## PRD → Issues: 7 filed on ukiyo-p/ukiyo
 
-**Repos checked:** ukiyo-p/ukiyo, ukiyo-p/aeon
-**PRD source:** ukiyo-p/ukiyo `docs/product/PRD.md` (unchanged since 2026-11-29). ukiyo-p/aeon has no PRD under `docs/prd/` or `docs/product/` - clean skip.
-**Created:** 2 · **Planned:** 2 · **Duplicates skipped:** 0 · **Deferred:** 0 · **Failures:** 0
+Mode `--create`. PRD source: `docs/product/PRD.md`. ukiyo-p/aeon skipped cleanly - it has no `docs/prd/` or `docs/product/`.
 
-### ukiyo-p/ukiyo
+The queue already covered the PRD almost completely (27 open, 16 closed). The gaps found are structural: two crates and four service/config directories are still stubs, and no queued issue owns them.
 
-| Task | Issue | P | Size | Blocked by |
-|------|-------|---|------|-----------|
-| T1 | [#87 Implement safe retention and cleanup for archive content (janitor)](https://github.com/ukiyo-p/ukiyo/issues/87) | P1* | M | - |
-| T2 | [#88 Add a second storage backend adapter on an independent failure domain](https://github.com/ukiyo-p/ukiyo/issues/88) | P1* | L | - (soft: #28, #46) |
+### Created (dependency order)
 
-\* priority and complexity are estimates - the PRD states no explicit priorities.
+| # | Title | Pri | Cx | Blocked by |
+|---|---|---|---|---|
+| [#91](https://github.com/ukiyo-p/ukiyo/issues/91) | Archive catalog domain model in `crates/archive-core` | P0 | M | - |
+| [#92](https://github.com/ukiyo-p/ukiyo/issues/92) | ADR: what the media worker may do under E2EE | P2 | S | - |
+| [#93](https://github.com/ukiyo-p/ukiyo/issues/93) | Versioned protocol wire types + cross-client tests | P0 | M | #91 |
+| [#94](https://github.com/ukiyo-p/ukiyo/issues/94) | Catalog persistence and first schema migrations | P1 | M | #91 |
+| [#95](https://github.com/ukiyo-p/ukiyo/issues/95) | `services/api` HTTP service shell | P1 | M | #93, #94 |
+| [#96](https://github.com/ukiyo-p/ukiyo/issues/96) | `storage-orchestrator` planning/execution loop | P1 | L | #59 |
+| [#97](https://github.com/ukiyo-p/ukiyo/issues/97) | Observability that provably excludes plaintext/secrets | P2 | M | - |
 
-**Why these two.** Coverage of the PRD is otherwise complete: REQ-STO-001…012 map to closed #9-#15, #41, #42, #47, #60 and open #59, #43, #44, #54, #16; goals and user stories to #17-#23, #39, #40, #45, #72-#74, #76, #84; initial acceptance to #25, #28-#32, #44, #46. Two PRD promises had nothing behind them:
+`crates/archive-core` and `crates/protocol` are both 2-line stubs, yet #18/#19/#20/#22/#72/#73/#84 all consume the types they should define. #96 is scoped to *producing* plans so it does not overlap #43, which executes them.
 
-- **Accidental deletion** (vision: recoverable across "device loss, provider failures, accidental deletion and infrastructure change"; threat model goal "avoid single-copy destructive operations"). No issue in the repo - open or closed - mentions deletion, `BlobBackend::delete` already removes a blob unconditionally, and `services/janitor` is a one-line README stub. Deletion is modelled only as the tail of a migration (#12, #54), never for archive content. → #87
-- **Heterogeneous resources** (goal: "placement and replication across heterogeneous resources"; non-goal: "single-provider dependence"). The only durable backend is `local-fs`; the simulated one reports `durable_reopen: false`, so placement and failure domains are exercised against a single real resource kind. No issue or open PR (#79-#86) adds another. → #88
+### Needs your call
 
-**Needs a human decision:** #88 does not pick a provider - S3-compatible object storage, a remote filesystem, or a second machine's disk are all consistent with ADR-0002 (status: Proposed). Per STRATEGY.md that architecture choice needs operator approval before implementation; the acceptance criteria are written to hold for any of them.
+- **#95 vs #19** - #73's rationale calls #19 the "platform-agnostic upload/browse API". #95 is scoped to the shell only (startup, config, version negotiation, error envelope, validation, integration harness - zero domain routes) and its body says to close it as a duplicate of #19 if you disagree.
+- **#92 is a decision, not code** - a server-side media worker cannot decrypt, so thumbnails (#73/#84) and any content-derived index (#20) need a placement ruling. Filed as an ADR requiring your sign-off.
+- **#94's assumption** - `data-model.md` says the model is provisional until policy/state-machine tests exist. Those are now closed (#9-#15, #41, #42, #47), so I assumed the precondition is met. Hold it if you disagree.
+- **No labels applied** - the repo has `ai-build`, which the feature skill picks up. Labelling these would queue them for autonomous build, so I left that to you.
 
-No labels applied - matching the precedent set by #84 and #76 (no PRD-relevant label exists; only `enhancement` is in use, on #35).
+Deferred as not PRD-supported: `infrastructure/` deployment scaffolding, `tools/` utilities, and a clippy CI gate (development.md asks for clippy; CI runs fmt + test only).
+
+All priorities and complexities are estimates - the PRD states no explicit ordering.
