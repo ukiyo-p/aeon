@@ -268,7 +268,21 @@ p="$(payload)"
   && pass "--buttons row with over-long callback_data dropped, fitting rows kept" \
   || bad "--buttons row with over-long callback_data dropped, fitting rows kept"
 
-# 15i. an empty row is dropped too (Telegram rejects a zero-length row), and a
+# 15i. a button object that has no text, or no single action, is the same 400:
+#      "text buttons are unallowed" / "text must be non-empty". A url button is
+#      a valid action and must stay.
+reset
+TELEGRAM_BOT_TOKEN=x TELEGRAM_CHAT_ID=123 DIELCLOUD_MESSAGES_WF_STATE=active SKILL_NAME=token-movers \
+  bash "$NOTIFY" "A broadcast body long enough to clear the probe filter here now" \
+  --buttons '[[{"text":"Docs","url":"https://example.com"}],[{"callback_data":"run:x"}],[{"text":""}],[{"text":"Both","url":"https://example.com","callback_data":"run:x"}]]' >/dev/null 2>&1
+p="$(payload)"
+{ [ -n "$p" ] && jq -e '.reply_markup.inline_keyboard|length==2' "$p" >/dev/null 2>&1 \
+  && jq -e '.reply_markup.inline_keyboard[0][0].url=="https://example.com"' "$p" >/dev/null 2>&1 \
+  && jq -e '.reply_markup.inline_keyboard[1][0].callback_data=="run:token-movers"' "$p" >/dev/null 2>&1; } \
+  && pass "--buttons rows Telegram cannot parse are dropped, url rows kept" \
+  || bad "--buttons rows Telegram cannot parse are dropped, url rows kept"
+
+# 15j. an empty row is dropped too (Telegram rejects a zero-length row), and a
 #      row that is not an array of button objects is refused.
 reset
 TELEGRAM_BOT_TOKEN=x TELEGRAM_CHAT_ID=123 DIELCLOUD_MESSAGES_WF_STATE=active SKILL_NAME=token-movers \

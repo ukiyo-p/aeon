@@ -21,6 +21,8 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **A button Telegram cannot parse no longer costs the notification.** The `--buttons` check in `scripts/notify.sh` accepted any object, so a row with no `text`, an empty `text`, or neither `url` nor a 1-64 byte `callback_data` was queued. `sendMessage` rejects that keyboard with 400 and the plaintext fallback re-sends the same markup, so the alert is lost. Those rows are now dropped; a row that fits stays, and the message still queues.
+
 - **A malformed `--buttons` no longer costs the notification.** `scripts/notify.sh` only checked that `--buttons` parsed as JSON, never that it was Telegram's array-of-rows shape, so a flat array of buttons queued an `inline_keyboard` that `sendMessage` rejects with 400 (the plaintext fallback re-sends the same markup), and a JSON object aborted the queue write outright — `jq`'s `KB + [row]` failed under `set -e` and `notify` exited 5 with the alert lost. Both now warn on stderr and fall back to the global quick-action row; a row whose `callback_data` exceeds Telegram's 64-byte limit is dropped whole instead of failing the send.
 
 - **Skill runs export `AEON_MODEL` again.** The live runner (`.github/workflows/diel-cloud.yml`) inlines the Run step and never exported the resolved model, so `feature` omitted `<!-- aeon-model:... -->` receipts and `pr-review` skipped every bot PR as `bot-unknown-model`. The Run step now exports `AEON_MODEL` from the same banner model `scripts/run-skill.sh` already uses.

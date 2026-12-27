@@ -261,17 +261,26 @@ elif [ "$INBOUND_OK" = true ]; then
       echo "notify: --buttons must be an array of rows (each row an array of button objects), ignoring" >&2
       KB="[]"
     else
-      # Telegram rejects the whole sendMessage (400) when one button's
-      # callback_data exceeds its 64-byte limit. The global row below is bounded
-      # by the SKILL_NAME length check, a skill's own buttons are not — so drop
-      # the offending rows (each row is one visual line; a half-row reads as a
-      # bug) and keep the alert with the buttons that do fit.
-      _kb_kept=$(printf '%s' "$KB" | jq -c \
-        '[.[] | select(all(.[]; ((.callback_data // "") | tostring | utf8bytelength) <= 64))]')
+      # Telegram rejects the whole sendMessage (400) for a button it cannot
+      # parse, and the plaintext fallback re-sends the same markup, so the
+      # alert is lost. A button needs a non-empty text plus exactly one action
+      # (url or callback_data here), and callback_data must be 1-64 bytes. The
+      # global row below is bounded by the SKILL_NAME length check, a skill's
+      # own buttons are not — so drop the offending rows (each row is one
+      # visual line; a half-row reads as a bug) and keep the alert with the
+      # buttons that do fit.
+      _kb_kept=$(printf '%s' "$KB" | jq -c '
+        def has_url: ((.url // "") | tostring | length) > 0;
+        def cb_len: ((.callback_data // "") | tostring | utf8bytelength);
+        def one_action:
+          if has_url then cb_len == 0
+          else cb_len >= 1 and cb_len <= 64 end;
+        [.[] | select(all(.[];
+          ((.text // "") | tostring | length) > 0 and one_action))]')
       _kb_dropped=$(jq -n --argjson was "$KB" --argjson now "${_kb_kept:-[]}" \
         '($was | length) - ($now | length)')
       if [ "${_kb_dropped:-0}" -gt 0 ]; then
-        echo "notify: dropped $_kb_dropped --buttons row(s) whose callback_data is over Telegram's 64-byte limit" >&2
+        echo "notify: dropped $_kb_dropped --buttons row(s) Telegram would reject (text missing, no single url/callback_data action, or callback_data outside 1-64 bytes)" >&2
       fi
       KB="${_kb_kept:-[]}"
     fi
