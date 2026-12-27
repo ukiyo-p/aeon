@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# feature-pick-issue.sh ranks open issues for the feature skill: ai-build first,
-# then unlabeled low-complexity only.
+# feature-pick-issue.sh lists the open issues the feature skill may build:
+# ai-build first, then unlabeled low-complexity ones.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -14,7 +14,7 @@ cat > "$TMP/bin/gh" <<'STUB'
 if [ "$1" = issue ] && [ "$2" = list ]; then
   [ -n "${TEST_ISSUE_LIST_FAIL:-}" ] && exit 1
   printf '%s\n' "$*" > "$TEST_ARGS"
-  printf '%s\n' "${TEST_ISSUES:-[]}"
+  cat "$TEST_ISSUES"
   exit 0
 fi
 exit 1
@@ -22,6 +22,7 @@ STUB
 chmod +x "$TMP/bin/gh"
 export PATH="$TMP/bin:$PATH"
 export TEST_ARGS="$TMP/issue-list-args"
+export TEST_ISSUES="$TMP/issues.json"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 expect() {
@@ -30,93 +31,100 @@ expect() {
   [ "$got" = "$want" ] || fail "$* exited $got, want $want (out: $out)"
 }
 
-rank() { printf '%s' "$1" | bash "$CHECK" rank; }
+# issue <number> <body> [label...]
+issue() {
+  local n=$1 body=$2; shift 2
+  jq -nc --argjson n "$n" --arg body "$body" \
+    '{number: $n, title: "issue \($n)", body: $body, url: "https://github.com/acme/demo/issues/\($n)",
+      state: "OPEN", labels: [$ARGS.positional[] | {name: .}]}' --args "$@"
+}
+# list <issue-json>... stores the issues and runs the picker
+list() {
+  printf '%s\n' "$@" | jq -s . > "$TEST_ISSUES"
+  set +e; out=$(bash "$CHECK" candidates acme/demo 2>/dev/null); got=$?; set -e
+  order=$(printf '%s' "$out" | jq -r 'map("\(.number):\(.tier)") | join(" ")')
+}
+want() { [ "$order" = "$1" ] || fail "$2: got '$order', want '$1'"; }
 
-# ai-build beats unlabeled-S, even when unlabeled is older / lower number
-ISSUES='[
-  {"number":1,"title":"tiny unlabeled","body":"Complexity: S\nClear scope.","labels":[],"url":"https://github.com/acme/demo/issues/1","state":"open"},
-  {"number":9,"title":"labelled build","body":"Complexity: L\nBig but labelled.","labels":[{"name":"ai-build"}],"url":"https://github.com/acme/demo/issues/9","state":"open"}
-]'
-ranked=$(rank "$ISSUES")
-echo "$ranked" | jq -e 'length == 2 and .[0].number == 9 and .[0].tier == "ai-build" and .[1].number == 1 and .[1].tier == "unlabeled-s"' >/dev/null \
-  || fail "ai-build should rank above unlabeled-S: $ranked"
+# ai-build comes before every unlabeled issue, whatever its complexity
+list "$(issue 1 'Complexity: S')" "$(issue 2 'Fix the typo in the README')" "$(issue 9 'Complexity: L' ai-build)"
+want "9:ai-build 1:unlabeled-s 2:unlabeled-unrated" "tier order"
+grep -q -- '-R acme/demo' "$TEST_ARGS" || fail "repo not passed: $(cat "$TEST_ARGS")"
+grep -q -- '--state open' "$TEST_ARGS" || fail "must list open issues only"
 
-# unlabeled fallback requires complexity S and zero labels
-NO_FALLBACK='[
-  {"number":2,"title":"unlabeled medium","body":"Complexity: M","labels":[],"state":"open"},
-  {"number":3,"title":"bug labelled small","body":"Complexity: S","labels":[{"name":"bug"}],"state":"open"},
-  {"number":4,"title":"unlabeled unknown","body":"Do the thing","labels":[],"state":"open"}
-]'
-ranked=$(rank "$NO_FALLBACK")
-echo "$ranked" | jq -e 'length == 0' >/dev/null || fail "non-S / labelled non-ai-build must be ineligible: $ranked"
+# the label matches in any case and beside other labels
+list "$(issue 3 '' bug AI-Build)"
+want "3:ai-build" "case-insensitive ai-build"
 
-# blocked issues are refused in both tiers
-BLOCKED='[
-  {"number":5,"title":"blocked ai","body":"Complexity: S\nBlocked by #1","labels":[{"name":"ai-build"}],"state":"open"},
-  {"number":6,"title":"blocked unlabeled","body":"Complexity: S\nBlocked by #2 — wait","labels":[],"state":"open"},
-  {"number":7,"title":"ready","body":"Complexity: S","labels":[{"name":"AI-Build"}],"state":"open"}
-]'
-ranked=$(rank "$BLOCKED")
-echo "$ranked" | jq -e 'length == 1 and .[0].number == 7 and .[0].tier == "ai-build"' >/dev/null \
-  || fail "blocked issues must drop; case-insensitive ai-build kept: $ranked"
+# unlabeled M and L, other labels, and machine-managed threads are left out
+list "$(issue 1 'Complexity: M (estimate — small scope)')" \
+  "$(issue 2 $'## Complexity\nL\n')" \
+  "$(issue 3 '- Complexity: medium')" \
+  "$(issue 4 'Complexity: S' enhancement)" \
+  "$(issue 5 'Health thread for `feature`. Machine-managed.')"
+want "" "ineligible issues"
+[ "$got" = 1 ] || fail "no candidate should exit 1, got $got"
 
-# within ai-build, prefer lower complexity then lower number
-ORDER='[
-  {"number":20,"title":"L","body":"Complexity: L","labels":[{"name":"ai-build"}],"state":"open"},
-  {"number":11,"title":"S late","body":"Complexity: S","labels":[{"name":"ai-build"}],"state":"open"},
-  {"number":10,"title":"S early","body":"**Complexity:** S","labels":[{"name":"ai-build"}],"state":"open"},
-  {"number":12,"title":"M","body":"complexity: medium","labels":[{"name":"ai-build"}],"state":"open"}
-]'
-ranked=$(rank "$ORDER")
-echo "$ranked" | jq -e '.[0].number == 10 and .[1].number == 11 and .[2].number == 12 and .[3].number == 20' >/dev/null \
-  || fail "within tier sort failed: $ranked"
+# every way prd-issues has written complexity is read
+list "$(issue 1 '**Complexity:** S')" "$(issue 2 $'## Complexity\n\nS\n')" \
+  "$(issue 3 'Priority: P1, complexity: small')" "$(issue 4 'Reduce the complexity of small helpers')"
+want "3:unlabeled-s 1:unlabeled-s 2:unlabeled-s 4:unlabeled-unrated" "complexity formats"
 
-# closed / pull_request shaped rows are refused
-BAD='[
-  {"number":8,"title":"closed","body":"Complexity: S","labels":[{"name":"ai-build"}],"state":"closed"},
-  {"number":9,"title":"pr","body":"Complexity: S","labels":[{"name":"ai-build"}],"state":"open","pull_request":{"url":"x"}}
-]'
-ranked=$(rank "$BAD")
-echo "$ranked" | jq -e 'length == 0' >/dev/null || fail "closed/PR rows must be empty: $ranked"
+# within a tier: priority, then complexity, then age
+list "$(issue 1 'Complexity: L' ai-build)" "$(issue 2 'Complexity: S' ai-build)" \
+  "$(issue 3 $'Priority: P2\nComplexity: S' ai-build)" "$(issue 4 $'## Priority\nP0\n\n## Complexity\nM' ai-build)" \
+  "$(issue 5 'Complexity: S' ai-build)"
+want "4:ai-build 3:ai-build 2:ai-build 5:ai-build 1:ai-build" "order within a tier"
 
-# select: wires gh issue list and returns the top pick
-TEST_ISSUES="$ISSUES" expect 0 bash "$CHECK" select acme/demo
-echo "$out" | jq -e '.number == 9 and .tier == "ai-build"' >/dev/null || fail "select top pick: $out"
-grep -q -- '-R acme/demo' "$TEST_ARGS" || fail "select did not pass repo: $(cat "$TEST_ARGS")"
-grep -q -- '--state open' "$TEST_ARGS" || fail "select must list open issues only"
+# an issue waits only while a blocker is still open
+list "$(issue 1 'Complexity: L')" \
+  "$(issue 2 'Blocked by #1' ai-build)" \
+  "$(issue 3 'Blocked by #40' ai-build)" \
+  "$(issue 4 'Dependencies: Blocked by #40 (a) https://github.com/acme/demo/issues/40 and #1 (b).' ai-build)" \
+  "$(issue 5 'Dependencies: Blocked by #40 https://github.com/acme/demo/issues/40. Related: #1' ai-build)" \
+  "$(issue 6 'Dependencies: Storage policy: #1 https://github.com/acme/demo/issues/1.' ai-build)" \
+  "$(issue 7 'Dependencies: None. Unblocks #1' ai-build)" \
+  "$(issue 8 'Coordinates with, but is not blocked by #1' ai-build)" \
+  "$(issue 9 $'## Dependencies\n- #1\n' ai-build)" \
+  "$(issue 10 'Depends on other/repo#5' ai-build)" \
+  "$(issue 11 '' ai-build blocked)" \
+  "$(issue 12 $'Complexity: S\nBlocked by #1')"
+want "3:ai-build 5:ai-build 7:ai-build 8:ai-build" "blockers"
 
-# select with excludes skips the covered ai-build and falls back to unlabeled-S
-TEST_ISSUES="$ISSUES" expect 0 bash "$CHECK" select acme/demo 9
-echo "$out" | jq -e '.number == 1 and .tier == "unlabeled-s"' >/dev/null || fail "exclude fallback: $out"
+# closed issues and pull requests are never candidates
+printf '%s\n' "$(issue 1 '' ai-build | jq -c '.state = "CLOSED"')" \
+  "$(issue 2 '' ai-build | jq -c '.pull_request = {}')" | jq -s . > "$TEST_ISSUES"
+expect 1 bash "$CHECK" candidates acme/demo
 
-# nothing eligible → exit 1
-TEST_ISSUES="$NO_FALLBACK" expect 1 bash "$CHECK" select acme/demo
-# API failure → exit 2
-TEST_ISSUE_LIST_FAIL=1 expect 2 bash "$CHECK" select acme/demo
+# unreadable or partial lists fail closed
+TEST_ISSUE_LIST_FAIL=1 expect 2 bash "$CHECK" candidates acme/demo
+echo '{"message":"nope"}' > "$TEST_ISSUES"
+expect 2 bash "$CHECK" candidates acme/demo
+jq -nc '[range(1; 1001) | {number: ., title: "t", body: "", labels: [], url: "u", state: "OPEN"}]' > "$TEST_ISSUES"
+expect 2 bash "$CHECK" candidates acme/demo
+
 # bad input
-expect 2 bash "$CHECK" select 'acme/demo;rm'
-expect 2 bash "$CHECK" select acme/demo 4a
-expect 2 bash "$CHECK" rank extra
+expect 2 bash "$CHECK" candidates 'acme/demo;rm'
+expect 2 bash "$CHECK" candidates acme/demo extra
+expect 2 bash "$CHECK" pick acme/demo
 
-# skill contract: issue-only helper is required; repo-actions / MEMORY picks are gone
+# skill contract
 FEATURE="$ROOT/skills/feature/SKILL.md"
-grep -Fq './scripts/feature-pick-issue.sh select' "$FEATURE" || fail 'feature skill missing pick helper'
-grep -Fq 'no eligible open issue' "$FEATURE" || fail 'feature skill missing skip language'
-# Affirmative picks from repo-actions / MEMORY.md must be gone; prohibitions are fine.
-if grep -Eq '^\s*[a-e]\.\s+\*\*.*repo-actions|Check `memory/MEMORY.md` for planned features|Pick the highest-impact idea.*repo-actions' "$FEATURE"; then
-  fail 'feature skill still picks from repo-actions or MEMORY.md'
-fi
-if ! grep -Fq 'Do **not** consult `output/articles/repo-actions-*.md` or `memory/MEMORY.md`' "$FEATURE"; then
-  fail 'feature skill must explicitly forbid repo-actions / MEMORY.md picks'
-fi
-# dormant and external stay on the same helper
-for needle in 'EXTERNAL_SKIP: <repo> — no eligible open issue' 'REPO_REVIVE_SKIP: <repo> — no eligible open issue'; do
-  grep -Fq "$needle" "$FEATURE" || fail "feature skill missing $needle"
-done
-# repair + explicit issue targets preserved
-grep -Fq 'repair:<owner/repo#N>@' "$FEATURE" || fail 'repair interception missing'
-grep -Fq 'external:<owner/repo>#N' "$FEATURE" || fail 'explicit external issue target missing'
-grep -Fq './scripts/feature-open-pr.sh covered' "$FEATURE" || fail 'open-PR dedupe missing'
-grep -Fq './scripts/feature-open-pr.sh issue-open' "$FEATURE" || fail 'Closes verification missing'
+has() { grep -Fq -- "$1" "$FEATURE" || fail "feature skill missing: $1"; }
+lacks() { if grep -Fq -- "$1" "$FEATURE"; then fail "feature skill still has: $2"; fi; }
+has './scripts/feature-pick-issue.sh candidates'
+has 'FEATURE_SKIP: <repo> — no eligible open issue'
+has 'EXTERNAL_SKIP: <repo> — no eligible open issue'
+has 'REPO_REVIVE_SKIP: <repo> — no eligible open issue'
+has 'repair:<owner/repo#N>@'
+has 'external:<owner/repo>#N'
+has 'build:'
+has './scripts/feature-open-pr.sh covered'
+has './scripts/feature-open-pr.sh issue-open'
+lacks "Check yesterday's" 'repo-actions picks'
+lacks 'for planned features or next priorities' 'MEMORY.md picks'
+lacks 'Priority 2 — Code improvements' 'proactive external picks'
+lacks 'Audit what' 'dormant stale audit'
+[ "$(grep -c '^Closes #N$' "$FEATURE")" -ge 3 ] || fail 'every PR template must carry Closes #N'
 
 echo "feature-pick-issue: ok"

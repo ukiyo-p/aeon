@@ -27,7 +27,7 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
-- **`feature` builds only from open GitHub issues.** Watched, external, and dormant branches pick via `scripts/feature-pick-issue.sh`: prefer open `ai-build` issues, else unlabeled low-complexity (`S`) unblocked issues; skip a repo when none are eligible. Proactive picks from `repo-actions` / `MEMORY.md` / stale-signal audits are removed. `repair:`, explicit `external:…#N` / `build:` issue targets, open-PR dedupe, and `Closes #N` verification stay. `--fix-issues` is a no-op legacy flag.
+- **`feature` builds only from open GitHub issues.** Watched, external, and dormant branches pick via `scripts/feature-pick-issue.sh`: prefer open `ai-build` issues, else low-complexity issues with no labels; issues with an open blocker are left out, and a repo is skipped when none are eligible. Proactive picks from `repo-actions` / `MEMORY.md` / stale-signal audits are removed. `repair:`, explicit `external:…#N` / `build:` issue targets, open-PR dedupe, and `Closes #N` verification stay. `--fix-issues` is a no-op legacy flag.
 
 - **`prd-issues` labels every created issue `ai-build`.** Before filing, `scripts/prd-ensure-ai-build-label.sh` creates the label on the repo when missing; each `gh issue create` passes `--label ai-build`. Other labels are still not invented.
 
