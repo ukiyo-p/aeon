@@ -9,8 +9,8 @@
       "124": "timeout"
     }
   },
-  "generated": "2026-12-24T08:22:20Z",
-  "count": 11,
+  "generated": "2026-12-27T19:44:21Z",
+  "count": 12,
   "harnesses": [
     {
       "id": "claude",
@@ -61,6 +61,43 @@
         ],
         "native_key": [
           "ANTHROPIC_API_KEY"
+        ],
+        "openrouter": false
+      }
+    },
+    {
+      "id": "cmd",
+      "label": "Command Code",
+      "cli": {
+        "install": "npm i -g --ignore-scripts command-code@1.100.3",
+        "bin": "cmd",
+        "min_version": "1.100.3"
+      },
+      "invoke": "cmd -p --output-format json --yolo --trust --skip-onboarding",
+      "round_trip": true,
+      "token_usage": "full",
+      "cost": false,
+      "read_only": "sandbox",
+      "structured_output": "shim",
+      "mcp": "native",
+      "max_turns": "native",
+      "claude_md": "native",
+      "default_model": "deepseek/deepseek-v4.1-flash",
+      "credentials": [
+        {
+          "secret": "COMMAND_CODE_API_KEY",
+          "kind": "api_key",
+          "auth_mode": "native-key",
+          "label": "Command Code API key",
+          "get_url": "https://commandcode.ai/docs/studio#api-keys",
+          "aeon_cmd": "./diel-cloud auth --harness cmd --key <key>"
+        }
+      ],
+      "native_control_path": "run-harness",
+      "auth": {
+        "native_oauth": [],
+        "native_key": [
+          "COMMAND_CODE_API_KEY"
         ],
         "openrouter": false
       }

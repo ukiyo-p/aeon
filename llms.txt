@@ -2,7 +2,7 @@
 
 > AI agents that ship PRs, find bugs and write your reports, 24/7.
 
-Diel Cloud runs your own skills on a schedule in GitHub Actions, keeps state in git-committed memory, and dispatches every run through one harness adapter that works across eleven coding-agent CLIs (Claude Code, Codex, Grok, Kimi, Pi, Vibe, fx, Cursor, Hermes, Droid, Qwen Code). GLM Coding Plan is a Claude AI Gateway provider, not a harness. Skills are Markdown with a spec-form frontmatter; a least-privilege `requires:` -> dashboard vault contract wires secrets. Start it from the browser with the hosted Diel Cloud dashboard (https://www.aeon.fun/connect: sign in with GitHub, connect a model, pick skills), or clone the repo and run `./diel-cloud init`; either way it runs itself on your own GitHub Actions. Once it exists, drive it from ChatGPT, Claude or Cursor through the hosted MCP server at https://www.aeon.fun/connect/mcp.
+Diel Cloud runs your own skills on a schedule in GitHub Actions, keeps state in git-committed memory, and dispatches every run through one harness adapter that works across twelve coding-agent CLIs (Claude Code, Codex, Grok, Kimi, Pi, Vibe, fx, Cursor, Hermes, Droid, Qwen Code, Command Code). GLM Coding Plan is a Claude AI Gateway provider, not a harness. Skills are Markdown with a spec-form frontmatter; a least-privilege `requires:` -> dashboard vault contract wires secrets. Start it from the browser with the hosted Diel Cloud dashboard (https://www.aeon.fun/connect: sign in with GitHub, connect a model, pick skills), or clone the repo and run `./diel-cloud init`; either way it runs itself on your own GitHub Actions. Once it exists, drive it from ChatGPT, Claude or Cursor through the hosted MCP server at https://www.aeon.fun/connect/mcp.
 
 Repo: https://github.com/aeonfun/diel-cloud
 Site: https://www.aeon.fun
@@ -32,7 +32,7 @@ Site: https://www.aeon.fun
 
 ## Harnesses and integrations
 
-- [docs/harnesses.md](https://raw.githubusercontent.com/aeonfun/diel-cloud/main/docs/harnesses.md): Advanced harness behavior across the eleven supported coding-agent CLIs.
+- [docs/harnesses.md](https://raw.githubusercontent.com/aeonfun/diel-cloud/main/docs/harnesses.md): Advanced harness behavior across the twelve supported coding-agent CLIs.
 - [harness-adapter/README.md](https://raw.githubusercontent.com/aeonfun/diel-cloud/main/harness-adapter/README.md): The single dispatch path that translates one tool grammar to every harness.
 - [apps/mcp-server/README.md](https://raw.githubusercontent.com/aeonfun/diel-cloud/main/apps/mcp-server/README.md): The local stdio MCP server (`bin/add-mcp`): every skill as a `diel-cloud-<slug>` tool in Claude Code or Claude Desktop, run on your machine. Compares it with the hosted server.
 - [docs/mcp-oauth.md](https://raw.githubusercontent.com/aeonfun/diel-cloud/main/docs/mcp-oauth.md): Durable dashboard OAuth for OAuth-gated MCP servers.

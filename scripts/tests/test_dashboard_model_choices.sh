@@ -46,6 +46,7 @@ LISTS = {
     "HERMES_MODELS": "hermes",
     "DROID_MODELS": "droid",
     "QWEN_MODELS": "qwen",
+    "CMD_MODELS": "cmd",
 }
 
 errors = []

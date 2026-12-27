@@ -36,6 +36,7 @@ const DOMAINS: Record<string, string> = {
   MISTRAL_API_KEY: 'mistral.ai',
   FACTORY_API_KEY: 'factory.ai',
   QWEN_API_KEY: 'qwen.ai',
+  COMMAND_CODE_API_KEY: 'commandcode.ai',
   ...GATEWAY_DOMAINS,
   // Channels
   TELEGRAM_BOT_TOKEN: 'telegram.org',

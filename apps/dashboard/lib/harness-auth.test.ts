@@ -16,6 +16,7 @@ describe("OAuth harness credentials", () => {
     assert.equal(OAUTH_SECRET_HARNESS.CURSOR_API_KEY, undefined);
     assert.equal(OAUTH_SECRET_HARNESS.FACTORY_API_KEY, undefined);
     assert.equal(OAUTH_SECRET_HARNESS.QWEN_API_KEY, undefined);
+    assert.equal(OAUTH_SECRET_HARNESS.COMMAND_CODE_API_KEY, undefined);
     assert.equal(OAUTH_SECRET_HARNESS.GLM_API_KEY, undefined);
   });
 });

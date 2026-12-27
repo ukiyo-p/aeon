@@ -1,9 +1,9 @@
 # harness-adapter
 
-**One Claude Code-shaped contract, eleven coding-agent harnesses.**
+**One Claude Code-shaped contract, twelve coding-agent harnesses.**
 
 This directory is exactly what the workflow runs: the `run-harness` dispatcher and
-the eleven adapters Diel Cloud can dispatch to - **claude, grok, codex, pi, vibe, kimi, fx, cursor, hermes, droid, qwen**.
+the twelve adapters Diel Cloud can dispatch to - **claude, grok, codex, pi, vibe, kimi, fx, cursor, hermes, droid, qwen, cmd**.
 It is self-contained, so fixes land here directly. Three further harnesses
 (`opencode`, `copilot`, `agy`) were evaluated and deliberately left out; the
 per-harness reasons are recorded in the allowlist comment in
@@ -54,7 +54,7 @@ output **fails the run** — partial or empty results are never emitted as succe
   the canonical error line (which stays last). The dump lands in the
   secret-masked job log; the scratch dir is still removed on exit.
 
-## The eleven harnesses
+## The twelve harnesses
 
 | | claude | grok | codex | pi | vibe | kimi |
 |---|---|---|---|---|---|---|
@@ -71,7 +71,7 @@ current pins (claude 2.1.301, grok 1.0.46, codex-cli 0.159.3, pi 0.99.2, vibe 3.
 kimi 2.1.1) are checked on every change by `.github/workflows/ci-harness-cli.yml`:
 each CLI is installed at its pin, its `--help` must still list every flag its
 adapter passes, and a prompt goes through `run-harness` against a local fake model
-server (no real model call). Diel Cloud runs all eleven through
+server (no real model call). Diel Cloud runs all twelve through
 this adapter; claude's call is additionally wrapped in the AI-gateway failover
 cascade.
 
@@ -88,6 +88,7 @@ The two newer adapters are:
 | hermes | `hermes -z --usage-file <path>` | `HERMES_AUTH` (Nous Portal OAuth archive) or OpenRouter | usage/session from the usage file |
 | droid | `droid exec -o json -f <promptfile>` | `FACTORY_API_KEY` | full (input/output/cache); no USD cost |
 | qwen | `qwen -p <prompt> --output-format json --auth-type openai` | `QWEN_API_KEY` (Token Plan; env-mapped to `OPENAI_API_KEY` + `OPENAI_BASE_URL`) | full (input/output/cache); no USD cost |
+| cmd | `cmd -p --output-format json --yolo --trust --skip-onboarding` | `COMMAND_CODE_API_KEY` (Command Code Studio; Go/GOAT/Pro/Max plans) | full (input/output/cache read/write); no USD cost |
 
 ¹ grok reports usage **only** on `--output-format streaming-json`, whose terminal
 `{"type":"end"}` event carries usage, `total_cost_usd` and `sessionId`; the adapter
@@ -165,7 +166,7 @@ ones by name. Proven in CI against a fake model and a fake stdio server (fast,
 **Read-only enforcement is hoisted into the dispatcher.** Only codex has a native
 kernel sandbox that actually holds; every other harness — claude, grok, pi, vibe,
 kimi, fx — runs read-only under `sandbox-exec` (macOS) or `bwrap` (Linux) with the
-workspace mounted read-only, so `--mode read-only` means the same thing on all eleven:
+workspace mounted read-only, so `--mode read-only` means the same thing on all twelve:
 *the repo physically cannot be mutated*, regardless of the model or its permission
 config. (vibe and kimi lean on this entirely — their headless modes have no
 permission-layer gate of their own.)
@@ -217,6 +218,7 @@ Only the harnesses you actually dispatch need to be installed.
 | Hermes Agent | `curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash` | `hermes setup --portal`; archive as `HERMES_AUTH` for CI |
 | Droid CLI | `curl -fsSL https://app.factory.ai/cli | sh` | `FACTORY_API_KEY` for headless runs |
 | Qwen Code | `npm i -g --ignore-scripts @qwen-code/qwen-code@0.30.2` | `QWEN_API_KEY` for headless runs |
+| Command Code | `npm i -g --ignore-scripts command-code@1.100.3` | `COMMAND_CODE_API_KEY` for headless runs (Node.js 22+) |
 
 For Diel Cloud, these installs + auth are automated by `diel-cloud.yml`'s *Install harness CLI*
 step and the native-auth secrets (`CODEX_AUTH`, `KIMI_AUTH`, `MISTRAL_API_KEY`,
@@ -225,7 +227,7 @@ step and the native-auth secrets (`CODEX_AUTH`, `KIMI_AUTH`, `MISTRAL_API_KEY`,
 ## Capability manifest
 
 [`harnesses.json`](harnesses.json) is the machine-readable capability manifest for
-the eleven adapters - the local analog of a UHP [`GET /v1/harnesses`](https://unifiedharnessprotocol.org)
+the twelve adapters - the local analog of a UHP [`GET /v1/harnesses`](https://unifiedharnessprotocol.org)
 discovery response. One queryable file answers *does this harness report token
 cost? enforce read-only natively or via the wrapper sandbox? support MCP, and
 how? what auth does it take?* - instead of that knowledge living only in the

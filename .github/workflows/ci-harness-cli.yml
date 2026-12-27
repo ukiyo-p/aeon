@@ -17,7 +17,10 @@ name: ci-harness-cli
 # 127.0.0.1. ci-gate.yml's `gate` waits on this workflow like any other sibling.
 #
 # fx, cursor and hermes are not covered here: they install from pinned vendor
-# release artifacts (scripts/install-harness.sh), not npm/PyPI.
+# release artifacts (scripts/install-harness.sh), not npm/PyPI. cmd (Command
+# Code) is npm-installable but talks to Command Code's cloud API with no
+# redirectable base URL for the fake upstream, so it is covered by
+# scripts/tests/test_cmd_adapter.sh instead of this matrix.
 
 on:
   pull_request:

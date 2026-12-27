@@ -28,6 +28,7 @@ describe("resolveServiceMark", () => {
     assert.match(resolveServiceMark({ name: "HERMES_AUTH" }).src ?? "", /nousresearch\.com/);
     assert.match(resolveServiceMark({ name: "FACTORY_API_KEY" }).src ?? "", /factory\.ai/);
     assert.match(resolveServiceMark({ name: "QWEN_API_KEY" }).src ?? "", /qwen\.ai/);
+    assert.match(resolveServiceMark({ name: "COMMAND_CODE_API_KEY" }).src ?? "", /commandcode\.ai/);
     assert.match(resolveServiceMark({ name: "GLM_API_KEY" }).src ?? "", /z\.ai/);
     assert.match(resolveServiceMark({ name: "GH_SECRETS_PAT" }).src ?? "", /github\.com/);
   });
@@ -38,6 +39,7 @@ describe("resolveServiceMark", () => {
     assert.equal(core.get("HERMES_AUTH"), "Core");
     assert.equal(core.get("FACTORY_API_KEY"), "Core");
     assert.equal(core.get("QWEN_API_KEY"), "Core");
+    assert.equal(core.get("COMMAND_CODE_API_KEY"), "Core");
     assert.equal(core.get("GLM_API_KEY"), "Core");
   });
 

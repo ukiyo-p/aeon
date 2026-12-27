@@ -274,6 +274,7 @@ pins = {
     "hermes": first(r'^HERMES_PIN=\S+\s+# hermes-agent release v(\S+)', install_src),
     "droid": first(r'^DROID_PIN=(\S+)', install_src),
     "qwen": first(r'@qwen-code/qwen-code@([0-9][0-9.]*)', install_src),
+    "cmd": first(r'command-code@([0-9][0-9.]*)', install_src),
 }
 for h, pin in pins.items():
     check(pin is not None, f"{h}: could not read the install pin")

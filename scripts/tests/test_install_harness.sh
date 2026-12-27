@@ -230,6 +230,15 @@ if run qwen AUTH_MODE=none; then bad "qwen: no QWEN_API_KEY must fail"; else
   grep -q "QWEN_API_KEY" "$H_DIR/out.txt" \
     && pass "qwen: no key fails closed and names QWEN_API_KEY" || bad "qwen missing-key error ($(tail -1 "$H_DIR/out.txt"))"
 fi
+run cmd AUTH_MODE=native-key COMMAND_CODE_API_KEY=cc-test
+grep -q 'command-code@[0-9]' "$PKG_LOG" \
+  && pass "cmd: install is version-pinned" || bad "cmd pin missing"
+grep -qx -- '--ignore-scripts' "$PKG_LOG" \
+  && pass "cmd: --ignore-scripts (no postinstall)" || bad "cmd --ignore-scripts missing"
+if run cmd AUTH_MODE=none; then bad "cmd: no COMMAND_CODE_API_KEY must fail"; else
+  grep -q "COMMAND_CODE_API_KEY" "$H_DIR/out.txt" \
+    && pass "cmd: no key fails closed and names COMMAND_CODE_API_KEY" || bad "cmd missing-key error ($(tail -1 "$H_DIR/out.txt"))"
+fi
 run vibe AUTH_MODE=native-key
 grep -q 'mistral-vibe==[0-9]' "$PKG_LOG" \
   && pass "vibe: install is version-pinned" || bad "vibe pin missing"
@@ -268,6 +277,12 @@ if run qwen AUTH_MODE=native-key QWEN_API_KEY=; then
 else
   grep -q "needs QWEN_API_KEY" "$H_DIR/out.txt" \
     && pass "qwen: missing key fails closed, names the secret" || bad "qwen missing-key error message"
+fi
+if run cmd AUTH_MODE=native-key COMMAND_CODE_API_KEY=; then
+  bad "cmd with no COMMAND_CODE_API_KEY should fail"
+else
+  grep -q "needs COMMAND_CODE_API_KEY" "$H_DIR/out.txt" \
+    && pass "cmd: missing key fails closed, names the secret" || bad "cmd missing-key error message"
 fi
 
 # --- 6. third-party installers: pinned, checksum-gated, credential-free -------

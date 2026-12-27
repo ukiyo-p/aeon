@@ -27,7 +27,9 @@ model: deepseek/deepseek-v4.1-flash-1214
 #   hermes            - Nous Research Hermes Agent (HERMES_AUTH or OpenRouter).
 #   droid             - Factory Droid CLI (FACTORY_API_KEY; no OpenRouter fallback).
 #   qwen              - Qwen Code CLI (QWEN_API_KEY, Token Plan; no OpenRouter fallback).
-# All eleven run through harness-adapter/run-harness (one Claude-Code-shaped
+#   cmd               - Command Code CLI (`cmd`; COMMAND_CODE_API_KEY; no OpenRouter
+#                       fallback). Go/GOAT/Pro/Max plans all use this same harness.
+# All twelve run through harness-adapter/run-harness (one Claude-Code-shaped
 # contract). GLM is a gateway provider, not a harness. See docs/harnesses.md for
 # models, auth, and verification.
 # Override per-skill with `harness: "<name>"` in the skill entry, or per-run via
@@ -74,7 +76,7 @@ telegram:
 # Set var: "value" to pass a default parameter to the skill.
 # Set model: "claude-haiku-5-5" per skill to override the default model (cost optimization).
 # Set harness: "<name>" per skill (claude, grok, codex, pi, vibe, kimi, fx, cursor,
-# hermes, droid, qwen) to run it on a different coding-agent CLI than the default Claude Code
+# hermes, droid, qwen, cmd) to run it on a different coding-agent CLI than the default Claude Code
 # harness (see the top-level `harness:` key below).
 
 skills:

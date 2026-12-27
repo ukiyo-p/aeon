@@ -135,6 +135,7 @@ const HARNESS_IDS = [
   'hermes',
   'droid',
   'qwen',
+  'cmd',
 ] as const
 export type Harness = (typeof HARNESS_IDS)[number]
 export const HARNESSES: Harness[] = [...HARNESS_IDS]
