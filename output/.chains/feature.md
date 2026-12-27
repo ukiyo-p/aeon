@@ -1,24 +1,26 @@
-✅ Feature: notify --buttons validation (ukiyo-p/aeon)
+✅ Feature Built - ukiyo-p/aeon
 
 **Feature Built - 2026-12-27 - ukiyo-p/aeon**
 
-## A malformed `--buttons` no longer costs the notification
+The memory consolidation stamp no longer reflows MEMORY.md
 
-`scripts/notify.sh` checked that `--buttons` parsed as JSON but never that it was Telegram's array-of-rows shape. A flat array of buttons queued a keyboard `sendMessage` rejects with 400, and `notify-deliver.sh`'s plaintext fallback re-sends the same markup - so the alert was lost rather than arriving without its buttons. A JSON object was worse: the `jq` row-append failed under `set -e` and `notify` exited 5 with nothing queued at all.
+`memory_prep.py` stamps "last consolidated" into `memory/MEMORY.md` after each memory flush. The regex that finds the existing stamp line ended in a pattern that also matched the newline after it, so replacing the line also deleted the line break - and with it the blank line separating the header from the rest of the document's first section. Every stamp reflowed the file.
 
-**Why this matters:** the failure mode is silent and it hits the *message*, not just the buttons. The global quick-action row was already bounded by the `SKILL_NAME` length check, but a skill's own `callback_data` values were unbounded - `docs/telegram-commands.md` documented the 64-byte limit as the caller's responsibility and nothing enforced it.
+Why this matters:
 
-**What was built:**
+`memory/MEMORY.md` is the index every skill run loads at the start of a task. A flush is supposed to change one date in it, and now it is a one-line diff again. Before, the stamp ran a structural reflow around a date-only change, which is noise in review and hides the edits being made. This repo's own `memory/MEMORY.md` already shows the damage: the header runs straight into `## About This Repo` with no blank line. The module docstring says "Update in place if present", and this makes that true again.
 
-- shape gate on the parsed `--buttons`: an array of non-empty arrays of button objects, or the keyboard is dropped with a warning on stderr
-- length gate: a row whose `callback_data` exceeds 64 UTF-8 bytes (`utf8bytelength`, so an emoji counts as Telegram counts it) is dropped whole; the rows that fit survive
-- fail-open throughout - the keyboard is what gets dropped, never the message, matching how `notify.sh` already handles invalid `--buttons` and an unresolvable `messages.yml` state
-- 4 new cases in `scripts/tests/test_notify.sh` (15f-15i)
+What was built:
 
-**How it works:** the gate runs on the parsed JSON right before the global quick-action row is appended, so it also covers buttons that came from a skill and not just the global ones. Each of the 4 new tests fails with `scripts/notify.sh` stashed and passes with it applied, so the check is load-bearing rather than cosmetic.
+- `scripts/memory_prep.py`: `_CONSOLIDATED_RE` now ends `[ \t]*$` instead of `\s*$`. Only horizontal whitespace is matched, so the substitution cannot cross the line boundary.
+- `scripts/tests/test_memory_prep.py`: `test_updates_the_line_without_reflowing_the_document` pins three cases - one blank line stays one, two stay two, and trailing spaces on the marker line are still the marker line.
 
-**What's next:** the `no SKILL_NAME -> reply_markup null` case in `test_notify.sh` fails on clean `main` in this environment because the harness exports `SKILL_NAME=feature` ambiently - a separate small fix (isolate the env in that test) if it bites CI.
+How it works:
 
-PR: https://github.com/ukiyo-p/aeon/pull/56
+In Python, `\s` matches `[ \t\n\r\f\v]`, so `^\*Last consolidated:.*\*\s*$` under `MULTILINE` consumed the line's own newline, and `re.sub` spliced the replacement in without it. The fix narrows the tail to horizontal whitespace. `watermark_from_memory_md` shares the regex but reads the date from the match text; it returns the same date before and after, which I checked directly.
 
-🔗 https://github.com/ukiyo-p/aeon/pull/56
+What's next:
+
+Repairing the repo's current `memory/MEMORY.md` header is a data change and was left out of this fix; a one-line blank-line restore in a separate PR would complete it.
+
+PR: https://github.com/ukiyo-p/aeon/pull/57
