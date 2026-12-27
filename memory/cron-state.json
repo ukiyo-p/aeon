@@ -85,10 +85,10 @@
     "last_error": null
   },
   "pr-review": {
-    "last_status": "dispatched",
-    "last_success": "2026-12-26T19:45:23Z",
-    "total_runs": 21,
-    "total_successes": 20,
+    "last_status": "success",
+    "last_success": "2026-12-27T21:25:21Z",
+    "total_runs": 22,
+    "total_successes": 21,
     "total_failures": 1,
     "consecutive_failures": 0,
     "success_rate": 0.95,
