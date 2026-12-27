@@ -20,19 +20,21 @@ on:
         # missing here is rejected with HTTP 422 at dispatch time.
         # scripts/tests/test_dashboard_model_choices.sh enforces it.
         # Each harness runs its own native family: codex uses openai/* ids; grok
-        # grok-4.7 (default) + grok-4.6; kimi moonshotai/kimi-k2.7-code (default) +
-        # kimi-k3; vibe mistralai/mistral-medium-3-5 (default) + deepseek/
-        # deepseek-v4.1-flash; pi deepseek/deepseek-v4.1-flash (default) +
-        # deepseek-v4-pro; cursor its own ids (`auto` default); hermes `default`
-        # (its configured provider) or an OpenRouter-style override
-        # (anthropic/claude-sonnet-5.5, openai/gpt-6.1-sol); droid `default`
-        # (its own configured model, claude-opus-5-5); qwen qwen3.7-plus (default)
-        # + qwen3.8-max, its Qwen Token Plan ids; cmd deepseek/deepseek-v4.1-flash
-# (default) + deepseek-v4-pro (Command Code catalog). Ids no longer offered by
-        # any picker (e.g. `gpt-5.1`, grok-4.5, kimi-k2.6, kimi-k2.5,
-        # deepseek-v4-flash, claude-sonnet-4.6, gpt-5.4, gemini-2.5-pro) stay here
-        # so existing configs still dispatch. "Resolve harness" forwards them
-        # verbatim as the harness model (`default` means no override).
+        # grok-4.7 (default) + grok-4.8 + grok-4.6; kimi moonshotai/kimi-k2.7-code
+        # (default) + kimi-k3; vibe mistralai/mistral-medium-3-5 (default) +
+        # deepseek/deepseek-v4.1-flash + deepseek-v4.1-flash-1214; pi
+        # deepseek/deepseek-v4.1-flash (default) + deepseek-v4-pro; cursor its own
+        # ids (`auto` default); hermes `default` (its configured provider) or an
+        # OpenRouter-style override (anthropic/claude-sonnet-5.5, openai/gpt-6.1-sol);
+        # droid `default` (its own configured model, claude-opus-5-5); qwen
+        # qwen3.7-plus (default) + qwen3.8-max, its Qwen Token Plan ids; cmd
+        # deepseek/deepseek-v4.1-flash (default) + deepseek-v4-pro +
+        # z-ai/glm-5.3-flash (Command Code catalog; short form glm-5.3-flash also
+        # accepted). Ids no longer offered by any picker (e.g. `gpt-5.1`, grok-4.5,
+        # kimi-k2.6, kimi-k2.5, deepseek-v4-flash, claude-sonnet-4.6, gpt-5.4,
+        # gemini-2.5-pro) stay here so existing configs still dispatch. "Resolve
+        # harness" forwards them verbatim as the harness model (`default` means
+        # no override).
         options:
           - '(config default)'
           - claude-sonnet-5-5
@@ -42,6 +44,7 @@ on:
           - claude-opus-4-8
           - claude-haiku-4-5-20251001
           - grok-4.7
+          - grok-4.8
           - grok-4.6
           - grok-4.5
           - openai/gpt-6-luna
@@ -56,6 +59,7 @@ on:
           - deepseek/deepseek-v4-flash
           - deepseek/deepseek-v4-pro
           - deepseek/deepseek-v4.1-flash
+          - deepseek/deepseek-v4.1-flash-1214
           - moonshotai/kimi-k2.6
           - moonshotai/kimi-k3
           - moonshotai/kimi-k2.7-code
@@ -69,6 +73,8 @@ on:
           - google/gemini-2.5-pro
           - qwen3.7-plus
           - qwen3.8-max
+          - z-ai/glm-5.3-flash
+          - glm-5.3-flash
       harness:
         description: 'Agent harness'
         required: false

@@ -12,7 +12,8 @@
 # vibe mistralai/*, pi deepseek/*) — surfaced in the dashboard picker per harness; see
 # docs/harnesses.md. The value below only applies to the claude/grok harnesses.
 # model: grok-4.7
-model: deepseek/deepseek-v4.1-flash-1214
+# Default for the cmd harness (and any skill without a model: override).
+model: deepseek/deepseek-v4.1-flash
 
 # Agent harness — which coding-agent CLI runs your skills.
 #   claude (default)  — Claude Code (`claude -p`); uses the AI Gateway below.
@@ -33,9 +34,8 @@ model: deepseek/deepseek-v4.1-flash-1214
 # contract). GLM is a gateway provider, not a harness. See docs/harnesses.md for
 # models, auth, and verification.
 # Override per-skill with `harness: "<name>"` in the skill entry, or per-run via
-# the workflow_dispatch `harness` input. Default stays claude — everything
-# already configured keeps working unchanged.
-harness: vibe
+# the workflow_dispatch `harness` input.
+harness: cmd
 
 # AI Gateway — route Claude Code requests through an LLM provider.
 #
@@ -82,12 +82,12 @@ telegram:
 skills:
   miroshark-matchday: { enabled: false, schedule: "0 9 * * 5", var: "" }
   pr-triage: { enabled: false, schedule: "30 9 * * *", var: "" }
-  pr-review: { enabled: true, schedule: "0 19 * * *", var: "", harness: "vibe", model: "deepseek/deepseek-v4.1-flash" }
-  pr-rework: { enabled: true, schedule: "0 14 * * *", var: "" }
-  feature: { enabled: true, schedule: "0 13 * * *", var: ""}
+  pr-review: { enabled: true, schedule: "0 19 * * *", var: "", harness: "vibe", model: "deepseek/deepseek-v4.1-flash-1214" }
+  pr-rework: { enabled: true, schedule: "0 14 * * *", var: "", harness: "cmd", model: "glm-5.3-flash" }
+  feature: { enabled: true, schedule: "0 13 * * *", var: "", harness: "grok", model: "grok-4.8" }
   auto-merge: { enabled: true, schedule: "0 14 * * 6" }
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" }
-  prd-issues: { enabled: true, schedule: "0 20 * * *", var: "--create" }
+  prd-issues: { enabled: true, schedule: "0 20 * * *", var: "--create", harness: "qwen", model: "qwen3.8-max" }
   github-monitor: { enabled: true, schedule: "30 12 * * *", var: "" }
   github-trending: { enabled: false, schedule: "0 9 * * *", var: "" }
   token-movers: { enabled: false, schedule: "0 12 * * *", var: "" }

@@ -18,9 +18,10 @@ export const MODELS = [
 // X-account (GROK_CREDENTIALS) login exposes to the grok CLI's --model flag.
 // `grok models` on grok CLI 1.0.46 (verified 2026-10-01) lists grok-4.7 (its
 // default: the flagship reasoning model that powers Grok Build, multi-agent-capable;
-// the grok adapter passes --no-subagents in CI), grok-4.6 and grok-4.5. Only
-// grok-4.7 and grok-4.6 are offered; grok-4.5 stays a workflow_dispatch choice
-// so an existing pin still dispatches and renders via RETIRED_MODEL_LABELS.
+// the grok adapter passes --no-subagents in CI), grok-4.6 and grok-4.5. Offered
+// here: grok-4.7 (dashboard default), grok-4.8 (newer pin used by feature), and
+// grok-4.6. grok-4.5 stays a workflow_dispatch choice so an existing pin still
+// dispatches and renders via RETIRED_MODEL_LABELS.
 // Older api.x.ai ids (grok-composer-2.5-fast, grok-build, grok-build-0.1,
 // grok-4.3) are model *strings*, NOT valid CLI --model values on the X-account
 // OAuth login: the grok CLI rejects each with "unknown model id" (verified live
@@ -31,6 +32,7 @@ export const MODELS = [
 // .github/workflows/diel-cloud.yml — a mismatch 422s at dispatch time.
 export const GROK_MODELS = [
   { id: 'grok-4.7', label: 'Grok 4.7' },
+  { id: 'grok-4.8', label: 'Grok 4.8' },
   { id: 'grok-4.6', label: 'Grok 4.6' },
 ]
 
@@ -68,12 +70,17 @@ export const CODEX_MODELS = [
 // vibe gets its own list: its generic ProviderConfig drives ANY OpenRouter model,
 // not just openai/*, so it defaults to Mistral Medium 3.5 (vibe's native family, run
 // here through OpenRouter, still Mistral's newest) and also offers DeepSeek V4.1
-// Flash. First entry is the default (modelsForHarness('vibe')[0]) and the runtime
-// default is set to match in the runner workflow's DEFAULT_HM. Any id here must also appear in
-// the workflow_dispatch `model` choice, or a dashboard dispatch 422s.
+// Flash plus the dated OpenRouter snapshot deepseek-v4.1-flash-1214 (pr-review's
+// pin). Provider ids with a `/` are NOT forwarded as `vibe --model` — install-harness
+// stages them as the OpenRouter `[[models]].name` behind the `or-cheap` alias, and
+// MODEL_ARG stays empty. First entry is the default (modelsForHarness('vibe')[0])
+// and the runtime default is set to match in the runner workflow's DEFAULT_HM. Any
+// id here must also appear in the workflow_dispatch `model` choice, or a dashboard
+// dispatch 422s.
 export const VIBE_MODELS = [
   { id: 'mistralai/mistral-medium-3-5', label: 'Mistral Medium 3.5' },
   { id: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
+  { id: 'deepseek/deepseek-v4.1-flash-1214', label: 'DeepSeek V4.1 Flash 1214' },
 ]
 
 // pi gets its own list: it drives any OpenRouter model via litellm routing
@@ -135,12 +142,15 @@ export const QWEN_MODELS = [
 // catalog ids adapters/cmd.sh passes to `command-code --model` (resolve-harness.sh
 // forwards the pick on native-key). deepseek/deepseek-v4.1-flash first = the
 // default (`command-code --list-models` marks it "(default)" on 1.100.3);
-// deepseek-v4-pro is the quality option. Both are served on the Go plan. Every id must also appear in the runner workflow's
-// workflow_dispatch `model` choice (scripts/tests/test_dashboard_model_choices.sh
-// enforces it).
+// deepseek-v4-pro is the quality option; z-ai/glm-5.3-flash is the cheap GLM
+// coding option (Command Code also accepts the short form `glm-5.3-flash`).
+// All three are served on the Go plan. Every id must also appear in the runner
+// workflow's workflow_dispatch `model` choice
+// (scripts/tests/test_dashboard_model_choices.sh enforces it).
 export const CMD_MODELS = [
   { id: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
   { id: 'deepseek/deepseek-v4-pro', label: 'DeepSeek V4 Pro' },
+  { id: 'z-ai/glm-5.3-flash', label: 'GLM 5.3 Flash' },
 ]
 
 // Harnesses (agent CLIs). `claude` = Claude Code (default, AI Gateway), labelled
@@ -187,6 +197,8 @@ const RETIRED_MODEL_LABELS: Record<string, string> = {
   'grok-4.5': 'Grok 4.5',
   'moonshotai/kimi-k2.6': 'Kimi K2.6',
   'moonshotai/kimi-k2.5': 'Kimi K2.5',
+  // Short form accepted by command-code --model (resolves to z-ai/glm-5.3-flash).
+  'glm-5.3-flash': 'GLM 5.3 Flash',
 }
 
 // fx has no model picker: unlike codex/pi/vibe/kimi's OpenRouter path, fx's
