@@ -1,10 +1,7 @@
 {
-  "skill": "feature",
-  "last_analyzed": "2026-12-27T21:29:31Z",
-  "quality_score": 4,
-  "assessment": "Verifiable feature PR #89 on ukiyo-p/ukiyo adds a real Quarantined→DeletePending edge plus a pinning test; the write-up matches the diff and is useful, though the lifecycle-caller story is a bit broader than the one-file change.",
+  "assessment": "Verifiable feature PR #63 matches the claimed notify.sh button filter, tests, and changelog; the writeup is specific and useful, though the open PR is described as already shipped.",
+  "avg_score": 4.24,
   "flags": [],
-  "avg_score": 4.25,
   "history": [
     {
       "date": "2026-12-08",
@@ -169,6 +166,15 @@
       "score": 4,
       "ts": "2026-12-27T21:29:31Z",
       "harness": "grok"
+    },
+    {
+      "date": "2026-12-27",
+      "score": 4,
+      "ts": "2026-12-27T21:36:40Z",
+      "harness": "grok"
     }
-  ]
+  ],
+  "last_analyzed": "2026-12-27T21:36:40Z",
+  "quality_score": 4,
+  "skill": "feature"
 }
