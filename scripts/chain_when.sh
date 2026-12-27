@@ -15,6 +15,8 @@
 #   ==  !=   compare as strings.
 #   <  <=  >  >=   require BOTH sides to be integers; anything else exits 2 (fails
 #                  loudly) rather than string-comparing "10" < "9" to true.
+#                  A leading zero is decimal: bash arithmetic would read `08` as
+#                  octal and either reject it or treat `010` as eight.
 # Compound expressions and boolean operators are intentionally unsupported.
 set -euo pipefail
 
@@ -35,6 +37,15 @@ OP="${BASH_REMATCH[2]}"
 VAL="${BASH_REMATCH[3]}"
 VAL="${VAL%"${VAL##*[![:space:]]}"}"   # rstrip trailing whitespace
 
+# Integer with an optional minus, read as decimal so a leading zero is not octal.
+decimal() {
+  local value="$1" sign=""
+  case "$value" in
+    -*) sign="-"; value="${value#-}" ;;
+  esac
+  printf '%s%s' "$sign" "$((10#$value))"
+}
+
 # Missing key -> does not fire (exit 1). has() tests presence regardless of the
 # value, so a real 0 / false is distinguished from an absent key.
 ACTUAL="$(printf '%s' "$JSON" | jq -r --arg k "$KEY" 'if has($k) then (.[$k]|tostring) else "__MISSING__" end')"
@@ -52,11 +63,15 @@ case "$OP" in
       printf 'chain_when: value %s is not an integer; ordering needs integers\n' "$VAL" >&2
       exit 2
     fi
+    # Force base 10. `[ 9 -gt 08 ]` is an octal error under `set -e`, and
+    # `[ 7 -lt 010 ]` is false because 010 is eight.
+    actual=$(decimal "$ACTUAL")
+    value=$(decimal "$VAL")
     case "$OP" in
-      '<')  [ "$ACTUAL" -lt "$VAL" ] ;;
-      '<=') [ "$ACTUAL" -le "$VAL" ] ;;
-      '>')  [ "$ACTUAL" -gt "$VAL" ] ;;
-      '>=') [ "$ACTUAL" -ge "$VAL" ] ;;
+      '<')  [ "$actual" -lt "$value" ] ;;
+      '<=') [ "$actual" -le "$value" ] ;;
+      '>')  [ "$actual" -gt "$value" ] ;;
+      '>=') [ "$actual" -ge "$value" ] ;;
     esac
     ;;
 esac
