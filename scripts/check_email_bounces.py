@@ -27,20 +27,28 @@ from datetime import datetime, timezone, timedelta
 
 LEDGER = "memory/email-log.json"
 API = "https://api.resend.com/emails/"
+# Upper bound on EMAIL_BOUNCE_LOOKBACK_DAYS: timedelta(days=...) overflows past
+# ~2.7 million days, and the script must stay advisory on any env value.
+MAX_LOOKBACK_DAYS = 3650
 
 
 def lookback_days():
     """MAX_AGE_DAYS from the env, defaulting when it is not a positive integer.
 
     Parsed inside main(), not at import: an unparseable value must not stop the
-    script before it can print its summary and exit 0 (advisory only).
+    script before it can print its summary and exit 0 (advisory only). Clamped to
+    MAX_LOOKBACK_DAYS: `timedelta(days=...)` raises OverflowError past ~2.7
+    million days, so a stray-digit typo would otherwise end the run in a
+    traceback, the same advisory-contract break this module exists to avoid.
     """
     raw = os.environ.get("EMAIL_BOUNCE_LOOKBACK_DAYS", "30")
     try:
         days = int(raw)
     except (TypeError, ValueError):
         return 30
-    return days if days > 0 else 30
+    if days <= 0:
+        return 30
+    return min(days, MAX_LOOKBACK_DAYS)
 
 # Resend last_event -> our terminal delivery_status bucket.
 GOOD = {"delivered", "opened", "clicked"}

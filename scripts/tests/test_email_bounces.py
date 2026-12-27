@@ -96,6 +96,23 @@ class BounceCheck(unittest.TestCase):
         with mock.patch.dict(os.environ, {"EMAIL_BOUNCE_LOOKBACK_DAYS": "7"}, clear=True):
             self.assertEqual(self.mod.lookback_days(), 7)
 
+    def test_a_huge_lookback_env_is_clamped(self):
+        # timedelta(days=...) raises OverflowError past ~2.7 million days, so an
+        # oversized value must clamp instead of ending the run in a traceback.
+        with mock.patch.dict(
+            os.environ, {"EMAIL_BOUNCE_LOOKBACK_DAYS": "99999999"}, clear=True
+        ):
+            self.assertEqual(self.mod.lookback_days(), self.mod.MAX_LOOKBACK_DAYS)
+
+    def test_a_huge_lookback_env_still_runs(self):
+        self.write_ledger([self.row()])
+        rc, out = self.run_main(
+            {"re_1": {"last_event": "delivered"}},
+            {"RESEND_API_KEY": "k", "EMAIL_BOUNCE_LOOKBACK_DAYS": "99999999"},
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.read_ledger()[0]["delivery_status"], "delivered")
+
     def test_a_delivered_row_becomes_terminal(self):
         self.write_ledger([self.row()])
         rc, out = self.run_main(
