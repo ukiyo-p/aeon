@@ -1,8 +1,8 @@
 {
   "skill": "github-monitor",
-  "last_analyzed": "2026-12-27T20:39:05Z",
-  "quality_score": 4,
-  "assessment": "Accurate, silent-on-empty monitor run with detailed per-repo PR/issue/release evidence, correct dedup against earlier runs, and a log entry that matches the report exactly.",
+  "last_analyzed": "2026-12-28T19:59:59Z",
+  "quality_score": 3,
+  "assessment": "Completed a repo scan across two repos with per-source status and a triage queue of linked issues, but the output is only the concise notification digest (list truncated at '…and 9 more') with no per-item detail or substantive analysis.",
   "flags": [],
   "avg_score": 3,
   "history": [
@@ -45,6 +45,13 @@
       "ts": "2026-12-27T20:39:05Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash-1214"
+    },
+    {
+      "date": "2026-12-28",
+      "score": 3,
+      "ts": "2026-12-28T19:59:59Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
     }
   ]
 }
