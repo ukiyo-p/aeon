@@ -29,10 +29,11 @@ fi
 # "Install harness CLI". Same 3-tier precedence as model, moved verbatim.
 HARNESS="$RESOLVED_HARNESS"
 # On the grok harness a claude-* model id is meaningless, so fall back to
-# grok's current default (grok-4.7) unless an explicit grok model was
-# chosen. The grok adapter omits --model for a non-grok value as a safety net.
+# `auto` (omit --model; grok CLI picks its default; GROK_MODELS[0]) unless an
+# explicit grok model was chosen. The grok adapter omits --model for auto /
+# non-grok values as a safety net.
 if [ "$HARNESS" = "grok" ]; then
-  case "$MODEL" in claude-*|default|"") MODEL="grok-4.7" ;; esac
+  case "$MODEL" in claude-*|default|"") MODEL="auto" ;; esac
 fi
 # Banner must name the model that ACTUALLY runs: claude/grok use $MODEL (native id);
 # adapter harnesses use the resolved HARNESS_MODEL — $MODEL there never runs.

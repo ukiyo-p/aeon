@@ -3,11 +3,12 @@
 # Default model for all skills. Override per-run via workflow_dispatch.
 # Options: claude-sonnet-5-5, claude-opus-5-5, claude-haiku-5-5
 # (older claude-sonnet-5 / claude-opus-4-8 still accepted)
-# (Grok harness model: grok-4.7, the flagship reasoning model and grok's current
-#  default, run with --no-subagents in CI; grok-4.6 is also offered, and an existing
-#  grok-4.5 pin is still accepted on an X-account login. grok-4.7 is the gateway
-#  default too. The older coding ids (grok-build-0.1, grok-composer-2.5-fast,
-#  grok-4.3) are gateway-only, reachable via XAI_API_KEY + the GROK_MODEL var.)
+# (Grok harness model: auto (omit --model; CLI picks its default, currently
+#  grok-4.7) is the dashboard default; grok-4.7 and grok-4.6 are also offered,
+#  and an existing grok-4.5 pin is still accepted on an X-account login. grok-4.7
+#  is the gateway default too. The older coding ids (grok-build-0.1,
+#  grok-composer-2.5-fast, grok-4.3) are gateway-only, reachable via XAI_API_KEY
+#  + the GROK_MODEL var.)
 # The non-claude harnesses use their OWN model ids (codex openai/*, kimi moonshotai/*,
 # vibe mistralai/*, pi deepseek/*) — surfaced in the dashboard picker per harness; see
 # docs/harnesses.md. The value below only applies to the claude/grok harnesses.
@@ -84,7 +85,7 @@ skills:
   pr-triage: { enabled: false, schedule: "30 9 * * *", var: "" }
   pr-review: { enabled: true, schedule: "0 19 * * *", var: "", harness: "cmd", model: "z-ai/glm-5.3-flash" }
   pr-rework: { enabled: true, schedule: "0 14 * * *", var: "", harness: "vibe", model: "deepseek/deepseek-v4.1-flash-1214" }
-  feature: { enabled: true, schedule: "0 13 * * *", var: "", harness: "grok", model: "grok-4.7" }
+  feature: { enabled: true, schedule: "0 13 * * *", var: "", harness: "grok", model: "auto" }
   auto-merge: { enabled: true, schedule: "0 14 * * 6" }
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" }
   prd-issues: { enabled: true, schedule: "0 20 * * *", var: "", harness: "qwen", model: "qwen3.8-max" }

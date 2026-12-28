@@ -148,7 +148,7 @@ for h, spec in H.items():
               f"claude: default_model {want} != resolve-harness.sh claude fallback {claude_default and claude_default.group(1)}")
     elif h == "grok":
         # grok never consumes DEFAULT_HM: the runner workflow's Run step swaps a claude-* id
-        # for grok's own default. The kept aeon.yml runner does the same swap in run-skill.sh.
+        # for `auto` (omit --model; GROK_MODELS[0]). run-skill.sh does the same swap.
         check(grok_default and want == grok_default.group(1),
               f"grok: default_model {want} != runner workflow grok fallback {grok_default and grok_default.group(1)}")
         check(kept_grok_default and want == kept_grok_default.group(1),

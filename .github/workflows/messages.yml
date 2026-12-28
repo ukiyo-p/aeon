@@ -367,9 +367,10 @@ jobs:
           # CLI" — so all seven answer messages now. This used to be an inline
           # claude-or-grok resolution here that downgraded the other five to claude
           # with a ::warning::, because nothing on this workflow could install them.
-          # On grok a claude-* model id is meaningless — fall back to grok's default.
+          # On grok a claude-* model id is meaningless — fall back to `auto`
+          # (omit --model; GROK_MODELS[0]) so the CLI picks its own default.
           if [ "$HARNESS" = "grok" ]; then
-            case "$MODEL" in claude-*|default|"") MODEL="grok-4.7" ;; esac
+            case "$MODEL" in claude-*|default|"") MODEL="auto" ;; esac
           fi
           echo "Using harness: $HARNESS  |  auth: $AUTH_MODE  |  model: ${MODEL_ARG:-$MODEL}"
 

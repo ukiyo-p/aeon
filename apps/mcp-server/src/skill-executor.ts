@@ -236,8 +236,8 @@ export function resolveModel(repoRoot: string, slug?: string): string {
  * Mirrors what the workflow passes per harness, because Diel Cloud's model ids are
  * claude or grok ids that mean nothing to the other CLIs:
  *   claude  always `--model <resolveModel()>`.
- *   grok    a claude-*, `default` or empty pick becomes grok-4.7; only a grok-*
- *           id is passed.
+ *   grok    a claude-*, `default` or empty pick becomes `auto` (omit --model;
+ *           CLI picks its default); only a grok-* id is passed.
  *   others  MODEL_ARG from scripts/resolve-harness.sh (the same script the
  *           workflow's "Resolve harness" step runs), which maps the pick to the
  *           harness's own id or leaves it empty, based on which auth keys are set.
@@ -246,7 +246,7 @@ function resolveModelArgs(repoRoot: string, slug: string, harness: Harness, logP
   if (harness === "claude") return ["--model", resolveModel(repoRoot, slug)];
   if (harness === "grok") {
     let model = resolveModel(repoRoot, slug);
-    if (model === "default" || model.startsWith("claude-")) model = "grok-4.7";
+    if (!model || model === "default" || model.startsWith("claude-")) model = "auto";
     return model.startsWith("grok-") ? ["--model", model] : [];
   }
   const script = join(repoRoot, "scripts", "resolve-harness.sh");
