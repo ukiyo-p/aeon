@@ -171,7 +171,8 @@ check "garbage field"                  "0 x * * *"     2026-07-07T09:30:00Z neve
 
 # A name must be a complete endpoint, never part of a number or a step.
 # JUL0 becomes 70, but JAN0 silently becomes October and SUNMON becomes Monday.
-for bad in "0 9 * JAN0 *" "0 9 * * SUNMON" "0 9 * * */MON" "0 9 * * 1," "0 9 * * MON-FRI,"; do
+for bad in "0 9 * JAN0 *" "0 9 * * SUNMON" "0 9 * * */MON" "0 9 * * 1," "0 9 * * MON-FRI," \
+    $'0 9 * * *\ninvalid' $'0 9 * * *\n0 10 * * *' $'0 9 * * *\n'; do
   err=$(bash "$SCRIPT" "$bad" "$(parse_iso 2026-10-05T09:05:00Z)" 0 1 2>&1 >/dev/null); rc=$?
   if [ "$rc" -eq 1 ] && [[ "$err" == *"invalid schedule"* ]]; then
     pass=$((pass+1))

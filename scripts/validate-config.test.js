@@ -305,6 +305,89 @@ test('collectSchedules: reads skills + chains schedules and skips comments', () 
   assert.deepEqual(collectSchedules(lines).map((s) => s.schedule), ['0 8 * * *', '*/0 * * * *', 'workflow_dispatch']);
 });
 
+test('collectSchedules: skip empty schedules in block and flow entries', () => {
+  const lines = [
+    'skills:',
+    '  digest:',
+    '    schedule:',
+    '  weekly: { schedule: "" }',
+    'chains:',
+    '  reports:',
+    '    schedule: # not scheduled',
+  ];
+  assert.deepEqual(collectSchedules(lines), []);
+});
+
+test('collectSchedules: validate schedules under YAML anchors', () => {
+  const lines = [
+    'skills:',
+    '  digest: &d',
+    '    schedule: 0 9 * * MON,8',
+    '  weekly: &w !!map { schedule: "0 9 * * MON" }',
+  ];
+  const schedules = collectSchedules(lines);
+  assert.deepEqual(schedules, [
+    { schedule: '0 9 * * MON,8', lineNum: 3 },
+    { schedule: '0 9 * * MON', lineNum: 4 },
+  ]);
+  assert.match(validateSchedule(schedules[0].schedule), /day-of-week value out of range/);
+});
+
+test('collectSchedules: four-space entries keep sibling schedules and skip nested keys', () => {
+  const lines = [
+    'chains:',
+    '    reports:',
+    '      schedule: 0 25 * * *',
+    '      steps:',
+    '        - skill: digest',
+    '          schedule: ignored',
+    '    weekly:',
+    '      schedule: workflow_dispatch',
+  ];
+  const schedules = collectSchedules(lines);
+  assert.deepEqual(schedules, [
+    { schedule: '0 25 * * *', lineNum: 3 },
+    { schedule: 'workflow_dispatch', lineNum: 8 },
+  ]);
+  assert.match(validateSchedule(schedules[0].schedule), /hour value out of range/);
+});
+
+test('collectSchedules: block cron lists keep every value, including invalid ones', () => {
+  const lines = [
+    'skills:',
+    '  digest:',
+    '    schedule: 15 6,14,18 * * MON,WED # three runs on each day',
+    'chains:',
+    '  reports:',
+    '    schedule: 0 9 * * MON,8',
+    '    steps:',
+    '      - { skill: digest, var: "schedule: ignored" }',
+  ];
+  const schedules = collectSchedules(lines);
+  assert.deepEqual(schedules, [
+    { schedule: '15 6,14,18 * * MON,WED', lineNum: 3 },
+    { schedule: '0 9 * * MON,8', lineNum: 6 },
+  ]);
+  assert.equal(validateSchedule(schedules[0].schedule), null);
+  assert.match(validateSchedule(schedules[1].schedule), /day-of-week value out of range/);
+});
+
+test('collectSchedules: only direct keys count in flow maps and comments', () => {
+  const lines = [
+    'skills:',
+    '  a: { var: "schedule: ignored", schedule: "0 6,18 * * *", enabled: true }',
+    '  b: { enabled: false } # schedule: ignored',
+    'chains:',
+    '  "daily.report": { steps: [{ skill: a, var: "schedule: ignored" }],',
+    '                    enabled: true, # }',
+    '                    schedule: workflow_dispatch }',
+  ];
+  assert.deepEqual(collectSchedules(lines), [
+    { schedule: '0 6,18 * * *', lineNum: 2 },
+    { schedule: 'workflow_dispatch', lineNum: 7 },
+  ]);
+});
+
 test('the live config has only valid schedules', () => {
   const lines = fs.readFileSync(CONFIG_PATH, 'utf8').split('\n');
   const bad = collectSchedules(lines).filter((s) => validateSchedule(s.schedule) !== null);

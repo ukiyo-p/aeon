@@ -550,12 +550,12 @@ function validateSchedule(sched) {
 function collectSchedules(lines) {
   const found = [];
   for (const header of ['skills', 'chains']) {
-    for (const [i, raw] of blockLines(lines, header)) {
-      if (/^\s*#/.test(raw)) continue;
-      const m = raw.match(/\bschedule:\s*(?:"([^"]*)"|'([^']*)'|([^,}#]+))/);
-      if (!m) continue;
-      const v = (m[1] ?? m[2] ?? m[3] ?? '').trim();
-      found.push({ schedule: v, lineNum: i + 1 });
+    for (const entry of collectEntries(lines, header)) {
+      for (const { key, value, lineNum } of entry.keys) {
+        if (key !== 'schedule') continue;
+        const schedule = value.trim();
+        if (schedule) found.push({ schedule, lineNum });
+      }
     }
   }
   return found;
@@ -652,27 +652,34 @@ function flowItems(text) {
   return items;
 }
 
-// Pure: every entry of the skills: block as { name, lineNum, keys: [{ key, value,
+function collectSkillEntries(lines) {
+  return collectEntries(lines, 'skills');
+}
+
+// Pure: every entry of a skills: or chains: block as { name, lineNum, keys: [{ key, value,
 // lineNum }] }. Handles the three shapes skill_entry.sh reads: a one-line flow
 // map, a flow map spread over several lines, and an indented block map.
-function collectSkillEntries(lines) {
-  const rows = [...blockLines(lines, 'skills')];
+function collectEntries(lines, header) {
+  const rows = [...blockLines(lines, header)];
   const entries = [];
   for (let r = 0; r < rows.length; r++) {
     const [i, raw] = rows[r];
-    const head = raw.match(/^ {2}([A-Za-z0-9_-]+):\s*(.*)$/);
+    const head = raw.match(/^( +)("[^"]+"|'[^']+'|[^ #:][^:]*):\s*(.*)$/);
     if (!head) continue;
-    const entry = { name: head[1], lineNum: i + 1, keys: [] };
+    const entryIndent = head[1].length;
+    const entry = { name: unquote(head[2]), lineNum: i + 1, keys: [] };
     entries.push(entry);
 
-    const body = [{ text: stripYamlComment(head[2]).trim(), lineNum: i + 1 }];
+    // YAML anchors and tags can precede either a block or a flow map.
+    const inline = stripYamlComment(head[3]).trim().replace(/^(?:[&!]\S+(?:\s+|$))+/, '');
+    const body = [{ text: inline, lineNum: i + 1 }];
     let k = r + 1;
-    if (body[0].text === '') {
+    if (inline === '') {
       body.length = 0;
       for (; k < rows.length; k++) {
         const [j, l] = rows[k];
         if (/^\s*(#|$)/.test(l)) continue;
-        if (!/^ {3,}/.test(l)) break;
+        if (l.search(/\S/) <= entryIndent) break;
         body.push({ text: stripYamlComment(l).trimEnd(), lineNum: j + 1 });
       }
     }
@@ -682,11 +689,14 @@ function collectSkillEntries(lines) {
       for (; k < rows.length && depth > 0; k++) {
         const [j, l] = rows[k];
         if (/^\s*(#|$)/.test(l)) continue;
-        body.push({ text: stripYamlComment(l).trimEnd(), lineNum: j + 1 });
-        depth += flowDepth(l);
+        const text = stripYamlComment(l).trimEnd();
+        body.push({ text, lineNum: j + 1 });
+        depth += flowDepth(text);
       }
     }
 
+    // Nested keys and flow continuations aren't sibling entries.
+    r = k - 1;
     if (body[0].text.trim().startsWith('{')) {
       let joined = '';
       const starts = [];
