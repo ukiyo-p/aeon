@@ -1,13 +1,16 @@
-`diel-cloud-update` ran in sync mode and stopped at the one-PR-at-a-time gate.
+Checked the upstream sync state: this instance is already in sync.
 
-**Status: `DIELCLOUD_UPDATE_PR_OPEN`**
+## diel-cloud-update — 2026-12-28
 
-- Instance repo: `ukiyo-p/aeon`; upstream resolved to parent `aeonfun/diel-cloud` (default branch `main`, HEAD `25c9b8dd5e59ac01189bc8c0b1be1572ccd64b64`).
-- An open sync PR already exists: [#73](https://github.com/ukiyo-p/aeon/pull/73), branch `diel-cloud-update/sync-25c9b8d`, covering `57c5d34..25c9b8d` (watermark in `memory/topics/diel-cloud-update-state.json` still at `57c5d34` on main, as expected until merge).
-- The branch already ends in upstream's current HEAD short SHA (`25c9b8d`), so upstream has not moved past it. Per S2a, nothing was written (no state change, no branch, no PR) and no notification was sent.
-- Appended the `### diel-cloud-update` log entry to `memory/logs/2026-12-28.md`.
+- **Status:** `DIELCLOUD_UPDATE_IN_SYNC`
+- **Upstream:** `aeonfun/diel-cloud` at `25c9b8dd5e59ac01189bc8c0b1be1572ccd64b64` (`25c9b8d`) — equals the stored baseline
+- **Open sync/migrate PR:** none
+- **Plan re-verified:** `pending_conflicts` unchanged (2: `apps/mcp-server/src/skill-executor.ts` `operator-customized`, `CHANGELOG.md` `operator-customized`) — matches the state file, so no state write
+- **Name migration:** `DIELCLOUD_UPDATE_MIGRATE_MANUAL_ONLY` — `.github/workflows/aeon.yml` still has `workflow-edits-overlap` needing a manual merge (same item as earlier today / PR #34); already notified with mute-key `diel-cloud-update:migrate-manual`, so no repeat
+- **Notification:** none (silent on in-sync)
 
 ## Summary
-- Verified upstream source and open sync PR against the S2a gate; stopped with `DIELCLOUD_UPDATE_PR_OPEN`.
-- Modified: `memory/logs/2026-12-28.md` (run record appended).
-- Follow-up: operator merges PR #73 (or closes it); the next run will pick up anything upstream adds beyond `25c9b8d`.
+- Verified upstream HEAD equals `baseline_sha` and no sync or migrate PR is open
+- Confirmed pending conflicts are unchanged; no PR or state mutation needed
+- Appended the `### diel-cloud-update` entry to `memory/logs/2026-12-28.md`
+- One operational note: `scripts/diel_cloud_update.py migrate --dry-run` takes several minutes because `_carry_workflow` runs `difflib.SequenceMatcher.ratio` over 30 workflow versions; it completed with `MIGRATE_MANUAL_ONLY`
