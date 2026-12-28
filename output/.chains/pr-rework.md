@@ -1,5 +1,3 @@
-Fleet pr-rework sweep complete: 0 PRs needing rework, nothing pushed, no notification (log-only per the skill).
+ℹ️ PR Rework
 
-- **ukiyo-p/ukiyo** (7 open, none `needs-rework`): #86/#85/#83 `skip:no-current-receipt` (fresh feature heads awaiting review), #82/#80/#79 `skip:approve-ready`, #81 `skip:no-current-receipt` (today's earlier rework invalidated its receipt — the next pr-review pass re-reviews it).
-- **ukiyo-p/aeon**: no open PRs (all three merged yesterday).
-- Logged to `memory/logs/2026-12-27.md`.
+{"body":"**PR Rework - 2026-12-28**\nFound 2 PRs needing rework (2 with unresolved findings, 0 with the needs-rework label).\nReworked 2: ukiyo-p/ukiyo#90, ukiyo-p/ukiyo#81\nSkipped 10 (approve-ready at the current head SHA: ukiyo #98, #89, #86, #85, #83, #82, #80, #79; aeon #75, #73)\n\n- ukiyo-p/ukiyo#90 - [ISSUE] `accounted_latency` folded the whole call count for a zero per-call delay; now returns early. New test over `u64::MAX` calls (it hangs past 60s without the guard). 41816c6 → 5a19b04\n- ukiyo-p/ukiyo#81 - [ISSUE] a copy already `Quarantined` was reported as withheld; now a separate `already_quarantined` list, deficit still reported once. 59c25ca → cb8adc3"}
