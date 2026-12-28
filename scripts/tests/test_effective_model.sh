@@ -59,8 +59,11 @@ c "empty envelope keeps the request" '' claude-opus-4-8 requested
 # what the request is, per harness
 check "claude requests the base model"    claude claude-opus-4-8 ""             '{"result":"ok"}' claude-opus-4-8 claude-opus-4-8 requested
 check "grok requests the base model"      grok   grok-4.7        ""             '{"result":"ok"}' grok-4.7 grok-4.7 requested
+check "grok auto resolves to CLI default" grok   auto            ""             '{"result":"ok"}' grok-4.7 auto requested
+check "grok reports modelUsage over auto" grok   auto            ""             '{"model":"grok-4.6"}' grok-4.6 auto reported
 check "claude ignores the harness arg"    claude claude-opus-4-8 stray-arg      '{"result":"ok"}' claude-opus-4-8 claude-opus-4-8 requested
 check "grok ignores the harness arg"      grok   grok-4.7        stray-arg      '{"result":"ok"}' grok-4.7 grok-4.7 requested
+check "cursor auto stays auto (real id)"  cursor claude-opus-4-8 auto           '{"result":"ok"}' auto auto requested
 check "adapter requests its model arg"    pi     claude-opus-4-8 openrouter/x-y '{"result":"ok"}' openrouter/x-y openrouter/x-y requested
 check "adapter with no arg is <h>-default" pi    claude-opus-4-8 ""             '{"result":"ok"}' pi-default pi-default requested
 check "codex reports over its default"    codex  claude-opus-4-8 ""             '{"model":"gpt-6-sol"}' gpt-6-sol codex-default reported
