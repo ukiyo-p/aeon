@@ -100,6 +100,9 @@ if grep -Fqx -- "--model" "$ARGS_FILE"; then bad "--model should be omitted for 
 : > "$ARGS_FILE"; run_in "$WS" --model grok-4.7 >/dev/null
 { grep -Fqx -- "--model" "$ARGS_FILE" && grep -Fqx "grok-4.7" "$ARGS_FILE"; } \
   && pass "--model forwarded for a real grok id" || bad "--model grok-4.7 not forwarded"
+: > "$ARGS_FILE"; run_in "$WS" --model auto >/dev/null
+if grep -Fqx -- "--model" "$ARGS_FILE"; then bad "--model should be omitted for auto"; else
+  pass "--model omitted for auto (CLI default)"; fi
 
 # GROK_* frontmatter knobs (aeon.yml exports these) reach the adapter.
 : > "$ARGS_FILE"

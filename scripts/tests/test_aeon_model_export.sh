@@ -70,16 +70,19 @@ banner() {  # banner HARNESS MODEL RH_HARNESS_MODEL
   esac
   printf '%s' "$BANNER_MODEL"
 }
+[ "$(banner grok auto '')" = "auto" ] \
+  && pass "grok banner records auto (CLI default)" || bad "grok banner"
 [ "$(banner grok grok-4.7 '')" = "grok-4.7" ] \
-  && pass "grok banner is the native grok id" || bad "grok banner"
+  && pass "grok banner keeps an explicit grok id" || bad "grok explicit banner"
 [ "$(banner vibe grok-4.7 'deepseek/deepseek-v4.1-flash')" = "deepseek/deepseek-v4.1-flash" ] \
   && pass "vibe banner is the resolved harness model, not grok-4.7" || bad "vibe banner"
 
-# --- 3. live config: feature on grok-4.7, pr-review on cmd + GLM, pr-rework on vibe + DeepSeek 1214 ---
+# --- 3. live config: feature on grok + auto, pr-review on cmd + GLM, pr-rework on vibe + DeepSeek 1214 ---
 # Unquoted harness:/model: is silently ignored (skill_entry.sh requires quotes).
 # cmd forwards catalog ids as MODEL_ARG. vibe stages OpenRouter provider ids
 # (anything with a `/`) as the or-cheap alias name and leaves MODEL_ARG empty —
 # flash-1214 takes that path, same as deepseek/deepseek-v4.1-flash.
+# grok `auto` omits --model (CLI default); AEON_MODEL still records `auto`.
 ENTRY=$(bash "$ROOT/scripts/skill_entry.sh" pr-review "$CFG")
 case "$ENTRY" in
   *'harness: "cmd"'*) pass "pr-review harness override is double-quoted" ;;
@@ -104,7 +107,7 @@ case "$FEATURE_ENTRY" in
   *) bad "feature harness override missing or unquoted (got: $FEATURE_ENTRY)" ;;
 esac
 case "$FEATURE_ENTRY" in
-  *'model: "grok-4.7"'*) pass "feature model is grok-4.7" ;;
+  *'model: "auto"'*) pass "feature model is auto" ;;
   *) bad "feature model override (got: $FEATURE_ENTRY)" ;;
 esac
 
@@ -136,7 +139,7 @@ get() {
 
 # feature's grok banner vs pr-review's GLM banner must differ, otherwise
 # pr-review would skip the bot PRs as bot-same-model once receipts exist.
-FEATURE_MODEL=$(banner grok grok-4.7 '')
+FEATURE_MODEL=$(banner grok auto '')
 REVIEW_MODEL=$(get HARNESS_MODEL pr-review)
 if [ -n "$FEATURE_MODEL" ] && [ -n "$REVIEW_MODEL" ] && [ "$FEATURE_MODEL" != "$REVIEW_MODEL" ]; then
   pass "feature ($FEATURE_MODEL) and pr-review ($REVIEW_MODEL) resolve to different models"

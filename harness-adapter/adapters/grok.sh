@@ -33,7 +33,7 @@
 #   "mcp": "native+trust",
 #   "max_turns": "native",
 #   "claude_md": "native",
-#   "default_model": "grok-4.7",
+#   "default_model": "auto",
 #   "credentials": [
 #     { "secret": "GROK_CREDENTIALS", "kind": "oauth_capture", "auth_mode": "native-oauth", "label": "X account login (grok login)", "get_url": "https://x.ai/grok", "login_cmd": "grok login --device-auth", "aeon_cmd": "./diel-cloud auth --harness grok", "cred_paths": [".grok/auth.json"], "expires": "access token about 6h; xAI rotates the refresh token on every refresh", "refresh": "scripts/run-grok.sh refreshes before each run and writes the rotated token back to GROK_CREDENTIALS, which needs GH_SECRETS_PAT or GH_GLOBAL", "aux_secrets": ["GH_SECRETS_PAT", "GH_GLOBAL"] },
 #     { "secret": "XAI_API_KEY", "kind": "api_key", "auth_mode": "native-key", "label": "xAI API key", "prefix": "xai-", "get_url": "https://console.x.ai", "aeon_cmd": "./diel-cloud auth --harness grok --key <xai-...>" }
@@ -54,9 +54,9 @@ fi
 
 ARGS=(--output-format streaming-json --no-auto-update --permission-mode bypassPermissions)
 
-# model: only pass real grok ids; anything else -> grok's own default
+# model: only pass real grok ids; auto/default/empty/foreign ids -> grok's own default
 case "${RH_MODEL:-}" in
-  "" | default | claude-* | gpt-* | o[0-9]*) ;;
+  "" | default | auto | claude-* | gpt-* | o[0-9]*) ;;
   *) ARGS+=(--model "$RH_MODEL") ;;
 esac
 
@@ -74,7 +74,7 @@ esac
 #     (In 1.x --effort is an alias of --reasoning-effort; both still parse.)
 MODEL_IS_REASONING=0
 case "${RH_MODEL:-}" in
-  "" | default | claude-* | *composer*) ;;   # composer / unknown / empty → NOT reasoning (400-safe)
+  "" | default | auto | claude-* | *composer*) ;;   # auto / composer / unknown / empty → NOT reasoning (400-safe)
   grok-*) MODEL_IS_REASONING=1 ;;
 esac
 

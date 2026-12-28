@@ -119,7 +119,7 @@ or the local dashboard, and `./diel-cloud init`, walk you through the same list;
 | `cursor` | 1. `CURSOR_API_KEY` - Cursor API key (API key; [get](https://cursor.com/dashboard), `./diel-cloud auth --harness cursor --key <key>`) | `auto` |
 | `droid` | 1. `FACTORY_API_KEY` - Factory API key (API key; [get](https://app.factory.ai/settings/api-keys), `./diel-cloud auth --harness droid --key <key>`) | `default` |
 | `fx` | 1. `AI_GATEWAY_API_KEY` - Vercel AI Gateway key (API key; [get](https://vercel.com/docs/ai-gateway), `./diel-cloud auth --harness fx --key <key>`)<br>2. `VERCEL_OIDC_TOKEN` - Vercel OIDC token (OIDC token; [get](https://vercel.com/docs/oidc), `vercel env pull`) | the harness's own default |
-| `grok` | 1. `GROK_CREDENTIALS` - X account login (grok login) (login capture; [get](https://x.ai/grok), `./diel-cloud auth --harness grok`)<br>2. `XAI_API_KEY` - xAI API key (API key; [get](https://console.x.ai), `./diel-cloud auth --harness grok --key <xai-...>`) | `grok-4.7` |
+| `grok` | 1. `GROK_CREDENTIALS` - X account login (grok login) (login capture; [get](https://x.ai/grok), `./diel-cloud auth --harness grok`)<br>2. `XAI_API_KEY` - xAI API key (API key; [get](https://console.x.ai), `./diel-cloud auth --harness grok --key <xai-...>`) | `auto` (omit `--model`; CLI default is currently `grok-4.7`) |
 | `hermes` | 1. `HERMES_AUTH` - Nous Portal login (login capture; [get](https://portal.nousresearch.com), `./diel-cloud auth --harness hermes`)<br>2. `OPENROUTER_API_KEY` - OpenRouter key (one key covers most harnesses) (API key; [get](https://openrouter.ai/settings/keys), `./diel-cloud secrets set OPENROUTER_API_KEY --stdin`) | the harness's own default |
 | `kimi` | 1. `KIMI_AUTH` - Kimi (Moonshot) login (login capture; [get](https://www.kimi.com), `./diel-cloud auth --harness kimi`)<br>2. `MOONSHOT_API_KEY` - Moonshot API key (API key; [get](https://platform.moonshot.ai/console/api-keys), `./diel-cloud auth --harness kimi --key <sk-...>`)<br>3. `OPENROUTER_API_KEY` - OpenRouter key (one key covers most harnesses) (API key; [get](https://openrouter.ai/settings/keys), `./diel-cloud secrets set OPENROUTER_API_KEY --stdin`) | `moonshotai/kimi-k2.7-code` |
 | `pi` | 1. `ANTHROPIC_API_KEY` - Anthropic API key (API key; [get](https://console.anthropic.com/settings/keys), `./diel-cloud auth --harness pi --key <sk-ant-api...>`)<br>2. `ANTHROPIC_OAUTH_TOKEN` - Claude subscription token (login token; [get](https://claude.ai), `./diel-cloud auth --harness pi --key <sk-ant-oat...>`)<br>3. `OPENAI_API_KEY` - OpenAI API key (API key; [get](https://platform.openai.com/api-keys), `./diel-cloud auth --harness pi --key <sk-...>`)<br>4. `OPENROUTER_API_KEY` - OpenRouter key (one key covers most harnesses) (API key; [get](https://openrouter.ai/settings/keys), `./diel-cloud secrets set OPENROUTER_API_KEY --stdin`) | `deepseek/deepseek-v4.1-flash` |
@@ -396,9 +396,11 @@ effort: high       # low|medium|high|xhigh|max → --effort  (reasoning models o
 ```
 
 `effort`/`reasoning_effort` map to the API's `reasoningEffort`, honoured by
-`grok-4.7` (the default) and `grok-4.6` (an older `grok-4.5` pin still works): the
-reasoning models the X-account login exposes to the CLI (see [Verification status](#verification-status);
-older xAI model ids are api.x.ai strings the CLI rejects as "unknown model id").
+`grok-4.7` and `grok-4.6` when those ids are passed explicitly (`auto` omits
+`--model` and skips effort flags as non-reasoning-safe; an older `grok-4.5` pin
+still works): the reasoning models the X-account login exposes to the CLI (see
+[Verification status](#verification-status); older xAI model ids are api.x.ai
+strings the CLI rejects as "unknown model id").
 
 `best_of_n` and `verify` used to map to `--best-of-n` / `--check`. grok 1.x
 removed both flags (1.0.46 rejects them as "unexpected argument"), so the adapter

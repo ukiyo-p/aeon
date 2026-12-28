@@ -9,7 +9,7 @@
       "124": "timeout"
     }
   },
-  "generated": "2026-12-27T19:51:13Z",
+  "generated": "2026-12-28T09:00:29Z",
   "count": 12,
   "harnesses": [
     {
@@ -304,7 +304,7 @@
       "mcp": "native+trust",
       "max_turns": "native",
       "claude_md": "native",
-      "default_model": "grok-4.7",
+      "default_model": "auto",
       "credentials": [
         {
           "secret": "GROK_CREDENTIALS",
