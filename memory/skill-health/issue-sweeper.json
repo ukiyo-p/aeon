@@ -1,10 +1,10 @@
 {
   "skill": "issue-sweeper",
-  "last_analyzed": "2026-12-28T20:00:59Z",
-  "quality_score": 4,
-  "assessment": "Clean sweep with justified no-op decision: verified PR states, deduplicated against existing issue, and correctly declined to file a status line as an ai-build issue.",
+  "last_analyzed": "2026-12-28T21:32:19Z",
+  "quality_score": 3,
+  "assessment": "Legitimate no-op sweep: verified no repo-actions articles exist and MEMORY.md Next Priorities matches the quoted line; correctly skipped the operator-decision item, logged ISSUE_SWEEP_NONE/OK, and sent no notification per skill rules.",
   "flags": [],
-  "avg_score": 4,
+  "avg_score": 3.67,
   "history": [
     {
       "date": "2026-12-28",
@@ -17,6 +17,13 @@
       "date": "2026-12-28",
       "score": 4,
       "ts": "2026-12-28T20:00:59Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2026-12-28",
+      "score": 3,
+      "ts": "2026-12-28T21:32:19Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }
