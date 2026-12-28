@@ -54,12 +54,14 @@ format_epoch() {
 
 # Malformed / non-time schedule (e.g. "workflow_dispatch", "reactive", empty) → never due.
 case "$SCHED" in *workflow_dispatch*|*reactive*) exit 1 ;; esac
-IFS=' ' read -r C_MIN C_HOUR C_DOM C_MONTH C_DOW C_EXTRA <<< "$SCHED"
 
 invalid() {
   echo "cron-due: invalid schedule '$SCHED': $1 (treated as never due)" >&2
   exit 1
 }
+# read consumes only the first line, so reject line breaks before splitting.
+[[ "$SCHED" != *$'\n'* && "$SCHED" != *$'\r'* ]] || invalid "expected a single line"
+IFS=' ' read -r C_MIN C_HOUR C_DOM C_MONTH C_DOW C_EXTRA <<< "$SCHED"
 [ -n "${C_DOW:-}" ] || invalid "expected 5 fields"
 [ -z "${C_EXTRA:-}" ] || invalid "expected 5 fields"
 

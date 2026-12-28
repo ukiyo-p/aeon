@@ -1,17 +1,35 @@
 {
-  "baseline_sha": "57c5d342dafcde7f2397fc0c0fc26d8ccc7566c5",
+  "baseline_sha": "25c9b8dd5e59ac01189bc8c0b1be1572ccd64b64",
   "upstream": "aeonfun/diel-cloud",
-  "last_run": "2026-12-24",
-  "last_pr": "https://github.com/ukiyo-p/aeon/pull/28",
-  "pending_conflicts": [],
+  "last_run": "2026-12-28",
+  "last_pr": "https://github.com/ukiyo-p/aeon/pull/73",
+  "pending_conflicts": [
+    {
+      "path": "apps/mcp-server/src/skill-executor.ts",
+      "reason": "operator-customized",
+      "upstream_commits": [
+        "f03f9ea"
+      ]
+    },
+    {
+      "path": "CHANGELOG.md",
+      "reason": "operator-customized",
+      "upstream_commits": [
+        "67716da",
+        "38cac40",
+        "f313784",
+        "00e00d1"
+      ]
+    }
+  ],
   "keep_local": [
     ".github/workflows/aeon.yml",
     ".github/workflows/chain-runner.yml"
   ],
   "applied": {
-    "added": 62,
-    "updated": 352,
-    "merged": 36,
-    "deleted": 43
+    "added": 1,
+    "updated": 9,
+    "merged": 2,
+    "deleted": 0
   }
 }

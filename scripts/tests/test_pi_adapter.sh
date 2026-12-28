@@ -87,7 +87,9 @@ cat > "$TMP/tiny.jsonl" <<'JSONL'
 {"type":"agent_end"}
 JSONL
 ENV_OUT=$(run_pi "$TMP/tiny.jsonl")
-[ "$(got '.total_cost_usd')" = 0.000012 ] && ok "a sub-1e-4 cost is kept, not dropped" \
+# jq may render the same JSON number as 1.2e-05 when built without decNumber.
+# Check the value and JSON type so a dropped cost, a string or zero still fails.
+jq -e '.total_cost_usd == 0.000012' <<<"$ENV_OUT" >/dev/null && ok "a sub-1e-4 cost is kept, not dropped" \
   || bad "tiny cost: total_cost_usd=$(got '.total_cost_usd // "absent"')"
 
 # No usage at all, and no cost: zeros, and no total_cost_usd key.

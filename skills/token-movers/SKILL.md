@@ -444,10 +444,11 @@ curl -s --max-time 20 --retry 2 --retry-delay 3 -o /tmp/token-movers-work/ohlcv-
 ```bash
 curl -s --max-time 20 --retry 2 --retry-delay 3 -o /tmp/token-movers-work/trades.json -w 'gt trades http=%{http_code} bytes=%{size_download}\n' "https://api.geckoterminal.com/api/v2/networks/<NETWORK>/pools/POOL_ADDRESS/trades"
 ```
-Candles come back as `[unix time, open, high, low, close, volume]` rows, newest first, each stamped with the time it opened. Read the daily file as `[unix time, close, volume]`:
+Candles come back as `[unix time, open, high, low, close, volume]` rows, newest first, each stamped with the time it opened. Read the daily file with this one literal call:
 ```bash
-jq -c '.data.attributes.ohlcv_list | map([.[0], .[4], .[5]])' /tmp/token-movers-work/ohlcv-day.json
+jq -c '.data.attributes.ohlcv_list | sort_by(.[0]) | map({t: .[0], d: (.[0] | todate | .[:10]), close: .[4], vol: (.[5] | floor)}) | if length == 0 then {days: []} else {avg_vol_7d: (map(select(.t >= now - 691200 and .t < now - 86400)) | if length == 0 then null else (map(.vol) | add / length | floor) end), trend: ({span_7d: map(select(.t >= now - 691200)), span_30d: map(select(.t >= now - 2592000))} | map_values(if length == 0 then null else {first: (.[0] | {d, close}), last: (.[-1] | {d, close}), high: (max_by(.close) | {d, close}), low: (min_by(.close) | {d, close}), worst_fall: ([recurse(if length > 1 then .[1:] else empty end) | {from: (.[0] | {d, close}), to: (min_by(.close) | {d, close})} | . + {pct: ((.to.close / .from.close - 1) * 100)}] | min_by(.pct))} | . + {uptrend_ok: (.last.close > .first.close and .worst_fall.pct >= -15)} end)), days: (reverse | map({d, close, vol}))} end' /tmp/token-movers-work/ohlcv-day.json
 ```
+It prints `days` (one `{d, close, vol}` row per UTC day, newest first; a day with no trades has no row), `avg_vol_7d` (mean volume of the last 7 full days, today's unfinished candle left out) and `trend`: for `span_7d` and `span_30d`, the first and last close, the `high` and `low` close, the `worst_fall` from any close to a later one, and `uptrend_ok`. Copy dates and closes from this output. Never work out a date from a unix time yourself.
 The price 24 hours ago is the close of the last hourly candle that opened at or before now minus 24 h (an hour with no trades has no candle, and the price did not move in it, so the last earlier candle is right). One literal call:
 ```bash
 jq -c '.data.attributes.ohlcv_list | map(select(.[0] <= now - 86400)) | if length == 0 then {price_24h_ago: null} else (max_by(.[0]) | {price_24h_ago: .[4], candle_start: (.[0] | todate)}) end' /tmp/token-movers-work/ohlcv-hour.json
@@ -523,7 +524,7 @@ Aggregate:
 From the `TOKEN_REPORT_STATE:` key=value lines in prior logs, load:
 - **Last report: price, liquidity, volume_24h, buys, sells, whales, ts** (the newest prior line). N = whole hours from its `ts` to this run's time. A line written before `ts` existed has none: use its log date and write `since MM-DD` instead of `Nh`.
 - **7d-ago price**
-- **30d-ago price** (fall back to GT daily OHLCV close if missing)
+- **30d-ago price** (fall back to `trend.span_30d.first` from the daily read in step 1 if missing, and quote its own date `d`)
 
 For each:
 - If prior value exists, compute pct delta against it.
@@ -532,7 +533,7 @@ For each:
 Derived signals:
 - **Price since last report:** pct change vs the last report's stored price, labeled `since last report (Nh)`. A second figure only: it never drives the verdict.
 - **Liq Δ since last report:** pct change vs the last report's stored liquidity, labeled `since last report (Nh)` (no API gives liquidity 24 h ago).
-- **Vol ratio:** today's 24h volume ÷ mean(last 7 days of 24h volume). Report as `Z.Z×`.
+- **Vol ratio:** today's 24h volume ÷ `avg_vol_7d` from the daily read in step 1. Report as `Z.Z×`.
 - **Buy/sell shift:** (today_buys/today_sells) vs the last report's ratio. Report both.
 - **Whale trades 24h:** count of single trades with `volume_in_usd >= 1000` in the trades feed. List the top 3 with direction and size in the "What changed" section if ≥1 exists.
 
@@ -579,7 +580,7 @@ Write the real hour count in the header (`Since last report (19h)`). With no pri
 
 ## Trend
 - **7d:** ±X.X% ([one phrase: rallying, range-bound, rolling over, etc.])
-- **30d:** ±X.X% ([one phrase])
+- **30d:** ±X.X% ([one phrase]; high close $X.XXXX on MM-DD, low close $X.XXXX on MM-DD)
 
 ## Treasury
 [Include ONLY if step 2b returned at least one wallet with a real balance. One row per wallet, role-sorted (treasury first, then deployer, then other). If `treasury_low_alert` is true, lead the section with one sentence naming the floor that was crossed.]
@@ -618,6 +619,12 @@ Write the real hour count in the header (`Since last report (19h)`). With no pri
 - One line per source this run actually used, taken from the fetch record (step 1): the full URL as called, contract and pool filled in, plus the UTC time it answered. Drop every template line for a source that was not used, and add a line for any extra URL (CoinGecko snapshot, release page) a claim relies on.
 - The `Not used:` line names, in plain words, each skipped or failed source and why; omit it when every source answered. Never write the short status codes (`gt=ok`, `xai=skip`) in the article: they stay in the step 8 log line.
 - Never print a secret. For Alchemy, or a `BASE_RPC_URL` / per-wallet RPC URL that carries a key, write only `https://<host>` and `(key hidden)`. Never print a `{...}` placeholder or an Authorization value.
+
+**Trend rules (they hold for every section, not only Trend):**
+- The 30d line names the `high` and `low` of `trend.span_30d`, each with its own date `d`. A peak, low or past daily close named anywhere else also comes from the step 1 daily read with its date, or from a `TOKEN_REPORT_STATE:` line, called a report price, with that report's date.
+- Write "uptrend", "up-only", "steady climb" or anything like them for a span only when its `uptrend_ok` is `true` and the percentage you print for it is positive. The flag is `false` when the last close is not above the first, or when any close sits more than 15% under an earlier one.
+- When `uptrend_ok` is `false` and the span is still up, say what happened with the `worst_fall` numbers, e.g. `up overall, after a 38% fall from 11-29 to 12-05`.
+- If the daily read failed or a span is missing or `null`, drop the high and low and use no trend word: give the percentage alone.
 
 **Section discipline:**
 - If Social Pulse or Context has no real content, drop the section — do not write placeholder text.

