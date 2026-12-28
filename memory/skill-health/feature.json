@@ -1,10 +1,13 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-28T21:00:56Z",
-  "quality_score": 3,
-  "assessment": "A legitimate all-skip on the watched default path is a completed job: both watched repos, FEATURE_SKIP/FEATURE_OK, and no notification match the skill and today's log, including the verifiable claim that aeon #72 was covered by PR #75. The write-up is thinner than the skill's ruled-out-candidate log and slightly overclaims a single heading plus MEMORY.md as a skip reason.",
-  "flags": [],
-  "avg_score": 4.21,
+  "last_analyzed": "2026-12-28T21:44:51Z",
+  "quality_score": 2,
+  "assessment": "A watched-branch no-op is allowed, but the report invents a log append that is not in memory/logs/2026-12-28.md and skips still-open ai-build issue #77 while claiming FEATURE_SKIP means no eligible issue.",
+  "flags": [
+    "unverified_claim",
+    "low_quality"
+  ],
+  "avg_score": 4.14,
   "history": [
     {
       "date": "2026-12-08",
@@ -193,6 +196,12 @@
       "date": "2026-12-28",
       "score": 3,
       "ts": "2026-12-28T21:00:56Z",
+      "harness": "grok"
+    },
+    {
+      "date": "2026-12-28",
+      "score": 2,
+      "ts": "2026-12-28T21:44:51Z",
       "harness": "grok"
     }
   ]
