@@ -203,6 +203,15 @@ if [ -s "$CLEAN" ]; then
   TOUT=$(jq -r '.usage.output_tokens // 0'                  <<<"$END")
   TCR=$(jq  -r '.usage.cache_read_input_tokens // 0'        <<<"$END")
   TCC=$(jq  -r '.usage.cache_creation_input_tokens // 0'    <<<"$END")
+  # end.modelUsage is keyed by the models that spent tokens; the busiest one ran.
+  RAN_MODEL=$(jq -r '
+    ((.modelUsage // {}) | if type == "object" then to_entries else [] end)
+    | map(select(.value | type == "object")
+          | {k: .key,
+             t: ((.value.outputTokens // 0) | if type == "number" then . else 0 end)})
+    | if length == 0 then empty
+      else (sort_by([-.t, .k]) | .[0].k)
+      end' <<<"$END" 2>/dev/null || true)
 
   # grok exits 0 even on a Cancelled/aborted run — that is a FAILED run, not an
   # empty-but-successful one. A clean EndTurn with empty text passes through.
@@ -218,7 +227,7 @@ if [ -s "$CLEAN" ]; then
       echo "warning: grok stopReason=$STOP — retaining partial output" >&2
       ;;
   esac
-  emit_envelope "$RESULT_TEXT" "$TIN" "$TOUT" "$TCR" "$TCC" "$COST" "$SID"
+  emit_envelope "$RESULT_TEXT" "$TIN" "$TOUT" "$TCR" "$TCC" "$COST" "$SID" "${RAN_MODEL:-}"
 else
   echo "error: grok emitted no parseable JSON events; rejecting raw stdout" >&2
   wrap_raw_output < "$OUT"

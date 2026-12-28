@@ -58,7 +58,11 @@ if [[ "$requested" =~ ^(.+)\[[A-Za-z0-9]+\]$ ]]; then requested="${BASH_REMATCH[
 
 valid_id "$requested" || requested="unknown"
 model="$requested" source=requested
-if [ -n "$reported" ] && valid_id "$reported"; then model="$reported" source=reported; fi
+if [ -n "$reported" ] && valid_id "$reported"; then
+  model="$reported" source=reported
+elif [ "$harness" = grok ] && [ "$requested" = auto ]; then
+  model="grok-4.7"   # grok CLI 1.0.46's default when --model is omitted
+fi
 
 printf 'SKILL_MODEL=%s\nSKILL_MODEL_REQUESTED=%s\nSKILL_MODEL_SOURCE=%s\n' "$model" "$requested" "$source"
 echo "::notice::effective model for $harness: $model" >&2   # no spaces: parsed by field

@@ -82,7 +82,8 @@ banner() {  # banner HARNESS MODEL RH_HARNESS_MODEL
 # cmd forwards catalog ids as MODEL_ARG. vibe stages OpenRouter provider ids
 # (anything with a `/`) as the or-cheap alias name and leaves MODEL_ARG empty —
 # flash-1214 takes that path, same as deepseek/deepseek-v4.1-flash.
-# grok `auto` omits --model (CLI default); AEON_MODEL still records `auto`.
+# grok `auto` omits --model; rewrite-aeon-model-markers.sh replaces the `auto`
+# receipt with the effective model after the run.
 ENTRY=$(bash "$ROOT/scripts/skill_entry.sh" pr-review "$CFG")
 case "$ENTRY" in
   *'harness: "cmd"'*) pass "pr-review harness override is double-quoted" ;;
@@ -139,7 +140,8 @@ get() {
 
 # feature's grok banner vs pr-review's GLM banner must differ, otherwise
 # pr-review would skip the bot PRs as bot-same-model once receipts exist.
-FEATURE_MODEL=$(banner grok auto '')
+FEATURE_MODEL=$(printf '%s' '{"model":"grok-4.7"}' | bash "$ROOT/scripts/effective-model.sh" grok auto "" 2>/dev/null \
+  | sed -n 's/^SKILL_MODEL=//p')
 REVIEW_MODEL=$(get HARNESS_MODEL pr-review)
 if [ -n "$FEATURE_MODEL" ] && [ -n "$REVIEW_MODEL" ] && [ "$FEATURE_MODEL" != "$REVIEW_MODEL" ]; then
   pass "feature ($FEATURE_MODEL) and pr-review ($REVIEW_MODEL) resolve to different models"

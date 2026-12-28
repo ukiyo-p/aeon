@@ -1439,6 +1439,19 @@ jobs:
           DIELCLOUD_GIT_TOKEN: ${{ env.AEON_GH_TOKEN }}
         run: git show "$GITHUB_SHA:scripts/git-config-guard.sh" | bash
 
+      # A skill run on `auto`/`default` stamps that placeholder into its PR
+      # receipts; replace it with the model the harness reported. Best-effort.
+      - name: Rewrite aeon-model markers
+        if: steps.work.outputs.mode != '' && steps.run.outcome == 'success' && (steps.run.outputs.SKILL_MODEL_REQUESTED == 'auto' || steps.run.outputs.SKILL_MODEL_REQUESTED == 'default')
+        continue-on-error: true
+        env:
+          SKILL_NAME: ${{ steps.skilldir.outputs.dir || steps.skill.outputs.name }}
+          REQUESTED_MODEL: ${{ steps.run.outputs.SKILL_MODEL_REQUESTED }}
+          EFFECTIVE_MODEL: ${{ steps.run.outputs.SKILL_MODEL }}
+          GH_TOKEN: ${{ env.AEON_GH_TOKEN }}
+          RUN_READ_TOKEN: ${{ github.token }}
+        run: bash <(git show "$GITHUB_SHA:scripts/rewrite-aeon-model-markers.sh") "$REQUESTED_MODEL" "$EFFECTIVE_MODEL" || echo "::warning::aeon-model marker rewrite failed (ignored)"
+
       # Egress hardening P2: publish the warn-mode audit log. always() so it lands
       # even if the run failed; the host list is the allowlist oracle P3 builds from.
       - name: Upload egress audit log
