@@ -86,7 +86,8 @@ export GH_PATCH_DIR="$TMP/patches"
 export GH_BODY_DIR="$TMP/bodies"
 export GH_LIST_DIR="$TMP/lists"
 mkdir -p "$GH_PATCH_DIR" "$GH_BODY_DIR" "$GH_LIST_DIR"
-: > "$GH_LOG" : > "$GH_PATCH_LOG"
+: > "$GH_LOG"
+: > "$GH_PATCH_LOG"
 
 # --- 1. refuses sentinel / empty effective model ------------------------------
 out=$(bash "$SCRIPT" auto 2>&1) && rc=0 || rc=$?
@@ -97,7 +98,8 @@ out=$(bash "$SCRIPT" "" 2>&1) && rc=0 || rc=$?
   && ok "skips when effective model is empty" || bad "empty effective"
 
 # --- 2. rewrites a sentinel marker on a discovered PR -------------------------
-: > "$GH_LOG" : > "$GH_PATCH_LOG"
+: > "$GH_LOG"
+: > "$GH_PATCH_LOG"
 printf 'Opened https://github.com/ukiyo-p/ukiyo/pull/99 for the fix\n' > /tmp/skill-result.txt
 printf '%s\n' 'summary
 
@@ -116,7 +118,8 @@ else
 fi
 
 # --- 3. leaves a concrete marker alone ----------------------------------------
-: > "$GH_LOG" : > "$GH_PATCH_LOG"
+: > "$GH_LOG"
+: > "$GH_PATCH_LOG"
 rm -f "$GH_PATCH_DIR"/*
 printf 'Opened https://github.com/ukiyo-p/aeon/pull/7\n' > /tmp/skill-result.txt
 printf '%s\n' 'body\n<!-- aeon-model:grok-4.7 -->' > "$GH_BODY_DIR/repos_ukiyo-p_aeon_pulls_7"
@@ -129,7 +132,8 @@ out=$(GITHUB_REPOSITORY=ukiyo-p/aeon bash "$SCRIPT" grok-4.6 auto default 2>&1) 
   || bad "concrete marker touched (patches=$(cat "$GH_PATCH_LOG"))"
 
 # --- 4. list-discovered PR with default sentinel ------------------------------
-: > "$GH_LOG" : > "$GH_PATCH_LOG"
+: > "$GH_LOG"
+: > "$GH_PATCH_LOG"
 rm -f "$GH_PATCH_DIR"/* /tmp/skill-result.txt
 printf '%s\n' '[{"number":3,"url":"https://github.com/ukiyo-p/aeon/pull/3","body":"x\n<!-- aeon-model:default -->"}]' \
   > "$GH_LIST_DIR/ukiyo-p_aeon.json"
