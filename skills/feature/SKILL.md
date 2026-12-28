@@ -7,6 +7,7 @@ metadata:
   var: ""
   mode: write
   max_turns: 120
+  timeout: 3300   # 55 min harness wall clock; runner default is 1800
   commits: true
   permissions:
     - contents:write

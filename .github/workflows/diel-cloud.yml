@@ -192,7 +192,7 @@ jobs:
   run:
     if: github.event_name != 'issues' || github.event.label.name == 'ai-build'
     runs-on: ${{ vars.DIELCLOUD_RUNNER || vars.AEON_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 50
+    timeout-minutes: 75
 
     steps:
       # GitHub App mode (fallback-gated): when GH_APP_ID + GH_APP_PRIVATE_KEY are
@@ -1293,7 +1293,17 @@ jobs:
           # refused outright.
           CLAUDE_OK=0
           RH=$(bash scripts/harness-adapter-snapshot.sh)
-          RH_ARGS=(--mode "$SKILL_MODE" --allowed-tools "$ALLOWED" --timeout 1800)
+          # Default harness wall clock is 30 min. A skill may raise it with
+          # `timeout:` (seconds) in SKILL.md frontmatter; feature sets 3300.
+          # The job cap is 75 min so setup and the post-run steps still fit.
+          RH_TIMEOUT=1800
+          if ! SKILL_TIMEOUT=$(bash scripts/skill_mode.sh timeout "$SKILL_NAME"); then
+            echo "::error::invalid skill timeout for ${SKILL_NAME}"
+            exit 1
+          fi
+          if [ -n "$SKILL_TIMEOUT" ]; then RH_TIMEOUT="$SKILL_TIMEOUT"; fi
+          echo "harness timeout ${RH_TIMEOUT}s"
+          RH_ARGS=(--mode "$SKILL_MODE" --allowed-tools "$ALLOWED" --timeout "$RH_TIMEOUT")
           # Tier notes (skill_mode.sh run-notes): notify, shell shape, keys set.
           RUN_NOTES=$(bash scripts/skill_mode.sh run-notes "$SKILL_MODE" "$SKILL_NAME")
           if [ -n "$RUN_NOTES" ]; then RH_ARGS+=(--append-system-prompt "$RUN_NOTES"); fi

@@ -312,6 +312,27 @@ grok_run_env() {
   v=$(_fm "$skill" best_of_n);        [ -n "$v" ] && printf 'export GROK_BEST_OF_N=%q\n' "$v"
   v=$(_fm "$skill" verify);           [ -n "$v" ] && printf 'export GROK_CHECK=%q\n' "$v"
 }
+# Harness wall-clock override, in seconds, from SKILL.md frontmatter `timeout:`.
+# Prints nothing when the skill does not set one, so each runner keeps its own
+# default (1800s on diel-cloud.yml, 3600s on the kept aeon.yml runner).
+# diel-cloud.yml's job cap is 75 minutes; 3600 leaves the post-run steps room.
+skill_timeout() {
+  local skill="$1" v
+  v=$(_fm "$skill" timeout)
+  [ -n "$v" ] || return 0
+  case "$v" in
+    [1-9]|[1-9][0-9]*) ;;
+    *)
+      echo "skill_mode: timeout for $skill must be a positive integer number of seconds (got '$v')" >&2
+      return 1
+      ;;
+  esac
+  if [ "$v" -gt 3600 ]; then
+    echo "skill_mode: timeout for $skill must be at most 3600 seconds (got '$v')" >&2
+    return 1
+  fi
+  printf '%s\n' "$v"
+}
 
 case "${1:-}" in
   mode)          resolve_mode "${2:?skill name required}" "${3:-}" ;;
@@ -321,6 +342,7 @@ case "${1:-}" in
       *)                            write_tools ;;
     esac ;;
   grok-run-env)  grok_run_env "${2:?skill name required}" ;;
+  timeout)       skill_timeout "${2:?skill name required}" ;;
   run-notes)
     case "${2:-write}" in
       read-only|readonly|read_only) read_only_run_notes ;;
@@ -329,5 +351,5 @@ case "${1:-}" in
     shell_run_notes "${3:-}" ;;
   is-shadow)
     if is_shadow_selector "${2:?skill name required}" "${3:-}"; then echo true; else echo false; fi ;;
-  *) echo "usage: skill_mode.sh {mode <skill> [var]|allowed-tools <mode>|grok-run-env <skill>|run-notes <mode> [skill]|is-shadow <skill> [var]}" >&2; exit 2 ;;
+  *) echo "usage: skill_mode.sh {mode <skill> [var]|allowed-tools <mode>|grok-run-env <skill>|timeout <skill>|run-notes <mode> [skill]|is-shadow <skill> [var]}" >&2; exit 2 ;;
 esac
