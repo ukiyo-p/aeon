@@ -7,6 +7,7 @@ metadata:
   var: ""
   mode: write
   max_turns: 120
+  timeout: 3300
   commits: true
   permissions:
     - contents:write

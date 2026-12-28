@@ -126,6 +126,46 @@ GE2=$(bash "$M" grok-run-env "$WR")
 ( eval "$GE"; [ "$GROK_EFFORT" = high ] && [ "$GROK_MAX_TURNS" = 60 ]; ) \
   && pass "grok-run-env output is eval-safe" || bad "grok-run-env output not eval-safe"
 
+# timeout: optional frontmatter seconds for run-harness --timeout
+TO="zzz-test-timeout-$$"
+TBAD="zzz-test-timeout-bad-$$"
+TCAP="zzz-test-timeout-cap-$$"
+mkdir -p "skills/$TO" "skills/$TBAD" "skills/$TCAP"
+printf '%s\n' "---" "name: $TO" "metadata:" "  timeout: 3300   # 55 min" "---" "body" > "skills/$TO/SKILL.md"
+printf '%s\n' "---" "name: $TBAD" "timeout: soon" "---" "body" > "skills/$TBAD/SKILL.md"
+printf '%s\n' "---" "name: $TCAP" "timeout: 3601" "---" "body" > "skills/$TCAP/SKILL.md"
+cleanup_to() { rm -rf "skills/$TO" "skills/$TBAD" "skills/$TCAP"; }
+trap 'cleanup; cleanup_fx; cleanup_to' EXIT
+[ "$(bash "$M" timeout "$TO")" = 3300 ] && pass "timeout reads nested seconds and drops the comment" || bad "timeout nested value"
+[ -z "$(bash "$M" timeout "$WR")" ] && pass "timeout empty when unset" || bad "timeout should be empty when unset"
+[ "$(bash "$M" timeout feature)" = 3300 ] && pass "feature timeout is 3300s" || bad "feature timeout is 3300s"
+if bash "$M" timeout "$TBAD" >/dev/null 2>&1; then bad "non-integer timeout should fail"; else pass "non-integer timeout fails"; fi
+if bash "$M" timeout "$TCAP" >/dev/null 2>&1; then bad "timeout above 3600 should fail"; else pass "timeout above 3600 fails"; fi
+grep -q 'timeout-minutes: 75' .github/workflows/diel-cloud.yml \
+  && pass "diel-cloud.yml job cap covers a 55 min harness run" || bad "diel-cloud.yml job cap covers a 55 min harness run"
+grep -q 'git show "$GITHUB_SHA:scripts/skill-run-step.sh"' .github/workflows/diel-cloud.yml \
+  && grep -q 'resolve_harness_timeout' .github/workflows/diel-cloud.yml \
+  && grep -q 'skill_mode.sh timeout' scripts/skill-run-step.sh \
+  && pass "diel-cloud.yml reads the skill timeout" || bad "diel-cloud.yml reads the skill timeout"
+# The Run step sources the helper from the starting commit, then applies it.
+(
+  # shellcheck source=scripts/skill-run-step.sh
+  source scripts/skill-run-step.sh
+  RH_TIMEOUT=1800
+  SKILL_NAME=feature
+  resolve_harness_timeout >/dev/null
+  [ "$RH_TIMEOUT" = 3300 ]
+) && pass "sourced helper applies the feature timeout" || bad "sourced helper applies the feature timeout"
+(
+  source scripts/skill-run-step.sh
+  RH_TIMEOUT=1800
+  SKILL_NAME="$WR"
+  resolve_harness_timeout >/dev/null
+  [ "$RH_TIMEOUT" = 1800 ]
+) && pass "sourced helper keeps the fallback timeout" || bad "sourced helper keeps the fallback timeout"
+grep -q 'skill_mode.sh timeout' scripts/run-skill.sh \
+  && pass "run-skill.sh reads the skill timeout" || bad "run-skill.sh reads the skill timeout"
+
 # vuln-scanner shadow/compare selector: read-only even when the var is padded.
 # The model reads " shadow" or "shadow\r\n" as a shadow run, so the tier must
 # agree (fail closed) instead of an exact match falling through to write.
