@@ -1,22 +1,23 @@
-ℹ️ Feature Built
+✅ Feature Built - ukiyo-p/aeon - config-name readers gate
 
 **Feature Built - 2026-12-28 - ukiyo-p/aeon**
 
-Issue sweeper
-Concrete notes from the newest repo-actions article and from MEMORY.md now become GitHub issues, instead of sitting in files that only a special feature mode reads. Each filed issue is labelled so the normal feature run can pick it up. A second run of the sweeper does not file the same item again.
+A gate that keeps the config readers understanding both `aeon.yml` and `diel-cloud.yml`
+Diel Cloud's operator config was renamed from `aeon.yml` to `diel-cloud.yml`, and every reader was supposed to accept either name - the legacy file while it exists, the new one after. Issue #72 asked for that to be confirmed for the three readers that matter (the chain runner, the run-step script, and the MCP server's skill executor). It is confirmed, and now it is locked: a new test suite extracts each reader's config-resolution block straight out of the source and runs it against throwaway checkouts, so the answer is produced by executing the code rather than by reading it.
 
 Why this matters:
-Feature builds from open GitHub issues. Problems that a recent run wrote into a repo-actions article, or that MEMORY.md lists under Next Priorities, had no issue of their own, so the default feature run never saw them. Issue #65 asked for a sweeper that files those items, with ai-build and an effort label, and that refuses to file a duplicate. This puts those items on the same board as everything else.
+The confirmation passed - all three readers already resolve both names - but the coverage behind it did not. The rename resolver itself has tests, and the MCP server has its own test that prefers a legacy `aeon.yml`, yet nothing asserted that the two shell readers actually *use* the resolver: only a grep checking that chain-runner mentions a `$CONFIG_FILE` variable somewhere. A fork that still runs `aeon.yml` is exactly the case the bridge exists for, and a future edit that inlines a literal `diel-cloud.yml` - the natural thing to do once the rename feels finished - would have passed today's suite and silently broken every such fork. This came from open GitHub issue #72, tier `ai-build`, effort S, which the issue sweeper filed from MEMORY.md's Next Priorities.
 
 What was built:
-- scripts/issue-sweep.sh: plans items for one repo, keeps a bullet only when it names a concrete change for that repo, and drops it when an open or closed issue already shares its words. The file step creates each survivor with the ai-build label and an effort label.
-- skills/issue-sweeper/SKILL.md: runs that plan across watched repos, makes sure the labels exist, files the rechecked plan, and sends a notification only when an issue was created. The skill is registered and left disabled.
-- scripts/tests/test_issue_sweep.sh: covers parsing, closed-issue dedupe, skipping another repo's bullet, a missing label, and a failed create.
+- `scripts/tests/test_config_name_readers.sh` (new): 19 checks. For chain-runner's "Run chain" step and for `scripts/run-skill.sh` it asserts a checkout holding only `aeon.yml` reads `aeon.yml`; one holding both reads `aeon.yml` (legacy wins while it exists); one holding only `diel-cloud.yml` reads `diel-cloud.yml`; and `DIELCLOUD_CONFIG=other.yml` overrides both.
+- Same suite: the runner-workflow pick is pinned too - `diel-cloud.yml` when that workflow exists, `aeon.yml` for a checkout mid-sync - and that `run-skill.sh` reads `model:` from the file it just resolved, including when the workflow hands it a `CONFIG_FILE` outright.
+- Same suite: the TypeScript reader is checked to still prefer `aeon.yml` and to open the config only through `configPath()`, plus that `config-path.test.mjs` still covers both names, so the MCP server cannot lose its half of the bridge quietly.
+- `scripts/tests/ci-lanes.txt`: the suite joins lane 1 (the lightest lane, 10 suites).
 
 How it works:
-The plan step reads the newest repo-actions file and the Next Priorities section locally, then asks GitHub for open and closed issue titles. A bullet qualifies when it names a path, a script, or a change verb, and when it names the repo being swept. Two shared title words are enough to call an existing issue a match, including a closed one, so a repeated run files nothing. Status lines and lines that ask an operator to decide are left out. Filing happens only after prd-ensure-labels.sh has confirmed ai-build and the effort labels exist. The skill ships disabled at 30 20 * * *, next to prd-issues. feature --fix-issues is unchanged; retiring that path is the follow-up #65 leaves to an operator.
+The interesting constraint is that a workflow YAML is not runnable. The test pulls the relevant lines out of `.github/workflows/chain-runner.yml` and `scripts/run-skill.sh` by literal anchor, strips the step indentation, and executes the result inside a temp directory seeded with the real `scripts/lib/names.sh` - so it is the shipped block being judged, not a paraphrase of it. Two guards keep it honest: if an anchor moves, the extraction yields no `dielcloud_config_path` call and the suite fails rather than quietly passing on nothing; and the config-name environment (`CONFIG_FILE`, `DIELCLOUD_CONFIG`, `AEON_YML`, `AEON_YML_PATH`) is cleared before each probe, because a scheduled run exports `CONFIG_FILE` - without that scrub the legacy-name cases tested the wrong thing, which is the same class of ambient-variable trap as the `SKILL_NAME` failure noted in an earlier log. Verification: 19 pass, 0 fail; hardcoding both readers to a literal `diel-cloud.yml` turns the run into 10 pass / 9 fail (reverted before committing), so the gate bites; `bash scripts/lint-shell.sh` reports no finding at or above error and nothing on the new file; the PR's `gate` and `shellcheck` checks are green.
 
 What's next:
-Enable issue-sweeper once a repo-actions article or a Next Priorities bullet should land on the board. The operator decision in #65, whether feature --fix-issues should keep reading those files directly, stays open.
+The bridge can now be retired deliberately instead of accidentally: when the operator drops `aeon.yml` support, this suite is the thing to delete. It also clears the #34 follow-up that has been sitting in MEMORY.md's Next Priorities since 2026-12-23.
 
-PR: https://github.com/ukiyo-p/aeon/pull/67
+PR: https://github.com/ukiyo-p/aeon/pull/75

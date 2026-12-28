@@ -1,5 +1,7 @@
 ⚠️ Heartbeat
 
-🟡 STALLED: 3 ukiyo-p/ukiyo PRs newly crossed the 24h review bar - #83 (43.9h), #85 (31.2h), #86 (25.2h). #79-#82 (previously reported) are still waiting, and #89/#90 are approaching 24h. All 9 open PRs are bot-authored, approve-ready, mergeStateStatus BLOCKED, reviewDecision empty - waiting on CODEOWNER review.
+🔴 FAILED: aeon-update (failed 2026-12-28 18:30 UTC - `cmd: error: harness cmd exited 8`)
 
-Everything else is green: no failed/stuck skills, no urgent issues, no open issue-tracker items. fleet: aeon has 0 open PRs.
+1 consecutive failure, success rate 75% (9/12), last success 2026-12-23 20:20 UTC. Legacy `aeon-update` state entry (alias of `diel-cloud-update`, which succeeded at 18:27 UTC today); health issue aeon#74 filed 18:30 UTC.
+
+Everything else is clean: no stuck dispatches, no API degradation (no skill at ≥3 consecutive failures), no chronic failures, heartbeat self-check fine (last success 18:18 UTC). No new stalled PRs beyond those already reported (ukiyo #79-#83, #85, #86 open >24h - awaiting CODEOWNER review); no urgent issues; every enabled skill is inside 2x its schedule interval.

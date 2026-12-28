@@ -1,13 +1,11 @@
-ℹ️ PR Review - 2026-12-28
+**PR Review - 2026-12-28 (review branch)**
+Reviewed 0, skipped 12 (drafts: 0, bots: 0, dup-SHA: 12, bot-reviewed-recently: 0).
 
-**PR Review - 2026-12-28**
-Reviewed 6, skipped 3 (drafts: 0, bots: 3 [same-model 0], dup-SHA: 3, bot-reviewed-recently: 0).
+- ukiyo-p/ukiyo#98, #90, #89, #86, #85, #83, #82, #81, #80, #79 and ukiyo-p/aeon#75, #73: skip:dup-SHA — each PR's current head SHA already carries a receipt-bearing review posted by today's earlier pr-review runs (morning and 18:40 UTC). No new PRs, no rebases or force-pushes, no head changes since the last run.
+- All 12 skip decisions came from `scripts/pr-review-skip.sh decide` (model check via this run's `AEON_MODEL=z-ai/glm-5.3-flash`, then the GitHub receipt check), not from logs.
+- Notification: none — per the skill, an all-skipped run notifies no one.
 
-- ukiyo-p/ukiyo#81: discussion-needed - 0 critical, 1 issue - a copy already `Quarantined` before the pass is reported in `withheld` as kept out of quarantine while it stays set aside (drain refuses it)
-- ukiyo-p/ukiyo#83: approve-ready - no blockers
-- ukiyo-p/ukiyo#85: approve-ready - no blockers
-- ukiyo-p/ukiyo#86: approve-ready - no blockers
-- ukiyo-p/ukiyo#89: approve-ready - no blockers
-- ukiyo-p/ukiyo#90: discussion-needed - 0 critical, 1 issue - zero per-call delay with a `calls` count past `u32::MAX` spins the latency loop ~4.3e9 times (hang)
-
-The model pin moved to `z-ai/glm-5.3-flash` this run, so the five PRs skipped yesterday as bot-same-model became reviewable again; #79/#80/#82 already carry receipt-bearing reviews at their current heads (dup-SHA).
+**Summary**
+- Mode: review (per-PR deep review), scope: all watched repos (ukiyo-p/ukiyo, ukiyo-p/aeon).
+- Files modified: `memory/logs/2026-12-28.md` (appended a `### pr-review` run entry).
+- Status: PR_REVIEW_OK. Follow-up: none — the receipts posted by today's earlier runs stand until the PRs get new head SHAs; the operator CODEOWNER review of the approve-ready queue remains the outstanding human action noted in MEMORY.md.

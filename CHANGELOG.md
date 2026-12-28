@@ -31,6 +31,8 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
+- **`feature` harness timeout is 55 minutes.** `skills/feature/SKILL.md` sets `timeout: 3300`. The live runner reads that frontmatter, keeps the 1800s default for every other skill, and raises the `diel-cloud.yml` job cap from 50 to 75 minutes so a full 55-minute run still has room for setup and the post-run steps. Timeout resolution and the run's model, result, and token outputs now live in `scripts/skill-run-step.sh`, which the Run step loads from the starting commit, so the inline step stays under the workflow size guard.
+
 - **`issue-sweeper` enabled** on its existing `30 20 * * *` schedule in `diel-cloud.yml`.
 
 - **`feature` low-effort fallback includes effort `M`.** `scripts/feature-pick-issue.sh` now treats unlabeled `size:`/`effort:` `S` or `M` (and body-declared `M`) as the `low-s` tier; `L`/`XL`/`XXL` without `ai-build` stay out.

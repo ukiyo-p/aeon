@@ -162,7 +162,7 @@ jobs:
 
           # --- Helper: wait for a set of run IDs to complete ---
           wait_for_runs() {
-            # Must outlast one runner run. diel-cloud.yml allows 50 minutes, and
+            # Must outlast one runner run. diel-cloud.yml allows 75 minutes, and
             # the kept aeon.yml runner allows 120. The wait covers the longer limit
             # plus slack for queueing behind a same-skill run and runner startup.
             # At 30 min the chain gave up on skills that were still legitimately running.
