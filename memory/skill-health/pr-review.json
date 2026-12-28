@@ -1,10 +1,10 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2026-12-28T19:26:16Z",
-  "quality_score": 3,
-  "assessment": "Completed a survey of open PRs with per-PR verdicts (all approve-ready, no criticals) and documented why 9 were skipped, but findings are terse with no inline detail to verify.",
+  "last_analyzed": "2026-12-28T20:00:19Z",
+  "quality_score": 4,
+  "assessment": "Legitimate all-skipped run reported clearly: 12 open PRs each skipped for dup-SHA because today's earlier runs already posted receipt-bearing reviews on the current head SHAs, with the skip decisions attributed to the skip script and no notification per skill rules - a complete, well-structured no-op outcome for the per-PR review job.",
   "flags": [],
-  "avg_score": 3.67,
+  "avg_score": 3.75,
   "history": [
     {
       "date": "2026-12-25",
@@ -23,6 +23,13 @@
       "date": "2026-12-28",
       "score": 3,
       "ts": "2026-12-28T19:26:16Z",
+      "harness": "cmd",
+      "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "date": "2026-12-28",
+      "score": 4,
+      "ts": "2026-12-28T20:00:19Z",
       "harness": "cmd",
       "model": "z-ai/glm-5.3-flash"
     }
