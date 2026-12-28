@@ -1,0 +1,17 @@
+{
+  "skill": "issue-sweeper",
+  "last_analyzed": "2026-12-28T18:20:44Z",
+  "quality_score": 4,
+  "assessment": "Verified that issue #72 was actually filed by the bot with the `ai-build` and `effort:S` labels, properly sourced from MEMORY.md Next Priorities, non-duplicative; output is terse and omits the pre-file plan listing the skill requests.",
+  "flags": [],
+  "avg_score": 4,
+  "history": [
+    {
+      "date": "2026-12-28",
+      "score": 4,
+      "ts": "2026-12-28T18:20:44Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    }
+  ]
+}

@@ -162,3 +162,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-28,feature,grok-4.7,197853,20140,13174016,0
 2026-12-28,aeon-doctor,deepseek/deepseek-v4.1-flash,48868,3674,122368,0
 2026-12-28,heartbeat,deepseek/deepseek-v4.1-flash,57500,9079,338176,0
+2026-12-28,issue-sweeper,deepseek/deepseek-v4.1-flash,69631,14202,801536,0
