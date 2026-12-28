@@ -158,3 +158,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-27,feature,grok-4.7,174236,12577,7768064,0
 2026-12-27,feature,grok-4.7,169085,15907,11985024,0
 2026-12-27,prd-issues,qwen3.8-max,1519093,34630,1447358,0
+2026-12-28,pr-review,z-ai/glm-5.3-flash,109971,15623,1354080,0
