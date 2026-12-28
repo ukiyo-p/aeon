@@ -1,22 +1,22 @@
-✅ Feature built - ukiyo-p/aeon
+ℹ️ Feature Built
 
-**Feature Built - 2026-12-27 - ukiyo-p/aeon**
+**Feature Built - 2026-12-28 - ukiyo-p/aeon**
 
-A button Telegram cannot parse no longer costs the notification
-`./notify` can attach extra Telegram buttons to a skill alert. A button row that Telegram cannot parse was still queued. Telegram then rejected the whole message, and the plain-text retry sent the same buttons again, so the alert never arrived.
+Issue sweeper
+Concrete notes from the newest repo-actions article and from MEMORY.md now become GitHub issues, instead of sitting in files that only a special feature mode reads. Each filed issue is labelled so the normal feature run can pick it up. A second run of the sweeper does not file the same item again.
 
 Why this matters:
-An earlier fix stopped a flat array, a JSON object, and an over-long callback from losing the alert. A row of objects still passed. A button with no label, an empty label, or neither a link nor a short callback is the same rejection, one field further in. The operator's alert was the thing that disappeared.
+Feature builds from open GitHub issues. Problems that a recent run wrote into a repo-actions article, or that MEMORY.md lists under Next Priorities, had no issue of their own, so the default feature run never saw them. Issue #65 asked for a sweeper that files those items, with ai-build and an effort label, and that refuses to file a duplicate. This puts those items on the same board as everything else.
 
 What was built:
-- scripts/notify.sh: a row is kept only when every button has a non-empty label and exactly one action, a link or a callback of 1 to 64 bytes. Anything else is dropped, with a warning, and the message still queues with the global quick-action row.
-- scripts/tests/test_notify.sh: a link button stays; a missing label, an empty label, and a button carrying both a link and a callback are dropped.
-- CHANGELOG.md: notes the fix under Unreleased.
+- scripts/issue-sweep.sh: plans items for one repo, keeps a bullet only when it names a concrete change for that repo, and drops it when an open or closed issue already shares its words. The file step creates each survivor with the ai-build label and an effort label.
+- skills/issue-sweeper/SKILL.md: runs that plan across watched repos, makes sure the labels exist, files the rechecked plan, and sends a notification only when an issue was created. The skill is registered and left disabled.
+- scripts/tests/test_issue_sweep.sh: covers parsing, closed-issue dedupe, skipping another repo's bullet, a missing label, and a failed create.
 
 How it works:
-The check runs in the same jq pass that already dropped over-long callbacks, before the keyboard is written into the queue. Telegram's send rejects the whole keyboard, so a bad button is removed as a whole row rather than left half-drawn. A first draft of the filter used a jq binding that does not hold inside an `if`, and a button with both actions slipped through; the rewrite names each check as its own function. The same four rows through the previous script queued five keyboard rows. The fix queues two: the link row and the global row.
+The plan step reads the newest repo-actions file and the Next Priorities section locally, then asks GitHub for open and closed issue titles. A bullet qualifies when it names a path, a script, or a change verb, and when it names the repo being swept. Two shared title words are enough to call an existing issue a match, including a closed one, so a repeated run files nothing. Status lines and lines that ask an operator to decide are left out. Filing happens only after prd-ensure-labels.sh has confirmed ai-build and the effort labels exist. The skill ships disabled at 30 20 * * *, next to prd-issues. feature --fix-issues is unchanged; retiring that path is the follow-up #65 leaves to an operator.
 
 What's next:
-Other Telegram button actions (web app, login, switch-inline) are still dropped, because this script only documents link and callback buttons. Adding one of those is a separate change, with its own length and field rules.
+Enable issue-sweeper once a repo-actions article or a Next Priorities bullet should land on the board. The operator decision in #65, whether feature --fix-issues should keep reading those files directly, stays open.
 
-PR: https://github.com/ukiyo-p/aeon/pull/63
+PR: https://github.com/ukiyo-p/aeon/pull/67
