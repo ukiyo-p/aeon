@@ -109,7 +109,7 @@ WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/vuln-poc-gate.sh:*)"
 WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/feature-open-pr.sh:*)"
 # feature lists the open issues it may build, and prd-issues makes sure its
 # labels exist before filing. Each takes one validated owner/repo.
-WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/feature-pick-issue.sh:*),Bash(./scripts/prd-ensure-labels.sh:*)"
+WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/feature-pick-issue.sh:*),Bash(./scripts/prd-ensure-labels.sh:*),Bash(./scripts/issue-sweep.sh:*)"
 # pr-review asks GitHub whether it already reviewed a PR at its head commit, with
 # the same receipt count the dev-loop gate uses, before posting another review.
 WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/dev-loop-review.sh:*)"
