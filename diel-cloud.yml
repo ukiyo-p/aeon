@@ -136,7 +136,7 @@ skills:
   reply-maker: { enabled: false, schedule: "0 17 * * *", var: "" }
   strategy-builder: { enabled: false, schedule: "workflow_dispatch", var: "" }
   skill-health: { enabled: false, schedule: "0 18 * * *", var: "" }
-  diel-cloud-doctor: { enabled: false, schedule: "0 15 * * 1", var: "" }
+  diel-cloud-doctor: { enabled: true, schedule: "0 15 * * 1", var: "" }
   self-improve: { enabled: false, schedule: "0 18 1/2 * *", var: "" }
   action-converter: { enabled: false, schedule: "0 18 * * *" }
   skill-repair: { enabled: false, schedule: "reactive", var: "" }
