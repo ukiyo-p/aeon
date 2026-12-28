@@ -8,7 +8,7 @@
 #
 # Each candidate is {number, title, url, body, tier, complexity, priority}:
 #   ai-build           labelled ai-build, any effort
-#   low-s              effort S and no labels besides size:/effort:
+#   low-s              effort S or M and no labels besides size:/effort:
 #   unlabeled-unrated  no labels and no declared effort; the skill must
 #                      judge it low effort before building it
 # Effort comes from size:<S|M|L|XL|XXL> and effort:<S|M|L|XL|XXL>
@@ -112,7 +112,7 @@ candidates=$(printf '%s' "$issues" | jq -c --arg repo "$repo" '
     | if ($labels | index("ai-build")) != null then "ai-build"
       elif any($labels[]; is_size_label | not) then empty
       elif (text | test("Machine-managed")) then empty
-      elif $c == "S" then "low-s"
+      elif $c == "S" or $c == "M" then "low-s"
       elif $c == "unknown" then "unlabeled-unrated"
       else empty end;
 

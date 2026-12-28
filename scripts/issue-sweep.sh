@@ -43,10 +43,16 @@ file)
 *) usage ;;
 esac
 
+# Any GH_FORCE_TTY value, including 0, or CLICOLOR_FORCE can color gh output
+# and break parsers that expect plain text or JSON.
+gh_plain() {
+  env -u GH_FORCE_TTY -u CLICOLOR_FORCE NO_COLOR=1 gh "$@"
+}
+
 # Percent-encode a label so "effort:S" is a legal Labels API path.
 label_code() {
   encoded=$(printf '%s' "$1" | jq -sRr @uri)
-  code=$(gh api -i "repos/$repo/labels/$encoded" 2>/dev/null \
+  code=$(gh_plain api -i "repos/$repo/labels/$encoded" 2>/dev/null \
     | awk 'NR==1{sub(/\r$/, ""); print $2; exit}' || true)
   case "$code" in
   200) return 0 ;;
@@ -70,7 +76,7 @@ if [ "$cmd" = file ]; then
     title=$(jq -r --argjson i "$i" '.[$i].title' "$plan")
     body=$(jq -r --argjson i "$i" '.[$i].body' "$plan")
     effort=$(jq -r --argjson i "$i" '.[$i].effort' "$plan")
-    if ! url=$(gh issue create -R "$repo" \
+    if ! url=$(gh_plain issue create -R "$repo" \
       --title "$title" \
       --body "$body" \
       --label ai-build \
@@ -84,7 +90,7 @@ if [ "$cmd" = file ]; then
   exit 0
 fi
 
-if ! issues=$(gh issue list -R "$repo" --state all --limit 200 \
+if ! issues=$(gh_plain issue list -R "$repo" --state all --limit 200 \
   --json number,title,state 2>/dev/null); then
   echo "could not list issues on $repo" >&2
   exit 2

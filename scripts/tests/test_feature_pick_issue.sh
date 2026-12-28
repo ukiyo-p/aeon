@@ -66,22 +66,25 @@ grep -q -- '--state open' "$TEST_ARGS" || fail "must list open issues only"
 expect 0 env -u NO_COLOR GH_FORCE_TTY=0 CLICOLOR_FORCE=1 bash "$CHECK" candidates acme/demo
 [ "$(cat "$TEST_NO_COLOR")" = 1 ] || fail "NO_COLOR must be 1 on gh (got: $(cat "$TEST_NO_COLOR"))"
 
-# size: and effort: labels set effort; S is low-s without other labels
+# size: and effort: labels set effort; S and M are low-s without other labels
 list "$(issue 1 '' 'size:S')" "$(issue 2 '' 'effort:S')" \
   "$(issue 3 '' 'size:M')" "$(issue 4 '' 'effort:XL')" \
   "$(issue 5 '' 'effort:XXL')" "$(issue 6 '' 'SIZE:s' 'effort:m')"
-want "1:low-s:S 2:low-s:S" "size/effort labels"
+want "1:low-s:S 2:low-s:S 3:low-s:M 6:low-s:M" "size/effort labels"
 # highest label wins when both appear
 list "$(issue 7 '' 'size:S' 'effort:L')"
 want "" "higher effort label excludes low-s"
 
-# every size above S is excluded from the fallback, for both label families
+# every size above M is excluded from the fallback, for both label families
 for family in size effort; do
-  for size in M L XL XXL; do
+  for size in L XL XXL; do
     list "$(issue 1 'Complexity: S' "$family:$size")" "$(issue 2 '' ai-build "$family:$size")"
     want "2:ai-build:$size" "$family:$size"
   done
 done
+# M is eligible as low-s when it is the only non-size/effort signal
+list "$(issue 1 'Complexity: S' 'size:M')" "$(issue 2 '' ai-build 'effort:M')"
+want "2:ai-build:M 1:low-s:M" "size/effort M is low-s"
 
 # a label overrides the body; an unknown size label is just another label
 list "$(issue 1 'Complexity: L' 'size:S')" "$(issue 2 '' 'size:huge')"
@@ -91,15 +94,16 @@ want "1:low-s:S" "label precedence"
 list "$(issue 3 '' bug AI-Build)"
 want "3:ai-build:unknown" "case-insensitive ai-build"
 
-# unlabeled M/L/XL/XXL, other labels, and machine-managed threads are left out
+# unlabeled L/XL/XXL, other labels, and machine-managed threads are left out;
+# unlabeled M is eligible as low-s
 list "$(issue 1 'Complexity: M (estimate — small scope)')" \
   "$(issue 2 $'## Complexity\nL\n')" \
   "$(issue 3 '- Complexity: medium')" \
   "$(issue 4 'Complexity: S' enhancement)" \
   "$(issue 5 'Health thread for `feature`. Machine-managed.')" \
   "$(issue 6 '' 'effort:S' enhancement)"
-want "" "ineligible issues"
-[ "$got" = 1 ] || fail "no candidate should exit 1, got $got"
+want "1:low-s:M 3:low-s:M" "ineligible issues leave M"
+[ "$got" = 0 ] || fail "M candidates should exit 0, got $got"
 
 # body Effort:/Complexity: formats still work; XL/XXL recognized
 list "$(issue 1 '**Effort:** S')" "$(issue 2 $'## Effort\n\nS\n')" \

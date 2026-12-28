@@ -14,6 +14,14 @@ cat > "$TMP/bin/gh" <<'STUB'
 if [ "$1" = issue ] && [ "$2" = list ]; then
   [ -n "${TEST_LIST_FAIL:-}" ] && exit 1
   printf '%s\n' "$*" > "$TEST_ARGS"
+  printf '%s\n' "${NO_COLOR-}" > "$TEST_NO_COLOR"
+  # gh colors --json for any GH_FORCE_TTY value or a forcing CLICOLOR_FORCE.
+  if [ -n "${GH_FORCE_TTY:-}" ] || [ "${CLICOLOR_FORCE:-0}" != 0 ]; then
+    printf '\033[32m'
+    cat "$TEST_ISSUES"
+    printf '\033[0m\n'
+    exit 0
+  fi
   cat "$TEST_ISSUES"
   exit 0
 fi
@@ -40,6 +48,7 @@ STUB
 chmod +x "$TMP/bin/gh"
 export PATH="$TMP/bin:$PATH"
 export TEST_ARGS="$TMP/args"
+export TEST_NO_COLOR="$TMP/no-color"
 export TEST_ISSUES="$TMP/issues.json"
 export TEST_CREATED="$TMP/created"
 export TEST_LABELS="ai-build
@@ -96,6 +105,10 @@ printf '%s' "$titles" | grep -q 'Fleet is healthy' && fail "a status line was fi
 grep -q -- '--state all' "$TEST_ARGS" || fail "must list open and closed issues"
 printf '%s' "$out" | jq -e '.[0].effort == "S" and (.[0].body | test("Source: output/articles/repo-actions-2026-12-01.md"))' >/dev/null \
   || fail "plan item missing source or effort"
+
+# inherited color and TTY settings must not reach gh's --json output
+expect 0 env -u NO_COLOR GH_FORCE_TTY=0 CLICOLOR_FORCE=1 bash "$CHECK" plan "$TMP/root" acme/demo >/dev/null
+[ "$(cat "$TEST_NO_COLOR")" = 1 ] || fail "NO_COLOR must be 1 on gh (got: $(cat "$TEST_NO_COLOR"))"
 
 # a closed issue with the same words blocks a second filing
 jq -nc '[{number: 3, title: "Fix scripts notify.sh so a flat button array still queues the alert", state: "CLOSED"}]' > "$TEST_ISSUES"

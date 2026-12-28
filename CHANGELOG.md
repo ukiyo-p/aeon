@@ -23,11 +23,17 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **`issue-sweep.sh` keeps `gh` JSON free of ANSI for parsers.** Same guard as `feature-pick-issue.sh`: clear `GH_FORCE_TTY` / `CLICOLOR_FORCE` and set `NO_COLOR=1` on every `gh` call so colored `--json` cannot break `jq` / `JSON.parse`.
+
 - **A malformed `--buttons` no longer costs the notification.** `scripts/notify.sh` only checked that `--buttons` parsed as JSON, never that it was Telegram's array-of-rows shape, so a flat array of buttons queued an `inline_keyboard` that `sendMessage` rejects with 400 (the plaintext fallback re-sends the same markup), and a JSON object aborted the queue write outright — `jq`'s `KB + [row]` failed under `set -e` and `notify` exited 5 with the alert lost. Both now warn on stderr and fall back to the global quick-action row; a row whose `callback_data` exceeds Telegram's 64-byte limit is dropped whole instead of failing the send.
 
 - **Skill runs export `AEON_MODEL` again.** The live runner (`.github/workflows/diel-cloud.yml`) inlines the Run step and never exported the resolved model, so `feature` omitted `<!-- aeon-model:... -->` receipts and `pr-review` skipped every bot PR as `bot-unknown-model`. The Run step now exports `AEON_MODEL` from the same banner model `scripts/run-skill.sh` already uses.
 
 ### Changed
+
+- **`issue-sweeper` enabled** on its existing `30 20 * * *` schedule in `diel-cloud.yml`.
+
+- **`feature` low-effort fallback includes effort `M`.** `scripts/feature-pick-issue.sh` now treats unlabeled `size:`/`effort:` `S` or `M` (and body-declared `M`) as the `low-s` tier; `L`/`XL`/`XXL` without `ai-build` stay out.
 
 - **`feature` is issue-only by default; `--fix-issues` uses MEMORY.md / repo-actions.** Watched / external / dormant pick via `scripts/feature-pick-issue.sh` (prefer `ai-build`, else low-effort from `size:` / `effort:` labels or body `S`); blockers that are still open are left out. Default runs never fall back to `repo-actions` or `MEMORY.md`. Trailing `--fix-issues` scopes the pick to those two sources only — for problems from recent runs that do not yet have a formal GitHub issue. Inventing work outside the active mode's sources is still forbidden. `build:` accepts only an issue URL / `owner/repo#N` / `#N` (no free-text). `repair:`, open-PR dedupe, and `Closes #N` verification stay.
 
