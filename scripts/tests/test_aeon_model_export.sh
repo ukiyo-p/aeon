@@ -75,19 +75,28 @@ banner() {  # banner HARNESS MODEL RH_HARNESS_MODEL
 [ "$(banner vibe grok-4.7 'deepseek/deepseek-v4.1-flash')" = "deepseek/deepseek-v4.1-flash" ] \
   && pass "vibe banner is the resolved harness model, not grok-4.7" || bad "vibe banner"
 
-# --- 3. live config: feature on grok-4.7, pr-review on vibe + DeepSeek 1214 ---
+# --- 3. live config: feature on grok-4.7, pr-review on cmd + GLM, pr-rework on vibe + DeepSeek 1214 ---
 # Unquoted harness:/model: is silently ignored (skill_entry.sh requires quotes).
-# vibe stages OpenRouter provider ids (anything with a `/`) as the or-cheap
-# alias name and leaves MODEL_ARG empty — flash-1214 takes that path, same as
-# deepseek/deepseek-v4.1-flash.
+# cmd forwards catalog ids as MODEL_ARG. vibe stages OpenRouter provider ids
+# (anything with a `/`) as the or-cheap alias name and leaves MODEL_ARG empty —
+# flash-1214 takes that path, same as deepseek/deepseek-v4.1-flash.
 ENTRY=$(bash "$ROOT/scripts/skill_entry.sh" pr-review "$CFG")
 case "$ENTRY" in
-  *'harness: "vibe"'*) pass "pr-review harness override is double-quoted" ;;
+  *'harness: "cmd"'*) pass "pr-review harness override is double-quoted" ;;
   *) bad "pr-review harness override missing or unquoted (got: $ENTRY)" ;;
 esac
 case "$ENTRY" in
-  *'model: "deepseek/deepseek-v4.1-flash-1214"'*) pass "pr-review model is the vibe-supported DeepSeek 1214 id" ;;
+  *'model: "z-ai/glm-5.3-flash"'*) pass "pr-review model is the cmd-supported GLM 5.3 Flash id" ;;
   *) bad "pr-review model override (got: $ENTRY)" ;;
+esac
+REWORK_ENTRY=$(bash "$ROOT/scripts/skill_entry.sh" pr-rework "$CFG")
+case "$REWORK_ENTRY" in
+  *'harness: "vibe"'*) pass "pr-rework harness override is double-quoted" ;;
+  *) bad "pr-rework harness override missing or unquoted (got: $REWORK_ENTRY)" ;;
+esac
+case "$REWORK_ENTRY" in
+  *'model: "deepseek/deepseek-v4.1-flash-1214"'*) pass "pr-rework model is the vibe-supported DeepSeek 1214 id" ;;
+  *) bad "pr-rework model override (got: $REWORK_ENTRY)" ;;
 esac
 FEATURE_ENTRY=$(bash "$ROOT/scripts/skill_entry.sh" feature "$CFG")
 case "$FEATURE_ENTRY" in
@@ -99,24 +108,33 @@ case "$FEATURE_ENTRY" in
   *) bad "feature model override (got: $FEATURE_ENTRY)" ;;
 esac
 
-# Native Mistral auth would ignore the DeepSeek pick; resolve as OpenRouter.
+# cmd has no OpenRouter path; without COMMAND_CODE_API_KEY auth is none.
+# Native Mistral auth would ignore the DeepSeek pick on vibe; resolve as OpenRouter.
 get() {
   local key="$1" skill="$2"
-  env -u MISTRAL_API_KEY -u INPUT_HARNESS -u INPUT_MODEL -u HARNESS_MODEL \
+  env -u MISTRAL_API_KEY -u COMMAND_CODE_API_KEY -u INPUT_HARNESS -u INPUT_MODEL -u HARNESS_MODEL \
     bash "$RESOLVE" "$skill" 2>/dev/null | sed -n "s/^${key}=//p"
 }
-[ "$(get HARNESS pr-review)" = "vibe" ] \
-  && pass "live config: pr-review resolves to vibe" || bad "live pr-review harness (got '$(get HARNESS pr-review)')"
-[ "$(get HARNESS_MODEL pr-review)" = "deepseek/deepseek-v4.1-flash-1214" ] \
-  && pass "live config: pr-review HARNESS_MODEL is DeepSeek V4.1 Flash 1214" || bad "live pr-review model (got '$(get HARNESS_MODEL pr-review)')"
-[ -z "$(get MODEL_ARG pr-review)" ] \
-  && pass "live config: vibe MODEL_ARG stays empty (staged alias)" || bad "live pr-review MODEL_ARG"
-[ "$(get AUTH_MODE pr-review)" = "openrouter" ] \
-  && pass "live config: pr-review vibe auth is OpenRouter without MISTRAL_API_KEY" || bad "live pr-review auth (got '$(get AUTH_MODE pr-review)')"
+[ "$(get HARNESS pr-review)" = "cmd" ] \
+  && pass "live config: pr-review resolves to cmd" || bad "live pr-review harness (got '$(get HARNESS pr-review)')"
+[ "$(get HARNESS_MODEL pr-review)" = "z-ai/glm-5.3-flash" ] \
+  && pass "live config: pr-review HARNESS_MODEL is GLM 5.3 Flash" || bad "live pr-review model (got '$(get HARNESS_MODEL pr-review)')"
+[ "$(get MODEL_ARG pr-review)" = "z-ai/glm-5.3-flash" ] \
+  && pass "live config: cmd MODEL_ARG forwards the GLM catalog id" || bad "live pr-review MODEL_ARG (got '$(get MODEL_ARG pr-review)')"
+[ "$(get AUTH_MODE pr-review)" = "none" ] \
+  && pass "live config: pr-review cmd auth is none without COMMAND_CODE_API_KEY" || bad "live pr-review auth (got '$(get AUTH_MODE pr-review)')"
+[ "$(get HARNESS pr-rework)" = "vibe" ] \
+  && pass "live config: pr-rework resolves to vibe" || bad "live pr-rework harness (got '$(get HARNESS pr-rework)')"
+[ "$(get HARNESS_MODEL pr-rework)" = "deepseek/deepseek-v4.1-flash-1214" ] \
+  && pass "live config: pr-rework HARNESS_MODEL is DeepSeek V4.1 Flash 1214" || bad "live pr-rework model (got '$(get HARNESS_MODEL pr-rework)')"
+[ -z "$(get MODEL_ARG pr-rework)" ] \
+  && pass "live config: vibe MODEL_ARG stays empty (staged alias)" || bad "live pr-rework MODEL_ARG"
+[ "$(get AUTH_MODE pr-rework)" = "openrouter" ] \
+  && pass "live config: pr-rework vibe auth is OpenRouter without MISTRAL_API_KEY" || bad "live pr-rework auth (got '$(get AUTH_MODE pr-rework)')"
 [ "$(get HARNESS feature)" = "grok" ] \
   && pass "live config: feature stays on grok" || bad "live feature harness (got '$(get HARNESS feature)')"
 
-# feature's grok banner vs pr-review's DeepSeek banner must differ, otherwise
+# feature's grok banner vs pr-review's GLM banner must differ, otherwise
 # pr-review would skip the bot PRs as bot-same-model once receipts exist.
 FEATURE_MODEL=$(banner grok grok-4.7 '')
 REVIEW_MODEL=$(get HARNESS_MODEL pr-review)
