@@ -1,7 +1,10 @@
 {
-  "assessment": "Verifiable feature PR #63 matches the claimed notify.sh button filter, tests, and changelog; the writeup is specific and useful, though the open PR is described as already shipped.",
-  "avg_score": 4.24,
+  "skill": "feature",
+  "last_analyzed": "2026-12-28T08:59:25Z",
+  "quality_score": 4,
+  "assessment": "Feature writeup matches open PR #67 and issue #65: sweeper script, disabled skill, tests, labels, and unchanged --fix-issues are real and correctly described.",
   "flags": [],
+  "avg_score": 4.23,
   "history": [
     {
       "date": "2026-12-08",
@@ -172,9 +175,12 @@
       "score": 4,
       "ts": "2026-12-27T21:36:40Z",
       "harness": "grok"
+    },
+    {
+      "date": "2026-12-28",
+      "score": 4,
+      "ts": "2026-12-28T08:59:25Z",
+      "harness": "grok"
     }
-  ],
-  "last_analyzed": "2026-12-27T21:36:40Z",
-  "quality_score": 4,
-  "skill": "feature"
+  ]
 }
