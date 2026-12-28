@@ -1293,16 +1293,10 @@ jobs:
           # refused outright.
           CLAUDE_OK=0
           RH=$(bash scripts/harness-adapter-snapshot.sh)
-          # Default harness wall clock is 30 min. A skill may raise it with
-          # `timeout:` (seconds) in SKILL.md frontmatter; feature sets 3300.
-          # The job cap is 75 min so setup and the post-run steps still fit.
+          git show "$GITHUB_SHA:scripts/skill-run-step.sh" > "$RUNNER_TEMP/skill-run-step.sh"
+          source "$RUNNER_TEMP/skill-run-step.sh"
           RH_TIMEOUT=1800
-          if ! SKILL_TIMEOUT=$(bash scripts/skill_mode.sh timeout "$SKILL_NAME"); then
-            echo "::error::invalid skill timeout for ${SKILL_NAME}"
-            exit 1
-          fi
-          if [ -n "$SKILL_TIMEOUT" ]; then RH_TIMEOUT="$SKILL_TIMEOUT"; fi
-          echo "harness timeout ${RH_TIMEOUT}s"
+          resolve_harness_timeout
           RH_ARGS=(--mode "$SKILL_MODE" --allowed-tools "$ALLOWED" --timeout "$RH_TIMEOUT")
           # Tier notes (skill_mode.sh run-notes): notify, shell shape, keys set.
           RUN_NOTES=$(bash scripts/skill_mode.sh run-notes "$SKILL_MODE" "$SKILL_NAME")
@@ -1407,37 +1401,7 @@ jobs:
             fi
           fi
 
-          # Record the model the run's envelope reports, not the one config asked
-          # for: a gateway can remap it. Writes SKILL_MODEL, SKILL_MODEL_REQUESTED
-          # and SKILL_MODEL_SOURCE (token-usage.csv, signed run manifest).
-          printf '%s' "$CLAUDE_OUTPUT" | bash scripts/effective-model.sh "$HARNESS" "$BASE_MODEL" "${RH_MODEL_ARG:-}" >> "$GITHUB_OUTPUT"
-          # Same value for the Token usage notice below (the helper's line is the last one).
-          EFFECTIVE_MODEL=$(sed -n 's/^SKILL_MODEL=//p' "$GITHUB_OUTPUT" | tail -1)
-
-          # Extract and print the text result so logs still show skill output
-          RESULT_TEXT=$(echo "$CLAUDE_OUTPUT" | jq -r '.result // empty')
-          echo "$RESULT_TEXT"
-          # Save result for output capture step
-          echo "$RESULT_TEXT" > /tmp/skill-result.txt
-
-          # Parse token usage from JSON response
-          INPUT_TOKENS=$(echo "$CLAUDE_OUTPUT" | jq '.usage.input_tokens // 0')
-          OUTPUT_TOKENS=$(echo "$CLAUDE_OUTPUT" | jq '.usage.output_tokens // 0')
-          CACHE_READ=$(echo "$CLAUDE_OUTPUT" | jq '.usage.cache_read_input_tokens // 0')
-          CACHE_CREATION=$(echo "$CLAUDE_OUTPUT" | jq '.usage.cache_creation_input_tokens // 0')
-          TOTAL_TOKENS=$((INPUT_TOKENS + OUTPUT_TOKENS))
-
-          echo "SKILL_INPUT_TOKENS=$INPUT_TOKENS" >> "$GITHUB_OUTPUT"
-          echo "SKILL_OUTPUT_TOKENS=$OUTPUT_TOKENS" >> "$GITHUB_OUTPUT"
-          echo "SKILL_CACHE_READ_TOKENS=$CACHE_READ" >> "$GITHUB_OUTPUT"
-          echo "SKILL_CACHE_CREATION_TOKENS=$CACHE_CREATION" >> "$GITHUB_OUTPUT"
-          echo "SKILL_TOTAL_TOKENS=$TOTAL_TOKENS" >> "$GITHUB_OUTPUT"
-          # Session id → lets the post-run "Under the hood" step locate this run's
-          # transcript (~/.claude/projects/*/<id>.jsonl) and tally tool actions.
-          # Empty on the grok harness (no Claude transcript) — the step then no-ops.
-          echo "SESSION_ID=$(echo "$CLAUDE_OUTPUT" | jq -r '.session_id // empty')" >> "$GITHUB_OUTPUT"
-
-          echo "::notice::Token usage — model: ${EFFECTIVE_MODEL:-$BANNER_MODEL}, input: $INPUT_TOKENS, output: $OUTPUT_TOKENS, cache_read: $CACHE_READ, cache_creation: $CACHE_CREATION, total: $TOTAL_TOKENS"
+          record_skill_run
 
       # The run can write .git/config, and every later git step runs in this
       # checkout with push credentials. Drop the config that makes git run a

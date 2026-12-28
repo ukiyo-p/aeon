@@ -312,10 +312,6 @@ grok_run_env() {
   v=$(_fm "$skill" best_of_n);        [ -n "$v" ] && printf 'export GROK_BEST_OF_N=%q\n' "$v"
   v=$(_fm "$skill" verify);           [ -n "$v" ] && printf 'export GROK_CHECK=%q\n' "$v"
 }
-# Harness wall-clock override, in seconds, from SKILL.md frontmatter `timeout:`.
-# Prints nothing when the skill does not set one, so each runner keeps its own
-# default (1800s on diel-cloud.yml, 3600s on the kept aeon.yml runner).
-# diel-cloud.yml's job cap is 75 minutes; 3600 leaves the post-run steps room.
 skill_timeout() {
   local skill="$1" v
   v=$(_fm "$skill" timeout)

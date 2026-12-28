@@ -214,8 +214,6 @@ fi
 # OS sandbox — vital for grok (bypassPermissions, no allowlist): writes are refused outright.
 CLAUDE_OK=0
 RH=$(bash scripts/harness-adapter-snapshot.sh)
-# Default harness wall clock is 60 min. A skill may set `timeout:` (seconds)
-# in SKILL.md frontmatter; feature sets 3300.
 RH_TIMEOUT=3600
 if ! SKILL_TIMEOUT=$(bash scripts/skill_mode.sh timeout "$SKILL_NAME"); then
   echo "::error::invalid skill timeout for ${SKILL_NAME}"

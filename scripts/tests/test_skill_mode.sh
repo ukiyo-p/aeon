@@ -143,8 +143,26 @@ if bash "$M" timeout "$TBAD" >/dev/null 2>&1; then bad "non-integer timeout shou
 if bash "$M" timeout "$TCAP" >/dev/null 2>&1; then bad "timeout above 3600 should fail"; else pass "timeout above 3600 fails"; fi
 grep -q 'timeout-minutes: 75' .github/workflows/diel-cloud.yml \
   && pass "diel-cloud.yml job cap covers a 55 min harness run" || bad "diel-cloud.yml job cap covers a 55 min harness run"
-grep -q 'skill_mode.sh timeout' .github/workflows/diel-cloud.yml \
+grep -q 'git show "$GITHUB_SHA:scripts/skill-run-step.sh"' .github/workflows/diel-cloud.yml \
+  && grep -q 'resolve_harness_timeout' .github/workflows/diel-cloud.yml \
+  && grep -q 'skill_mode.sh timeout' scripts/skill-run-step.sh \
   && pass "diel-cloud.yml reads the skill timeout" || bad "diel-cloud.yml reads the skill timeout"
+# The Run step sources the helper from the starting commit, then applies it.
+(
+  # shellcheck source=scripts/skill-run-step.sh
+  source scripts/skill-run-step.sh
+  RH_TIMEOUT=1800
+  SKILL_NAME=feature
+  resolve_harness_timeout >/dev/null
+  [ "$RH_TIMEOUT" = 3300 ]
+) && pass "sourced helper applies the feature timeout" || bad "sourced helper applies the feature timeout"
+(
+  source scripts/skill-run-step.sh
+  RH_TIMEOUT=1800
+  SKILL_NAME="$WR"
+  resolve_harness_timeout >/dev/null
+  [ "$RH_TIMEOUT" = 1800 ]
+) && pass "sourced helper keeps the fallback timeout" || bad "sourced helper keeps the fallback timeout"
 grep -q 'skill_mode.sh timeout' scripts/run-skill.sh \
   && pass "run-skill.sh reads the skill timeout" || bad "run-skill.sh reads the skill timeout"
 
