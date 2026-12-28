@@ -1,13 +1,13 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-28T21:44:51Z",
+  "last_analyzed": "2026-12-28T22:09:41Z",
   "quality_score": 2,
-  "assessment": "A watched-branch no-op is allowed, but the report invents a log append that is not in memory/logs/2026-12-28.md and skips still-open ai-build issue #77 while claiming FEATURE_SKIP means no eligible issue.",
+  "assessment": "Watched-branch skip is well-formed, but it invents a log append that is not in today's log and mislabels an eligible ai-build issue (#78, coverage exit 1) as having no eligible issue because of a narrower manual workflow overlap.",
   "flags": [
-    "unverified_claim",
+    "unverifiable_claim",
     "low_quality"
   ],
-  "avg_score": 4.14,
+  "avg_score": 4.07,
   "history": [
     {
       "date": "2026-12-08",
@@ -202,6 +202,12 @@
       "date": "2026-12-28",
       "score": 2,
       "ts": "2026-12-28T21:44:51Z",
+      "harness": "grok"
+    },
+    {
+      "date": "2026-12-28",
+      "score": 2,
+      "ts": "2026-12-28T22:09:41Z",
       "harness": "grok"
     }
   ]
