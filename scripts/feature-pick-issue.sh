@@ -30,9 +30,9 @@ usage() {
 repo=$2
 [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || usage
 
-# GH_FORCE_TTY=0 keeps --json free of ANSI when FORCE_COLOR/CLICOLOR_FORCE
-# (or a forced TTY) would otherwise color the payload and break jq.
-if ! issues=$(GH_FORCE_TTY=0 gh issue list -R "$repo" --state open --limit "$LIMIT" \
+# Any GH_FORCE_TTY value, including 0, or CLICOLOR_FORCE can color --json and break jq.
+if ! issues=$(env -u GH_FORCE_TTY -u CLICOLOR_FORCE NO_COLOR=1 \
+  gh issue list -R "$repo" --state open --limit "$LIMIT" \
   --json number,title,body,labels,url,state 2>/dev/null); then
   echo "could not list open issues on $repo" >&2
   exit 2

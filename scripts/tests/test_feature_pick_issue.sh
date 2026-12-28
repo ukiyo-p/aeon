@@ -15,9 +15,9 @@ cat > "$TMP/bin/gh" <<'STUB'
 if [ "$1" = issue ] && [ "$2" = list ]; then
   [ -n "${TEST_ISSUE_LIST_FAIL:-}" ] && exit 1
   printf '%s\n' "$*" > "$TEST_ARGS"
-  printf '%s\n' "${GH_FORCE_TTY-<unset>}" > "$TEST_GH_FORCE_TTY"
-  if [ -n "${TEST_ISSUE_LIST_ANSI:-}" ]; then
-    # Simulate colored --json (what forced-TTY / FORCE_COLOR can produce).
+  printf '%s\n' "${NO_COLOR-}" > "$TEST_NO_COLOR"
+  # gh colors --json for any GH_FORCE_TTY value or a forcing CLICOLOR_FORCE.
+  if [ -n "${GH_FORCE_TTY:-}" ] || [ "${CLICOLOR_FORCE:-0}" != 0 ]; then
     printf '\033[32m'
     cat "$TEST_ISSUES"
     printf '\033[0m\n'
@@ -31,7 +31,7 @@ STUB
 chmod +x "$TMP/bin/gh"
 export PATH="$TMP/bin:$PATH"
 export TEST_ARGS="$TMP/issue-list-args"
-export TEST_GH_FORCE_TTY="$TMP/gh-force-tty"
+export TEST_NO_COLOR="$TMP/no-color"
 export TEST_ISSUES="$TMP/issues.json"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -61,8 +61,10 @@ list "$(issue 1 'Complexity: S')" "$(issue 2 'Fix the typo in the README')" \
 want "9:ai-build:XXL 1:low-s:S 2:unlabeled-unrated:unknown" "tier order"
 grep -q -- '-R acme/demo' "$TEST_ARGS" || fail "repo not passed: $(cat "$TEST_ARGS")"
 grep -q -- '--state open' "$TEST_ARGS" || fail "must list open issues only"
-# Keep gh --json parseable: forced TTY / color wrappers break jq.
-[ "$(cat "$TEST_GH_FORCE_TTY")" = 0 ] || fail "GH_FORCE_TTY must be 0 on gh (got: $(cat "$TEST_GH_FORCE_TTY"))"
+
+# inherited color and TTY settings must not reach gh's --json output
+expect 0 env -u NO_COLOR GH_FORCE_TTY=0 CLICOLOR_FORCE=1 bash "$CHECK" candidates acme/demo
+[ "$(cat "$TEST_NO_COLOR")" = 1 ] || fail "NO_COLOR must be 1 on gh (got: $(cat "$TEST_NO_COLOR"))"
 
 # size: and effort: labels set effort; S is low-s without other labels
 list "$(issue 1 '' 'size:S')" "$(issue 2 '' 'effort:S')" \
@@ -138,10 +140,6 @@ echo '{"message":"nope"}' > "$TEST_ISSUES"
 expect 2 bash "$CHECK" candidates acme/demo
 jq -nc '[range(1; 1001) | {number: ., title: "t", body: "", labels: [], url: "u", state: "OPEN"}]' > "$TEST_ISSUES"
 expect 2 bash "$CHECK" candidates acme/demo
-# ANSI around --json is unreadable (documents why GH_FORCE_TTY=0 matters)
-printf '%s\n' "$(issue 1 '' ai-build)" | jq -s . > "$TEST_ISSUES"
-TEST_ISSUE_LIST_ANSI=1 expect 2 bash "$CHECK" candidates acme/demo
-unset TEST_ISSUE_LIST_ANSI
 
 # bad input
 expect 2 bash "$CHECK" candidates 'acme/demo;rm'
