@@ -70,7 +70,7 @@ export const CODEX_MODELS = [
 // vibe gets its own list: its generic ProviderConfig drives ANY OpenRouter model,
 // not just openai/*, so it defaults to Mistral Medium 3.5 (vibe's native family, run
 // here through OpenRouter, still Mistral's newest) and also offers DeepSeek V4.1
-// Flash plus the dated OpenRouter snapshot deepseek-v4.1-flash-1214 (pr-review's
+// Flash plus the dated OpenRouter snapshot deepseek-v4.1-flash-1214 (pr-rework's
 // pin). Provider ids with a `/` are NOT forwarded as `vibe --model` — install-harness
 // stages them as the OpenRouter `[[models]].name` behind the `or-cheap` alias, and
 // MODEL_ARG stays empty. First entry is the default (modelsForHarness('vibe')[0])
@@ -144,9 +144,10 @@ export const QWEN_MODELS = [
 // default (`command-code --list-models` marks it "(default)" on 1.100.3);
 // deepseek-v4-pro is the quality option; z-ai/glm-5.3-flash is the cheap GLM
 // coding option (Command Code catalog id — use the full provider-prefixed form,
-// not the short name after the `/`). All three are served on the Go plan. Every
-// id must also appear in the runner workflow's workflow_dispatch `model` choice
-// (scripts/tests/test_dashboard_model_choices.sh enforces it).
+// not the short name after the `/`; also pr-review's pin). All three are served
+// on the Go plan. Every id must also appear in the runner workflow's
+// workflow_dispatch `model` choice (scripts/tests/test_dashboard_model_choices.sh
+// enforces it).
 export const CMD_MODELS = [
   { id: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
   { id: 'deepseek/deepseek-v4-pro', label: 'DeepSeek V4 Pro' },
