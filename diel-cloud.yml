@@ -89,7 +89,7 @@ skills:
   auto-merge: { enabled: true, schedule: "0 14 * * 6" }
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" }
   prd-issues: { enabled: true, schedule: "0 20 * * *", var: "", harness: "qwen", model: "qwen3.8-max" }
-  issue-sweeper: { enabled: false, schedule: "30 20 * * *", var: "" }
+  issue-sweeper: { enabled: true, schedule: "30 20 * * *", var: "" }
   github-monitor: { enabled: true, schedule: "30 12 * * *", var: "" }
   github-trending: { enabled: false, schedule: "0 9 * * *", var: "" }
   token-movers: { enabled: false, schedule: "0 12 * * *", var: "" }
