@@ -1,0 +1,17 @@
+{
+  "skill": "diel-cloud-doctor",
+  "last_analyzed": "2026-12-28T22:17:50Z",
+  "quality_score": 4,
+  "assessment": "Accurate, verifiable clean-scan report: all claims (no aeon.yml/.mcp.json, validate-config.js PASS, 96 skills, 10 enabled) match the repo, per-check results itemized, and silence on clean config matches the skill's notify-only-on-problems contract.",
+  "flags": [],
+  "avg_score": 4,
+  "history": [
+    {
+      "date": "2026-12-28",
+      "score": 4,
+      "ts": "2026-12-28T22:17:50Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    }
+  ]
+}
