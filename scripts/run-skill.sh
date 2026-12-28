@@ -41,15 +41,6 @@ case "$HARNESS" in
   claude|grok) BANNER_MODEL="$MODEL" ;;
   *)           BANNER_MODEL="${RH_HARNESS_MODEL:-$MODEL}" ;;
 esac
-# Skills stamp <!-- aeon-model:$AEON_MODEL --> while they run. Resolve grok's
-# omit-model sentinels (auto/default) to the CLI default so the marker is a
-# concrete id from the start. BASE_MODEL stays as $MODEL so --model is still
-# omitted for auto. Post-run rewrite catches leftover sentinels.
-if [ "$HARNESS" = grok ]; then
-  case "$BANNER_MODEL" in
-    auto|default|"") BANNER_MODEL="grok-4.7" ;;
-  esac
-fi
 # The model label this run actually uses, for skills to record (PR model receipts)
 # and compare (pr-review's same-model bot-PR skip). Exported so every child
 # process the agent spawns inherits it. RH_HARNESS_MODEL is the resolved adapter
@@ -335,15 +326,6 @@ RESULT_TEXT=$(echo "$CLAUDE_OUTPUT" | jq -r '.result // empty')
 echo "$RESULT_TEXT"
 # Save result for output capture step
 echo "$RESULT_TEXT" > /tmp/skill-result.txt
-
-# Post-run safety net: rewrite leftover <!-- aeon-model:auto --> markers on
-# PRs this run opened to the effective model. Non-fatal; uses the pristine
-# GITHUB_SHA copy so a dirty checkout cannot break bookkeeping.
-if [ -n "${EFFECTIVE_MODEL:-}" ]; then
-  bash <(git show "$GITHUB_SHA:scripts/rewrite-aeon-model-markers.sh") \
-    "$EFFECTIVE_MODEL" auto default || \
-    echo "::warning::rewrite-aeon-model-markers exited non-zero (ignored)"
-fi
 
 # Parse token usage from JSON response
 INPUT_TOKENS=$(echo "$CLAUDE_OUTPUT" | jq '.usage.input_tokens // 0')

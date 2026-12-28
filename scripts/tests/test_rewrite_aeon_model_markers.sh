@@ -8,167 +8,131 @@ SCRIPT="$ROOT/scripts/rewrite-aeon-model-markers.sh"
 pass=0; fail=0
 ok() { pass=$((pass+1)); echo "ok   - $1"; }
 bad() { fail=$((fail+1)); echo "FAIL - $1"; }
+check() { if [ "$2" = 0 ]; then ok "$1"; else bad "$1 (out: ${out:-})"; fi; }
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
+export STUB="$TMP/stub" WS="$TMP/ws"
+mkdir -p "$TMP/bin" "$STUB" "$WS/skills/feature" "$WS/skills/pr-review" "$WS/memory/logs" "$TMP/pending/notify-queue"
+cp "$ROOT/skills/feature/SKILL.md" "$WS/skills/feature/SKILL.md"
+cp "$ROOT/skills/pr-review/SKILL.md" "$WS/skills/pr-review/SKILL.md"
 
-# Fake gh: records PATCH bodies and serves fixtures.
-cat > "$TMP/gh" <<'GH'
+cat > "$TMP/bin/gh" <<'GH'
 #!/usr/bin/env bash
-# Minimal gh stub for rewrite-aeon-model-markers.sh
-set -euo pipefail
-echo "$*" >> "${GH_LOG:?}"
-cmd="${1:-}"; shift || true
-case "$cmd" in
-  api)
-    if [ "${1:-}" = "user" ]; then
-      echo 'rewrite-bot[bot]'
-      exit 0
-    fi
-    if [ "${1:-}" = "-X" ] && [ "${2:-}" = "PATCH" ]; then
-      shift 2
-      repo_pr="" body=""
-      while [ $# -gt 0 ]; do
-        case "$1" in
-          repos/*/pulls/[0-9]*) repo_pr="$1" ;;
-          body=*) body="${1#body=}" ;;
-          -f)
-            shift
-            case "${1:-}" in body=*) body="${1#body=}" ;; esac
-            ;;
-        esac
-        shift || true
-      done
-      echo "PATCH $repo_pr" >> "${GH_PATCH_LOG:?}"
-      printf '%s' "$body" > "${GH_PATCH_DIR:?}/$(echo "$repo_pr" | tr '/' '_')"
-      exit 0
-    fi
-    target=""
-    while [ $# -gt 0 ]; do
-      case "$1" in repos/*/pulls/[0-9]*) target="$1" ;; esac
-      shift || true
-    done
-    key=$(echo "$target" | tr '/' '_')
-    if [ -f "${GH_BODY_DIR:?}/$key" ]; then
-      cat "${GH_BODY_DIR}/$key"
-      exit 0
-    fi
-    echo "missing fixture for $target" >&2
-    exit 1
-    ;;
-  pr)
-    repo=""
-    while [ $# -gt 0 ]; do
-      case "$1" in -R) shift; repo="${1:-}" ;; esac
-      shift || true
-    done
-    fixture="${GH_LIST_DIR:?}/$(echo "$repo" | tr '/' '_').json"
-    if [ -f "$fixture" ]; then cat "$fixture"; else echo '[]'; fi
-    exit 0
-    ;;
-  auth)
-    echo "Logged in to github.com account rewrite-bot[bot] (key)"
-    echo "  Active account: true"
-    exit 0
-    ;;
-  *)
-    echo "unexpected gh $cmd $*" >&2
-    exit 1
-    ;;
+echo "$*" >> "$STUB/calls"
+case "$1 $2" in
+  "api user") echo '{"message":"Resource not accessible by integration"}'; exit 1 ;;
+  "auth status") printf 'Logged in to github.com account runner[bot] (GH_TOKEN)\n- Active account: true\n' >&2 ;;
+  "api -X")
+    [ -z "${FAIL_PATCH:-}" ] || exit 1
+    key=$(tr '/' '_' <<<"$4")
+    cp "$6" "$STUB/patch_$key" ;;
+  api\ repos/*/actions/runs/*)
+    [ "${GH_TOKEN:-}" = run-reader ] || exit 1
+    echo 2026-12-28T10:00:00Z ;;
+  api\ repos/*/pulls\?*)
+    repo=${2#repos/}; repo=${repo%%/pulls*}
+    f="$STUB/list_$(tr '/' '_' <<<"$repo")"
+    [ -f "$f" ] || exit 1
+    cat "$f" ;;
+  *) exit 1 ;;
 esac
 GH
-chmod +x "$TMP/gh"
+chmod +x "$TMP/bin/gh"
 
-export PATH="$TMP:$PATH"
-export GH_LOG="$TMP/gh.log"
-export GH_PATCH_LOG="$TMP/patches.log"
-export GH_PATCH_DIR="$TMP/patches"
-export GH_BODY_DIR="$TMP/bodies"
-export GH_LIST_DIR="$TMP/lists"
-mkdir -p "$GH_PATCH_DIR" "$GH_BODY_DIR" "$GH_LIST_DIR"
-: > "$GH_LOG"
-: > "$GH_PATCH_LOG"
+pr() {  # pr NUMBER AUTHOR CREATED BODY
+  jq -cn --argjson n "$1" --arg a "$2" --arg c "$3" --arg b "$4" \
+    '{number:$n, user:{login:$a}, created_at:$c, body:$b}'
+}
+list() { jq -s . > "$STUB/list_$(tr '/' '_' <<<"$1")"; }
+patched() { jq -r .body "$STUB/patch_repos_$1" 2>/dev/null; }
+NEW=2026-12-28T10:20:00Z
+OLD=2026-12-27T10:20:00Z
 
-# --- 1. refuses sentinel / empty effective model ------------------------------
-out=$(bash "$SCRIPT" auto 2>&1) && rc=0 || rc=$?
-[ "$rc" = 0 ] && echo "$out" | grep -q "not a concrete id" \
-  && ok "skips when effective model is auto" || bad "auto effective ($rc / $out)"
-out=$(bash "$SCRIPT" "" 2>&1) && rc=0 || rc=$?
-[ "$rc" = 0 ] && echo "$out" | grep -q "no effective model" \
-  && ok "skips when effective model is empty" || bad "empty effective"
+reset() {
+  rm -f "$STUB"/* "$TMP/pending/notify-queue"/* "$WS/memory/watched-repos.md" "$WS/memory/logs"/*
+  : > "$STUB/calls"; : > "$TMP/result"
+  list ukiyo-p/aeon </dev/null
+}
+run() {
+  out=$(cd "$WS" && env -u GITHUB_SHA -u AEON_MARKER_SINCE PATH="$TMP/bin:$PATH" \
+    GH_TOKEN=app RUN_READ_TOKEN=run-reader GITHUB_REPOSITORY=ukiyo-p/aeon GITHUB_RUN_ID=42 \
+    SKILL_NAME="${SKILL:-feature}" DIELCLOUD_PENDING_DIR="$TMP/pending" AEON_MARKER_RESULT="$TMP/result" \
+    bash "$SCRIPT" "$@" 2>&1)
+  rc=$?
+}
+patches() { find "$STUB" -name 'patch_*' | wc -l | tr -d ' '; }
 
-# --- 2. rewrites a sentinel marker on a discovered PR -------------------------
-: > "$GH_LOG"
-: > "$GH_PATCH_LOG"
-printf 'Opened https://github.com/ukiyo-p/ukiyo/pull/99 for the fix\n' > /tmp/skill-result.txt
-printf '%s\n' 'summary
+reset
+printf '# Watched Repos\n- ukiyo-p/ukiyo\n\n## Trusted Authors\n- app/runner\n' > "$WS/memory/watched-repos.md"
+{
+  pr 9 'runner[bot]' "$NEW" $'summary\n\n<!-- aeon-model:auto -->\n'
+  pr 8 'runner[bot]' "$OLD" '<!-- aeon-model:auto -->'
+  pr 7 someone "$NEW" '<!-- aeon-model:auto -->'
+  pr 6 'runner[bot]' "$NEW" '<!-- aeon-model:grok-4.6 -->'
+  pr 5 'runner[bot]' "$NEW" 'no marker'
+} | list ukiyo-p/ukiyo
+run auto grok-4.7
+{ [ "$rc" = 0 ] && [ "$(patched ukiyo-p_ukiyo_pulls_9)" = "$(printf "summary\n\n<!-- aeon-model:grok-4.7 -->")" ]; }; check "rewrites a watched cross-repo PR opened this run" $?
+{ jq -e '.body | endswith("-->\n")' "$STUB/patch_repos_ukiyo-p_ukiyo_pulls_9" >/dev/null; }; check "keeps the trailing newline" $?
+{ [ "$(patches)" = 1 ]; }; check "leaves older, foreign, concrete and unmarked PRs alone" $?
+{ ! grep -q app/runner "$STUB/calls"; }; check "ignores the trusted-authors section" $?
 
-<!-- aeon-model:auto -->' > "$GH_BODY_DIR/repos_ukiyo-p_ukiyo_pulls_99"
-printf '%s\n' '[{"number":99,"url":"https://github.com/ukiyo-p/ukiyo/pull/99","body":"summary\n\n<!-- aeon-model:auto -->"}]' \
-  > "$GH_LIST_DIR/ukiyo-p_ukiyo.json"
+reset
+echo 'Opened https://github.com/acme/one/pull/3 and acme/two#4' > "$TMP/result"
+jq -n '{body:"PR: https://github.com/acme/three/pull/5", link:""}' > "$TMP/pending/notify-queue/1.json"
+echo '- see acme/four#6' > "$WS/memory/logs/$(date -u +%Y-%m-%d).md"
+for r in one two three four; do pr 1 'runner[bot]' "$NEW" '<!-- aeon-model: auto -->' | list "acme/$r"; done
+run auto deepseek/deepseek-v4.1-flash
+{ [ "$(patches)" = 4 ]; }; check "finds repos named in the result, notifications and log" $?
+{ [ "$(patched acme_one_pulls_1)" = "<!-- aeon-model:deepseek/deepseek-v4.1-flash -->" ]; }; check "writes model ids that contain a slash" $?
 
-out=$(GITHUB_REPOSITORY=ukiyo-p/aeon bash "$SCRIPT" grok-4.7 auto default 2>&1) && rc=0 || rc=$?
-[ "$rc" = 0 ] || bad "rewrite exit $rc: $out"
-if grep -q 'PATCH repos/ukiyo-p/ukiyo/pulls/99' "$GH_PATCH_LOG" \
-   && grep -q '<!-- aeon-model:grok-4.7 -->' "$GH_PATCH_DIR/repos_ukiyo-p_ukiyo_pulls_99" \
-   && ! grep -q '<!-- aeon-model:auto -->' "$GH_PATCH_DIR/repos_ukiyo-p_ukiyo_pulls_99"; then
-  ok "rewrites aeon-model:auto → grok-4.7 on cross-repo PR"
-else
-  bad "cross-repo rewrite (out=$out patch=$(cat "$GH_PATCH_LOG" 2>/dev/null; ls "$GH_PATCH_DIR"))"
-fi
+reset
+pr 2 'runner[bot]' "$NEW" $'<!-- aeon-model:auto -->\n<!-- aeon-model:grok-4.6 -->' | list ukiyo-p/aeon
+run auto grok-4.7
+{ [ "$(patches)" = 0 ]; }; check "only the last marker counts" $?
 
-# --- 3. leaves a concrete marker alone ----------------------------------------
-: > "$GH_LOG"
-: > "$GH_PATCH_LOG"
-rm -f "$GH_PATCH_DIR"/*
-printf 'Opened https://github.com/ukiyo-p/aeon/pull/7\n' > /tmp/skill-result.txt
-printf '%s\n' 'body\n<!-- aeon-model:grok-4.7 -->' > "$GH_BODY_DIR/repos_ukiyo-p_aeon_pulls_7"
-printf '%s\n' '[{"number":7,"url":"https://github.com/ukiyo-p/aeon/pull/7","body":"body\n<!-- aeon-model:grok-4.7 -->"}]' \
-  > "$GH_LIST_DIR/ukiyo-p_aeon.json"
+reset
+pr 2 'runner[bot]' "$NEW" '<!-- aeon-model:default -->' | list ukiyo-p/aeon
+run default grok-4.7
+{ [ "$(patched ukiyo-p_aeon_pulls_2)" = "<!-- aeon-model:grok-4.7 -->" ]; }; check "rewrites the default placeholder" $?
 
-out=$(GITHUB_REPOSITORY=ukiyo-p/aeon bash "$SCRIPT" grok-4.6 auto default 2>&1) && rc=0 || rc=$?
-[ "$rc" = 0 ] && [ ! -s "$GH_PATCH_LOG" ] \
-  && ok "does not rewrite an already-concrete marker" \
-  || bad "concrete marker touched (patches=$(cat "$GH_PATCH_LOG"))"
+reset
+run grok-4.7 grok-4.6
+{ [ "$rc" = 0 ] && [ ! -s "$STUB/calls" ]; }; check "does nothing when the run asked for a concrete model" $?
+run auto auto
+{ [ "$rc" = 0 ] && [ ! -s "$STUB/calls" ]; }; check "leaves markers when no concrete model is known" $?
+SKILL=pr-review run auto grok-4.7
+{ [ "$rc" = 0 ] && [ ! -s "$STUB/calls" ]; }; check "skips skills that write no receipt" $?
 
-# --- 4. list-discovered PR with default sentinel ------------------------------
-: > "$GH_LOG"
-: > "$GH_PATCH_LOG"
-rm -f "$GH_PATCH_DIR"/* /tmp/skill-result.txt
-printf '%s\n' '[{"number":3,"url":"https://github.com/ukiyo-p/aeon/pull/3","body":"x\n<!-- aeon-model:default -->"}]' \
-  > "$GH_LIST_DIR/ukiyo-p_aeon.json"
-printf '%s\n' 'x
+reset
+echo 'acme/missing#1' > "$TMP/result"
+pr 2 'runner[bot]' "$NEW" '<!-- aeon-model:auto -->' | list ukiyo-p/aeon
+FAIL_PATCH=1 run auto grok-4.7
+{ [ "$rc" = 0 ] && grep -q "::warning::.*acme/missing" <<<"$out" && grep -q "::warning::.*could not update ukiyo-p/aeon#2" <<<"$out"; }; check "API failures are warnings, not errors" $?
 
-<!-- aeon-model:default -->' > "$GH_BODY_DIR/repos_ukiyo-p_aeon_pulls_3"
+reset
+out=$(cd "$WS" && env -u GITHUB_SHA -u AEON_MARKER_SINCE -u RUN_READ_TOKEN PATH="$TMP/bin:$PATH" GH_TOKEN=app \
+  GITHUB_REPOSITORY=ukiyo-p/aeon GITHUB_RUN_ID=42 SKILL_NAME=feature bash "$SCRIPT" auto grok-4.7 2>&1); rc=$?
+{ [ "$rc" = 0 ] && grep -q "::warning::" <<<"$out" && ! grep -q pulls "$STUB/calls"; }; check "an unknown run start rewrites nothing" $?
 
-out=$(GITHUB_REPOSITORY=ukiyo-p/aeon bash "$SCRIPT" grok-4.7 2>&1) && rc=0 || rc=$?
-[ "$rc" = 0 ] && grep -q 'PATCH repos/ukiyo-p/aeon/pulls/3' "$GH_PATCH_LOG" \
-  && grep -q '<!-- aeon-model:grok-4.7 -->' "$GH_PATCH_DIR/repos_ukiyo-p_aeon_pulls_3" \
-  && ok "rewrites default sentinel found via pr list" \
-  || bad "default sentinel rewrite ($out)"
+for wf in diel-cloud.yml aeon.yml; do
+  out=$(python3 - "$ROOT/.github/workflows/$wf" <<'PY'
+import sys, yaml
+steps = [s for j in yaml.safe_load(open(sys.argv[1]))["jobs"].values() for s in j.get("steps", [])]
+names = [s.get("name") for s in steps]
+s = steps[names.index("Rewrite aeon-model markers")]
+assert names.index("Rewrite aeon-model markers") > names.index("Lock git config")
+assert "SKILL_MODEL_REQUESTED == 'auto'" in s["if"] and s["continue-on-error"] is True
+assert s["env"]["EFFECTIVE_MODEL"] == "${{ steps.run.outputs.SKILL_MODEL }}"
+assert s["env"]["REQUESTED_MODEL"] == "${{ steps.run.outputs.SKILL_MODEL_REQUESTED }}"
+assert s["env"]["GH_TOKEN"] == "${{ env.AEON_GH_TOKEN }}"
+assert 'git show "$GITHUB_SHA:scripts/rewrite-aeon-model-markers.sh"' in s["run"]
+print("wired")
+PY
+  )
+  { [ "$out" = wired ]; }; check "$wf rewrites markers after the run" $?
+done
 
-# --- 5. API failure is non-fatal ----------------------------------------------
-cat > "$TMP/gh" <<'GH'
-#!/usr/bin/env bash
-echo "boom" >&2
-exit 1
-GH
-chmod +x "$TMP/gh"
-printf 'https://github.com/ukiyo-p/ukiyo/pull/1\n' > /tmp/skill-result.txt
-out=$(GITHUB_REPOSITORY=ukiyo-p/aeon bash "$SCRIPT" grok-4.7 2>&1) && rc=0 || rc=$?
-[ "$rc" = 0 ] && ok "gh failures stay exit 0" || bad "gh failure aborted ($rc)"
-
-# --- 6. wired into both run paths ---------------------------------------------
-# shellcheck source=scripts/tests/lib/runner-paths.sh
-. "$ROOT/scripts/tests/lib/runner-paths.sh"
-WF=$(runner_workflow "$ROOT")
-grep -q 'rewrite-aeon-model-markers.sh' "$WF" \
-  && ok "runner workflow calls rewrite-aeon-model-markers" \
-  || bad "runner workflow missing rewrite call"
-grep -q 'rewrite-aeon-model-markers.sh' "$ROOT/scripts/run-skill.sh" \
-  && ok "run-skill.sh calls rewrite-aeon-model-markers" \
-  || bad "run-skill.sh missing rewrite call"
-
-echo "---"
 echo "rewrite-aeon-model-markers: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

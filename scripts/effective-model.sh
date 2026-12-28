@@ -34,17 +34,6 @@ case "$harness" in
 esac
 valid_id() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,99}$ ]]; }
 
-# Config/dashboard sentinels that mean "omit --model; let the CLI pick".
-# Resolve them to the harness's known omit-model default when the envelope
-# did not name a model, so token-usage / AEON_MODEL markers never record
-# the literal sentinel. Cursor's `auto` is a real CLI id — leave it alone.
-resolve_sentinel() {
-  case "$harness:$1" in
-    grok:auto|grok:default|grok:) printf 'grok-4.7' ;;
-    *) printf '%s' "$1" ;;
-  esac
-}
-
 reported=$(jq -r '
   if type != "object" then empty
   else
@@ -67,24 +56,13 @@ reported=$(jq -r '
 if [[ "$reported" =~ ^(.+)\[[A-Za-z0-9]+\]$ ]]; then reported="${BASH_REMATCH[1]}"; fi
 if [[ "$requested" =~ ^(.+)\[[A-Za-z0-9]+\]$ ]]; then requested="${BASH_REMATCH[1]}"; fi
 
-# Keep omit-model sentinels (auto/default) intact on grok so REQUESTED records
-# what the config asked for; bare empty on other harnesses is still "unknown".
-valid_id "$requested" || {
-  case "$harness:$requested" in
-    grok:auto|grok:default|grok:) ;;
-    *) requested="unknown" ;;
-  esac
-}
+valid_id "$requested" || requested="unknown"
 model="$requested" source=requested
 if [ -n "$reported" ] && valid_id "$reported"; then
   model="$reported" source=reported
-else
-  resolved=$(resolve_sentinel "$requested")
-  if [ "$resolved" != "$requested" ] && valid_id "$resolved"; then
-    model="$resolved"
-  fi
+elif [ "$harness" = grok ] && [ "$requested" = auto ]; then
+  model="grok-4.7"   # grok CLI 1.0.46's default when --model is omitted
 fi
-valid_id "$model" || model="unknown"
 
 printf 'SKILL_MODEL=%s\nSKILL_MODEL_REQUESTED=%s\nSKILL_MODEL_SOURCE=%s\n' "$model" "$requested" "$source"
 echo "::notice::effective model for $harness: $model" >&2   # no spaces: parsed by field

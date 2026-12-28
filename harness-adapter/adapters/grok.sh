@@ -203,25 +203,15 @@ if [ -s "$CLEAN" ]; then
   TOUT=$(jq -r '.usage.output_tokens // 0'                  <<<"$END")
   TCR=$(jq  -r '.usage.cache_read_input_tokens // 0'        <<<"$END")
   TCC=$(jq  -r '.usage.cache_creation_input_tokens // 0'    <<<"$END")
-  # The end event's modelUsage keys are the ids that actually spent tokens
-  # (streaming-json has no top-level model field). Prefer the key with the
-  # most output tokens; fall back to an explicit --model, then the CLI
-  # default when the run used auto/omit-model.
+  # end.modelUsage is keyed by the models that spent tokens; the busiest one ran.
   RAN_MODEL=$(jq -r '
     ((.modelUsage // {}) | if type == "object" then to_entries else [] end)
-    | map(select((.key | type) == "string" and .key != "")
+    | map(select(.value | type == "object")
           | {k: .key,
-             t: ((.value.outputTokens // .value.output_tokens // 0)
-                 | if type == "number" then . else 0 end)})
+             t: ((.value.outputTokens // 0) | if type == "number" then . else 0 end)})
     | if length == 0 then empty
       else (sort_by([-.t, .k]) | .[0].k)
       end' <<<"$END" 2>/dev/null || true)
-  case "${RH_MODEL:-}" in
-    grok-*) [ -n "$RAN_MODEL" ] || RAN_MODEL="$RH_MODEL" ;;
-    "" | default | auto)
-      # grok CLI 1.0.46 default when --model is omitted (GROK_MODELS concrete pin).
-      [ -n "$RAN_MODEL" ] || RAN_MODEL="grok-4.7" ;;
-  esac
 
   # grok exits 0 even on a Cancelled/aborted run — that is a FAILED run, not an
   # empty-but-successful one. A clean EndTurn with empty text passes through.

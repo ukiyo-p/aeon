@@ -104,18 +104,16 @@ if grep -Fqx -- "--model" "$ARGS_FILE"; then bad "--model should be omitted for 
 if grep -Fqx -- "--model" "$ARGS_FILE"; then bad "--model should be omitted for auto"; else
   pass "--model omitted for auto (CLI default)"; fi
 
-# Envelope must name the model that ran: modelUsage keys when present, else the
-# CLI default for an auto/omit-model run (so AEON_MODEL markers stay concrete).
 ENV_OUT=$(cd "$WS" && echo p | GROK_FAKE_OUT='{"type":"text","data":"ok"}
-{"type":"end","stopReason":"end_turn","usage":{"input_tokens":1,"output_tokens":1},"modelUsage":{"grok-4.6":{"outputTokens":1,"inputTokens":1}}}' \
+{"type":"end","stopReason":"end_turn","usage":{"input_tokens":1,"output_tokens":9},"modelUsage":{"grok-4.5":{"outputTokens":1},"grok-4.6":{"outputTokens":8}}}' \
   bash "$RH" grok --mode write --no-sandbox --model auto 2>/dev/null)
 echo "$ENV_OUT" | jq -e '.model == "grok-4.6"' >/dev/null \
-  && pass "envelope.model from end.modelUsage" || bad "envelope.model missing modelUsage (got: $ENV_OUT)"
+  && pass "envelope.model is the busiest end.modelUsage entry" || bad "envelope.model missing modelUsage (got: $ENV_OUT)"
 ENV_OUT=$(cd "$WS" && echo p | GROK_FAKE_OUT='{"type":"text","data":"ok"}
 {"type":"end","stopReason":"end_turn","usage":{"input_tokens":1,"output_tokens":1}}' \
   bash "$RH" grok --mode write --no-sandbox --model auto 2>/dev/null)
-echo "$ENV_OUT" | jq -e '.model == "grok-4.7"' >/dev/null \
-  && pass "envelope.model falls back to CLI default on auto" || bad "auto default model (got: $ENV_OUT)"
+echo "$ENV_OUT" | jq -e 'has("model") | not' >/dev/null \
+  && pass "envelope.model omitted when grok reports none" || bad "unexpected envelope.model (got: $ENV_OUT)"
 
 # GROK_* frontmatter knobs (aeon.yml exports these) reach the adapter.
 : > "$ARGS_FILE"
