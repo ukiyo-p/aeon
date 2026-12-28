@@ -1096,6 +1096,12 @@ jobs:
             claude|grok) BANNER_MODEL="$MODEL" ;;
             *)           BANNER_MODEL="${RH_HARNESS_MODEL:-$MODEL}" ;;
           esac
+          # AEON_MODEL must be concrete for PR markers: grok auto/default → CLI
+          # default. BASE_MODEL stays $MODEL (omit --model). Post-run rewrite
+          # step fixes any leftover sentinel markers.
+          if [ "$HARNESS" = grok ]; then
+            case "$BANNER_MODEL" in auto|default|"") BANNER_MODEL="grok-4.7" ;; esac
+          fi
           # Skills record/compare this (feature PR receipts, pr-review bot skips).
           export AEON_MODEL="$BANNER_MODEL"
           echo "Using harness: $HARNESS  |  model: $BANNER_MODEL"
@@ -1428,6 +1434,24 @@ jobs:
           echo "SESSION_ID=$(echo "$CLAUDE_OUTPUT" | jq -r '.session_id // empty')" >> "$GITHUB_OUTPUT"
 
           echo "::notice::Token usage — model: ${EFFECTIVE_MODEL:-$BANNER_MODEL}, input: $INPUT_TOKENS, output: $OUTPUT_TOKENS, cache_read: $CACHE_READ, cache_creation: $CACHE_CREATION, total: $TOTAL_TOKENS"
+
+      # Post-run safety net: rewrite leftover <!-- aeon-model:auto --> (or
+      # default) markers on PRs this run opened to the effective model. Lives
+      # outside the Run step so that step stays under the size guard. Non-fatal;
+      # covers cross-repo PRs named in /tmp/skill-result.txt.
+      - name: Rewrite aeon-model markers
+        if: steps.work.outputs.mode != '' && steps.run.outcome == 'success'
+        env:
+          SKILL_NAME: ${{ steps.skill.outputs.name }}
+          EFFECTIVE_MODEL: ${{ steps.run.outputs.SKILL_MODEL }}
+          GH_TOKEN: ${{ env.AEON_GH_TOKEN }}
+        run: |
+          if [ -z "${EFFECTIVE_MODEL:-}" ]; then
+            echo "::notice::no effective model; skipping marker rewrite"
+            exit 0
+          fi
+          bash scripts/rewrite-aeon-model-markers.sh "$EFFECTIVE_MODEL" auto default || \
+            echo "::warning::rewrite-aeon-model-markers exited non-zero (ignored)"
 
       # The run can write .git/config, and every later git step runs in this
       # checkout with push credentials. Drop the config that makes git run a

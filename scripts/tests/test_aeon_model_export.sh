@@ -52,8 +52,13 @@ banner = run.find('BANNER_MODEL="${RH_HARNESS_MODEL:-$MODEL}"')
 export = run.find('export AEON_MODEL="$BANNER_MODEL"')
 if banner < 0 or export < 0 or export < banner:
     raise SystemExit("AEON_MODEL export is missing or precedes BANNER_MODEL")
-if len(run) > 20500:
-    raise SystemExit(f"Run step is {len(run)} characters (guard 20500)")
+# Guard keeps the inlined Run step readable; marker rewrite lives in its own
+# post-run step so this budget does not absorb that logic.
+if len(run) > 21000:
+    raise SystemExit(f"Run step is {len(run)} characters (guard 21000)")
+text = open(sys.argv[1], encoding="utf-8").read()
+if "rewrite-aeon-model-markers.sh" not in text:
+    raise SystemExit("runner workflow missing rewrite-aeon-model-markers.sh")
 PY
 then
   pass "runner workflow exports AEON_MODEL (or delegates to run-skill.sh)"
@@ -68,10 +73,16 @@ banner() {  # banner HARNESS MODEL RH_HARNESS_MODEL
     claude|grok) BANNER_MODEL="$MODEL" ;;
     *)           BANNER_MODEL="${RH_HARNESS_MODEL:-$MODEL}" ;;
   esac
+  # Mirror run-skill.sh / diel-cloud.yml: grok omit-model sentinels → CLI default.
+  if [ "$HARNESS" = grok ]; then
+    case "$BANNER_MODEL" in
+      auto|default|"") BANNER_MODEL="grok-4.7" ;;
+    esac
+  fi
   printf '%s' "$BANNER_MODEL"
 }
-[ "$(banner grok auto '')" = "auto" ] \
-  && pass "grok banner records auto (CLI default)" || bad "grok banner"
+[ "$(banner grok auto '')" = "grok-4.7" ] \
+  && pass "grok banner resolves auto to CLI default" || bad "grok banner"
 [ "$(banner grok grok-4.7 '')" = "grok-4.7" ] \
   && pass "grok banner keeps an explicit grok id" || bad "grok explicit banner"
 [ "$(banner vibe grok-4.7 'deepseek/deepseek-v4.1-flash')" = "deepseek/deepseek-v4.1-flash" ] \
@@ -82,7 +93,7 @@ banner() {  # banner HARNESS MODEL RH_HARNESS_MODEL
 # cmd forwards catalog ids as MODEL_ARG. vibe stages OpenRouter provider ids
 # (anything with a `/`) as the or-cheap alias name and leaves MODEL_ARG empty —
 # flash-1214 takes that path, same as deepseek/deepseek-v4.1-flash.
-# grok `auto` omits --model (CLI default); AEON_MODEL still records `auto`.
+# grok `auto` omits --model; AEON_MODEL resolves to the CLI default (grok-4.7).
 ENTRY=$(bash "$ROOT/scripts/skill_entry.sh" pr-review "$CFG")
 case "$ENTRY" in
   *'harness: "cmd"'*) pass "pr-review harness override is double-quoted" ;;
@@ -145,6 +156,20 @@ if [ -n "$FEATURE_MODEL" ] && [ -n "$REVIEW_MODEL" ] && [ "$FEATURE_MODEL" != "$
   pass "feature ($FEATURE_MODEL) and pr-review ($REVIEW_MODEL) resolve to different models"
 else
   bad "feature/pr-review models are not distinct ($FEATURE_MODEL vs $REVIEW_MODEL)"
+fi
+# Pre-run AEON_MODEL resolution + post-run rewrite must both be wired so a
+# leftover <!-- aeon-model:auto --> never sticks on a feature PR.
+if grep -q 'BANNER_MODEL="grok-4.7"' "$RUN_SKILL" \
+   && grep -q 'rewrite-aeon-model-markers.sh' "$RUN_SKILL"; then
+  pass "run-skill.sh resolves grok auto and rewrites leftover markers"
+else
+  bad "run-skill.sh missing auto→grok-4.7 resolve or marker rewrite"
+fi
+if grep -q 'BANNER_MODEL="grok-4.7"' "$WF" \
+   && grep -q 'rewrite-aeon-model-markers.sh' "$WF"; then
+  pass "runner workflow resolves grok auto and rewrites leftover markers"
+else
+  bad "runner workflow missing auto→grok-4.7 resolve or marker rewrite"
 fi
 
 echo "---"
