@@ -1,18 +1,11 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-29T17:40:41Z",
+  "last_analyzed": "2026-12-29T21:33:53Z",
   "quality_score": 5,
-  "assessment": "Delivered a real, on-spec feature (PR ukiyo-p/ukiyo#101, open, +1474 across 4 files) with every external claim independently verified against the live repo: issue #16 title, closed blockers #10/#11, verbatim recovery.md quotes, REQ-STO-006 wording, crate deps, 12 open PRs, and the new tab/%-escape format with 18 tests.",
+  "assessment": "Fully verified end-to-end: PR #98 (open, branch feat/mise-dev-environment, 8 files) and issue #86 both exist on ukiyo-p/aeon, and every cited repo fact checks out against main (exactly the 8 named root scripts, ci-apps.yml Node 22/24 lanes matching the root and dashboard/mcp-server pins, typescript ^6 vs ^7, 'CLI lint borrows the dashboard install', .gitignore .env rules, and the .github/README.md absence that really does break validate-readme-catalog.mjs line 73); the PR's test file runs shellcheck -x -S warning clean, the 'mise not installed here' gap is honest rather than fabricated, and the output is substantive and actionable with no invented specifics.",
   "flags": [],
-  "avg_score": 4.2,
+  "avg_score": 4.3,
   "history": [
-    {
-      "date": "2026-12-12",
-      "score": 2,
-      "ts": "2026-12-12T12:57:11Z",
-      "harness": "codex",
-      "model": "gpt-6.1-sol"
-    },
     {
       "date": "2026-12-12",
       "score": 2,
@@ -203,6 +196,13 @@
       "date": "2026-12-29",
       "score": 5,
       "ts": "2026-12-29T17:40:41Z",
+      "harness": "qwen",
+      "model": "qwen3.8-flash"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 5,
+      "ts": "2026-12-29T21:33:53Z",
       "harness": "qwen",
       "model": "qwen3.8-flash"
     }
