@@ -1,7 +1,8 @@
-ℹ️ PR Review - 2026-12-29
+Ran the pr-review skill (default REVIEW branch, all watched repos). Result: everything skipped, nothing to post.
 
-**PR Review - 2026-12-29**
-Reviewed 3, skipped 9 (drafts: 0, bots: 0, dup-SHA: 9, bot-reviewed-recently: 0).
-- ukiyo-p/ukiyo#90: approve-ready - 0 critical, 0 issues (rework head 9fe292a; both prior findings subsumed by the u128 one-step product)
-- ukiyo-p/ukiyo#100: discussion-needed - 0 critical, 1 issue (size-mismatched source aborts the copy instead of falling through to the next trusted source)
-- ukiyo-p/ukiyo#101: discussion-needed - 0 critical, 1 issue (custom failure-domain kind renders escaped but parses back un-decoded, breaking the export round trip)
+- **ukiyo-p/ukiyo** — 12 open PRs, 0 reviewed, 12 skipped, all `dup-SHA`: receipt-bearing reviews already stand at every current head (#101 6194b33, #100 2e8a246, #90 9fe292aa, #98/#89/#86/#85/#83/#82/#81/#80/#79 at their unchanged SHAs from today's earlier runs). Heads match GitHub exactly — the 18:xx UTC pass already posted receipts for #90/#100/#101.
+- **ukiyo-p/aeon** — 0 open PRs (all merged/closed).
+- No PR passed the SHA gate, so no deep review, no verdict lines, no receipts to emit, and the bot-reviewer-recently check never applied.
+- Per the skill: every PR skipped → **no notification sent**, just the log.
+
+Log entry appended to `memory/logs/2026-12-29.md` under `### pr-review` — mode review, 0 reviewed / 12 skipped, skip decisions taken via `./scripts/pr-review-skip.sh decide` (model check then GitHub receipt check per head SHA), `PR_REVIEW_OK`.
