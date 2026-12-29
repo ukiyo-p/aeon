@@ -1,10 +1,25 @@
-ℹ️ PR Rework - 2026-12-29
+PR rework sweep complete for 2026-12-29 — fleet mode (no `var`), both watched repos scanned.
 
-**PR Rework - 2026-12-29**
+## PR Rework — 2026-12-29
 
-Found 1 PR needing rework (1 with unresolved findings, 0 with the needs-rework label). Reworked 1: ukiyo-p/ukiyo#90. Skipped 10 (already approved / no current receipt).
+**Targets:** ukiyo-p/ukiyo (12 open PRs), ukiyo-p/aeon (0 open) — 12 open PRs scanned.
 
-**ukiyo-p/ukiyo#90** - `fix: keep simulated latency accounting past u32::MAX calls`
-- [ISSUE] `crates/storage/adapters/simulated/src/lib.rs:257` - yesterday's rework only added a zero-delay early return, so a 1ns delay with a call count near `u64::MAX` still folded the count a `u32` at a time (~4.3e9 passes).
-- Fix: `accounted_latency` now takes the product in `u128` nanoseconds in one step and builds the `Duration` from it, clamped at `Duration::MAX`; the zero-delay branch is subsumed. New test `a_tiny_delay_with_a_full_count_answers_in_one_step` fails by hanging (45s timeout) with the old fold restored.
-- Pushed 5a19b04 → 9fe292a on `fix/simulated-latency-accounting`. `cargo test --workspace` 249 pass, fmt and clippy clean.
+**Result: 0 PRs needed rework.** No unresolved `[CRITICAL]`/`[ISSUE]` findings at any current head SHA, and no PR carries the `needs-rework` label. Every decision came from `./scripts/aeon-review-gate.sh rework-pr owner/repo#N` (exit 1 + reason), not from logs.
+
+| PR | Head | Gate verdict |
+|----|------|--------------|
+| ukiyo-p/ukiyo#101 | 6194b33 | skip:no-current-receipt (new feature PR, not yet reviewed) |
+| ukiyo-p/ukiyo#100 | 2e8a246 | skip:no-current-receipt |
+| ukiyo-p/ukiyo#90 | 9fe292aa | skip:no-current-receipt (today's 13:40 UTC rework push invalidated the 5a19b04 `discussion-needed` receipt) |
+| ukiyo-p/ukiyo#98, #89, #86, #85, #83, #82, #81, #80, #79 | unchanged | skip:approve-ready |
+
+Notes on the shape of this run: #90's finding from this morning's `pr-review` was already addressed by the earlier `pr-rework` pass today (5a19b04 → 9fe292a, `accounted_latency` now folds in `u128` nanoseconds), so its receipt is stale at the new head and the next `pr-review` pass will re-review it. #101 is brand new and unreviewed. The nine `approve-ready` PRs are waiting on CODEOWNER review, not on rework. Labels present across the open set: `auto-merge-large` on #98 and #85 only — no `needs-rework` anywhere.
+
+No clones, commits, pushes, or label changes were made (nothing qualified). Per step 6, no notification was sent.
+
+## Summary
+
+- Scanned 12 open PRs across ukiyo-p/ukiyo and ukiyo-p/aeon; ran the deterministic gate on every one.
+- Found 0 PRs needing rework; skipped 12 (9 approve-ready, 3 no-current-receipt). Reworked 0.
+- Modified `memory/logs/2026-12-29.md` — appended the `### pr-rework` log entry.
+- Follow-up: none required. #90 and #101 will be picked up by the next `pr-review` run; #90 becomes reworkable again only if that review posts `blocked`/`discussion-needed` at 9fe292aa.
