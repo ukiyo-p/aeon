@@ -190,3 +190,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-29,heartbeat,deepseek/deepseek-v4.1-flash,110868,18243,699392,0
 2026-12-29,heartbeat,deepseek/deepseek-v4.1-flash,63624,7337,258688,0
 2026-12-29,self-improve,deepseek/deepseek-v4.1-flash,131189,47111,6972672,0
+2026-12-29,pr-review,z-ai/glm-5.3-flash,81288,4871,460320,0
