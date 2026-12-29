@@ -1,10 +1,13 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2026-12-28T20:00:19Z",
-  "quality_score": 4,
-  "assessment": "Legitimate all-skipped run reported clearly: 12 open PRs each skipped for dup-SHA because today's earlier runs already posted receipt-bearing reviews on the current head SHAs, with the skip decisions attributed to the skip script and no notification per skill rules - a complete, well-structured no-op outcome for the per-PR review job.",
-  "flags": [],
-  "avg_score": 3.75,
+  "last_analyzed": "2026-12-29T12:00:48Z",
+  "quality_score": 2,
+  "assessment": "Terse count-only digest asserting verdicts and '1 issue' on ukiyo#90 without any actual findings, inline comments, or severity-tagged detail the skill's per-PR deep review promises; not verifiable from the output.",
+  "flags": [
+    "low_quality",
+    "unverifiable_claim"
+  ],
+  "avg_score": 3.4,
   "history": [
     {
       "date": "2026-12-25",
@@ -30,6 +33,13 @@
       "date": "2026-12-28",
       "score": 4,
       "ts": "2026-12-28T20:00:19Z",
+      "harness": "cmd",
+      "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 2,
+      "ts": "2026-12-29T12:00:48Z",
       "harness": "cmd",
       "model": "z-ai/glm-5.3-flash"
     }

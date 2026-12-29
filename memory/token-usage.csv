@@ -184,3 +184,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-29,diel-cloud-doctor,deepseek/deepseek-v4.1-flash,56915,4094,265216,0
 2026-12-29,feature,grok-4.20-0309-non-reasoning,86837,1658,1468416,0
 2026-12-29,prd-issues,qwen3.8-max,703143,16894,639454,0
+2026-12-29,pr-review,z-ai/glm-5.3-flash,100291,16905,1220800,0
