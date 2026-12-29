@@ -37,15 +37,15 @@
     "last_failed": "2026-12-26T12:33:44Z"
   },
   "github-monitor": {
-    "last_status": "dispatched",
-    "last_success": "2026-12-28T20:00:03Z",
-    "total_runs": 25,
-    "total_successes": 23,
+    "last_status": "success",
+    "last_success": "2026-12-29T12:03:27Z",
+    "total_runs": 26,
+    "total_successes": 24,
     "total_failures": 2,
     "consecutive_failures": 0,
     "success_rate": 0.92,
     "last_error": null,
-    "last_quality_score": 3,
+    "last_quality_score": 4,
     "last_dispatch": "2026-12-29T12:00:31Z",
     "last_failed": "2026-12-13T12:10:08Z"
   },
