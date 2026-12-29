@@ -1,8 +1,9 @@
-Ran the pr-review skill (default REVIEW branch, all watched repos). Result: everything skipped, nothing to post.
+ℹ️ PR Review - 2026-12-29
 
-- **ukiyo-p/ukiyo** — 12 open PRs, 0 reviewed, 12 skipped, all `dup-SHA`: receipt-bearing reviews already stand at every current head (#101 6194b33, #100 2e8a246, #90 9fe292aa, #98/#89/#86/#85/#83/#82/#81/#80/#79 at their unchanged SHAs from today's earlier runs). Heads match GitHub exactly — the 18:xx UTC pass already posted receipts for #90/#100/#101.
-- **ukiyo-p/aeon** — 0 open PRs (all merged/closed).
-- No PR passed the SHA gate, so no deep review, no verdict lines, no receipts to emit, and the bot-reviewer-recently check never applied.
-- Per the skill: every PR skipped → **no notification sent**, just the log.
+**PR Review - 2026-12-29**
+Reviewed 2, skipped 0 (ukiyo-p/ukiyo; ukiyo-p/aeon has no open PRs).
 
-Log entry appended to `memory/logs/2026-12-29.md` under `### pr-review` — mode review, 0 reviewed / 12 skipped, skip decisions taken via `./scripts/pr-review-skip.sh decide` (model check then GitHub receipt check per head SHA), `PR_REVIEW_OK`.
+- ukiyo-p/ukiyo#100: discussion-needed - 0 critical, 1 issue - the read-back-mismatch guard spares the destination's bytes whenever any trusted replica of the blob exists on the resource, but a counted replica under a different id does not own the bytes at `resource:blob`, so an uncounted payload there wedges the copy permanently and the report's reason is wrong
+- ukiyo-p/ukiyo#101: approve-ready - 0 critical, 0 issues
+
+Both are today's pr-rework heads; the earlier findings (size-mismatch fallback in `read_source`, undecoded D-record kind in the export parser) are confirmed fixed. Heads-up: the two PRs' titles are swapped relative to their diffs (#100 titled "export" carries the replication worker, #101 titled "replication" carries the export) - bodies and `Closes:` lines are correct.
