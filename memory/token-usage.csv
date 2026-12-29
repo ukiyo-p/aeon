@@ -215,3 +215,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-29,prd-issues,qwen3.8-max,1387560,28299,1314342,0
 2026-12-29,heartbeat,deepseek/deepseek-v4.1-flash,83573,10498,422400,0
 2026-12-29,skill-repair,deepseek/deepseek-v4.1-flash,114463,28154,2629120,0
+2026-12-29,issue-sweeper,deepseek/deepseek-v4.1-flash,43407,3160,241664,0
