@@ -1,18 +1,11 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-29T13:44:37Z",
+  "last_analyzed": "2026-12-29T17:40:41Z",
   "quality_score": 5,
-  "assessment": "Delivers a real, independently verifiable PR (ukiyo #100: 5 files, 1,618 added lines matching every claimed path, 13 tests, Worker::run/admit/commit_verified_copy all present) plus accurate triage of the second repo; specifics checked against the live GitHub API rather than invented.",
+  "assessment": "Delivered a real, on-spec feature (PR ukiyo-p/ukiyo#101, open, +1474 across 4 files) with every external claim independently verified against the live repo: issue #16 title, closed blockers #10/#11, verbatim recovery.md quotes, REQ-STO-006 wording, crate deps, 12 open PRs, and the new tab/%-escape format with 18 tests.",
   "flags": [],
-  "avg_score": 4.13,
+  "avg_score": 4.2,
   "history": [
-    {
-      "date": "2026-12-08",
-      "score": 3,
-      "ts": "2026-12-08T05:53:32Z",
-      "harness": "codex",
-      "model": "gpt-6.1-sol"
-    },
     {
       "date": "2026-12-12",
       "score": 2,
@@ -203,6 +196,13 @@
       "date": "2026-12-29",
       "score": 5,
       "ts": "2026-12-29T13:44:37Z",
+      "harness": "qwen",
+      "model": "qwen3.8-flash"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 5,
+      "ts": "2026-12-29T17:40:41Z",
       "harness": "qwen",
       "model": "qwen3.8-flash"
     }
