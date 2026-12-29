@@ -91,6 +91,8 @@ describe("detectPaste: keys by prefix (from the manifest)", () => {
     ["sk-ant-oat01-abc", "pi", "ANTHROPIC_OAUTH_TOKEN", "Claude subscription token"],
     ["sk-ant-api03-abc", "claude", "ANTHROPIC_API_KEY", "Anthropic API key"],
     ["sk-or-v1-abc", "codex", "OPENROUTER_API_KEY", "OpenRouter key"],
+    // sk-orca- also starts with OpenRouter's sk-or-; the longer prefix wins.
+    ["sk-orca-abc", "claude", "ORCAROUTER_API_KEY", "OrcaRouter key"],
     ["sk-proj-abc", "codex", "OPENAI_API_KEY", "OpenAI API key"],
     ["sk-abc", "kimi", "MOONSHOT_API_KEY", "Moonshot API key"],
     ["xai-abc", "grok", "XAI_API_KEY", "xAI API key"],

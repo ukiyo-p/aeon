@@ -207,21 +207,21 @@ Per-skill execution state (`memory/cron-state.json` — status, success rate, qu
 ## LLM Gateways
 
 <p align="center">
-  <img src="../docs/assets/providers.jpg" alt="10 ways to power Claude Code: Claude subscription, Anthropic API, OpenRouter, Bankr, UsePod, Venice, Surplus, Grok, GLM, HivemindOS" width="640" />
+  <img src="../docs/assets/providers.jpg" alt="11 ways to power Claude Code: Claude subscription, Anthropic API, OpenRouter, OrcaRouter, Bankr, UsePod, Venice, Surplus, Grok, GLM, HivemindOS" width="640" />
 </p>
 
-Diel Cloud can power Claude Code **ten** ways. Two are **direct** to Anthropic; the other eight route through a **gateway**. Press **Connect a model** in the dashboard to add a credential; it's saved as the secret below (HivemindOS is not in the modal yet - set `HIVEMINDOS_CREDIT_TOKEN` as a repo secret directly). (Separately, the [Grok Build harness](harnesses.md) runs the `grok` CLI instead of Claude Code - that's a different axis from the gateways here.)
+Diel Cloud can power Claude Code **eleven** ways. Two are **direct** to Anthropic; the other nine route through a **gateway**. Press **Connect a model** in the dashboard to add a credential; it's saved as the secret below (HivemindOS is not in the modal yet - set `HIVEMINDOS_CREDIT_TOKEN` as a repo secret directly). (Separately, the [Grok Build harness](harnesses.md) runs the `grok` CLI instead of Claude Code - that's a different axis from the gateways here.)
 
 **Routing is automatic.** `diel-cloud.yml` ships `gateway: { provider: auto }`, and each run resolves the live provider from *whichever secrets are set*, in priority order - so adding or removing a key changes routing with no re-config:
 
 ```
 claude (CLAUDE_CODE_OAUTH_TOKEN) → anthropic (ANTHROPIC_API_KEY) →
-openrouter → bankr → usepod → venice → surplus → grok → glm → hivemindos → direct (fallback)
+openrouter → orcarouter → bankr → usepod → venice → surplus → grok → glm → hivemindos → direct (fallback)
 ```
 
 It runs as a **cascade**: the highest-priority provider whose key is set goes first, and on **any** failure (no credits, rate limit, outage, dud response) the run automatically falls over to the next provider whose key is set - so a dead provider degrades gracefully instead of failing the run, and it only errors out if *every* provider fails. The log prints `Routing attempt via '<provider>'` per hop (and `ran via fallback provider …` when it recovers).
 
-Override the order with the repo variable **`GATEWAY_ORDER`** (space-separated names), or pin a single provider (which disables failover) by setting `gateway.provider` to `direct`/`bankr`/`openrouter`/`usepod`/`venice`/`surplus`/`grok`/`glm`/`hivemindos` explicitly.
+Override the order with the repo variable **`GATEWAY_ORDER`** (space-separated names), or pin a single provider (which disables failover) by setting `gateway.provider` to `direct`/`bankr`/`openrouter`/`orcarouter`/`usepod`/`venice`/`surplus`/`grok`/`glm`/`hivemindos` explicitly.
 
 **Direct (`provider: direct`)** - the two Anthropic-native modes from [Authentication](#authentication) (Claude subscription via `CLAUDE_CODE_OAUTH_TOKEN`, Anthropic API via `ANTHROPIC_API_KEY`), no middleman. Point `ANTHROPIC_API_KEY` at any Anthropic-compatible endpoint with the `ANTHROPIC_BASE_URL` variable.
 
@@ -231,6 +231,7 @@ Override the order with the repo variable **`GATEWAY_ORDER`** (space-separated n
 |---------|--------|-------|
 | <img src="https://icons.duckduckgo.com/ip3/bankr.bot.ico" width="16" valign="middle"> [Bankr](https://docs.bankr.bot/llm-gateway/overview) | `BANKR_LLM_KEY` | Discounted Opus access |
 | <img src="https://icons.duckduckgo.com/ip3/openrouter.ai.ico" width="16" valign="middle"> [OpenRouter](https://openrouter.ai) | `OPENROUTER_API_KEY` | Anthropic-native passthrough; lowest-risk option |
+| <img src="https://icons.duckduckgo.com/ip3/orcarouter.ai.ico" width="16" valign="middle"> [OrcaRouter](https://docs.orcarouter.ai/introduction) | `ORCAROUTER_API_KEY` | Anthropic-native passthrough to `https://api.orcarouter.ai` (no `/v1`; Claude Code appends `/v1/messages`). Keys start with `sk-orca-` and are created in the OrcaRouter console under API Keys ([get an API key](https://docs.orcarouter.ai/getting-started/get-api-key)). Defaults: `anthropic/claude-opus-5.5`, `anthropic/claude-sonnet-5.5`, `anthropic/claude-haiku-4.5`. Override with `ORCAROUTER_MODEL`, or per tier with `ORCAROUTER_MODEL_OPUS` / `ORCAROUTER_MODEL_SONNET` / `ORCAROUTER_MODEL_HAIKU` (a per-tier variable wins). Under `auto`, `orcarouter` sits immediately after `openrouter`. Pin with `gateway.provider: orcarouter`. |
 | <img src="https://icons.duckduckgo.com/ip3/usepod.ai.ico" width="16" valign="middle"> [UsePod](https://usepod.ai) | `USEPOD_TOKEN` | Solana marketplace; token is embedded in the base URL, keep it secret |
 | <img src="https://icons.duckduckgo.com/ip3/venice.ai.ico" width="16" valign="middle"> [Venice](https://venice.ai) | `VENICE_API_KEY` | Privacy-first; OpenAI-compatible, bridged via a per-run [claude-code-router](https://github.com/musistudio/claude-code-router) sidecar. Point it at any Venice-compatible endpoint with the `VENICE_BASE_URL` repo variable |
 | <img src="https://icons.duckduckgo.com/ip3/surplusintelligence.ai.ico" width="16" valign="middle"> [Surplus](https://surplusintelligence.ai) | `SURPLUS_API_KEY` | Routed via The Bridge; settles in USDC on Base - fund the wallet + `approve()` once before use |

@@ -9,6 +9,14 @@
 export const GATEWAY_REGISTRY = {
   bankr: { label: 'Bankr', secretName: 'BANKR_LLM_KEY', prefixes: ['bk_'], domain: 'bankr.bot' },
   openrouter: { label: 'OpenRouter', secretName: 'OPENROUTER_API_KEY', prefixes: ['sk-or-'], domain: 'openrouter.ai' },
+  // OrcaRouter keys are `sk-orca-`, which also starts with OpenRouter's `sk-or-`.
+  // Prefix detection must prefer the longer match (connect-detect, auth-provider).
+  orcarouter: {
+    label: 'OrcaRouter',
+    secretName: 'ORCAROUTER_API_KEY',
+    prefixes: ['sk-orca-'],
+    domain: 'orcarouter.ai',
+  },
   // UsePod and Venice have no distinctive key/token prefix, so they can't be
   // detected from the key alone — they must be pinned explicitly (`diel-cloud config
   // set gateway <provider>`). (UsePod's token is embedded in the base URL by the

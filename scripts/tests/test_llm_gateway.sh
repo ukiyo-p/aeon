@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the glm, openrouter, grok, surplus, venice and hivemindos arms of scripts/llm-gateway.sh.
+# Tests for the glm, openrouter, orcarouter, grok, surplus, venice and hivemindos arms of scripts/llm-gateway.sh.
 # The shim is SOURCED by the workflow, so these tests source it too. Each case
 # runs in a subshell so exported CLAUDE_CODE_* / ANTHROPIC_* vars don't leak.
 # Run: bash scripts/tests/test_llm_gateway.sh
@@ -220,6 +220,97 @@ if missing:
     sys.exit(1)
 PY
 
+# Same rule for the OrcaRouter overrides: a step that already passes the other
+# gateway model vars has to pass these, or a repo variable never reaches the arm.
+python3 - "$(runner_workflow .)" <<'PY' && pass "workflows: ORCAROUTER model vars wired wherever the gateway model vars are" \
+  || bad "workflows: ORCAROUTER model vars wired wherever the gateway model vars are"
+import sys, yaml
+want = {
+    "ORCAROUTER_API_KEY": "${{ secrets.ORCAROUTER_API_KEY }}",
+    "ORCAROUTER_MODEL": "${{ vars.ORCAROUTER_MODEL }}",
+    "ORCAROUTER_MODEL_OPUS": "${{ vars.ORCAROUTER_MODEL_OPUS }}",
+    "ORCAROUTER_MODEL_SONNET": "${{ vars.ORCAROUTER_MODEL_SONNET }}",
+    "ORCAROUTER_MODEL_HAIKU": "${{ vars.ORCAROUTER_MODEL_HAIKU }}",
+}
+missing = []
+for wf in (sys.argv[1], ".github/workflows/messages.yml"):
+    doc = yaml.safe_load(open(wf, encoding="utf-8"))
+    for job_name, job in (doc.get("jobs") or {}).items():
+        for step in job.get("steps") or []:
+            env = step.get("env") or {}
+            if "GLM_MODEL" not in env:
+                continue
+            for key, value in want.items():
+                if env.get(key) != value:
+                    missing.append(f"{wf}:{job_name}/{step.get('name', '?')} lacks {key}")
+if missing:
+    print("missing OrcaRouter env:", *missing, sep="\n  ", file=sys.stderr)
+    sys.exit(1)
+PY
+
+# --- orcarouter arm --------------------------------------------------------
+# Native Anthropic surface. No network: the arm only exports env.
+orca_src() {  # prints MODEL after the arm resolves it
+  ( unset ORCAROUTER_MODEL ORCAROUTER_MODEL_OPUS ORCAROUTER_MODEL_SONNET ORCAROUTER_MODEL_HAIKU
+    export GATEWAY=orcarouter ORCAROUTER_API_KEY=sk-orca-test MODEL="$1"
+    # shellcheck disable=SC1090
+    source "$GW" >/dev/null
+    printf '%s' "$MODEL" )
+}
+[ "$(orca_src claude-sonnet-5-5)" = "anthropic/claude-sonnet-5.5" ] \
+  && pass "orcarouter: sonnet tier → anthropic/claude-sonnet-5.5" \
+  || bad "orcarouter: sonnet tier → anthropic/claude-sonnet-5.5 (got $(orca_src claude-sonnet-5-5))"
+[ "$(orca_src claude-opus-5-5)" = "anthropic/claude-opus-5.5" ] \
+  && pass "orcarouter: opus tier → anthropic/claude-opus-5.5" \
+  || bad "orcarouter: opus tier → anthropic/claude-opus-5.5 (got $(orca_src claude-opus-5-5))"
+[ "$(orca_src claude-haiku-4-5-20251001)" = "anthropic/claude-haiku-4.5" ] \
+  && pass "orcarouter: haiku tier → anthropic/claude-haiku-4.5" \
+  || bad "orcarouter: haiku tier → anthropic/claude-haiku-4.5 (got $(orca_src claude-haiku-4-5-20251001))"
+( unset ORCAROUTER_MODEL ORCAROUTER_MODEL_OPUS ORCAROUTER_MODEL_SONNET ORCAROUTER_MODEL_HAIKU \
+    ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_CUSTOM_HEADERS
+  export GATEWAY=orcarouter ORCAROUTER_API_KEY=sk-orca-test MODEL=claude-sonnet-5-5
+  # A leftover OpenRouter bearer token must not survive into this arm.
+  export ANTHROPIC_AUTH_TOKEN=leftover CLAUDE_CODE_OAUTH_TOKEN=leftover ANTHROPIC_CUSTOM_HEADERS='X-Title: leftover'
+  # shellcheck disable=SC1090
+  source "$GW" >/dev/null
+  [ "$ANTHROPIC_BASE_URL" = "https://api.orcarouter.ai" ] \
+    && [ "$ANTHROPIC_API_KEY" = "sk-orca-test" ] \
+    && [ -z "${ANTHROPIC_AUTH_TOKEN:-}" ] \
+    && [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] \
+    && [ -z "${ANTHROPIC_CUSTOM_HEADERS:-}" ]
+) && pass "orcarouter: routes to the bare host with the API key and clears other auth" \
+  || bad "orcarouter: routes to the bare host with the API key and clears other auth"
+( export GATEWAY=orcarouter ORCAROUTER_API_KEY=sk-orca-test MODEL=claude-sonnet-5-5 \
+    ORCAROUTER_MODEL=vendor/shared ORCAROUTER_MODEL_SONNET=vendor/sonnet
+  unset ORCAROUTER_MODEL_OPUS ORCAROUTER_MODEL_HAIKU
+  # shellcheck disable=SC1090
+  source "$GW" >/dev/null
+  [ "$MODEL" = "vendor/sonnet" ] \
+    && [ "$ANTHROPIC_DEFAULT_OPUS_MODEL" = "vendor/shared" ] \
+    && [ "$ANTHROPIC_DEFAULT_HAIKU_MODEL" = "vendor/shared" ]
+) && pass "orcarouter: per-tier var wins over ORCAROUTER_MODEL" \
+  || bad "orcarouter: per-tier var wins over ORCAROUTER_MODEL"
+( unset ORCAROUTER_API_KEY
+  export GATEWAY=orcarouter MODEL=claude-sonnet-5-5
+  # shellcheck disable=SC1090
+  err=$(source "$GW" 2>&1) && exit 1
+  grep -q 'ORCAROUTER_API_KEY' <<<"$err"
+) && pass "orcarouter: missing secret fails and names ORCAROUTER_API_KEY" \
+  || bad "orcarouter: missing secret fails and names ORCAROUTER_API_KEY"
+( export GATEWAY=auto ORCAROUTER_API_KEY=sk-orca-test
+  unset CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY OPENROUTER_API_KEY BANKR_LLM_KEY USEPOD_TOKEN VENICE_API_KEY SURPLUS_API_KEY XAI_API_KEY GLM_API_KEY ZAI_API_KEY HIVEMINDOS_CREDIT_TOKEN
+  # shellcheck disable=SC1090
+  out=$(source "$GW")
+  grep -q "gateway=auto resolved to 'orcarouter'" <<<"$out" \
+    && grep -q 'Routing through OrcaRouter' <<<"$out"
+) && pass "gateway=auto resolves to orcarouter and prints the routing notice" \
+  || bad "gateway=auto resolves to orcarouter and prints the routing notice"
+( export GATEWAY=auto OPENROUTER_API_KEY=sk-or-test ORCAROUTER_API_KEY=sk-orca-test DIELCLOUD_LIST_CANDIDATES=1
+  unset CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY
+  [ "$(bash "$GW")" = "openrouter orcarouter" ]
+) && pass "gateway=auto ranks openrouter ahead of orcarouter" \
+  || bad "gateway=auto ranks openrouter ahead of orcarouter (got $(GATEWAY=auto OPENROUTER_API_KEY=x ORCAROUTER_API_KEY=y DIELCLOUD_LIST_CANDIDATES=1 bash "$GW"))"
+
 # --- hivemindos arm --------------------------------------------------------
 # A sidecar arm, so DIELCLOUD_GATEWAY_DRY_RUN stands in for ccr: it prints the
 # sidecar line these cases assert on and never touches the network.
@@ -273,7 +364,7 @@ hm_src() {
 
 # 11. gateway=auto picks it up when the credit token is the only credential set.
 ( export DIELCLOUD_GATEWAY_DRY_RUN=1 GATEWAY=auto DIELCLOUD_LIST_CANDIDATES=1 HIVEMINDOS_CREDIT_TOKEN=test-token
-  unset CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY OPENROUTER_API_KEY BANKR_LLM_KEY USEPOD_TOKEN VENICE_API_KEY SURPLUS_API_KEY XAI_API_KEY GLM_API_KEY ZAI_API_KEY
+  unset CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY OPENROUTER_API_KEY ORCAROUTER_API_KEY BANKR_LLM_KEY USEPOD_TOKEN VENICE_API_KEY SURPLUS_API_KEY XAI_API_KEY GLM_API_KEY ZAI_API_KEY
   [ "$(bash "$GW")" = "hivemindos" ]
 ) && pass "gateway=auto resolves to hivemindos on the credit token alone" \
   || bad "gateway=auto resolves to hivemindos on the credit token alone"

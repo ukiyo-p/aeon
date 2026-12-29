@@ -43,6 +43,12 @@ export const BUILTIN_SECRETS: Omit<Secret, 'isSet'>[] = [
     description:
       'OpenRouter API key (sk-or-...) - dual purpose: (1) routes Claude Code through openrouter.ai (a gateway provider), and (2) the shared fallback auth for the codex, pi, vibe and kimi harnesses, which all run on OpenRouter via run-harness. One key covers all four. Create at openrouter.ai/keys',
   },
+  {
+    name: 'ORCAROUTER_API_KEY',
+    group: 'Core',
+    description:
+      'OrcaRouter API key (sk-orca-...) - routes Claude Code through api.orcarouter.ai (the orcarouter gateway). Create one in the OrcaRouter console under API Keys (docs.orcarouter.ai/getting-started/get-api-key). Optional repo variables: ORCAROUTER_MODEL, and per-tier ORCAROUTER_MODEL_OPUS / ORCAROUTER_MODEL_SONNET / ORCAROUTER_MODEL_HAIKU.',
+  },
   // Native harness auth - each run-harness harness can use its own provider.
   // OAuth captures are set by `diel-cloud auth --harness <h>` or the dashboard's
   // Connect button, which drives the CLI login and stores the captured session.
