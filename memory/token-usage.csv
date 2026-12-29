@@ -204,3 +204,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-29,auto-merge,deepseek/deepseek-v4.1-flash,63738,3391,433152,0
 2026-12-29,pr-review,z-ai/glm-5.3-flash,76477,3846,1240960,0
 2026-12-29,pr-rework,deepseek/deepseek-v4.1-flash-1214,5353132,24524,5282688,0
+2026-12-29,auto-merge,deepseek/deepseek-v4.1-flash,72854,3716,256768,0
