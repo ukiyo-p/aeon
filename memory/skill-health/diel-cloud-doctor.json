@@ -1,8 +1,8 @@
 {
   "skill": "diel-cloud-doctor",
-  "last_analyzed": "2026-12-28T22:17:50Z",
+  "last_analyzed": "2026-12-29T02:56:44Z",
   "quality_score": 4,
-  "assessment": "Accurate, verifiable clean-scan report: all claims (no aeon.yml/.mcp.json, validate-config.js PASS, 96 skills, 10 enabled) match the repo, per-check results itemized, and silence on clean config matches the skill's notify-only-on-problems contract.",
+  "assessment": "Clean 12-check config lint with concrete, verifiable evidence (96 skills/0 duplicates per validate-config.js, 10 enabled resolving, no .mcp.json or aeon.yml, prior 2026-12-28 clean log) and correct silence-on-clean behavior; no findings and no fabrications, though inherently a no-op report.",
   "flags": [],
   "avg_score": 4,
   "history": [
@@ -10,6 +10,13 @@
       "date": "2026-12-28",
       "score": 4,
       "ts": "2026-12-28T22:17:50Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 4,
+      "ts": "2026-12-29T02:56:44Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }
