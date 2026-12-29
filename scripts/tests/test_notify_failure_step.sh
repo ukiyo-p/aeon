@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The "Queue failure notification" step of aeon.yml queues a critical card when a
+# The "Queue failure notification" step of diel-cloud.yml queues a critical card when a
 # skill run fails, so a killed/timed-out agent (which never ran ./notify) still
 # produces a Slack/etc. notification via the existing delivery step. Pins the
 # notify-queue payload schema (scripts/notify.sh), the sha256 dedup hash, the
@@ -9,7 +9,9 @@
 # Run:  bash scripts/tests/test_notify_failure_step.sh
 set -uo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-WF="$REPO/.github/workflows/aeon.yml"
+# shellcheck source=scripts/tests/lib/runner-paths.sh
+. "$REPO/scripts/tests/lib/runner-paths.sh"
+WF="$(runner_workflow "$REPO")"
 HAVE_YQ=0; command -v yq >/dev/null 2>&1 && HAVE_YQ=1
 if [ "$HAVE_YQ" = 0 ] && ! python3 -c 'import yaml' 2>/dev/null; then
   echo "SKIP - needs yq or python3+PyYAML"; exit 0
@@ -71,7 +73,7 @@ run_queue() {
   rm -rf "$TMP/w"; mkdir -p "$TMP/w/pending"
   [ "${NO_SIG:-0}" = 1 ] || printf 'error: harness run exceeded --timeout 1800s' > "$TMP/w/skill-error.txt"
   ( cd "$TMP/w" && env -u NOTIFY_ON_FAILURE \
-      AEON_PENDING_DIR="$TMP/w/pending" SKILL=feature RUN_HARNESS=qwen \
+      DIELCLOUD_PENDING_DIR="$TMP/w/pending" AEON_PENDING_DIR="$TMP/w/pending" SKILL=feature RUN_HARNESS=qwen \
       SKILL_MODEL=qwen3.8-max RUN_URL="$RUN_URL" \
       SKILL_ERROR_FILE="$TMP/w/skill-error.txt" \
       "$@" bash --noprofile --norc "$TMP/queue.sh" ) > "$TMP/out" 2>&1
@@ -127,7 +129,7 @@ STUB
 ( cd "$TMP/w" && env -u TELEGRAM_BOT_TOKEN -u TELEGRAM_CHAT_ID -u SLACK_WEBHOOK_URL \
     -u BUZZ_PRIVATE_KEY -u BUZZ_CHANNEL_ID -u RESEND_API_KEY -u NOTIFY_EMAIL_TO \
     DISCORD_WEBHOOK_URL="https://discord.example/hook" \
-    AEON_PENDING_DIR="$TMP/w/pending" SKILL_NAME=feature HANDOFF_DIR="$TMP/handoff" \
+    DIELCLOUD_PENDING_DIR="$TMP/w/pending" AEON_PENDING_DIR="$TMP/w/pending" SKILL_NAME=feature HANDOFF_DIR="$TMP/handoff" \
     bash --noprofile --norc "$TMP/deliver.sh" ) > "$TMP/deliver-out" 2>&1
 H="$(find "$TMP/handoff" -name '*.json' | head -n 1)"
 if [ -n "$PHASH" ] && [ -n "$H" ] && [ "$(jq -r '.hash' "$H")" = "$PHASH" ]; then
