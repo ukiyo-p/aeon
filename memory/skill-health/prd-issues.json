@@ -1,7 +1,10 @@
 {
-  "assessment": "Seven real, dependency-ordered issues filed against the PRD's actual gaps (verified #91-#97 exist on ukiyo-p/ukiyo with matching titles), with clear priorities, complexity, blockers, overlap reasoning against existing queue items, and explicit open decisions flagged for the operator.",
-  "avg_score": 3.56,
+  "skill": "prd-issues",
+  "last_analyzed": "2026-12-29T03:28:19Z",
+  "quality_score": 4,
+  "assessment": "Legitimate zero-new-issues run executed per the skill contract: PRD read in full, 36 open + 16 closed issues inspected, clause-by-clause coverage mapping to specific issue numbers, deferred/human-gated items and an operator label-gap flag — corroborated by the on-disk memory log.",
   "flags": [],
+  "avg_score": 3.58,
   "history": [
     {
       "date": "2026-11-29",
@@ -125,9 +128,13 @@
       "ts": "2026-12-27T21:39:16Z",
       "harness": "qwen",
       "model": "qwen3.8-max"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 4,
+      "ts": "2026-12-29T03:28:19Z",
+      "harness": "qwen",
+      "model": "qwen3.8-max"
     }
-  ],
-  "last_analyzed": "2026-12-27T21:39:16Z",
-  "quality_score": 5,
-  "skill": "prd-issues"
+  ]
 }
