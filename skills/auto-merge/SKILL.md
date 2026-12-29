@@ -96,11 +96,11 @@ A PR merges only when every one of the following holds:
      ```bash
      gh pr view NUMBER -R owner/repo --json state,mergeCommit --jq '[.state, (.mergeCommit.oid // "")] | @tsv'
      ```
-     Only `MERGED` with a commit SHA is a merge: report that SHA, never one inferred from the command output. `OPEN` means it was queued: log `QUEUED #N`, record `last_outcome: queued`, and report it as queued, not merged. Any other result, or a failed lookup, is logged as `MERGE_UNCONFIRMED #N` and reported as such. Both count toward `MAX_AUTO_MERGE`: a merge was attempted and GitHub accepted the command, so the cap still bounds how much this run can send to `main`.
+     Only `MERGED` with a commit SHA is a merge: report that SHA, never one inferred from the command output. `OPEN` means it was queued: log `QUEUED #N`, record `last_outcome: queued`, and report it as queued, not merged. The pull request stays open while the merge queue holds it, waiting to merge into the base branch. Any other result, or a failed lookup, is logged as `MERGE_UNCONFIRMED #N` and reported as such. `MERGED` and `QUEUED` both count toward `MAX_AUTO_MERGE`: a merge was attempted and GitHub accepted the command, so the cap still bounds how much this run can send to `main`. A confirmed `QUEUED` outcome is notified in step 5. `MERGE_UNCONFIRMED` is not.
      Increment `state.prs["<owner>/<repo>#<N>"].attempts` on every attempt regardless of outcome. Set `first_seen` if absent. Reset to 0 (delete the entry) for PRs that no longer appear in the open list (already merged or closed since the last run).
      If the merge fails (non-zero exit), capture stderr and log `MERGE_FAIL #N: <stderr>`. Record `last_outcome: merge_failed` and `last_error: <stderr ≤200 chars>` on the state entry. A failed merge does NOT count toward the per-run `MAX_AUTO_MERGE` cap — continue to the next qualifying PR. A PR whose `attempts` has reached 3 is filtered out in step 3 with `SKIP:retry-cap:3-attempts`; surface it in step 5b instead of retrying.
 
-5. **Send a notification** via `./notify` only when at least one real (non-dry-run) merge succeeded **or** at least one PR has hit the retry cap (5b below). No merges and no cap hits → no notification, just a log entry.
+5. **Send a notification** via `./notify` when at least one real (non-dry-run) merge succeeded, **or** at least one PR was confirmed `QUEUED`, **or** at least one PR has hit the retry cap (5b below). A dry run sends no notification. No merges, no queued PRs, and no cap hits → no notification, just a log entry. Put every section that fired into one message. A queued PR is not a merge: do not report a merge SHA for it, and do not say the queue is cleared.
 
    5a. **At least one merge succeeded:**
    ```
@@ -110,7 +110,15 @@ A PR merges only when every one of the following holds:
    Queue cleared. Self-improve cycle unblocked.
    ```
 
-   5b. **Retry cap reached on ≥1 PR** (`AUTO_MERGE_RETRY_CAP`) — include in the same message if both fire, otherwise stand-alone:
+   5c. **At least one PR was confirmed `QUEUED`:**
+   ```
+   **Auto Merge - ${today}**
+   Queued N PR(s) on owner/repo:
+   - #123: PR title (+45/-12, by @author) - queued for main; still open, waiting to merge into the base branch
+   ```
+   Use the PR's actual `baseRefName`. Do not describe a queued PR as merged or closed.
+
+   5b. **Retry cap reached on ≥1 PR** (`AUTO_MERGE_RETRY_CAP`) — include in the same message if it fires with 5a or 5c, otherwise stand-alone:
    ```
    **Auto Merge - retry cap**
    Hit retry cap (3 attempts) on:

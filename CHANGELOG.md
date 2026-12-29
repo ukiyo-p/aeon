@@ -23,6 +23,8 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **`auto-merge` notifies when a PR is queued.** A merge-queue repo leaves the PR open until the queue merges it into the base branch, and the skill previously stayed silent unless GitHub had already reported `MERGED`. A confirmed `QUEUED` outcome now sends the same kind of notification as a merge, without claiming a merge SHA.
+
 - **`auto-merge` confirms `mergeStateStatus` per PR.** `gh pr list --json mergeStateStatus` and a bulk GraphQL pull-request query can report `BLOCKED` for a PR that `gh pr view` reports as `CLEAN`, so the skill skipped mergeable PRs and described the skip as a CODEOWNER review. `scripts/auto-merge-state.sh` reads each PR with `gh pr view`, retries `UNKNOWN` once, and the skill gates on that confirmed status.
 
 - **`issue-sweep.sh` keeps `gh` JSON free of ANSI for parsers.** Same guard as `feature-pick-issue.sh`: clear `GH_FORCE_TTY` / `CLICOLOR_FORCE` and set `NO_COLOR=1` on every `gh` call so colored `--json` cannot break `jq` / `JSON.parse`.
