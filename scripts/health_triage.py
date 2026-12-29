@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-health_triage — decide when a skill's health warrants a votable Issue, and rank the
+health_triage - decide when a skill's health warrants a votable Issue, and rank the
 open ones for the repair loop (hardening §7).
 
 Two pure decisions, kept testable:
   - needs_comment(record): post to the skill's health Issue ONLY on a regression
-    (score < 3, or a failure flag). A clean run says nothing — no Issue spam,
+    (score < 3, or a failure flag). A clean run says nothing - no Issue spam,
     mirroring how heartbeat notifies on state change only.
   - prioritize(records): rank open health items by human VOTES first, then severity,
     so self-improve / skill-repair fix what people care about + what's worst.

@@ -1,5 +1,5 @@
 /**
- * Diel Cloud — Telegram instant-delivery webhook.
+ * Diel Cloud - Telegram instant-delivery webhook.
  *
  * A Cloudflare Worker that receives Telegram webhook updates and relays them to
  * your Diel Cloud fork via a GitHub `repository_dispatch`. The "Messages" workflow
@@ -7,7 +7,7 @@
  * waiting up to 5 minutes for the next poll.
  *
  * It classifies each update the same way the poller does, so instant mode gets the
- * full inbound feature set — NOT just plain messages:
+ * full inbound feature set - NOT just plain messages:
  *   • inline-button taps   -> event_type "telegram-callback" (snooze/mute/re-run…)
  *   • replies to a prompt   -> event_type "telegram-reply"    (force_reply follow-ups)
  *   • /slash + /start links -> event_type "telegram-command"  (dispatched, no LLM)
@@ -18,7 +18,7 @@
  *   • widget taps           -> widget_query: refresh the panel or re-run a skill
  * The repo-side `route` job runs scripts/telegram-route.sh for the first three.
  *
- * Each user deploys this into their OWN Cloudflare account — there is no shared
+ * Each user deploys this into their OWN Cloudflare account - there is no shared
  * infrastructure and no credential custody. See README.md for deployment.
  * Redeploy after updating this file to pick up command/button routing.
  *
@@ -30,9 +30,9 @@
  *                             it to your numeric user id when TELEGRAM_CHAT_ID is a
  *                             group, so a non-owner member can't drive the bot by
  *                             tapping a posted button. Buttons fail closed until set.
- *   TELEGRAM_WEBHOOK_SECRET   shared secret for setWebhook(secret_token) — required
+ *   TELEGRAM_WEBHOOK_SECRET   shared secret for setWebhook(secret_token) - required
  *   GITHUB_REPO               "owner/repo" of your Diel Cloud fork
- *   GITHUB_TOKEN              GitHub PAT — fine-grained with Contents: read/write
+ *   GITHUB_TOKEN              GitHub PAT - fine-grained with Contents: read/write
  *                             and Actions: read/write on your fork (or classic `repo`)
  *   REPLAY_GUARD              Workers KV namespace binding (see wrangler.toml)
  */
@@ -46,7 +46,7 @@ const handler = {
       return new Response("diel-cloud telegram webhook: ok", { status: 200 });
     }
 
-    // Reject forged requests — require a shared secret on every call. Telegram
+    // Reject forged requests - require a shared secret on every call. Telegram
     // echoes the secret passed to setWebhook(secret_token) in this header.
     if (
       !env.TELEGRAM_WEBHOOK_SECRET ||
@@ -64,12 +64,12 @@ const handler = {
 
     // --- Replay guard -------------------------------------------------------
     // Telegram redelivers an update (same update_id) when our previous response
-    // wasn't a prompt 200 — a slow dispatch, a transient 5xx from GitHub, a
+    // wasn't a prompt 200 - a slow dispatch, a transient 5xx from GitHub, a
     // network blip on either side. Without a check here, every redelivery
     // re-dispatches: a slash command runs twice, a button tap fires its action
     // twice. `update_id` is present on every Update regardless of sub-type
     // (message, callback_query, ...), so one KV key covers every
-    // path through this handler — despite the comment already in `dispatch()`
+    // path through this handler - despite the comment already in `dispatch()`
     // below claiming this, nothing actually checked it before this change.
     //
     // Workers KV is used because it works on the documented workers.dev target;
@@ -93,7 +93,7 @@ const handler = {
 
     // Only remember a genuine success. A failed dispatch (502, see below) must
     // stay un-cached so Telegram's own retry can still get through and succeed
-    // — caching a failure would turn a transient error into a permanently
+    // - caching a failure would turn a transient error into a permanently
     // dropped update.
     if (dedupeKey && env.REPLAY_GUARD && response.status === 200) {
       ctx.waitUntil(env.REPLAY_GUARD.put(dedupeKey, "1", { expirationTtl: 300 }));
@@ -111,7 +111,7 @@ async function handleUpdate(env, update) {
   // user. Defaults to the chat id, which is exactly the owner's id in a 1:1 DM
   // (chat.id == user.id there), so DM setups need no extra config. In a group the
   // negative chat id never equals a positive user id, so buttons fail closed until
-  // TELEGRAM_ALLOWED_USER_ID is set — stopping any group member from commanding
+  // TELEGRAM_ALLOWED_USER_ID is set - stopping any group member from commanding
   // the bot just by tapping a posted button.
   const ownerUid = String(env.TELEGRAM_ALLOWED_USER_ID || env.TELEGRAM_CHAT_ID);
 
@@ -157,7 +157,7 @@ async function handleUpdate(env, update) {
   if (String(message.chat?.id) !== owner || String(message.from?.id) !== ownerUid) {
     // Keep the bot's reply rate high (BotFather flags "too few replies") without
     // acting on strangers. Private chats only, to avoid replying into groups.
-    // The reply only goes out when the whole chat is a non-owner private DM — never
+    // The reply only goes out when the whole chat is a non-owner private DM - never
     // to a non-owner member inside the owner's own group (that would be chat noise).
     if (message.chat?.type === "private" && String(message.chat?.id) !== owner) {
       await sendMessage(env, message.chat.id, "This bot is private.");
@@ -177,11 +177,11 @@ async function handleUpdate(env, update) {
   if (/^\/panel(@[A-Za-z0-9_]+)?\s*$/i.test(message.text)) {
     return sendPanel(env, message.chat, ownerUid);
   }
-  // Slash command or /start deep link — routed with no LLM in the loop.
+  // Slash command or /start deep link - routed with no LLM in the loop.
   if (message.text.startsWith("/")) {
     return dispatch(env, "telegram-command", { ...base, text: message.text });
   }
-  // Plain text — the agent interprets it (messages.yml runs the configured
+  // Plain text - the agent interprets it (messages.yml runs the configured
   // harness: claude or grok).
   return dispatch(env, "telegram-message", {
     ...base,
@@ -195,7 +195,7 @@ async function handleUpdate(env, update) {
 // sets OTEL_EXPORTER_OTLP_ENDPOINT (a Worker var/secret). The Node OTEL SDK does
 // not run on the Workers runtime, so this uses @microlabs/otel-cf-workers, which
 // wraps the fetch handler and also traces the outbound GitHub/Telegram calls as
-// child spans. Requires `nodejs_compat` (AsyncLocalStorage) — set in wrangler.toml.
+// child spans. Requires `nodejs_compat` (AsyncLocalStorage) - set in wrangler.toml.
 //
 // Worker env is per-request (not module scope), so the wrapped handler is built
 // lazily on the first request that has telemetry configured and cached in the
@@ -294,7 +294,7 @@ async function dispatch(env, eventType, clientPayload) {
     body: JSON.stringify({ event_type: eventType, client_payload: clientPayload }),
   });
   // On failure return non-2xx so Telegram retries later. On success return 200
-  // — fetch()'s replay guard then caches this update_id, so a redelivery after
+  // - fetch()'s replay guard then caches this update_id, so a redelivery after
   // a success is short-circuited instead of dispatching again.
   if (!res.ok) {
     return new Response(`dispatch failed: ${res.status}`, { status: 502 });

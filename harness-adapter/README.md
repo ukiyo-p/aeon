@@ -9,7 +9,7 @@ It is self-contained, so fixes land here directly. Three further harnesses
 per-harness reasons are recorded in the allowlist comment in
 `.github/workflows/diel-cloud.yml`.
 
-`run-harness` wraps each CLI behind one headless interface — Claude Code's: prompt
+`run-harness` wraps each CLI behind one headless interface - Claude Code's: prompt
 on stdin, flags mirroring `claude -p`, one JSON envelope on stdout. Swap the first
 argument, keep everything else. `.github/workflows/diel-cloud.yml` runs **every** skill
 through it, whichever harness is configured (claude is wrapped in the multi-provider
@@ -38,7 +38,7 @@ exit    0 ok · 3 abnormal model stop with no output · 124 timeout · other = e
 ```
 
 An abnormal stop (grok `stopReason=Cancelled`, codex `turn.failed`, …) with no
-output **fails the run** — partial or empty results are never emitted as success.
+output **fails the run** - partial or empty results are never emitted as success.
 
 ### Run visibility (stderr)
 
@@ -48,7 +48,7 @@ output **fails the run** — partial or empty results are never emitted as succe
   The scratch-write age is the hung-vs-working signal; short runs emit nothing.
 - **Failure evidence**: adapters register paths in `$RH_TMPDIR/rh-debug-files`
   (one per line, **before** the CLI invocation). A directory entry means "newest
-  regular file beneath" — e.g. qwen's chat JSONL, whose session id is only
+  regular file beneath" - e.g. qwen's chat JSONL, whose session id is only
   minted at runtime. On any non-zero exit, `run-harness` dumps a bounded tail of
   each registered file to stderr, every line prefixed `rh-debug: `, **before**
   the canonical error line (which stays last). The dump lands in the
@@ -92,7 +92,7 @@ The two newer adapters are:
 
 ¹ grok reports usage **only** on `--output-format streaming-json`, whose terminal
 `{"type":"end"}` event carries usage, `total_cost_usd` and `sessionId`; the adapter
-builds `.result` from `type=="text"` chunks only — never the interleaved
+builds `.result` from `type=="text"` chunks only - never the interleaved
 `type=="thought"` chain-of-thought.
 ² kimi exposes no token counts in its `-p`/json mode → usage normalizes to 0 (its
 stream carries none).
@@ -106,7 +106,7 @@ result validated, and one corrective retry runs. No native `--json-schema` flag
 exists on these.
 ⁶ codex calls MCP tools fine headlessly. This previously read "wired but
 approval-denied"; re-measured 2026-07-27 on codex-cli 0.144.6, the real blocker was
-a translation bug in `lib/mcp-translate.sh` — `env`/`headers` were emitted as JSON
+a translation bug in `lib/mcp-translate.sh` - `env`/`headers` were emitted as JSON
 objects, which codex (parsing `-c` values as TOML) rejects outright, killing the
 run before the model started. With inline tables emitted instead, a live Diel Cloud run
 invoked `glim_twitter_get` and returned data only the MCP server could supply.
@@ -164,11 +164,11 @@ ones by name. Proven in CI against a fake model and a fake stdio server (fast,
 ### Design notes
 
 **Read-only enforcement is hoisted into the dispatcher.** Only codex has a native
-kernel sandbox that actually holds; every other harness — claude, grok, pi, vibe,
-kimi, fx — runs read-only under `sandbox-exec` (macOS) or `bwrap` (Linux) with the
+kernel sandbox that actually holds; every other harness - claude, grok, pi, vibe,
+kimi, fx - runs read-only under `sandbox-exec` (macOS) or `bwrap` (Linux) with the
 workspace mounted read-only, so `--mode read-only` means the same thing on all twelve:
 *the repo physically cannot be mutated*, regardless of the model or its permission
-config. (vibe and kimi lean on this entirely — their headless modes have no
+config. (vibe and kimi lean on this entirely - their headless modes have no
 permission-layer gate of their own.)
 
 **Denied-tool semantics** are normalized to *deny-and-continue*: claude and codex
@@ -181,7 +181,7 @@ carrying just the delta in `AGENTS.md`, which every other harness reads.
 
 ## Field notes from live testing
 
-- **Codex strict-mode schemas** — OpenAI's response_format 400s on any object
+- **Codex strict-mode schemas** - OpenAI's response_format 400s on any object
   schema missing `additionalProperties: false`. Claude-style schemas don't carry
   it; the codex adapter patches schemas recursively, so one `--json-schema` string
   works identically everywhere.
@@ -190,17 +190,17 @@ carrying just the delta in `AGENTS.md`, which every other harness reads.
   sandbox like the others, and a `read-only holds` live test guards it.
 - **Read-only really holds**: codex answered *"this workspace is read-only"*; pi
   lost write/edit/bash to `--tools` subsetting; vibe/kimi are held by the wrapper
-  sandbox — no stray files, on any harness.
+  sandbox - no stray files, on any harness.
 - **Every harness then in the sweep but pi called live MCP tools** (2026-07-27
   sweep, glim.sh over streamable HTTP; pi gained built-in MCP in 0.99, see ⁹). Three of them needed a dispatcher fix first, and each failed
-  *silently* — the agent just reported the server "not connected" and quietly fell
+  *silently* - the agent just reported the server "not connected" and quietly fell
   back to raw HTTP, which reads as a working run: codex crashed on config load
   (footnote ⁶), grok never started the server in an untrusted checkout (⁷), and
   kimi sent unexpanded `${VAR}` placeholders (⁸). vibe worked untouched; pi
   had no MCP at the time. **Verify MCP by what the tool returned, not by whether
   the run went green.**
 - **Pi's minimalism is measurable**: the same one-line prompt consumed ~2.4k input
-  tokens on pi vs ~12k on codex — its sub-1k system prompt holds up.
+  tokens on pi vs ~12k on codex - its sub-1k system prompt holds up.
 
 ## Installing the harnesses
 
@@ -301,4 +301,4 @@ The normalize-to-Claude's-envelope pattern, the grok permission stance, and the
 thought-firewall come from [aeonfun/diel-cloud](https://github.com/aeonfun/diel-cloud)'s
 `run-grok.sh`.
 
-MIT — see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).

@@ -7,7 +7,7 @@ import { driveTtyLogin, captureHarnessCreds, setHarnessApiKey } from '../../../d
 import { grokLogin, storeGrokKey } from '../grok.ts'
 import { emit, c, fail, isDryRun, requireGh, requireInstanceRepo } from '../output.ts'
 
-const USAGE = `diel-cloud auth — set how the agent authenticates in CI
+const USAGE = `diel-cloud auth - set how the agent authenticates in CI
 
 Claude harness (default):
   diel-cloud auth --harness claude-code   Mint a Claude OAuth token via \`claude setup-token\` (alias: --oauth)
@@ -36,8 +36,8 @@ Other harnesses (--harness grok|codex|kimi|pi|vibe|fx|cursor|hermes|droid|qwen|c
 Options:
   --harness <h>       claude-code | grok | codex | kimi | pi | vibe | fx | cursor | hermes | droid | qwen | cmd (omit for claude-code)
   --github            Copy \`gh auth token\` into GH_GLOBAL
-  --provider <slug>   Force a gateway (bankr, openrouter, venice, …) — Claude only
-  --base-url <url>    Custom HTTPS base URL (API-key auth only) — Claude only
+  --provider <slug>   Force a gateway (bankr, openrouter, venice, …) - Claude only
+  --base-url <url>    Custom HTTPS base URL (API-key auth only) - Claude only
   --dry-run           Show what would be set, without calling gh/the CLI
   --json              Machine-readable output`
 
@@ -140,7 +140,7 @@ export async function authCommand(argv: string[]) {
     // A key was given (or the harness only supports keys) → store it.
     if (key || !spec.oauth) {
       if (!spec.apiKey)
-        fail(`${harness} has no API-key path — run \`diel-cloud auth --harness ${harness}\` for its login flow`)
+        fail(`${harness} has no API-key path - run \`diel-cloud auth --harness ${harness}\` for its login flow`)
       if (!key) fail(`${harness} takes a provider API key: diel-cloud auth --harness ${harness} --key <…>`)
       const target = spec.apiKey.detect ? spec.apiKey.detect(key) : spec.apiKey.secret
       if (isDryRun())
@@ -169,7 +169,7 @@ export async function authCommand(argv: string[]) {
             `would run \`${spec.oauth!.cli} ${spec.oauth!.ttyArgs.join(' ')}\` → secret ${spec.oauth!.secret}`,
         ),
       )
-    console.log(c.dim(`Opening ${spec.oauth.cli} login — approve in your browser…`))
+    console.log(c.dim(`Opening ${spec.oauth.cli} login - approve in your browser…`))
     let res: { secret: string }
     try {
       driveTtyLogin(harness)
@@ -190,7 +190,7 @@ export async function authCommand(argv: string[]) {
   const body = { key, provider: values.provider, baseUrl: values['base-url'] }
 
   if (isDryRun()) {
-    // normalizeAuthConfig is pure — it tells us the resolved method/secret without
+    // normalizeAuthConfig is pure - it tells us the resolved method/secret without
     // touching gh or claude.
     let plan
     try {

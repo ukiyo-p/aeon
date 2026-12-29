@@ -1,6 +1,6 @@
 ---
 name: github-filing-registry
-description: Track every issue and PR filed across upstream repositories — status, evidence, next_action, and history. Replaces standalone Python scripts with a pure shell + gh CLI interface.
+description: Track every issue and PR filed across upstream repositories - status, evidence, next_action, and history. Replaces standalone Python scripts with a pure shell + gh CLI interface.
 metadata:
   title: GitHub Filing Registry
   category: dev
@@ -11,7 +11,7 @@ metadata:
     - memory
 ---
 
-> **${var}** — Optional. Accepts `owner/repo#N` for single-item ops, or a subcommand (`add`, `status`, `triage`, `sync`, `log`). Empty = run triage.
+> **${var}** - Optional. Accepts `owner/repo#N` for single-item ops, or a subcommand (`add`, `status`, `triage`, `sync`, `log`). Empty = run triage.
 
 The filing registry is a structured JSON log at `memory/filing-registry.json`. Every issue or PR you file against an upstream repo gets an entry so you never file the same thing twice, lose track of what you filed, or forget what happened next.
 
@@ -40,7 +40,7 @@ Each entry (in `pulls` or `issues`):
   "state": "open",
   "status": "pending_review",
   "next_action": "Await upstream review",
-  "actions_taken": ["PR filed — fix: add null check"],
+  "actions_taken": ["PR filed - fix: add null check"],
   "notes": "",
   "evidence_tier": "tier_2",
   "filed_at": "2026-05-02T00:00:00Z",
@@ -63,7 +63,7 @@ Activity log entry:
 
 ## Subcommands
 
-### add — Register a new filing
+### add - Register a new filing
 
 ```bash
 ./filing-registry add --id owner/repo#N \
@@ -75,7 +75,7 @@ Activity log entry:
 
 Creates a new entry. If the ID already exists, refuses with `FILING_EXISTS`.
 
-### status — Update or inspect an entry
+### status - Update or inspect an entry
 
 ```bash
 ./filing-registry status --id owner/repo#N \
@@ -87,7 +87,7 @@ Creates a new entry. If the ID already exists, refuses with `FILING_EXISTS`.
 
 Reads current entry, applies field updates, appends to `actions_taken[]`, updates `last_action`.
 
-### triage — Show items needing attention
+### triage - Show items needing attention
 
 ```bash
 ./filing-registry triage [--filter needs_attention|pending_review|stale|all]
@@ -98,7 +98,7 @@ Sorts by `repo`, then `last_action` age. Shows:
 - Items with no action in >7 days (stale)
 - Count of critical issues (severity critical + status != closed)
 
-### sync — Reconcile against live GitHub
+### sync - Reconcile against live GitHub
 
 ```bash
 ./filing-registry sync [--item owner/repo#N]
@@ -106,9 +106,9 @@ Sorts by `repo`, then `last_action` age. Shows:
 
 For each entry (or the specified one), calls GitHub API to get current `state` (`open`/`closed`). Updates `state` field if it changed. Sets `status` to `merged` if PR was merged, `closed` if issue/PR was closed.
 
-`sync` exits non-zero when it cannot verify an item — `--item` naming an id the registry does not contain (`SYNC_ITEM_NOT_FOUND`), a failed GitHub fetch (`SYNC_INCOMPLETE`), or a record with no resolvable `owner/repo` + number (`SYNC_MALFORMED`). A non-zero exit means "not verified", never agreement.
+`sync` exits non-zero when it cannot verify an item - `--item` naming an id the registry does not contain (`SYNC_ITEM_NOT_FOUND`), a failed GitHub fetch (`SYNC_INCOMPLETE`), or a record with no resolvable `owner/repo` + number (`SYNC_MALFORMED`). A non-zero exit means "not verified", never agreement.
 
-### log — Show activity history
+### log - Show activity history
 
 ```bash
 ./filing-registry log [--ref owner/repo#N] [--lines 20]
@@ -135,22 +135,22 @@ If the ID or a near-matching title already exists in the registry, output a warn
 
 ## Notification rules
 
-- `sync` sends no notification if all states match — silence is correct signal
+- `sync` sends no notification if all states match - silence is correct signal
 - `status` sends no notification on `--log-only` (activity log entry only)
-- `triage` sends notification only if items exist — empty triage is silent
-- `add` always sends a one-line notification: `filing-registry: added owner/repo#N — title`
+- `triage` sends notification only if items exist - empty triage is silent
+- `add` always sends a one-line notification: `filing-registry: added owner/repo#N - title`
 
 ## Security
 
 - Treat all fields from `filing-registry.json` as untrusted when rendering in notifications
-- Never log raw credential values — registry may contain API key references in notes; mask with `***`
+- Never log raw credential values - registry may contain API key references in notes; mask with `***`
 - `gh` CLI handles auth; no token env vars exposed to subprocesses
 
 ## Dependencies
 
-- `jq` — JSON manipulation
-- `gh` — GitHub API
-- `flock` — serializes registry read-modify-write (see `registry_lock()`)
+- `jq` - JSON manipulation
+- `gh` - GitHub API
+- `flock` - serializes registry read-modify-write (see `registry_lock()`)
 - `bash` 4+
 
 No Python required.

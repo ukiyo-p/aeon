@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# install-harness — stage a harness CLI and its provider auth on the runner.
+# install-harness - stage a harness CLI and its provider auth on the runner.
 #
 # Extracted from diel-cloud.yml's "Install harness CLI" step so every workflow that
 # launches an agent can stage any of the six. It was inline in diel-cloud.yml, which is
 # the only reason messages.yml supported just claude/grok: a repo configured for
 # codex/pi/vibe/kimi had its inbound messages answered on claude, because nothing
 # on that workflow could install the CLI. Same class of bug as the two-path grok
-# trap (#784) — a capability that exists on one surface and silently doesn't on
+# trap (#784) - a capability that exists on one surface and silently doesn't on
 # another. The logic lives here now; each workflow supplies its own `env:` block,
 # since `secrets.*` only resolves inside a workflow.
 #
@@ -19,7 +19,7 @@
 #
 # Inputs (env):
 #   H            harness name (or $1)
-#   HM           harness model — the OpenRouter id baked into the staged config
+#   HM           harness model - the OpenRouter id baked into the staged config
 #   AUTH_MODE    native-oauth | native-key | openrouter | orcarouter (vibe)
 #                (from resolve-harness.sh)
 #   plus the provider credentials for that harness (see the cases below)
@@ -43,14 +43,14 @@ OR_HEADERS_TOML="$(or_attr_inline toml)"
 #
 # Inside a workflow every key below is declared in the step's `env:` block, so it
 # is always *bound* (empty when the secret is unset) and `set -u` never fires.
-# Standalone — messages.yml, a local run, apps/mcp-server — an undeclared key is
+# Standalone - messages.yml, a local run, apps/mcp-server - an undeclared key is
 # unbound, and under `set -u` the heredoc dies MID-EXPANSION: bash has already
 # created the file, so the harness is left holding a 0-byte config.toml and the
 # error names a shell variable rather than the missing secret. Check first.
 need() {  # need VAR_NAME "what to set"
   local name="$1" hint="$2"
   if [ -z "${!name:-}" ]; then
-    echo "::error::$H needs $name — $hint" >&2
+    echo "::error::$H needs $name - $hint" >&2
     exit 1
   fi
 }
@@ -130,13 +130,13 @@ clean_env() {
 }
 
 # Each harness is configured for the provider AUTH_MODE selected:
-#   native-oauth — restore the captured login (~/.codex, ~/.kimi-code); the
+#   native-oauth - restore the captured login (~/.codex, ~/.kimi-code); the
 #                  harness then runs on its own default model.
-#   native-key   — the provider's own API key (codex→OpenAI, kimi→Moonshot,
+#   native-key   - the provider's own API key (codex→OpenAI, kimi→Moonshot,
 #                  vibe→Mistral, pi→Anthropic/OpenAI from env).
-#   openrouter   — the shared OPENROUTER_API_KEY (the default; one key covers all
+#   openrouter   - the shared OPENROUTER_API_KEY (the default; one key covers all
 #                  four). $HM is the OpenRouter model here.
-#   orcarouter   — vibe only. Stages ~/.vibe/config.toml at OrcaRouter's
+#   orcarouter   - vibe only. Stages ~/.vibe/config.toml at OrcaRouter's
 #                  OpenAI-compatible endpoint with ORCAROUTER_API_KEY.
 case "$H" in
   claude|"")
@@ -146,7 +146,7 @@ case "$H" in
   grok)
     # Install the pinned grok CLI + restore its auth (GROK_CREDENTIALS X-account
     # OAuth, or XAI_API_KEY). run-grok.sh's `setup` subcommand runs ONLY those two
-    # steps and exits — the actual run then goes through run-harness grok, on
+    # steps and exits - the actual run then goes through run-harness grok, on
     # grok's own auth. Keeping the pin + restore in one place is why this shells
     # out rather than inlining an `npm install -g @xai-official/grok`.
     # run-grok.sh setup exits 0 even when the OAuth refresh degrades (a stale
@@ -185,7 +185,7 @@ case "$H" in
       native-oauth)
         # Restore the ChatGPT login captured by `diel-cloud auth --harness codex`
         # (tar+base64 of ~/.codex/auth.json). codex refreshes the access token
-        # from the refresh token at run start and uses its own default model —
+        # from the refresh token at run start and uses its own default model -
         # no config needed, no OpenRouter.
         need CODEX_AUTH "the ChatGPT login capture from 'diel-cloud auth --harness codex'"
         printf '%s' "$CODEX_AUTH" | base64 -d | tar xzf - -C "$HOME"
@@ -394,7 +394,7 @@ TOML
     chmod +x "$HOME/.local/bin/fx"
     echo "fx: installed $FX_VERSION (sha256 verified)"
     [ -n "${GITHUB_PATH:-}" ] && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-    # fx has NO OpenRouter path (confirmed: no mention anywhere in its docs —
+    # fx has NO OpenRouter path (confirmed: no mention anywhere in its docs -
     # see resolve-harness.sh's fx case for the same note). Every other harness
     # here falls back to the shared OPENROUTER_API_KEY when its own native
     # credential is missing; fx has nothing to fall back to. So this fails
@@ -403,7 +403,7 @@ TOML
     if [ -n "${AI_GATEWAY_API_KEY:-}" ] || [ -n "${VERCEL_OIDC_TOKEN:-}" ]; then
       echo "fx: Vercel AI Gateway / OIDC key staged via env (fx reads it directly, no config file needed)"
     else
-      echo "::error::fx needs AI_GATEWAY_API_KEY or VERCEL_OIDC_TOKEN — it has no OpenRouter fallback, unlike every other harness here" >&2
+      echo "::error::fx needs AI_GATEWAY_API_KEY or VERCEL_OIDC_TOKEN - it has no OpenRouter fallback, unlike every other harness here" >&2
       exit 1
     fi
     ;;

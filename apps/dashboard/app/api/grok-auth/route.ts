@@ -7,7 +7,7 @@ import { ghSecretSet } from '@/lib/gh'
 import { syncGatewayProvider, syncHarness } from '@/lib/gateway'
 import { errorResponse, requireGh } from '@/lib/http'
 
-// One-click "Connect X account" for the Grok Build (`grok`) harness — the exact
+// One-click "Connect X account" for the Grok Build (`grok`) harness - the exact
 // parallel to the Claude subscription flow (app/api/auth: run `claude
 // setup-token`, capture the credential). Because the dashboard runs on the
 // operator's own machine, the route can drive the CLI directly.
@@ -82,14 +82,14 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as { key?: string }
     const key = typeof body.key === 'string' ? body.key.trim() : ''
 
-    // Path 1 — API key.
+    // Path 1 - API key.
     if (key) {
       ghSecretSet('XAI_API_KEY', key)
       await syncGatewayProvider() // XAI_API_KEY is also the Grok gateway secret
       return NextResponse.json({ ok: true, method: 'api-key', secret: 'XAI_API_KEY' })
     }
 
-    // Path 2 — one-click OAuth. Runs the browser flow, then captures the session.
+    // Path 2 - one-click OAuth. Runs the browser flow, then captures the session.
     const home = homedir()
     await grokLogin()
 
@@ -109,7 +109,7 @@ export async function POST(request: Request) {
 
     // GROK_CREDENTIALS is grok-CLI-only, so connecting the X account is an
     // unambiguous "use the grok harness" signal: switch harness to grok and push
-    // diel-cloud.yml — mirroring how setting a provider key auto-syncs the gateway.
+    // diel-cloud.yml - mirroring how setting a provider key auto-syncs the gateway.
     // (The API-key path above deliberately doesn't, since XAI_API_KEY is also a
     // gateway/tweet-skill secret.)
     const sync = await syncHarness('grok')

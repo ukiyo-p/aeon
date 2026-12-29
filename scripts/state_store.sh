@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# state_store — append-only run state on a GitHub Issue (hardening §3).
+# state_store - append-only run state on a GitHub Issue (hardening §3).
 #
 # Replaces the shared memory/cron-state.json file (rewritten + force-pushed with a
 # 5x rebase-retry + auto-conflict-resolver on every run) with conflict-free appends:
 # each run posts an immutable comment; canonical state is derived by folding them
-# (scripts/state_reduce.py). Concurrent runs never race — comments are independent.
+# (scripts/state_reduce.py). Concurrent runs never race - comments are independent.
 #
 # Repo: honors the GH_REPO env var (else gh's current-dir repo).
 # Usage:
@@ -42,7 +42,7 @@ _ensure() {
   local title="${1:?title required}" n
   # Search open OR closed. The ledger deliberately lives *closed* so it never
   # clutters the repo's open-issues list. Commenting on and reading a closed
-  # issue still work (only *locking* an issue blocks comments) — so a closed
+  # issue still work (only *locking* an issue blocks comments) - so a closed
   # issue is a perfectly good append-only store, just an invisible one.
   if ! n=$(_find_all "$title" | sort -n | head -1); then
     echo "state_store: issue search for '$title' failed; refusing to create a new ledger" >&2
@@ -60,7 +60,7 @@ _ensure() {
     fi
     # Reconcile: the search above and this create are not atomic, so a concurrent
     # _ensure for the same title can create its own issue in the gap. Re-list and
-    # converge every caller on the lowest matching issue number — GitHub Issues has
+    # converge every caller on the lowest matching issue number - GitHub Issues has
     # no create-if-absent primitive, so a transient duplicate can't be prevented,
     # but every caller from this point on lands on the same canonical issue instead
     # of the ledger permanently forking across two.
@@ -80,7 +80,7 @@ _append() {
 # prints the API error body on stdout and exits 1, so an unguarded capture hands
 # the filter {"message":"Resource not accessible by integration",...} rather than
 # nothing. A filter keyed on a value that is not a login matches no comment, and
-# "no trusted comment" folds to {} — indistinguishable from a ledger nobody has
+# "no trusted comment" folds to {} - indistinguishable from a ledger nobody has
 # appended to yet.
 # valid_login and auth_status_login are in scripts/lib/actor.sh.
 
@@ -88,7 +88,7 @@ _append() {
 # for both other token kinds, and those two do not comment as the same
 # principal: the Actions GITHUB_TOKEN comments as github-actions[bot], a GitHub
 # App installation token as <app-slug>[bot]. Guessing github-actions[bot] for
-# both silently kills the ledger on an App-token fleet — an installation bot's
+# both silently kills the ledger on an App-token fleet - an installation bot's
 # own comments carry author_association NONE or CONTRIBUTOR, never
 # OWNER/MEMBER/COLLABORATOR, so no clause of the trust filter matches, every
 # append the fleet makes is dropped, and _read folds to {}. _materialize then

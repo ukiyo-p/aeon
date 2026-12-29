@@ -4,7 +4,7 @@ Promoted four lessons into `MEMORY.md`, with detail in `memory/topics/lessons.md
 
 - App-token `/user` 403: resolve the login from `gh auth status`, never the error body. Shared helper is `scripts/lib/actor.sh`.
 - `gh pr view --json files` is capped; paginate `pulls/N/files`.
-- Do not restore `.github/workflows/ci-tests.yml` — deleted on purpose in `1e9cc64e`.
+- Do not restore `.github/workflows/ci-tests.yml` - deleted on purpose in `1e9cc64e`.
 - Correcting certified `storage-resilience-core.md` resets OKF `human_reviewed`. That is an operator call.
 
 Pruned the stale Next Priorities (Slack is already on `ukiyo`; skills are already enabled) and the 2026-12-18 PR-review block. No open `improve:` PRs, so that section stayed absent.

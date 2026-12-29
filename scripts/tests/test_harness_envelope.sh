@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test_harness_envelope — coverage for harness-adapter/lib/envelope.sh.
+# test_harness_envelope - coverage for harness-adapter/lib/envelope.sh.
 #
 # Unparseable adapter output is a failed run, never a schema-valid success
 # envelope. These tests pin the diagnostic marker, exit status, and stdout

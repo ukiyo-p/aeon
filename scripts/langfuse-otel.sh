@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# langfuse-otel.sh — optional Langfuse observability for the Claude Code harness.
+# langfuse-otel.sh - optional Langfuse observability for the Claude Code harness.
 #
 # SOURCED (not executed) right after scripts/llm-gateway.sh at every `claude -p`
 # call site (diel-cloud.yml Run cascade / scorer / feed-convert, messages.yml Run). It
 # exports the OpenTelemetry env vars that make Claude Code stream the run as a
 # trace to a Langfuse project: LLM requests (model, tokens, cost, latency), tool
-# calls, and — when content logging is on — the prompts and responses themselves.
+# calls, and - when content logging is on - the prompts and responses themselves.
 #
 # OPT-IN + NO-OP. Does nothing unless BOTH LANGFUSE_PUBLIC_KEY and
 # LANGFUSE_SECRET_KEY are set, i.e. "set a Langfuse token → traces just appear."
-# It must NEVER `exit` or fail the caller — it only ever `return`s, so a bad
+# It must NEVER `exit` or fail the caller - it only ever `return`s, so a bad
 # config degrades to "no tracing", never a broken skill run.
 #
 # WHY TRACES (not metrics/logs): Langfuse's OTLP endpoint ingests spans only.
@@ -17,7 +17,7 @@
 # gen_ai.* semantic attributes that map cleanly onto Langfuse's LLM data model.
 # Span export is a Claude Code beta (CLAUDE_CODE_ENHANCED_TELEMETRY_BETA); the
 # metrics/logs signals are left disabled so nothing is shipped to an endpoint
-# that would reject it. Langfuse takes OTLP over HTTP only — no gRPC.
+# that would reject it. Langfuse takes OTLP over HTTP only - no gRPC.
 #
 # INPUTS (all optional except the two keys):
 #   LANGFUSE_PUBLIC_KEY   pk-lf-...   required to activate
@@ -37,7 +37,7 @@
 #                         recorded in resource attributes. Default skill-run.
 #                         The legacy AEON_OTEL_COMPONENT is still read as a fallback.
 #
-# NOTE: no `set -e/-u` here (sourced file — must not change the caller's shell
+# NOTE: no `set -e/-u` here (sourced file - must not change the caller's shell
 # opts), and the host step runs under `bash -e`, so use `if`, never a bare
 # `[ … ] && …` as a trailing command. Mirrors scripts/llm-gateway.sh conventions.
 
@@ -62,12 +62,12 @@ export CLAUDE_CODE_ENABLE_TELEMETRY=1
 export CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1        # required for span/trace export
 export OTEL_TRACES_EXPORTER=otlp
 # Langfuse ingests OTLP over HTTP at <host>/api/public/otel; the OTEL SDK appends
-# /v1/traces to this generic endpoint for the traces signal. Protobuf over HTTP —
+# /v1/traces to this generic endpoint for the traces signal. Protobuf over HTTP -
 # gRPC is unsupported by Langfuse, so pin the protocol explicitly.
 export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 export OTEL_EXPORTER_OTLP_ENDPOINT="${_lf_host}/api/public/otel"
 export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic ${_lf_auth},x-langfuse-ingestion-version=4"
-# Short flush interval — headless `-p` runs are brief; batch export on a long
+# Short flush interval - headless `-p` runs are brief; batch export on a long
 # interval could drop the final spans when the process exits.
 export OTEL_TRACES_EXPORT_INTERVAL="${OTEL_TRACES_EXPORT_INTERVAL:-1000}"
 # Keep metrics/logs off: Langfuse's OTLP endpoint rejects those signals.
@@ -75,12 +75,12 @@ export OTEL_METRICS_EXPORTER="${OTEL_METRICS_EXPORTER:-none}"
 export OTEL_LOGS_EXPORTER="${OTEL_LOGS_EXPORTER:-none}"
 
 # --- content capture (prompts / responses / tool details) -------------------
-# Default ON — the whole point is to see the inference. `0` redacts everything;
+# Default ON - the whole point is to see the inference. `0` redacts everything;
 # `all` also records full tool input/output bodies (can include command output,
 # so it's opt-in). Tool *content* stays off by default even when content is on.
 case "${LANGFUSE_LOG_CONTENT:-1}" in
   0|false|off|no|False|FALSE|Off|OFF|No|NO)
-    : ;;  # metadata only — leave every OTEL_LOG_* unset (Claude Code redacts by default)
+    : ;;  # metadata only - leave every OTEL_LOG_* unset (Claude Code redacts by default)
   all|full|ALL|FULL)
     export OTEL_LOG_USER_PROMPTS=1
     export OTEL_LOG_ASSISTANT_RESPONSES=1
@@ -95,8 +95,8 @@ esac
 # --- identity / grouping ----------------------------------------------------
 # Resource attributes land in Langfuse (and are flattened onto each span, so the
 # langfuse.* ones below take effect). Each `claude -p` process gets its OWN
-# session.id (a per-process UUID), so a single Diel Cloud run — the skill-run, the
-# post-run scorer, and the feed convert — would otherwise fragment into separate
+# session.id (a per-process UUID), so a single Diel Cloud run - the skill-run, the
+# post-run scorer, and the feed convert - would otherwise fragment into separate
 # Langfuse sessions. Pin langfuse.session.id to the GitHub run id so all of one
 # run's components collapse into ONE session; langfuse.trace.name gives the trace
 # a readable name instead of a blank one.

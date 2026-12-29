@@ -5,7 +5,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 DASHBOARD="$DIR/apps/dashboard"
 
 # `./diel-cloud` with no args launches the web dashboard (below). `./diel-cloud <command> …`
-# is the non-interactive CLI — delegate straight to it (it has its own, lighter
+# is the non-interactive CLI - delegate straight to it (it has its own, lighter
 # preflight, so read-only commands work without gh). See apps/cli/.
 if [ "$#" -gt 0 ]; then
   exec "$DIR/apps/cli/diel-cloud" "$@"
@@ -23,7 +23,7 @@ read your repo. Install it before launching:
 
   macOS:        brew install gh   (or download the arm64/amd64 binary from
                                    https://github.com/cli/cli/releases and
-                                   put it on PATH — no sudo required)
+                                   put it on PATH - no sudo required)
   Linux:        see https://github.com/cli/cli#installation
   Windows:      winget install --id GitHub.cli
 
@@ -41,7 +41,7 @@ GitHub CLI is installed but not authenticated.
 
 Run:  gh auth login
 
-Then re-run ./diel-cloud. The dashboard also needs a default repo — once you've
+Then re-run ./diel-cloud. The dashboard also needs a default repo - once you've
 created/cloned your own copy, set it with:
 
   gh repo set-default <owner>/<repo>

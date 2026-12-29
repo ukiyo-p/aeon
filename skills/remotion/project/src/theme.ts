@@ -28,7 +28,7 @@ export const buildPalette = (
         accent,
       };
 
-// System font stack — no network fetch at render time, ships on the CI runner.
+// System font stack - no network fetch at render time, ships on the CI runner.
 export const FONT =
   '"Helvetica Neue", Helvetica, Arial, "Segoe UI", Roboto, system-ui, sans-serif';
 

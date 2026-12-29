@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/langfuse-otel.sh. Run: bash scripts/tests/test_langfuse_otel.sh
 #
-# The shim is SOURCED by the workflow, so these tests source it too — each case
+# The shim is SOURCED by the workflow, so these tests source it too - each case
 # in a subshell (parentheses) so exported OTEL_* vars don't leak between cases.
 set -uo pipefail
 # shellcheck disable=SC1090  # LF is a fixed path; dynamic-source is intentional here.
@@ -55,7 +55,7 @@ unset LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY LANGFUSE_HOST LANGFUSE_BASE_URL \
     && [ "${OTEL_EXPORTER_OTLP_PROTOCOL:-}" = "http/protobuf" ]
 ) && pass "host override + slash strip + http protocol" || bad "host override + slash strip + http protocol"
 
-# 6. Auth header is Basic <base64(public:secret)> — verify the encoding.
+# 6. Auth header is Basic <base64(public:secret)> - verify the encoding.
 ( export LANGFUSE_PUBLIC_KEY=pk-lf-1 LANGFUSE_SECRET_KEY=sk-lf-2
   source "$LF" 2>/dev/null
   want=$(printf '%s:%s' pk-lf-1 sk-lf-2 | base64 | tr -d '\n')

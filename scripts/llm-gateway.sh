@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# llm-gateway.sh — resolve LLM routing for a Diel Cloud run.
+# llm-gateway.sh - resolve LLM routing for a Diel Cloud run.
 #
 # SOURCED (not executed) by the "Run"-type steps in .github/workflows/diel-cloud.yml,
 # so exported env vars AND any background sidecar persist into the `claude -p`
@@ -22,12 +22,12 @@
 #                                                    127.0.0.1 to translate
 #                                                    Anthropic <-> OpenAI.
 #
-# NOTE: `grok` here is the GATEWAY path — Claude Code (`claude -p`) pointed at
+# NOTE: `grok` here is the GATEWAY path - Claude Code (`claude -p`) pointed at
 # xAI's Anthropic-compatible API. It is distinct from the grok CLI *harness*
 # (harness: grok in diel-cloud.yml → harness-adapter/adapters/grok.sh), which runs the grok binary
 # itself and never sources this file.
 #
-# NOTE: do not add `set -e/-u` here — this file is sourced and must not change
+# NOTE: do not add `set -e/-u` here - this file is sourced and must not change
 # the caller's shell options. A hard config error calls `exit 1`, which fails
 # the step by design (mirrors Diel Cloud's existing behavior).
 
@@ -192,7 +192,7 @@ start_ccr_sidecar() {
 #
 #   claude     Claude Code subscription    (CLAUDE_CODE_OAUTH_TOKEN)
 #   anthropic  pay-as-you-go Anthropic API (ANTHROPIC_API_KEY)
-#   openrouter orcarouter bankr usepod venice surplus  — gateway keys
+#   openrouter orcarouter bankr usepod venice surplus  - gateway keys
 #   hivemindos HivemindOS Models             (HIVEMINDOS_CREDIT_TOKEN)
 #
 # `claude` and `anthropic` are NATIVE direct-API tiers (handled by the case
@@ -231,13 +231,13 @@ fi
 # --- route ------------------------------------------------------------------
 case "${GATEWAY:-direct}" in
 
-  claude)  # NATIVE — Claude Code subscription (OAuth token)
+  claude)  # NATIVE - Claude Code subscription (OAuth token)
     require_secret CLAUDE_CODE_OAUTH_TOKEN
     unset ANTHROPIC_API_KEY   # prefer the subscription token over a pay-go key
     gw_notice "Using Claude Code subscription (CLAUDE_CODE_OAUTH_TOKEN)"
     ;;
 
-  anthropic)  # NATIVE — pay-as-you-go Anthropic API key (or compatible endpoint)
+  anthropic)  # NATIVE - pay-as-you-go Anthropic API key (or compatible endpoint)
     require_secret ANTHROPIC_API_KEY
     unset CLAUDE_CODE_OAUTH_TOKEN
     if [ -n "${ANTHROPIC_BASE_URL:-}" ]; then
@@ -247,7 +247,7 @@ case "${GATEWAY:-direct}" in
     fi
     ;;
 
-  bankr)  # NATIVE — Bankr Gateway (Anthropic-compatible base URL)
+  bankr)  # NATIVE - Bankr Gateway (Anthropic-compatible base URL)
     require_secret BANKR_LLM_KEY
     export ANTHROPIC_BASE_URL="https://llm.bankr.bot"
     export ANTHROPIC_AUTH_TOKEN="$BANKR_LLM_KEY"
@@ -285,7 +285,7 @@ case "${GATEWAY:-direct}" in
     gw_notice "Routing through OpenRouter (Anthropic-native) as ${MODEL}"
     ;;
 
-  orcarouter)  # NATIVE — OrcaRouter's Anthropic surface (Claude Code → api.orcarouter.ai)
+  orcarouter)  # NATIVE - OrcaRouter's Anthropic surface (Claude Code → api.orcarouter.ai)
     require_secret ORCAROUTER_API_KEY
     # Claude Code appends /v1/messages, so the base URL is the bare host.
     # The Anthropic SDK sends the key as x-api-key; OrcaRouter accepts that
@@ -308,7 +308,7 @@ case "${GATEWAY:-direct}" in
     gw_notice "Routing through OrcaRouter (Anthropic-native) as ${MODEL}"
     ;;
 
-  usepod)  # NATIVE — token lives in the URL path; base URL IS a secret
+  usepod)  # NATIVE - token lives in the URL path; base URL IS a secret
     require_secret USEPOD_TOKEN
     export ANTHROPIC_BASE_URL="https://api.usepod.ai/proxy/${USEPOD_TOKEN}"
     export ANTHROPIC_AUTH_TOKEN="unused"    # UsePod auths via the path token
@@ -322,7 +322,7 @@ case "${GATEWAY:-direct}" in
     gw_notice "Routing through UsePod (Anthropic-native marketplace)"
     ;;
 
-  grok)  # NATIVE — xAI's Anthropic-compatible API (Claude Code → api.x.ai)
+  grok)  # NATIVE - xAI's Anthropic-compatible API (Claude Code → api.x.ai)
     require_secret XAI_API_KEY
     # xAI's REST API is Anthropic-SDK-compatible; Claude Code appends
     # /v1/messages to ANTHROPIC_BASE_URL. Override the base with the repo var
@@ -344,7 +344,7 @@ case "${GATEWAY:-direct}" in
     gw_notice "Routing through xAI (Anthropic-compatible) as ${grok_model} @ ${ANTHROPIC_BASE_URL}"
     ;;
 
-  glm)  # NATIVE — Z.AI's Anthropic-compatible API (Claude Code → api.z.ai)
+  glm)  # NATIVE - Z.AI's Anthropic-compatible API (Claude Code → api.z.ai)
     if [ -z "${GLM_API_KEY:-${ZAI_API_KEY:-}}" ]; then
       echo "::error::gateway.provider=glm requires GLM_API_KEY (or ZAI_API_KEY) but it is not set" >&2
       exit 1
@@ -379,7 +379,7 @@ case "${GATEWAY:-direct}" in
     gw_notice "Routing through Z.AI (Anthropic-compatible) as ${glm_model} @ ${ANTHROPIC_BASE_URL}"
     ;;
 
-  surplus)  # SIDECAR — OpenAI-compatible (dot-form ids); carries the full catalog
+  surplus)  # SIDECAR - OpenAI-compatible (dot-form ids); carries the full catalog
     require_secret SURPLUS_API_KEY
     # The sidecar pins ONE model across every ccr slot, so derive it from Diel Cloud's
     # resolved $MODEL (the UI / config choice) instead of hardcoding one. Surplus
@@ -410,7 +410,7 @@ case "${GATEWAY:-direct}" in
     # 404ing on a model Venice never had. VENICE_MODEL overrides.
     # Allowlist verified against api.venice.ai/api/v1/models on 2026-10-01.
     # VENICE_BASE_URL (repo variable) points the sidecar at any Venice-compatible
-    # endpoint — a self-hosted relay, a billing proxy, a regional mirror — same
+    # endpoint - a self-hosted relay, a billing proxy, a regional mirror - same
     # override pattern as VENICE_MODEL. Defaults to Venice's public API.
     venice_model="${VENICE_MODEL:-}"
     if [ -z "$venice_model" ]; then
@@ -426,7 +426,7 @@ case "${GATEWAY:-direct}" in
     gw_notice "Routing through Venice via claude-code-router (${venice_model} @ ${VENICE_BASE_URL:-https://api.venice.ai/api/v1/chat/completions})"
     ;;
 
-  hivemindos)  # SIDECAR — HivemindOS Models: OpenAI-compatible, billed to a credit balance
+  hivemindos)  # SIDECAR - HivemindOS Models: OpenAI-compatible, billed to a credit balance
     # No provider account of your own: the credit token IS the credential, and
     # every call is deducted from that balance. The endpoint refuses a paid
     # request it cannot safely retry, so the hivemindos transformer gives
@@ -455,7 +455,7 @@ case "${GATEWAY:-direct}" in
     gw_notice "Routing through HivemindOS Models via claude-code-router (${hivemindos_model})"
     ;;
 
-  direct|"")  # NATIVE — Anthropic API or an Anthropic-compatible endpoint
+  direct|"")  # NATIVE - Anthropic API or an Anthropic-compatible endpoint
     if [ -n "${ANTHROPIC_BASE_URL:-}" ]; then
       gw_notice "Using Anthropic-compatible API at ${ANTHROPIC_BASE_URL}"
     else

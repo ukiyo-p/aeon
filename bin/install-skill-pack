@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# install-skill-pack — Install a curated community skill pack from a single command.
+# install-skill-pack - Install a curated community skill pack from a single command.
 #
 # Why this exists (vs bin/add-skill):
 #   bin/add-skill works against a generic GitHub repo and scans for SKILL.md files.
 #   A *skill pack* is a curated collection with a manifest (skills-pack.json) that
 #   declares the pack's identity, version, license, and per-skill metadata. This
-#   script reads that manifest and installs the whole pack as one unit — the same
+#   script reads that manifest and installs the whole pack as one unit - the same
 #   distribution surface that the Community Skill Packs README section describes.
 #
 # Usage:
@@ -38,9 +38,9 @@ set -euo pipefail
 #         "category": "core|evolution|basics|dev|crypto|productivity", (optional)
 #         "schedule": "0 12 * * *",                            (optional, default 0 12 * * *)
 #         "default_enabled": false,                             (optional, default false)
-#         "secrets_required": ["VENICE_API_KEY"],               (optional — env vars the skill cannot run without)
-#         "secrets_optional": ["VENICE_MODEL"],                 (optional — env vars that tune behaviour but aren't required)
-#         "capabilities": ["external_api"]                       (optional, locked taxonomy — see docs/CAPABILITIES.md)
+#         "secrets_required": ["VENICE_API_KEY"],               (optional - env vars the skill cannot run without)
+#         "secrets_optional": ["VENICE_MODEL"],                 (optional - env vars that tune behaviour but aren't required)
+#         "capabilities": ["external_api"]                       (optional, locked taxonomy - see docs/CAPABILITIES.md)
 #       }
 #     ]
 #   }
@@ -48,7 +48,7 @@ set -euo pipefail
 # Fallback (no manifest): scans the pack root for skills/*/SKILL.md and installs
 # each one with safe defaults. The pack identity falls back to the repo name.
 #
-# Capabilities taxonomy (locked — unknown values are rejected at install time):
+# Capabilities taxonomy (locked - unknown values are rejected at install time):
 #   read_only · external_api · writes_external_host · onchain_writes ·
 #   agent_messaging · sends_notifications
 # See docs/CAPABILITIES.md for the meaning of each value and the rule for
@@ -72,7 +72,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 # Locked capability taxonomy. Adding a value requires a separate PR that also
 # updates docs/CAPABILITIES.md + the skills-pack.json schema reference. Keep
-# this list in lockstep with docs/CAPABILITIES.md ("The taxonomy" table) —
+# this list in lockstep with docs/CAPABILITIES.md ("The taxonomy" table) -
 # unknown values are rejected at install time pointing back at that file.
 ALLOWED_CAPABILITIES=(
   read_only
@@ -101,7 +101,7 @@ community registry.
 Arguments:
   <github-repo>          owner/repo (e.g. clawhunter/clawhunter-skills)
                          Omit with --list to browse the community registry.
-  [skill-names...]       Optional — limit install to specific slugs from the pack
+  [skill-names...]       Optional - limit install to specific slugs from the pack
 
 Options:
   --list                 Without <github-repo>: list every pack in the community
@@ -109,7 +109,7 @@ Options:
                          skills declared inside that pack (no install).
   --path <subdir>        Pack lives in a subdirectory (where skills-pack.json sits)
   --branch <branch>      Use a specific branch or tag (default: main)
-  --yes                  Non-interactive — auto-accept HIGH-severity findings
+  --yes                  Non-interactive - auto-accept HIGH-severity findings
   --force                Install even when security scan reports HIGH findings
   --dry-run              Show what would be installed, write nothing
   --help                 Show this help
@@ -143,7 +143,7 @@ load_registry() {
     cat "$REGISTRY_FILE"
     return 0
   fi
-  # Local file missing — try the upstream raw URL via curl. If curl is sandbox-
+  # Local file missing - try the upstream raw URL via curl. If curl is sandbox-
   # blocked the caller can re-run the command from a clone with the file present.
   if curl -sfL "$REGISTRY_URL" 2>/dev/null; then
     return 0
@@ -193,13 +193,13 @@ list_registry() {
         local cap_kind="${cap_line%% *}"
         local cap_value="${cap_line#* }"
         if [[ "$cap_kind" != "string" ]] || ! is_allowed_capability "$cap_value"; then
-          echo "Registry pack '$repo' declares unknown or non-string capability '$cap_value' — see docs/CAPABILITIES.md." >&2
+          echo "Registry pack '$repo' declares unknown or non-string capability '$cap_value' - see docs/CAPABILITIES.md." >&2
           exit 1
         fi
         caps+="${caps:+,}$cap_value"
       done < <(echo "$registry_json" | jq -r ".packs[$i].capabilities[]? | \"\(type) \(.)\"")
     elif [[ "$caps_type" != "null" ]]; then
-      echo "Registry pack '$repo' has capabilities of type $caps_type (expected array) — see docs/CAPABILITIES.md." >&2
+      echo "Registry pack '$repo' has capabilities of type $caps_type (expected array) - see docs/CAPABILITIES.md." >&2
       exit 1
     fi
     local trust_badge=" "
@@ -214,8 +214,8 @@ list_registry() {
   done
   echo ""
   echo "  * = trusted source (security scan skipped, format check still runs)"
-  echo "  [needs N secret(s)] = pack declares N entries in secrets_required — set them in the workflow before first run"
-  echo "  [caps: ...] = declared capabilities — see docs/CAPABILITIES.md for the taxonomy"
+  echo "  [needs N secret(s)] = pack declares N entries in secrets_required - set them in the workflow before first run"
+  echo "  [caps: ...] = declared capabilities - see docs/CAPABILITIES.md for the taxonomy"
   echo ""
   if [[ "$no_secrets" == "true" ]]; then
     echo "$shown of $total packs shown ($hidden hidden by --no-secrets). Install with: bin/install-skill-pack <repo>"
@@ -239,7 +239,7 @@ detect_registry_list_mode() {
       --help|-h) return 1 ;;
       *)
         # Any non-list/non-no-secrets flag OR any positional argument disqualifies
-        # registry mode — the user wants to operate on a specific pack.
+        # registry mode - the user wants to operate on a specific pack.
         return 1
         ;;
     esac
@@ -307,9 +307,9 @@ if [[ -n "$SUBPATH" ]]; then
   fi
 fi
 
-# Reset declarations (no associative arrays — they require Bash 4+ which macOS lacks).
+# Reset declarations (no associative arrays - they require Bash 4+ which macOS lacks).
 # SKILL_SECRETS_REQ / SKILL_SECRETS_OPT hold space-separated env-var names per skill
-# (parallel arrays — same index as SLUGS). Empty string means none declared.
+# (parallel arrays - same index as SLUGS). Empty string means none declared.
 # SKILL_CAPS holds the per-skill capabilities as a space-separated string
 # (parallel array, same index as SLUGS). Empty string means none declared.
 SLUGS=()
@@ -355,19 +355,19 @@ if [[ -f "$MANIFEST_PATH" ]]; then
   for i in $(seq 0 $((skill_count - 1))); do
     slug=$(jq -r ".skills[$i].slug // empty" "$MANIFEST_PATH")
     if [[ -z "$slug" ]]; then
-      echo "Manifest skill #$i has no slug — aborting." >&2
+      echo "Manifest skill #$i has no slug - aborting." >&2
       exit 1
     fi
-    # Reject slugs that would escape skills/ — defensive even though add-skill validates too.
+    # Reject slugs that would escape skills/ - defensive even though add-skill validates too.
     if [[ "$slug" =~ [^a-zA-Z0-9_-] ]] || [[ "$slug" == "." ]] || [[ "$slug" == ".." ]]; then
       echo "Invalid slug in manifest: $slug" >&2
       exit 1
     fi
-    # Reject duplicate slugs — a second declaration would silently overwrite the
+    # Reject duplicate slugs - a second declaration would silently overwrite the
     # first skill's install, leaving the author confused about which config won.
-    # Space-delimited string check (no associative arrays — macOS bash 3 compat).
+    # Space-delimited string check (no associative arrays - macOS bash 3 compat).
     case " $seen_slugs " in
-      *" $slug "*) echo "Duplicate slug in manifest: '$slug' is declared more than once — aborting." >&2; exit 1 ;;
+      *" $slug "*) echo "Duplicate slug in manifest: '$slug' is declared more than once - aborting." >&2; exit 1 ;;
     esac
     seen_slugs="$seen_slugs $slug"
     rel_path=$(jq -r ".skills[$i].path // empty" "$MANIFEST_PATH")
@@ -375,7 +375,7 @@ if [[ -f "$MANIFEST_PATH" ]]; then
     rel_path="${rel_path#/}"
     rel_path="${rel_path%/}"
     # `path` is the skill DIRECTORY. Pack authors routinely point it at the file
-    # instead ("skills/foo/SKILL.md") — we'd then look for SKILL.md/SKILL.md and
+    # instead ("skills/foo/SKILL.md") - we'd then look for SKILL.md/SKILL.md and
     # skip every skill in the pack with a "missing ..." line that reads like the
     # file is absent when it's right there. Accept the file form and use its
     # parent; the whole directory is copied either way, so this is the same
@@ -383,7 +383,7 @@ if [[ -f "$MANIFEST_PATH" ]]; then
     if [[ "$rel_path" == */SKILL.md ]]; then
       rel_path=$(dirname "$rel_path")
     elif [[ "$rel_path" == "SKILL.md" ]]; then
-      # A bare root SKILL.md has no directory to copy — taking the parent here
+      # A bare root SKILL.md has no directory to copy - taking the parent here
       # would vacuum the whole repo (LICENSE, README, everything) into skills/.
       echo "Manifest skill '$slug' sets path to a root-level SKILL.md." >&2
       echo "Give each skill its own directory (skills/$slug/SKILL.md) and set path to that directory." >&2
@@ -402,7 +402,7 @@ if [[ -f "$MANIFEST_PATH" ]]; then
     # them as space-separated env-var names (the per-skill loop splits on " ").
     secrets_req=$(jq -r ".skills[$i].secrets_required // [] | join(\" \")" "$MANIFEST_PATH")
     secrets_opt=$(jq -r ".skills[$i].secrets_optional // [] | join(\" \")" "$MANIFEST_PATH")
-    # capabilities — optional string array. Iterate each element via jq so
+    # capabilities - optional string array. Iterate each element via jq so
     # element boundaries survive (word-splitting on a joined string would
     # mishandle empty / whitespace-bearing entries). Type-check the field
     # and each element so non-array shapes and non-string entries surface our
@@ -423,7 +423,7 @@ if [[ -f "$MANIFEST_PATH" ]]; then
         cap_value="${cap_line#* }"
         if [[ "$cap_kind" != "string" ]]; then
           echo "Manifest skill '$slug' has a non-string entry in capabilities (got $cap_kind)." >&2
-          echo "Each value must be a string from the locked taxonomy — see docs/CAPABILITIES.md." >&2
+          echo "Each value must be a string from the locked taxonomy - see docs/CAPABILITIES.md." >&2
           exit 1
         fi
         if ! is_allowed_capability "$cap_value"; then
@@ -446,7 +446,7 @@ if [[ -f "$MANIFEST_PATH" ]]; then
     SKILL_CAPS+=("$caps")
   done
 else
-  echo "No skills-pack.json — falling back to scanning skills/ in $REPO"
+  echo "No skills-pack.json - falling back to scanning skills/ in $REPO"
   scan_root="$PACK_DIR/skills"
   if [[ ! -d "$scan_root" ]]; then
     echo "Neither skills-pack.json nor skills/ directory found in pack." >&2
@@ -526,7 +526,7 @@ if [[ ${#REQUESTED_SLUGS[@]} -gt 0 ]]; then
       fi
     done
     if [[ "$found" == "false" ]]; then
-      echo "Requested skill '$want' is not in this pack — aborting." >&2
+      echo "Requested skill '$want' is not in this pack - aborting." >&2
       exit 1
     fi
   done
@@ -545,12 +545,12 @@ fi
 TRUSTED_SOURCE=false
 if skill_is_trusted "$REPO" "$TRUSTED_FILE"; then
   TRUSTED_SOURCE=true
-  echo "Source $REPO is trusted — skipping deep security scan."
+  echo "Source $REPO is trusted - skipping deep security scan."
 fi
 
 echo ""
 if [[ "$DRY_RUN" == "true" ]]; then
-  echo "DRY RUN — would install ${#SLUGS[@]} skill(s) from $PACK_LABEL:"
+  echo "DRY RUN - would install ${#SLUGS[@]} skill(s) from $PACK_LABEL:"
 else
   echo "Installing ${#SLUGS[@]} skill(s) from $PACK_LABEL..."
 fi
@@ -584,9 +584,9 @@ scan_and_prompt() {
     echo "  → installing anyway (--yes)"
     return 0
   fi
-  # Interactive prompt — only available on a TTY.
+  # Interactive prompt - only available on a TTY.
   if [[ ! -t 0 ]]; then
-    echo "  ✗ stdin is not a TTY and --yes/--force not passed — blocking install of $skill"
+    echo "  ✗ stdin is not a TTY and --yes/--force not passed - blocking install of $skill"
     return 1
   fi
   printf "  Install %s despite HIGH findings? [y/N]: " "$skill"
@@ -600,15 +600,15 @@ scan_and_prompt() {
 
 # Pre-flight: ensure scanner is available when needed.
 if [[ "$TRUSTED_SOURCE" == "false" ]] && [[ ! -x "$SCANNER" ]]; then
-  echo "Warning: security scanner not found at $SCANNER — skipping per-skill scans."
+  echo "Warning: security scanner not found at $SCANNER - skipping per-skill scans."
 fi
 
 # Surface required/optional secrets declared by the manifest. Loud warning, no
-# gate — the operator may install dry-run, or wire the secret afterward before
+# gate - the operator may install dry-run, or wire the secret afterward before
 # the first scheduled run. Called after scan_and_prompt clears, before file copy.
 #
 # Names that don't look like POSIX env-var identifiers ([A-Za-z_][A-Za-z0-9_]*)
-# are flagged as malformed instead of being passed to `${!var}` — indirect
+# are flagged as malformed instead of being passed to `${!var}` - indirect
 # expansion of `FOO-BAR` or `1FOO` triggers a bad-substitution error that
 # `set -u` turns into a script abort, and a manifest is untrusted input.
 warn_missing_secrets() {
@@ -622,7 +622,7 @@ warn_missing_secrets() {
         malformed+=("$var")
         continue
       fi
-      # Indirect expansion — empty means unset OR set-to-empty (both block the skill).
+      # Indirect expansion - empty means unset OR set-to-empty (both block the skill).
       # Safe now: identifier was validated above.
       if [[ -z "${!var:-}" ]]; then
         missing+=("$var")
@@ -642,7 +642,7 @@ warn_missing_secrets() {
   fi
 }
 
-# skills.json mutation needs jq — same dependency as add-skill.
+# skills.json mutation needs jq - same dependency as add-skill.
 if ! command -v jq >/dev/null 2>&1; then
   echo "jq is required (used to mutate skills.json and skills.lock)." >&2
   exit 1
@@ -675,7 +675,7 @@ update_skills_json() {
   local slug="$1"
   local desc="$2"
   local category="$3"
-  # NB: schedule is intentionally not written here — it's per-deployment config
+  # NB: schedule is intentionally not written here - it's per-deployment config
   # that lives in diel-cloud.yml (or a legacy aeon.yml), not in the canonical catalog (matches generate-skills-json).
   [[ ! -f "$SKILLS_JSON" ]] && return 0
   local sha7="unknown"
@@ -751,7 +751,7 @@ for i in "${!SLUGS[@]}"; do
   warn_missing_secrets "$slug" "${SKILL_SECRETS_REQ[$i]}" "${SKILL_SECRETS_OPT[$i]}"
 
   # Surface declared capabilities (already validated upstream against the locked
-  # taxonomy). Informational only — no gate, no prompt.
+  # taxonomy). Informational only - no gate, no prompt.
   if [[ -n "${SKILL_CAPS[$i]}" ]]; then
     echo "  · capabilities for $slug: ${SKILL_CAPS[$i]}"
   fi
@@ -795,7 +795,7 @@ fi
 if [[ "$DRY_RUN" == "false" ]] && [[ $INSTALLED -gt 0 ]]; then
   # Deterministically regenerate the catalog so it can never go stale on the
   # caller. The incremental update_skills_json above is a fast path; this is the
-  # source of truth. Critically it refreshes packs.json — generate-packs-json
+  # source of truth. Critically it refreshes packs.json - generate-packs-json
   # reads skills.lock (written above) and routes the new skills into the
   # synthetic "installed" pack the dashboard surfaces. Leaving this to a caller's
   # follow-up command is exactly how an install lands skills.json-but-not-
@@ -803,12 +803,12 @@ if [[ "$DRY_RUN" == "false" ]] && [[ $INSTALLED -gt 0 ]]; then
   if [[ -x "$ROOT_DIR/bin/generate-skills-json" ]]; then
     "$ROOT_DIR/bin/generate-skills-json" >/dev/null 2>&1 \
       && echo "  catalog: skills.json regenerated" \
-      || echo "  warning: skills.json regen failed — run bin/generate-skills-json"
+      || echo "  warning: skills.json regen failed - run bin/generate-skills-json"
   fi
   if [[ -x "$ROOT_DIR/bin/generate-packs-json" ]] && command -v python3 >/dev/null 2>&1; then
     "$ROOT_DIR/bin/generate-packs-json" >/dev/null 2>&1 \
       && echo "  catalog: packs.json regenerated (installed pack)" \
-      || echo "  warning: packs.json regen failed — run bin/generate-packs-json"
+      || echo "  warning: packs.json regen failed - run bin/generate-packs-json"
   fi
   # Community skills arrive without a glyph, and bin/generate-skill-icons --check
   # (CI + the skill-integration test) fails on any catalog skill missing one. Give
@@ -824,11 +824,11 @@ if [[ "$DRY_RUN" == "false" ]] && [[ $INSTALLED -gt 0 ]]; then
       if [[ -x "$ROOT_DIR/bin/generate-skill-icons" ]] && command -v node >/dev/null 2>&1; then
         "$ROOT_DIR/bin/generate-skill-icons" >/dev/null 2>&1 \
           && echo "  catalog: skill icons updated" \
-          || echo "  warning: icon regen failed — run bin/generate-skill-icons"
+          || echo "  warning: icon regen failed - run bin/generate-skill-icons"
       fi
     else
       rm -f "$tmp_icons"
-      echo "  warning: could not add icons — add glyphs to catalog/skill-icons.json"
+      echo "  warning: could not add icons - add glyphs to catalog/skill-icons.json"
     fi
   fi
 

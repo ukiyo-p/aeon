@@ -1,6 +1,6 @@
 # Diel Cloud CLI
 
-Non-interactive, scriptable control of a Diel Cloud repo — the dashboard's features as
+Non-interactive, scriptable control of a Diel Cloud repo - the dashboard's features as
 plain commands. Every command reuses `apps/dashboard/lib`, so the CLI and the
 dashboard's `/api/*` routes return **identical data from one source of truth**.
 
@@ -11,12 +11,12 @@ apps/cli/diel-cloud <command> [subcommand] [--json]
 ## Why
 
 The dashboard (`./diel-cloud`) is a local web console. The CLI is the same capabilities
-without a browser or a running server — good for scripts, CI, `ssh`, and quick
+without a browser or a running server - good for scripts, CI, `ssh`, and quick
 checks. It shells out to the same `gh` + `git` the dashboard does.
 
 ## Install / run
 
-No separate setup for the repo owner — the launcher self-installs a tiny runtime
+No separate setup for the repo owner - the launcher self-installs a tiny runtime
 (`tsx` + `yaml`, ~12MB) into `apps/cli/node_modules` on first run. It does **not**
 require the full dashboard app to be installed.
 
@@ -48,7 +48,7 @@ The old names `./aeon` and `apps/cli/aeon` stay as one-line shims for now, so an
 existing link or script keeps working.
 
 The launcher pins the repo it manages via `DIELCLOUD_REPO_ROOT` (the legacy
-`AEON_REPO_ROOT` still works), so `diel-cloud` works from any directory — and you
+`AEON_REPO_ROOT` still works), so `diel-cloud` works from any directory - and you
 can set `DIELCLOUD_REPO_ROOT` yourself to target a *different*
 Diel Cloud checkout. It uses your authenticated `gh` CLI for the commands that touch
 GitHub (`runs`, `secrets`, `auth`, `skills run`, …).
@@ -61,7 +61,7 @@ GitHub (`runs`, `secrets`, `auth`, `skills run`, …).
 |---|---|
 | `diel-cloud skills ls [--enabled] [--pack <k>]` · `diel-cloud skills <name>` | roster + per-skill detail |
 | `diel-cloud runs ls [--limit <n>]` · `diel-cloud runs logs <id>` | recent runs + a run's Run-step/`## Summary` |
-| `diel-cloud secrets ls [--set] [--unset]` | credential vault — names + set-state, **never values** |
+| `diel-cloud secrets ls [--set] [--unset]` | credential vault - names + set-state, **never values** |
 | `diel-cloud config show` | model / harness / gateway / repo from `diel-cloud.yml` |
 | `diel-cloud memory [logs\|topics\|issues\|search] …` | the agent's persistent memory |
 | `diel-cloud packs ls` | first-party + community skill packs |
@@ -98,7 +98,7 @@ Exit code is non-zero on error.
 
 ## How it reuses the dashboard
 
-- Every command imports `apps/dashboard/lib` directly — `config.ts`, `gh.ts`,
+- Every command imports `apps/dashboard/lib` directly - `config.ts`, `gh.ts`,
   `github.ts`, `frontmatter.ts`, `memory.ts`, `gateway.ts`, `auth-provider.ts`,
   `mcp-catalog.ts`, `types.ts`.
 - Route-embedded logic was lifted into shared lib so the dashboard routes **and**
@@ -121,4 +121,4 @@ npm ci && npm run typecheck   # strict; compiles src/ plus the shared dashboard 
 Because `tsconfig.json` compiles `../dashboard/lib/**/*.ts` and points
 `typeRoots` at that app, the CLI has no `typescript` dependency of its own and
 cannot be typechecked without the dashboard's `node_modules`. CI does exactly
-the two installs above — see `.github/workflows/ci-apps.yml`.
+the two installs above - see `.github/workflows/ci-apps.yml`.

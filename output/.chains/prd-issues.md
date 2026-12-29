@@ -1,15 +1,15 @@
-## prd-issues — 2026-12-29 (mode: create, `var` empty)
+## prd-issues - 2026-12-29 (mode: create, `var` empty)
 
 **Watched repos checked** (from `memory/watched-repos.md`): `ukiyo-p/ukiyo`, `ukiyo-p/aeon`
 
 | Repo | PRD discovery | Result |
 |---|---|---|
-| `ukiyo-p/ukiyo` | `docs/product/PRD.md` — only doc under `docs/prd/` or `docs/product/`; recursive tree `truncated=false`; 42 lines read completely via contents API | planned **0**, created **0** |
+| `ukiyo-p/ukiyo` | `docs/product/PRD.md` - only doc under `docs/prd/` or `docs/product/`; recursive tree `truncated=false`; 42 lines read completely via contents API | planned **0**, created **0** |
 | `ukiyo-p/aeon` | no entries under `docs/prd/` or `docs/product/` (recursive tree `truncated=false`) | clean skip, no writes |
 
 **Existing queue inspected:** 36 open issues with full bodies (#16–#23, #28, #30, #32, #35, #39, #40, #43–#46, #54, #59, #72–#76, #84, #87, #88, #91–#97, #99) plus 16 closed (all `COMPLETED`: #9–#15, #25, #29, #31, #37, #38, #41, #42, #47, #60). Matching was by meaning, not title.
 
-### Plan: zero new issues (topologically empty — nothing to file)
+### Plan: zero new issues (topologically empty - nothing to file)
 
 Every PRD clause already has an owner. Coverage re-derived clause-by-clause:
 
@@ -29,9 +29,9 @@ Every PRD-linked stub in the tree is owned: `apps/web` #73, `apps/mobile` #84/#2
 
 ### Deferred and flagged (not filed)
 
-- **No PRD support** (unchanged from 2026-12-27): `infrastructure/` deployment scaffolding, `tools/` developer utilities, a clippy CI gate (`docs/operations/development.md` asks for clippy — dev hygiene, not a PRD requirement), accessibility work (the PRD never mentions it).
-- **Human-gated:** `services/media-worker` implementation. #92's acceptance criteria require *"A human operator approves the ADR before any implementation work is filed or started"*, and STRATEGY.md bars implementing an unapproved architecture decision — so no media-worker slice was created.
-- **Operator observation, deliberately not actioned** (the skill forbids editing/labelling existing issues): the PRD backlog #91–#97 and #16–#88 carries no `ai-build` / `effort:*` labels — only #99 (issue-sweeper) does. Issues this skill creates now always carry both, so `feature`'s ai-build tier can prefer and size them; the pre-2026-12-29 batch stays invisible to that tier until a human labels it.
+- **No PRD support** (unchanged from 2026-12-27): `infrastructure/` deployment scaffolding, `tools/` developer utilities, a clippy CI gate (`docs/operations/development.md` asks for clippy - dev hygiene, not a PRD requirement), accessibility work (the PRD never mentions it).
+- **Human-gated:** `services/media-worker` implementation. #92's acceptance criteria require *"A human operator approves the ADR before any implementation work is filed or started"*, and STRATEGY.md bars implementing an unapproved architecture decision - so no media-worker slice was created.
+- **Operator observation, deliberately not actioned** (the skill forbids editing/labelling existing issues): the PRD backlog #91–#97 and #16–#88 carries no `ai-build` / `effort:*` labels - only #99 (issue-sweeper) does. Issues this skill creates now always carry both, so `feature`'s ai-build tier can prefer and size them; the pre-2026-12-29 batch stays invisible to that tier until a human labels it.
 - No duplicate-uncertain items arose this run; #95 vs #19 boundary remains as recorded in #95's body from the 2026-12-27 run.
 
 ### Writes
@@ -39,7 +39,7 @@ Every PRD-linked stub in the tree is owned: `apps/web` #73, `apps/mobile` #84/#2
 - `./scripts/prd-ensure-labels.sh` not run (no creates → no label prerequisite).
 - No issue created, edited, closed, assigned or labelled on either repo.
 - Log appended: `memory/logs/2026-12-29.md` under `### prd-issues`.
-- **No notification sent** — a clean zero-new-issues run is returned in the skill output per step 7.
+- **No notification sent** - a clean zero-new-issues run is returned in the skill output per step 7.
 
 `PRD_ISSUES_NO_NEW_WORK planned=0 created=0 skipped=0 deferred=4 failed=0 repos=1`
 

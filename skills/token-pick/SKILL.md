@@ -14,12 +14,12 @@ metadata:
     - external_api
     - sends_notifications
 ---
-<!-- autoresearch: variation B — sharper output via signal scoring, edge calculation, conviction tiers, and a skip-day branch -->
+<!-- autoresearch: variation B - sharper output via signal scoring, edge calculation, conviction tiers, and a skip-day branch -->
 
-> **${var}** — Focus area or thesis (e.g. "AI tokens", "election markets", "contrarian bets"). If empty, scans broadly.
+> **${var}** - Focus area or thesis (e.g. "AI tokens", "election markets", "contrarian bets"). If empty, scans broadly.
 
 Read `memory/MEMORY.md` for context.
-Read the last 7 days of `memory/logs/` and grep for prior `Token Pick` entries — extract the symbols and market questions already picked. **Hard dedup gate**: do not re-pick the same token or the same prediction market unless there is a materially new catalyst that you can name in one sentence.
+Read the last 7 days of `memory/logs/` and grep for prior `Token Pick` entries - extract the symbols and market questions already picked. **Hard dedup gate**: do not re-pick the same token or the same prediction market unless there is a materially new catalyst that you can name in one sentence.
 
 ## Goal
 
@@ -44,7 +44,7 @@ The optional demo key rides ./secretcurl's `{COINGECKO_API_KEY}` placeholder (ne
 curl -s "https://api.dexscreener.com/latest/dex/search?q=trending"
 ```
 
-If any curl returns empty or errors, retry once with **WebFetch** for the same URL. Track per-source status (`cg=ok|fail`, `dex=ok|fail`) — surfaced in the output footer.
+If any curl returns empty or errors, retry once with **WebFetch** for the same URL. Track per-source status (`cg=ok|fail`, `dex=ok|fail`) - surfaced in the output footer.
 
 ### 2. Fetch prediction markets
 
@@ -78,7 +78,7 @@ Drop candidates with market cap < $20M (too pumpable) unless `${var}` explicitly
 
 Pick the highest-scoring token. Use **WebSearch** to surface the most likely catalyst and at least one named risk (regulatory, unlock, narrative-faded, exchange listing, etc.).
 
-### 4. Score prediction markets — edge calculation
+### 4. Score prediction markets - edge calculation
 
 For the top ~10 markets by 24h volume that pass the dedup gate (and `${var}` filter when set), do this for each:
 
@@ -98,9 +98,9 @@ Pick the market with the largest edge that clears the gate. If you cannot defend
 | MEDIUM | signal score 4–6 | edge 5–10pp |
 | SKIP | signal score < 4 | edge < 5pp |
 
-**Skip-day branch**: if BOTH the chosen token and the chosen market land in SKIP, do not synthesize a pick. Send the skip message (step 6b) and log accordingly. This is a feature — forcing low-conviction picks degrades the signal of the whole feed.
+**Skip-day branch**: if BOTH the chosen token and the chosen market land in SKIP, do not synthesize a pick. Send the skip message (step 6b) and log accordingly. This is a feature - forcing low-conviction picks degrades the signal of the whole feed.
 
-### 6a. Notification — normal day (under 4000 chars)
+### 6a. Notification - normal day (under 4000 chars)
 
 Send via `./notify`:
 
@@ -124,9 +124,9 @@ sources: cg=ok|fail, dex=ok|fail, poly=ok|fail
 not financial advice - pattern-matching only
 ```
 
-If only one of the two pick types qualifies, send just that one section (omit the other entirely — do not include a HIGH and a SKIP in the same message).
+If only one of the two pick types qualifies, send just that one section (omit the other entirely - do not include a HIGH and a SKIP in the same message).
 
-### 6b. Notification — skip day
+### 6b. Notification - skip day
 
 ```
 **Daily Pick - ${today}** - no picks
@@ -138,11 +138,11 @@ Tomorrow.
 sources: cg=ok|fail, dex=ok|fail, poly=ok|fail
 ```
 
-If all sources failed, send `TOKEN_PICK_NO_DATA` with the source-status line — do not invent picks from cached intuition.
+If all sources failed, send `TOKEN_PICK_NO_DATA` with the source-status line - do not invent picks from cached intuition.
 
-### 6c. Offer a deep-dive (force-reply — normal-day only)
+### 6c. Offer a deep-dive (force-reply - normal-day only)
 
-Only after a **normal-day** send (6a) — never on the skip-day (6b) or the no-data path (weak signals → no pick, so no offer). This skill is `read-only`, so it can't run the deep report itself; instead it offers to hand off to **token-movers** (write mode), which owns the single-token deep report and the `deep-dive:` handler. Because `force_reply` and inline buttons can't share one message, send this as a SEPARATE `./notify` AFTER the 6a pick:
+Only after a **normal-day** send (6a) - never on the skip-day (6b) or the no-data path (weak signals → no pick, so no offer). This skill is `read-only`, so it can't run the deep report itself; instead it offers to hand off to **token-movers** (write mode), which owns the single-token deep report and the `deep-dive:` handler. Because `force_reply` and inline buttons can't share one message, send this as a SEPARATE `./notify` AFTER the 6a pick:
 
 ```bash
 ./notify "Want a deeper report on a token? Reply with a ticker or contract." \
@@ -152,7 +152,7 @@ Only after a **normal-day** send (6a) — never on the skip-day (6b) or the no-d
 
 The `token-movers::deep-dive` marker routes the operator's reply to **token-movers** as `var="deep-dive:<their text>"`; token-movers strips the `deep-dive:` prefix and produces the single-token deep report.
 
-**Dedup.** token-pick runs once daily, so one offer per run is already once-per-day. Being `read-only`, it can't write a `FORCE_REPLY_OFFERED` marker — but it already reads recent logs, so if today's log already carries a `FORCE_REPLY_OFFERED: deep-dive` line (e.g. token-movers offered earlier today), SKIP this offer to avoid double-nagging.
+**Dedup.** token-pick runs once daily, so one offer per run is already once-per-day. Being `read-only`, it can't write a `FORCE_REPLY_OFFERED` marker - but it already reads recent logs, so if today's log already carries a `FORCE_REPLY_OFFERED: deep-dive` line (e.g. token-movers offered earlier today), SKIP this offer to avoid double-nagging.
 
 ### 7. Log record
 
@@ -175,15 +175,15 @@ TOKEN_PICK_DEDUP: SYMBOL | "Will X happen by Y?"
 
 ## Network note
 
-There is no network sandbox — `curl` works, with **WebFetch** as the fallback for any URL fetch (CoinGecko, DexScreener, Polymarket all work without auth). For an auth'd API, call `./secretcurl` with a `{ENV_NAME}` placeholder (the key is injected via `requires:`). On total source failure, send the no-data notification rather than silent fail.
+There is no network sandbox - `curl` works, with **WebFetch** as the fallback for any URL fetch (CoinGecko, DexScreener, Polymarket all work without auth). For an auth'd API, call `./secretcurl` with a `{ENV_NAME}` placeholder (the key is injected via `requires:`). On total source failure, send the no-data notification rather than silent fail.
 
 ## Environment Variables
-- `COINGECKO_API_KEY` — CoinGecko API key (optional, increases rate limits)
+- `COINGECKO_API_KEY` - CoinGecko API key (optional, increases rate limits)
 
 ## Constraints
 
 - **Never force a pick.** If signals are weak, the skip message IS the output.
 - **Never re-pick** the same token or market within 7 days unless you can state a new catalyst in one sentence.
 - **Show your work**: every score must show the breakdown; every edge must show the inputs.
-- Liquidity gates (mcap ≥ $20M for tokens, 24h vol ≥ $50k for markets) are hard floors — ignoring them turns the feed into a degen casino.
-- One token + one market max. Never bundle "honorable mentions" — that defeats the discipline.
+- Liquidity gates (mcap ≥ $20M for tokens, 24h vol ≥ $50k for markets) are hard floors - ignoring them turns the feed into a degen casino.
+- One token + one market max. Never bundle "honorable mentions" - that defeats the discipline.

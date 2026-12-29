@@ -43,7 +43,7 @@ ARGS=(exec -o json -f "$PROMPT_FILE")
 [ "${RH_MODE:-write}" != "read-only" ] && ARGS+=(--auto high)
 OUT="$RH_TMPDIR/droid-out.json"
 # stderr is live, but on a wrapper timeout the raw output file is the only
-# evidence — register it for run-harness's failure dump BEFORE the invocation.
+# evidence - register it for run-harness's failure dump BEFORE the invocation.
 printf '%s\n' "$OUT" >> "$RH_TMPDIR/rh-debug-files"
 droid "${ARGS[@]}" > "$OUT"; rc=$?
 [ $rc -ne 0 ] && { echo "droid exited $rc: $(tail -c 4000 "$OUT" | tr '\n' ' ')" >&2; exit $rc; }

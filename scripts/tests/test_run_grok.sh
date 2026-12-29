@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/run-grok.sh — which now only STAGES grok (CLI pin + auth
+# Tests for scripts/run-grok.sh - which now only STAGES grok (CLI pin + auth
 # restore + durable OAuth refresh). Its run path moved to harness-adapter; the
 # flag/envelope/MCP coverage that used to live here is in
 # scripts/tests/test_harness_adapter_grok.sh. Uses a fake `grok`/`curl`/`gh` on
@@ -8,7 +8,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 R="scripts/run-grok.sh"
-RABS="$(pwd)/scripts/run-grok.sh"   # absolute — some tests run from a temp cwd
+RABS="$(pwd)/scripts/run-grok.sh"   # absolute - some tests run from a temp cwd
 fail=0
 pass() { echo "ok   - $1"; }
 bad()  { echo "FAIL - $1"; fail=1; }

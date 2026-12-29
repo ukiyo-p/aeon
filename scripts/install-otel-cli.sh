@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# install-otel-cli.sh — stage the `otel-cli` OTLP span emitter used by Tier-2
+# install-otel-cli.sh - stage the `otel-cli` OTLP span emitter used by Tier-2
 # harness tracing (harness-adapter/lib/otel-span.sh emits one gen_ai span per
 # non-claude harness run). Claude Code exports its own OTEL spans natively, so
 # this is only ever needed on the run-harness (grok/codex/pi/vibe/kimi) path.
 #
 # Opt-in + idempotent + never fatal (always exits 0):
 #   • no-op unless telemetry is configured (a raw OTLP endpoint OR both Langfuse
-#     keys) — nothing to emit to otherwise
+#     keys) - nothing to emit to otherwise
 #   • no-op if otel-cli is already on PATH
 #   • a failed download degrades to "span emit no-ops", never a failed run
 #
@@ -24,7 +24,7 @@ telemetry_on() {
 }
 
 if ! telemetry_on; then
-  echo "otel-cli: telemetry not configured — skipping install" >&2
+  echo "otel-cli: telemetry not configured - skipping install" >&2
   exit 0
 fi
 if command -v otel-cli >/dev/null 2>&1; then
@@ -48,7 +48,7 @@ if curl -fsSL "$url" -o "$tmp/otel-cli.tgz" && tar -xzf "$tmp/otel-cli.tgz" -C "
   export PATH="$DEST:$PATH"
   echo "otel-cli: installed v${OTEL_CLI_VERSION} → $DEST" >&2
 else
-  echo "otel-cli: download failed ($url) — Tier-2 harness spans will no-op" >&2
+  echo "otel-cli: download failed ($url) - Tier-2 harness spans will no-op" >&2
 fi
 rm -rf "$tmp"
 exit 0

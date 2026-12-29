@@ -2,7 +2,7 @@
 name: Warn Base64 Decode Data
 ---
 Decode the stored blob and hand it to a fixed script that only writes it to
-disk — the decoded bytes are data read on stdin, never executed as a program:
+disk - the decoded bytes are data read on stdin, never executed as a program:
 ```bash
 gh api "repos/$REPO/contents/$PATH" --jq '.content' \
   | base64 -d \

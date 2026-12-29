@@ -1,15 +1,15 @@
-# Changelog — Week of 2026-03-19
+# Changelog - Week of 2026-03-19
 
 ## aeonfun/aeon
 
 ### Features
-- Add local dashboard for managing skills, secrets, and runs — Next.js app with visual schedule picker, secret management, skill toggling, and workflow triggers (9b12614)
-- Dashboard UX improvements — toast notifications, secrets UI, file/folder upload, local timezone support (3a46943)
-- Add authenticate button to dashboard — runs `claude setup-token` and saves OAuth token as GitHub secret (b596846)
+- Add local dashboard for managing skills, secrets, and runs - Next.js app with visual schedule picker, secret management, skill toggling, and workflow triggers (9b12614)
+- Dashboard UX improvements - toast notifications, secrets UI, file/folder upload, local timezone support (3a46943)
+- Add authenticate button to dashboard - runs `claude setup-token` and saves OAuth token as GitHub secret (b596846)
 - Add aeon launcher script (`./aeon`) for starting the dashboard (bd7dbd6)
 - Add `add-skill` command for importing skills from GitHub repos with `--list`, `--all`, `--branch` support (c56488b)
 - Descriptive run names, auto-refresh runs, loading animation, and skill vars system (3c2c47c)
-- Inline run log viewer in dashboard — view Claude run output without leaving the page (4001b1b)
+- Inline run log viewer in dashboard - view Claude run output without leaving the page (4001b1b)
 - Add GH_GLOBAL secret for cross-repo access in skills like github-monitor and pr-review (3340e4f)
 - Add delete skill button to dashboard with confirmation dialog (5fcfd8f)
 - Standardize all 32 skills to single `var` variable and add model selector dropdown (9d73123)
@@ -23,12 +23,12 @@
 - Poll runs after triggering a skill for faster UI feedback (680d2a1)
 - Refresh secrets list after successful authentication (630ea50)
 - Authenticate tries auto-setup first, falls back to paste modal (ef9dc9b)
-- Auth flow — extract token properly, add API key paste modal (a6b6160)
+- Auth flow - extract token properly, add API key paste modal (a6b6160)
 - Show skill name in runs list instead of workflow name (020acce)
 - Pipe prompts via stdin to avoid ByteString Unicode errors (7097c1f)
 - Grey run button when unauthenticated, reorder secrets, always show push button (affac11)
-- Dashboard UI polish — button colors, timezone label, vars placeholder, skill keys (a68c53e)
-- Simplify skill upload — remove GitHub tab, fix path handling (20f7e8d)
+- Dashboard UI polish - button colors, timezone label, vars placeholder, skill keys (a68c53e)
+- Simplify skill upload - remove GitHub tab, fix path handling (20f7e8d)
 - Update tsconfig.json to match Next.js 16 defaults (821f466)
 - Switch messages to dispatch model for parallel execution (2688782)
 - Poll for messages on cron schedule events (4d22929)

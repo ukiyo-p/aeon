@@ -26,11 +26,11 @@ metadata:
 
 > **${var}** selects the flow. Empty/unset = **schedule** (launch ads into existing ad sets). `create` = **create-campaign** (provision Meta campaigns + ad sets). Both are config-driven, PAUSED-by-default, and make the AdManage API calls **in-run** via `./secretcurl` (the `{ADMANAGE_API_KEY}` placeholder keeps the key off the command line), behind fail-closed spend guardrails.
 
-Reads a declarative config, computes what to do, and makes the AdManage.ai API calls **in-run** via `./secretcurl`. The calls are an irreversible outbound side-effect (real ad spend), so they are each branch's **final** actions and run only behind the guardrails below (PAUSED-by-default, `dailySpendCap` circuit-breaker, dry-run). `ADMANAGE_API_KEY` is injected in-run via this skill's `requires:` — always write it as the `{ADMANAGE_API_KEY}` placeholder, never a bare `$ADMANAGE_API_KEY` (the Bash permission layer refuses that).
+Reads a declarative config, computes what to do, and makes the AdManage.ai API calls **in-run** via `./secretcurl`. The calls are an irreversible outbound side-effect (real ad spend), so they are each branch's **final** actions and run only behind the guardrails below (PAUSED-by-default, `dailySpendCap` circuit-breaker, dry-run). `ADMANAGE_API_KEY` is injected in-run via this skill's `requires:` - always write it as the `{ADMANAGE_API_KEY}` placeholder, never a bare `$ADMANAGE_API_KEY` (the Bash permission layer refuses that).
 
 ## Preamble (both branches)
 
-1. Read `memory/MEMORY.md` for context. Read the last ~3 days of `memory/logs/` for recent launch / provisioning activity — don't re-report a signal already logged.
+1. Read `memory/MEMORY.md` for context. Read the last ~3 days of `memory/logs/` for recent launch / provisioning activity - don't re-report a signal already logged.
 2. Parse `${var}`:
    - empty / unset → run the **Schedule branch** below.
    - `create` → run the **Create branch** below.
@@ -39,7 +39,7 @@ Reads a declarative config, computes what to do, and makes the AdManage.ai API c
 
 ---
 
-# Schedule branch (default — empty `${var}`)
+# Schedule branch (default - empty `${var}`)
 
 Reads `skills/schedule-ads/config.yaml`, picks schedule entries matching today, and launches those ads **in-run** via AdManage.ai (`POST /v1/launch` through `./secretcurl`), behind the spend guardrails below.
 
@@ -48,7 +48,7 @@ Reads `skills/schedule-ads/config.yaml`, picks schedule entries matching today, 
 This branch **spends real money on ad platforms**. Guardrails, in priority order:
 
 1. **PAUSED by default.** Every launch request sets the entity to PAUSED. The operator has to resume manually in the AdManage dashboard before spend starts. `launchPaused: false` in config is the explicit opt-out.
-2. **Daily spend cap.** Before launching, the branch checks `GET /v1/spend/daily` for today. If spend ≥ `dailySpendCap` in the config, all launches are skipped and a warning is notified. If the spend figure can't be verified (malformed / empty response), **fail closed** — skip and notify, don't launch. This is a circuit breaker, not a budget enforcer — platform budgets still apply.
+2. **Daily spend cap.** Before launching, the branch checks `GET /v1/spend/daily` for today. If spend ≥ `dailySpendCap` in the config, all launches are skipped and a warning is notified. If the spend figure can't be verified (malformed / empty response), **fail closed** - skip and notify, don't launch. This is a circuit breaker, not a budget enforcer - platform budgets still apply.
 3. **Dry-run mode.** If `DRY_RUN=true` in env or `dryRun: true` in config, the branch builds the payloads, writes them to `.pending-admanage/dryrun/`, notifies what *would* launch, and exits without calling the API.
 4. **Config-only.** The branch does not invent campaigns, creative, or targeting. If there's no schedule for today, it exits cleanly with no API calls.
 5. **Single source of truth.** All ads/campaigns/targeting live in `config.yaml`. The branch never generates new creative on the fly.
@@ -57,9 +57,9 @@ This branch **spends real money on ad platforms**. Guardrails, in priority order
 
 Launching ads is an irreversible outbound side-effect (real ad spend), so it is the branch's **final** action and runs only after the guardrails above pass:
 
-- Auth'd calls go through `./secretcurl` with the `{ADMANAGE_API_KEY}` placeholder — never a bare `$ADMANAGE_API_KEY` (the Bash permission layer refuses that). `ADMANAGE_API_KEY` is injected in-run via `requires:`.
+- Auth'd calls go through `./secretcurl` with the `{ADMANAGE_API_KEY}` placeholder - never a bare `$ADMANAGE_API_KEY` (the Bash permission layer refuses that). `ADMANAGE_API_KEY` is injected in-run via `requires:`.
 - The branch checks the daily spend cap (`GET /v1/spend/daily`), then per batch calls `POST /v1/launch`, polls `GET /v1/batch-status/{id}` to a terminal state, and reports via `./notify`.
-- If `ADMANAGE_API_KEY` is unset, or the launch/spend call fails, skip the launch and notify — do not retry blindly. There is no deferred postprocess fallback.
+- If `ADMANAGE_API_KEY` is unset, or the launch/spend call fails, skip the launch and notify - do not retry blindly. There is no deferred postprocess fallback.
 - **Shell shape (both branches).** Each Bash call is one allowed command (pipes are fine). The run refuses a call that sets a variable (`SPEND=$(./secretcurl ...)`, `RESP=$(./secretcurl ...)`), uses `if` / `for` / `while` or `[ ... ]` tests, calls `sleep`, or joins commands with `;`, `&&` or `||` (including `cmd || { ...; exit 0; }` guards), and each refusal costs a model turn. So run each lookup as its own call and write the printed value into later commands literally (the `<TODAY>`, `<SPEND>`, `<CAP>`, `<BATCH_ID>` style placeholders in the snippets); turn each guard into a prose decision on what the call printed; write each request body to a `/tmp` file with Write and send it with `-d @file` instead of `-d "$PAYLOAD"`; make one call per batch, campaign or ad set instead of a loop; wait between polls with a one-line `python3 -c "import time; time.sleep(5)"` call.
 
 ## Steps (schedule)
@@ -73,7 +73,7 @@ Launching ads is an irreversible outbound side-effect (real ad spend), so it is 
    - `when.dayOfWeek: monday` (or any weekday name, lowercase) → matches if today is that weekday (UTC).
    - `when.date: "2026-04-25"` → matches only on that exact date.
    - `when.dates: ["2026-04-25", "2026-05-02"]` → matches if today is in the list.
-   - `when.cron: "0 8 * * 1"` → (advanced) matches if today satisfies the cron. Optional — skip if it's too much parsing effort.
+   - `when.cron: "0 8 * * 1"` → (advanced) matches if today satisfies the cron. Optional - skip if it's too much parsing effort.
 
    If no entries match today, log `SCHEDULE_ADS_NOTHING_TODAY` and exit cleanly (no notify).
 
@@ -107,7 +107,7 @@ Launching ads is an irreversible outbound side-effect (real ad spend), so it is 
 5. **Pre-flight validation.** For each payload:
    - `media[*].url` must be an absolute `https://` URL. Reject entries with local paths or obviously broken URLs.
    - `adSets[*].value` must be a non-empty string. If missing, skip the entry with a warning in the log.
-   - For Meta entries (`adAccountId` starts with `act_`): `page` and `insta` must be set. TikTok/Snapchat/etc. have their own requirements — don't block on Meta-specific fields for other platforms.
+   - For Meta entries (`adAccountId` starts with `act_`): `page` and `insta` must be set. TikTok/Snapchat/etc. have their own requirements - don't block on Meta-specific fields for other platforms.
    - `title` and `description` must be non-empty.
 
    Drop invalid entries, keep going. Log which ones were skipped and why.
@@ -118,9 +118,9 @@ Launching ads is an irreversible outbound side-effect (real ad spend), so it is 
    - Skip step 7.
    - This mode exists for the operator to sanity-check before arming real launches.
 
-7. **Launch in-run.** This is the branch's final action — spends real money, so run the guardrails first. Only `./secretcurl`, `jq`, `date`, `echo`, `mkdir`, `grep`, `python3`, and the `Write` tool are available.
+7. **Launch in-run.** This is the branch's final action - spends real money, so run the guardrails first. Only `./secretcurl`, `jq`, `date`, `echo`, `mkdir`, `grep`, `python3`, and the `Write` tool are available.
 
-   a. **Config check.** Read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn). If `ADMANAGE_API_KEY` is not on that line → notify "ads computed but ADMANAGE_API_KEY missing — nothing launched" and stop.
+   a. **Config check.** Read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn). If `ADMANAGE_API_KEY` is not on that line → notify "ads computed but ADMANAGE_API_KEY missing - nothing launched" and stop.
 
    b. **Daily spend circuit-breaker (once).** Take the strictest `dailySpendCap` (`CAP`) across today's payloads. If set, read today's spend and **fail closed** unless it's a clean number *below* the cap. Each step is its own Bash call:
       ```bash
@@ -184,7 +184,7 @@ Launching ads is an irreversible outbound side-effect (real ad spend), so it is 
    ```
    If nothing matched today (no launches), don't notify at all.
 
-10. **Log** — see the shared **Log** section below (discriminator: `schedule`).
+10. **Log** - see the shared **Log** section below (discriminator: `schedule`).
 
 ## Config schema (schedule)
 
@@ -208,7 +208,7 @@ schedules:
     adSets:
       - { value: "120xxxxxxxxxxxxx", label: "US Broad 25-55" }
     ads:
-      - adName: "Weekly promo — {date}"
+      - adName: "Weekly promo - {date}"
         title: "Headline copy here"
         description: "Supporting copy in a sentence or two."
         cta: LEARN_MORE
@@ -219,9 +219,9 @@ schedules:
 
 ## What the schedule branch does NOT do
 
-- **Does not create campaigns or ad sets.** Those must pre-exist in AdManage — use the **`create` branch** (`${var}=create`), the dashboard, or `POST /v1/manage/create-campaign` separately. This branch only launches *ads into existing ad sets*.
+- **Does not create campaigns or ad sets.** Those must pre-exist in AdManage - use the **`create` branch** (`${var}=create`), the dashboard, or `POST /v1/manage/create-campaign` separately. This branch only launches *ads into existing ad sets*.
 - **Does not upload creative.** Media URLs must be hosted somewhere accessible (AdManage CDN, your own CDN, Supabase, wherever). If you need upload, add a separate `upload-ad-media` skill that calls `POST /v1/media/upload/url`.
-- **Does not generate copy.** Titles/descriptions come from config. If the operator wants AI-written variants, a separate skill can write them into `config.yaml` and commit — keeps the launch path boring and auditable.
+- **Does not generate copy.** Titles/descriptions come from config. If the operator wants AI-written variants, a separate skill can write them into `config.yaml` and commit - keeps the launch path boring and auditable.
 - **Does not manage budgets, bids, or targeting.** Everything downstream of launch (scaling, pausing losers, budget shifts) lives in follow-up skills or the dashboard.
 - **Does not launch to Google Ads, Axon, or Taboola** in v1. Config schema is deliberately Meta/TikTok/Snapchat/Pinterest/LinkedIn-shaped. Adding Google/Axon later is straightforward but their launch shapes differ enough to need their own validation.
 
@@ -229,17 +229,17 @@ schedules:
 
 # Create branch (`${var}=create`)
 
-Reads `skills/schedule-ads/config.create.yaml`, figures out which campaigns/ad sets don't exist yet, and creates them **in-run** via AdManage.ai (`/v1/manage/create-*` through `./secretcurl`) — campaigns first, then ad sets referencing the returned campaign IDs — writing the new IDs back to `.admanage-state/campaigns.json`.
+Reads `skills/schedule-ads/config.create.yaml`, figures out which campaigns/ad sets don't exist yet, and creates them **in-run** via AdManage.ai (`/v1/manage/create-*` through `./secretcurl`) - campaigns first, then ad sets referencing the returned campaign IDs - writing the new IDs back to `.admanage-state/campaigns.json`.
 
-This branch is **on-demand** — invoke it manually when you want to provision new campaigns, then reference the returned IDs in `skills/schedule-ads/config.yaml` (schedule branch) to launch creatives into them.
+This branch is **on-demand** - invoke it manually when you want to provision new campaigns, then reference the returned IDs in `skills/schedule-ads/config.yaml` (schedule branch) to launch creatives into them.
 
 Read `.admanage-state/campaigns.json` (if it exists) to see what's already created.
 
 ## What this branch provisions
 
 Two entity types only:
-1. **Meta campaigns** — name, objective, budget, bid strategy, promoted object.
-2. **Meta ad sets** — name, budget, optimization goal, targeting (geo/age/platforms), destination.
+1. **Meta campaigns** - name, objective, budget, bid strategy, promoted object.
+2. **Meta ad sets** - name, budget, optimization goal, targeting (geo/age/platforms), destination.
 
 Everything else (TikTok/Snapchat/Pinterest/LinkedIn campaigns, advanced Meta fields like valueRuleSetId or Advantage+ catalog) is v2+. The shape below is intentionally minimal.
 
@@ -256,9 +256,9 @@ Same posture as the schedule branch:
 
 Provisioning campaigns and ad sets is an irreversible outbound side-effect, so it is the branch's **final** action and runs in-run only after the diff + validation pass:
 
-- Auth'd calls go through `./secretcurl` with the `{ADMANAGE_API_KEY}` placeholder — never a bare `$ADMANAGE_API_KEY`. The key is injected in-run via `requires:`.
+- Auth'd calls go through `./secretcurl` with the `{ADMANAGE_API_KEY}` placeholder - never a bare `$ADMANAGE_API_KEY`. The key is injected in-run via `requires:`.
 - **Order matters:** create all campaigns first (`POST /v1/manage/create-campaign`), keep a config-name → campaignId map, then create ad sets (`POST /v1/manage/create-adset`) substituting each parent's real campaign ID. Write every new ID back to `.admanage-state/campaigns.json` as you go (the workflow's Commit step persists it).
-- If `ADMANAGE_API_KEY` is unset, or a create call fails, record the failure and continue with the rest — never retry blindly, never invent IDs. An ad set whose parent campaign failed to create is skipped. There is no deferred postprocess fallback.
+- If `ADMANAGE_API_KEY` is unset, or a create call fails, record the failure and continue with the rest - never retry blindly, never invent IDs. An ad set whose parent campaign failed to create is skipped. There is no deferred postprocess fallback.
 
 ## Steps (create)
 
@@ -269,7 +269,7 @@ Provisioning campaigns and ad sets is an irreversible outbound side-effect, so i
    {
      "campaigns": [
        {
-         "configName": "Prospecting — Q2 2026",
+         "configName": "Prospecting - Q2 2026",
          "campaignId": "120251616228380456",
          "adAccountId": "act_xxx",
          "createdAt": "2026-04-21T08:00:00Z",
@@ -309,7 +309,7 @@ Provisioning campaigns and ad sets is an irreversible outbound side-effect, so i
      "promotedObject": { ... }
    }
    ```
-   Skip keys that are `null`/absent in config — don't send empty strings. Always force `status: PAUSED` unless `defaults.launchPaused: false` is set explicitly.
+   Skip keys that are `null`/absent in config - don't send empty strings. Always force `status: PAUSED` unless `defaults.launchPaused: false` is set explicitly.
 
 6. **Build ad-set create payloads.** Per `POST /v1/manage/create-adset`:
    ```json
@@ -340,9 +340,9 @@ Provisioning campaigns and ad sets is an irreversible outbound side-effect, so i
 
 8. **Handle dry-run.** If `DRY_RUN=true` or `config.dryRun: true`: write payloads to `.pending-admanage/dryrun-create/` instead, notify with a `[DRY RUN]` prefix, skip step 9.
 
-9. **Create in-run.** This is the branch's final action — provisions real entities, so run only after the diff + pre-flight pass. Only `./secretcurl`, `jq`, `date`, `echo`, `python3`, and the `Write` tool are available (no `mv`). Seed `.admanage-state/campaigns.json` to `{"campaigns":[]}` if missing.
+9. **Create in-run.** This is the branch's final action - provisions real entities, so run only after the diff + pre-flight pass. Only `./secretcurl`, `jq`, `date`, `echo`, `python3`, and the `Write` tool are available (no `mv`). Seed `.admanage-state/campaigns.json` to `{"campaigns":[]}` if missing.
 
-   a. **Config check.** Read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn). If `ADMANAGE_API_KEY` is not on that line, notify "campaigns computed but ADMANAGE_API_KEY missing — nothing created" and stop (state unchanged).
+   a. **Config check.** Read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn). If `ADMANAGE_API_KEY` is not on that line, notify "campaigns computed but ADMANAGE_API_KEY missing - nothing created" and stop (state unchanged).
 
    b. **Campaigns first.** For each *new* campaign, write its payload with Write to `/tmp/schedule-ads-create.json` (overwrite per campaign), then one `POST /v1/manage/create-campaign` call:
       ```bash
@@ -388,7 +388,7 @@ Provisioning campaigns and ad sets is an irreversible outbound side-effect, so i
     ```
     If nothing is new, don't notify at all.
 
-12. **Log** — see the shared **Log** section below (discriminator: `create`).
+12. **Log** - see the shared **Log** section below (discriminator: `create`).
 
 ## Config schema (create)
 
@@ -402,7 +402,7 @@ defaults:
   dryRun: false                    # true = build, don't call
 
 campaigns:
-  - name: "Prospecting — Q2 2026"
+  - name: "Prospecting - Q2 2026"
     objective: OUTCOME_TRAFFIC
     dailyBudget: 50
     bidStrategy: LOWEST_COST_WITHOUT_CAP
@@ -427,11 +427,11 @@ The create branch writes new IDs to `.admanage-state/campaigns.json` **within th
 - **create branch** provisions structure (container).
 - **schedule branch** launches creative into that structure (contents).
 
-They still don't auto-chain — the schedule branch reads `config.yaml`, which you edit by hand. Pattern is: run `${var}=create` (provisions + writes IDs in-run) → read the new IDs from `.admanage-state/campaigns.json` / the create-run notify → copy them into `config.yaml` → next default (schedule) run launches into them.
+They still don't auto-chain - the schedule branch reads `config.yaml`, which you edit by hand. Pattern is: run `${var}=create` (provisions + writes IDs in-run) → read the new IDs from `.admanage-state/campaigns.json` / the create-run notify → copy them into `config.yaml` → next default (schedule) run launches into them.
 
 ## What the create branch does NOT do
 
-- **Doesn't touch existing campaigns.** Once a campaign is in state, this branch leaves it alone. Budget changes, bid changes, status flips, renames — all handled elsewhere (dashboard or a separate skill).
+- **Doesn't touch existing campaigns.** Once a campaign is in state, this branch leaves it alone. Budget changes, bid changes, status flips, renames - all handled elsewhere (dashboard or a separate skill).
 - **Doesn't delete or archive.** No destructive paths.
 - **Doesn't provision media, pages, or pixels.** Pixel IDs must already exist in AdManage. Use `GET /v1/conversions/pixels` to discover them.
 - **Doesn't create TikTok / Snapchat / Pinterest / LinkedIn** structures. Those have different payload shapes and live in v2.
@@ -463,8 +463,8 @@ Append to `memory/logs/${today}.md` under ONE `### schedule-ads` heading. First 
 
 ## Environment Variables
 
-- `ADMANAGE_API_KEY` — the AdManage.ai API key, injected in-run via this skill's `requires:` and used by both branches for the `/v1/*` calls. Always pass it as the `{ADMANAGE_API_KEY}` placeholder to `./secretcurl`, never a bare `$ADMANAGE_API_KEY` on the command line.
-- `DRY_RUN` — optional. If `true`, forces dry-run mode regardless of config, in whichever branch runs.
+- `ADMANAGE_API_KEY` - the AdManage.ai API key, injected in-run via this skill's `requires:` and used by both branches for the `/v1/*` calls. Always pass it as the `{ADMANAGE_API_KEY}` placeholder to `./secretcurl`, never a bare `$ADMANAGE_API_KEY` on the command line.
+- `DRY_RUN` - optional. If `true`, forces dry-run mode regardless of config, in whichever branch runs.
 - Notification channels configured via repo secrets (see CLAUDE.md).
 
 ## Output

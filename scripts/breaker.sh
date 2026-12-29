@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# breaker.sh — auto-recovering circuit breaker for the scheduler.
+# breaker.sh - auto-recovering circuit breaker for the scheduler.
 #
 # A skill that has failed THRESHOLD times in a row (consecutive_failures, folded
-# by scripts/state_reduce.py) is almost certainly hitting an outage — a dead
-# upstream API, a revoked key — not a one-off. Left alone, the scheduler's flat
+# by scripts/state_reduce.py) is almost certainly hitting an outage - a dead
+# upstream API, a revoked key - not a one-off. Left alone, the scheduler's flat
 # 30-min failed-skill retry re-runs it every few ticks for hours, burning a run
 # each time to fail the same way. This breaker stops that.
 #

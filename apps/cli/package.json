@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "license": "MIT",
   "private": true,
-  "description": "Non-interactive command-line control of a Diel Cloud repo — the dashboard's features as commands. Reuses apps/dashboard/lib so both surfaces share one source of truth.",
+  "description": "Non-interactive command-line control of a Diel Cloud repo - the dashboard's features as commands. Reuses apps/dashboard/lib so both surfaces share one source of truth.",
   "type": "module",
   "bin": {
     "diel-cloud": "./diel-cloud"

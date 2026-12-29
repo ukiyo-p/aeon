@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# skill-install.sh — shared helpers for the two skill installers:
+# skill-install.sh - shared helpers for the two skill installers:
 #   bin/add-skill            (any GitHub repo, scans for SKILL.md)
 #   bin/install-skill-pack   (curated community packs with a skills-pack.json manifest)
 #
@@ -8,7 +8,7 @@
 # skills.lock provenance upsert, and config (diel-cloud.yml) insertion. Centralising them here
 # keeps the two entry points thin and their shared behaviour identical.
 #
-# Every function is Bash 3.2-compatible (macOS ships 3.2 — no associative
+# Every function is Bash 3.2-compatible (macOS ships 3.2 - no associative
 # arrays, no ${var^^}) and takes explicit path arguments rather than reading
 # caller globals, so each installer stays in control of where its skills/,
 # config file, and skills.lock live.
@@ -45,7 +45,7 @@ skill_is_trusted() {
 #   the extracted top-level directory. Tries refs/heads/<branch>, then
 #   refs/tags/<branch>, then the repo's actual default branch (callers default
 #   <branch> to "main", which silently fails on every repo still on "master").
-#   Returns non-zero (message on stderr) on failure — callers should use:
+#   Returns non-zero (message on stderr) on failure - callers should use:
 #     root=$(skill_fetch_repo "$REPO" "$BRANCH" "$TMP") || exit 1
 skill_fetch_repo() {
   local repo="$1" branch="$2" dest="$3" url root default_branch
@@ -54,7 +54,7 @@ skill_fetch_repo() {
     url="https://github.com/$repo/archive/refs/tags/$branch.tar.gz"
     if ! curl -sfL "$url" -o "$dest/repo.tar.gz" 2>/dev/null; then
       # Neither a branch nor a tag by that name. Ask GitHub what the repo's
-      # default branch actually is and retry once — a pack on "master" is
+      # default branch actually is and retry once - a pack on "master" is
       # otherwise uninstallable by the documented one-command form, with a
       # failure that reads like the repo doesn't exist.
       default_branch=$(curl -sfL --max-time 10 "https://api.github.com/repos/$repo" 2>/dev/null \
@@ -69,7 +69,7 @@ skill_fetch_repo() {
         return 1
       fi
       branch="$default_branch"
-      echo "  note: '$branch' not found — using default branch '$default_branch'" >&2
+      echo "  note: '$branch' not found - using default branch '$default_branch'" >&2
     fi
   fi
   # Callers run this in a command substitution, so an exported variable would not

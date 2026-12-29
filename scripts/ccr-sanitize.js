@@ -11,7 +11,7 @@
 //    content as Anthropic-style part arrays carrying `cache_control`. Naive
 //    OpenAI bridges (observed with Surplus) read `content` expecting a string,
 //    extract nothing, and forward EMPTY system blocks to their Anthropic
-//    upstream — same 400, manufactured downstream of a perfectly clean request.
+//    upstream - same 400, manufactured downstream of a perfectly clean request.
 //    Flattening all-text part arrays to plain strings (and dropping
 //    cache_control, which is non-standard OpenAI) gives bridges the shape they
 //    actually parse.

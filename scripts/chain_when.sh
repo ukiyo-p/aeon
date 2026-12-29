@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# chain_when.sh — evaluate ONE chain-step `when:` clause against a verdict JSON
+# chain_when.sh - evaluate ONE chain-step `when:` clause against a verdict JSON
 # read on stdin. The verdict object carries the keys a step can route on; today
 # that is {"score": N} sourced from the consumed skill's memory/skill-health entry.
 #
@@ -11,7 +11,7 @@
 #                                    `when:` on a key nothing published never fires
 #   2  the expression is invalid   (unparseable, or an ordering op on a non-integer)
 #
-# Grammar: <key> <op> <value>  — exactly one key, one operator, one value.
+# Grammar: <key> <op> <value>  - exactly one key, one operator, one value.
 #   ==  !=   compare as strings.
 #   <  <=  >  >=   require BOTH sides to be integers; anything else exits 2 (fails
 #                  loudly) rather than string-comparing "10" < "9" to true.

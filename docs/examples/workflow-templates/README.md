@@ -2,7 +2,7 @@
 
 Standalone Markdown workflow templates that work with [GitHub Agentic Workflows](https://github.blog/changelog/2026-02-13-github-agentic-workflows-are-now-in-technical-preview/).
 
-Each template wraps one of Diel Cloud's battle-tested skills as a portable `.md` workflow that any repo can use — no need to fork or install the full Diel Cloud agent.
+Each template wraps one of Diel Cloud's battle-tested skills as a portable `.md` workflow that any repo can use - no need to fork or install the full Diel Cloud agent.
 
 ## Available templates
 
@@ -28,11 +28,11 @@ Each template wraps one of Diel Cloud's battle-tested skills as a portable `.md`
 
 ## Customization
 
-Each template is plain Markdown — edit it like you'd edit any document. Common customizations:
+Each template is plain Markdown - edit it like you'd edit any document. Common customizations:
 
-- **Change triggers** — edit the `## Trigger` section to match your schedule or events
-- **Adjust criteria** — modify the classification rules, review criteria, or scan patterns
-- **Add project context** — add a section describing your project's conventions so the agent follows them
+- **Change triggers** - edit the `## Trigger` section to match your schedule or events
+- **Adjust criteria** - modify the classification rules, review criteria, or scan patterns
+- **Add project context** - add a section describing your project's conventions so the agent follows them
 
 ## From Diel Cloud skills
 

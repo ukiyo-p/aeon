@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# skill_requires — the API-key names a skill declares in its `requires:` frontmatter,
+# skill_requires - the API-key names a skill declares in its `requires:` frontmatter,
 # one per line, with the `?` "works-better" marker stripped. Both tiers are returned
 # (bare = required, `?` = optional/works-better); the caller injects whichever secret
 # actually exists. This is the allowlist for per-skill, least-privilege secret env:
-# a skill sees ONLY the keys it declares here — nothing else from the secret store.
+# a skill sees ONLY the keys it declares here - nothing else from the secret store.
 #
-# Formats parsed (matches bin/generate-skills-json) — inline OR block, top-level
+# Formats parsed (matches bin/generate-skills-json) - inline OR block, top-level
 # (legacy) or nested under `metadata:` (Agent Skills spec form):
 #   requires: [COINGECKO_API_KEY?, ALCHEMY_API_KEY?, BASE_RPC_URL?]
 #   requires:

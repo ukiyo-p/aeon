@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// validate-skill-packs.mjs — conformance checker for catalog/skill-packs.json,
+// validate-skill-packs.mjs - conformance checker for catalog/skill-packs.json,
 // the community pack registry, and its parity with the Listed packs table in
 // docs/community-skill-packs.md (moved out of .github/README.md in #845).
 //
 // Why this gate exists: skill-packs.json is the ONE file in the repo that is
-// routinely edited by people outside it — every pack listing lands as an
+// routinely edited by people outside it - every pack listing lands as an
 // outside-contributor PR that hand-edits JSON (see docs/community-skill-packs.md
 // "publishing checklist"). Nothing validated it. A trailing comma, a `skill:`
 // typo, or a table row without a registry entry ships to main and breaks
@@ -13,11 +13,11 @@
 //
 // Two classes of check, both hard failures:
 //
-//   1. REGISTRY SHAPE — the fields `--list` and the dashboard actually read:
+//   1. REGISTRY SHAPE - the fields `--list` and the dashboard actually read:
 //      parseable JSON, `repo` as owner/repo, a non-empty unique `skills[]`,
 //      `trust_level` in the enum, `capabilities[]` inside the LOCKED taxonomy
 //      (read out of bin/install-skill-pack so it can never drift from the
-//      installer — cf. scripts/check-capabilities-parity.sh, Issue #301).
+//      installer - cf. scripts/check-capabilities-parity.sh, Issue #301).
 //
 //   2. TABLE PARITY - every registry entry has a table row and vice versa,
 //      with matching skill counts and matching `--path` flags. The publishing
@@ -31,11 +31,11 @@
 // One security-relevant check: `trust_level: trusted` is only honest if the repo
 // is actually in skills/security/trusted-sources.txt. `--list` prints its badge
 // from the registry (install-skill-pack:176) but decides the real scan bypass
-// from the trusted-sources file (install-skill-pack:524) — so a self-declared
+// from the trusted-sources file (install-skill-pack:524) - so a self-declared
 // `trusted` entry advertises "security scan skipped" without ever earning it.
 //
 // Deliberately NOT enforced (over-conformance would fight contributors for no
-// tooling benefit): `category` vocabulary — the registry's is open and already
+// tooling benefit): `category` vocabulary - the registry's is open and already
 // carries values the per-skill list doesn't have (`messaging`, `memory`); prose
 // style; whether `homepage` resolves. Missing recommended fields are warnings.
 //
@@ -77,12 +77,12 @@ const done = (summary) => {
   if (errors.length) {
     for (const e of errors) console.error(`::error::validate-skill-packs: ${e}`)
     console.error('')
-    console.error(`validate-skill-packs: FAIL — ${errors.length} violation(s).`)
+    console.error(`validate-skill-packs: FAIL - ${errors.length} violation(s).`)
     console.error('Registry schema and the publishing checklist: docs/community-skill-packs.md')
     console.error('Run locally: node scripts/validate-skill-packs.mjs')
     process.exit(1)
   }
-  console.log(`validate-skill-packs: OK — ${summary}` + (warnings.length ? ` (${warnings.length} warning(s))` : ''))
+  console.log(`validate-skill-packs: OK - ${summary}` + (warnings.length ? ` (${warnings.length} warning(s))` : ''))
   process.exit(0)
 }
 
@@ -91,12 +91,12 @@ const done = (summary) => {
 // here means a taxonomy change lands in one place and this gate follows.
 function loadCapabilities() {
   if (!existsSync(INSTALLER)) {
-    warn(`installer not found at ${INSTALLER} — capability taxonomy unchecked`)
+    warn(`installer not found at ${INSTALLER} - capability taxonomy unchecked`)
     return null
   }
   const m = readFileSync(INSTALLER, 'utf8').match(/ALLOWED_CAPABILITIES=\(([^)]*)\)/)
   if (!m) {
-    warn('could not parse ALLOWED_CAPABILITIES from the installer — capability taxonomy unchecked')
+    warn('could not parse ALLOWED_CAPABILITIES from the installer - capability taxonomy unchecked')
     return null
   }
   const caps = m[1].split(/\s+/).map((s) => s.trim()).filter(Boolean)
@@ -168,7 +168,7 @@ let registry
 try {
   registry = JSON.parse(readFileSync(REGISTRY, 'utf8'))
 } catch (e) {
-  err(`${REGISTRY} is not valid JSON — ${e.message}`)
+  err(`${REGISTRY} is not valid JSON - ${e.message}`)
   done('')
 }
 
@@ -203,18 +203,18 @@ registry.packs.forEach((pack, i) => {
   }
   const id = typeof pack.repo === 'string' && pack.repo ? pack.repo : at
 
-  // repo — required, owner/repo only (a URL or trailing path breaks the clone).
+  // repo - required, owner/repo only (a URL or trailing path breaks the clone).
   if (typeof pack.repo !== 'string' || !pack.repo) {
     err(`${at}: missing required \`repo\` (owner/repo)`)
   } else if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(pack.repo)) {
-    err(`${id}: \`repo\` must be "owner/repo" — no URL, no trailing slash, no subdirectory (put a subdirectory in \`path\`)`)
+    err(`${id}: \`repo\` must be "owner/repo" - no URL, no trailing slash, no subdirectory (put a subdirectory in \`path\`)`)
   } else {
     const key = `${pack.repo}#${pack.path ?? ''}`
-    if (seen.has(key)) err(`${id}: duplicate entry — already listed at packs[${seen.get(key)}]`)
+    if (seen.has(key)) err(`${id}: duplicate entry - already listed at packs[${seen.get(key)}]`)
     else seen.set(key, i)
   }
 
-  // skills — required, non-empty, unique slugs. `--list` prints the count and
+  // skills - required, non-empty, unique slugs. `--list` prints the count and
   // the installer resolves each slug inside the pack repo.
   if (!Array.isArray(pack.skills) || pack.skills.length === 0) {
     err(`${id}: \`skills\` must be a non-empty array of slugs`)
@@ -228,10 +228,10 @@ registry.packs.forEach((pack, i) => {
     }
   }
 
-  // Recommended display fields — `--list` and the dashboard card degrade
+  // Recommended display fields - `--list` and the dashboard card degrade
   // without them, but nothing breaks.
   for (const f of ['name', 'description', 'author']) {
-    if (pack[f] === undefined) warn(`${id}: no \`${f}\` — recommended (docs/community-skill-packs.md field reference)`)
+    if (pack[f] === undefined) warn(`${id}: no \`${f}\` - recommended (docs/community-skill-packs.md field reference)`)
     else if (typeof pack[f] !== 'string' || !pack[f].trim()) err(`${id}: \`${f}\` must be a non-empty string`)
   }
   for (const f of ['license', 'category', 'path']) {
@@ -246,32 +246,32 @@ registry.packs.forEach((pack, i) => {
     err(`${id}: \`homepage\` must be an http(s) URL`)
   }
 
-  // trust_level — enum, and `trusted` must be backed by trusted-sources.txt.
+  // trust_level - enum, and `trusted` must be backed by trusted-sources.txt.
   if (pack.trust_level !== undefined) {
     if (!TRUST_LEVELS.includes(pack.trust_level)) {
       err(`${id}: \`trust_level\` must be one of ${TRUST_LEVELS.join('|')} (got ${JSON.stringify(pack.trust_level)})`)
     } else if (pack.trust_level === 'trusted' && trusted && typeof pack.repo === 'string' && !isTrusted(trusted, pack.repo)) {
       err(
-        `${id}: declares \`trust_level: trusted\` but is not in skills/security/trusted-sources.txt — ` +
+        `${id}: declares \`trust_level: trusted\` but is not in skills/security/trusted-sources.txt - ` +
           '`--list` would badge it as scan-skipped without the installer ever honouring it'
       )
     }
   }
 
-  // capabilities — the locked taxonomy (docs/CAPABILITIES.md).
+  // capabilities - the locked taxonomy (docs/CAPABILITIES.md).
   if (pack.capabilities !== undefined) {
     if (!Array.isArray(pack.capabilities)) {
       err(`${id}: \`capabilities\` must be an array`)
     } else if (ALLOWED_CAPS) {
       for (const c of pack.capabilities) {
         if (!ALLOWED_CAPS.includes(c)) {
-          err(`${id}: unknown capability ${JSON.stringify(c)} — allowed: ${ALLOWED_CAPS.join(', ')} (docs/CAPABILITIES.md)`)
+          err(`${id}: unknown capability ${JSON.stringify(c)} - allowed: ${ALLOWED_CAPS.join(', ')} (docs/CAPABILITIES.md)`)
         }
       }
     }
   }
 
-  // secrets_required — env var names; drives `--list --no-secrets`.
+  // secrets_required - env var names; drives `--list --no-secrets`.
   if (pack.secrets_required !== undefined) {
     if (!Array.isArray(pack.secrets_required)) {
       err(`${id}: \`secrets_required\` must be an array`)
@@ -286,7 +286,7 @@ registry.packs.forEach((pack, i) => {
 
   // Unknown fields are almost always typos of a real one (`skill`, `capability`).
   for (const f of Object.keys(pack)) {
-    if (!KNOWN_FIELDS.has(f)) warn(`${id}: unknown field \`${f}\` — typo? (known: ${[...KNOWN_FIELDS].join(', ')})`)
+    if (!KNOWN_FIELDS.has(f)) warn(`${id}: unknown field \`${f}\` - typo? (known: ${[...KNOWN_FIELDS].join(', ')})`)
   }
 })
 
@@ -304,7 +304,7 @@ if (!existsSync(TABLE)) {
   } else {
     // A repo may legitimately appear more than once (a monorepo publishing two
     // packs from different subdirectories), so rows are matched on repo+path
-    // first and fall back to the repo when it has exactly one row — that
+    // first and fall back to the repo when it has exactly one row - that
     // fallback is what lets the path checks below report a useful mismatch
     // instead of a bare "no table row".
     const rowsByRepo = new Map()
@@ -353,7 +353,7 @@ if (!existsSync(TABLE)) {
     // registry entry leaves the second row genuinely unlisted.
     for (const row of rows) {
       if (claimed.has(row)) continue
-      const hint = registryRepos.has(row.repo) ? ` — the registry has no entry for this repo at path ${JSON.stringify(row.path)}` : ''
+      const hint = registryRepos.has(row.repo) ? ` - the registry has no entry for this repo at path ${JSON.stringify(row.path)}` : ''
       err(`${row.repo}: has a Community Packs table row but no entry in catalog/skill-packs.json (${T}:${row.line})${hint} - \`bin/install-skill-pack --list\` and the dashboard would not show it`)
     }
   }

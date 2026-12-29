@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cron-due.sh — decide whether a cron-scheduled skill is due to run *now*.
+# cron-due.sh - decide whether a cron-scheduled skill is due to run *now*.
 #
 # Replaces the scheduler's old "fire on the first tick past the minute + a fixed
 # 2-hour catch-up + a flat dedup window" heuristic with one exact rule:
@@ -7,8 +7,8 @@
 #     A skill is DUE  iff  its most recent scheduled fire time at-or-before now
 #     (within the last CATCHUP_HOURS) is NEWER than its last dispatch.
 #
-# This is the "debt ledger" model. A missed run stays owed until some tick —
-# however late — pays it, bounded by CATCHUP_HOURS so genuinely stale slots
+# This is the "debt ledger" model. A missed run stays owed until some tick -
+# however late - pays it, bounded by CATCHUP_HOURS so genuinely stale slots
 # (older than the cap) are skipped rather than fired hours late. Because the
 # decision is anchored to the *exact* scheduled slot (not wall-clock proximity),
 # it cannot double-fire and needs no separate dedup window.

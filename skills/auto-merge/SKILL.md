@@ -9,12 +9,12 @@ metadata:
     - meta
   var: ""
 ---
-<!-- autoresearch: variation C — safety-hardened (author allowlist, size cap, per-PR merge-state confirmation, fork block, dry-run mode) so an autonomous agent with merge credentials cannot accidentally ship a hostile or oversized PR -->
+<!-- autoresearch: variation C - safety-hardened (author allowlist, size cap, per-PR merge-state confirmation, fork block, dry-run mode) so an autonomous agent with merge credentials cannot accidentally ship a hostile or oversized PR -->
 
-> **${var}** — Repo (owner/repo) to target. If empty, uses every repo in memory/watched-repos.md.
+> **${var}** - Repo (owner/repo) to target. If empty, uses every repo in memory/watched-repos.md.
 > Env: `AUTO_MERGE_DRY_RUN=1` logs intent without merging. `MAX_AUTO_MERGE=N` caps merges per run (default 3).
 
-Merge open PRs that are fully green **and** pass an explicit safety policy. The policy exists because this skill runs autonomously with write access — a bug in the gate is a bug that ships to main.
+Merge open PRs that are fully green **and** pass an explicit safety policy. The policy exists because this skill runs autonomously with write access - a bug in the gate is a bug that ships to main.
 
 Read memory/MEMORY.md and memory/watched-repos.md for repos to target.
 Read the last 2 days of memory/logs/ to avoid re-logging PRs already merged.
@@ -30,15 +30,15 @@ A PR merges only when every one of the following holds:
 - **Not draft**: `isDraft == false`.
 - **Not already queued**: `autoMergeRequest == null` (avoid fighting GitHub's native auto-merge if a human enabled it) and the PR is not already in a merge queue (`mergeQueueEntry == null`, checked in step 2b).
 - **No opt-out label**: none of {`do-not-merge`, `wip`, `hold`, `needs-review`, `blocked`} present.
-- **Mergeable state**: the confirmed `mergeStateStatus` from step 2 is `CLEAN` (this is stricter than `mergeable == "MERGEABLE"` — CLEAN additionally requires branch-protection gates to be satisfied). The value in `gh pr list` is not this gate.
+- **Mergeable state**: the confirmed `mergeStateStatus` from step 2 is `CLEAN` (this is stricter than `mergeable == "MERGEABLE"` - CLEAN additionally requires branch-protection gates to be satisfied). The value in `gh pr list` is not this gate.
 - **Reviews**: `reviewDecision != "CHANGES_REQUESTED"`.
 - **aeon-review receipts**: the latest trusted `aeon-review` receipt **at the PR's current head SHA** is not `blocked` and not `discussion-needed`. `pr-review` posts `COMMENT` reviews, so a flagged PR can still look `CLEAN` on a repo without required human approvals. Receipts for older SHAs are ignored. A later `approve-ready` at the same SHA supersedes an earlier blocking receipt. No receipt at the current head does not fail this gate.
 - **Checks**: every entry in `statusCheckRollup` has `conclusion` in `{SUCCESS, NEUTRAL, SKIPPED}`. Any `FAILURE`, `TIMED_OUT`, `CANCELLED`, `PENDING`, or `null` conclusion disqualifies the PR.
-- **Retry cap**: this PR has been attempted fewer than 3 times. A PR that has hit `MERGE_FAIL` three times across runs is paused — repeated failure on a CLEAN-looking PR usually means something subtle (a required check that didn't surface, branch-protection drift, token scope drift). Surface it and stop looping.
+- **Retry cap**: this PR has been attempted fewer than 3 times. A PR that has hit `MERGE_FAIL` three times across runs is paused - repeated failure on a CLEAN-looking PR usually means something subtle (a required check that didn't surface, branch-protection drift, token scope drift). Surface it and stop looping.
 
 ## Steps
 
-0. **Bootstrap state** — per-PR retry counter lives in `memory/topics/auto-merge-state.json`:
+0. **Bootstrap state** - per-PR retry counter lives in `memory/topics/auto-merge-state.json`:
    ```bash
    mkdir -p memory/topics
    ```
@@ -78,7 +78,7 @@ A PR merges only when every one of the following holds:
    ```
    A non-empty state (e.g. `QUEUED`, `AWAITING_CHECKS`, `MERGEABLE`) skips the PR as `SKIP:already-queued:<state>`. A failed lookup skips it as `SKIP:merge-queue-unknown`. Neither counts as an attempt: do not touch its `attempts`, and leave its state entry as is.
 
-3. **Apply the safety policy** to each PR. Record a verdict for every PR: either `MERGE` or `SKIP:<specific-reason>`. Reasons must name the failing gate — e.g. `SKIP:author-not-allowlisted:contributor123`, `SKIP:size-cap:823-lines`, `SKIP:mergeStateStatus=BEHIND`, `SKIP:label:do-not-merge`, `SKIP:check-failed:lint`, `SKIP:retry-cap:3-attempts`, `SKIP:aeon-review:blocked`, `SKIP:aeon-review:discussion-needed`. Vague reasons like `SKIP:not-ready` are not acceptable. The merge-state reason uses the status printed by step 2.
+3. **Apply the safety policy** to each PR. Record a verdict for every PR: either `MERGE` or `SKIP:<specific-reason>`. Reasons must name the failing gate - e.g. `SKIP:author-not-allowlisted:contributor123`, `SKIP:size-cap:823-lines`, `SKIP:mergeStateStatus=BEHIND`, `SKIP:label:do-not-merge`, `SKIP:check-failed:lint`, `SKIP:retry-cap:3-attempts`, `SKIP:aeon-review:blocked`, `SKIP:aeon-review:discussion-needed`. Vague reasons like `SKIP:not-ready` are not acceptable. The merge-state reason uses the status printed by step 2.
 
    After the other gates, check the current-head `aeon-review` receipt. Do not re-implement the receipt rules:
    ```bash
@@ -87,7 +87,7 @@ A PR merges only when every one of the following holds:
    stdout is `MERGE` or `SKIP:aeon-review:blocked` / `SKIP:aeon-review:discussion-needed`. Exit `0` → this gate passes; exit `1` → skip with that reason; exit `2` → skip as `SKIP:aeon-review-unavailable` and let the next run retry. A `COMMENT` review with a blocking receipt must skip even when `reviewDecision` is empty and `mergeStateStatus` is `CLEAN`.
 
 4. **Merge qualifying PRs**, up to MAX_AUTO_MERGE (default 3):
-   - If `AUTO_MERGE_DRY_RUN=1`, log `DRY_RUN:would-merge #N` and continue — **do NOT** invoke merge.
+   - If `AUTO_MERGE_DRY_RUN=1`, log `DRY_RUN:would-merge #N` and continue - **do NOT** invoke merge.
    - Otherwise:
      ```bash
      gh pr merge NUMBER -R owner/repo --squash --delete-branch
@@ -98,7 +98,7 @@ A PR merges only when every one of the following holds:
      ```
      Only `MERGED` with a commit SHA is a merge: report that SHA, never one inferred from the command output. `OPEN` means it was queued: log `QUEUED #N`, record `last_outcome: queued`, and report it as queued, not merged. The pull request stays open while the merge queue holds it, waiting to merge into the base branch. Any other result, or a failed lookup, is logged as `MERGE_UNCONFIRMED #N` and reported as such. `MERGED` and `QUEUED` both count toward `MAX_AUTO_MERGE`: a merge was attempted and GitHub accepted the command, so the cap still bounds how much this run can send to `main`. A confirmed `QUEUED` outcome is notified in step 5. `MERGE_UNCONFIRMED` is not.
      Increment `state.prs["<owner>/<repo>#<N>"].attempts` on every attempt regardless of outcome. Set `first_seen` if absent. Reset to 0 (delete the entry) for PRs that no longer appear in the open list (already merged or closed since the last run).
-     If the merge fails (non-zero exit), capture stderr and log `MERGE_FAIL #N: <stderr>`. Record `last_outcome: merge_failed` and `last_error: <stderr ≤200 chars>` on the state entry. A failed merge does NOT count toward the per-run `MAX_AUTO_MERGE` cap — continue to the next qualifying PR. A PR whose `attempts` has reached 3 is filtered out in step 3 with `SKIP:retry-cap:3-attempts`; surface it in step 5b instead of retrying.
+     If the merge fails (non-zero exit), capture stderr and log `MERGE_FAIL #N: <stderr>`. Record `last_outcome: merge_failed` and `last_error: <stderr ≤200 chars>` on the state entry. A failed merge does NOT count toward the per-run `MAX_AUTO_MERGE` cap - continue to the next qualifying PR. A PR whose `attempts` has reached 3 is filtered out in step 3 with `SKIP:retry-cap:3-attempts`; surface it in step 5b instead of retrying.
 
 5. **Send a notification** via `./notify` when at least one real (non-dry-run) merge succeeded, **or** at least one PR was confirmed `QUEUED`, **or** at least one PR has hit the retry cap (5b below). A dry run sends no notification. No merges, no queued PRs, and no cap hits → no notification, just a log entry. Put every section that fired into one message. A queued PR is not a merge: do not report a merge SHA for it, and do not say the queue is cleared.
 
@@ -118,7 +118,7 @@ A PR merges only when every one of the following holds:
    ```
    Use the PR's actual `baseRefName`. Do not describe a queued PR as merged or closed.
 
-   5b. **Retry cap reached on ≥1 PR** (`AUTO_MERGE_RETRY_CAP`) — include in the same message if it fires with 5a or 5c, otherwise stand-alone:
+   5b. **Retry cap reached on ≥1 PR** (`AUTO_MERGE_RETRY_CAP`) - include in the same message if it fires with 5a or 5c, otherwise stand-alone:
    ```
    **Auto Merge - retry cap**
    Hit retry cap (3 attempts) on:
@@ -127,7 +127,7 @@ A PR merges only when every one of the following holds:
    ```
    Dedup: suppress re-notify if the *exact same* set of cap-hit PR keys already notified within the last 24h (grep `memory/logs/` for prior `AUTO_MERGE_RETRY_CAP` entries).
 
-6. **Persist state** — write the updated `memory/topics/auto-merge-state.json`. Update `last_run` to current timestamp. Validate with `jq empty`; on failure restore from a `.bak` written before this run.
+6. **Persist state** - write the updated `memory/topics/auto-merge-state.json`. Update `last_run` to current timestamp. Validate with `jq empty`; on failure restore from a `.bak` written before this run.
 
 7. **Log to memory/logs/${today}.md** under an `### auto-merge` heading:
    - `Mode`: live | dry-run
@@ -135,13 +135,13 @@ A PR merges only when every one of the following holds:
    - `Merged`: `#N title @author +A-D SHA` per line, confirmed `MERGED` by GitHub
    - `Queued`: `#N` per line (merge queue accepted it; not merged yet)
    - `Skipped`: `#N SKIP:<reason>` per line
-   - `Retry-capped`: `owner/repo#N — <last_error>` per line (empty if none)
+   - `Retry-capped`: `owner/repo#N - <last_error>` per line (empty if none)
    - `Totals`: `merged=X queued=Q qualified=Y considered=Z retry_capped=R`
    - If zero qualified, include a verdict breakdown: `AUTO_MERGE_SKIP: 0/Z qualifying (behind=B blocked=L failing=F draft=D already-queued=U author-blocked=A size-blocked=S retry-capped=R review-blocked=V)`
 
 ## Network note
 
-`gh` authenticates via the workflow's GITHUB_TOKEN — no curl needed. If `gh pr merge` fails with `Resource not accessible by integration`, the workflow token lacks merge permission on that repo; log once and notify at most once per 7 days (check memory/logs/ for prior notification) to avoid alert spam.
+`gh` authenticates via the workflow's GITHUB_TOKEN - no curl needed. If `gh pr merge` fails with `Resource not accessible by integration`, the workflow token lacks merge permission on that repo; log once and notify at most once per 7 days (check memory/logs/ for prior notification) to avoid alert spam.
 
 ## Constraints
 
@@ -149,7 +149,7 @@ A PR merges only when every one of the following holds:
 - Never merge a PR whose author is not allowlisted, even if every other gate is green.
 - Never merge a PR whose latest `aeon-review` receipt at the current head SHA is `blocked` or `discussion-needed`, even if `reviewDecision` is not `CHANGES_REQUESTED` and `mergeStateStatus` is `CLEAN`.
 - Never bypass the size cap without the explicit `auto-merge-large` label (set by a human, not a bot).
-- Never auto-retry a `MERGE_FAIL` within the same run — if the first merge attempt fails, log and move on.
+- Never auto-retry a `MERGE_FAIL` within the same run - if the first merge attempt fails, log and move on.
 - After 3 failed attempts across runs, stop retrying that PR. Surface it once via the retry-cap notification and let the operator investigate.
 - Do not modify PR state other than merging (no comments, no label edits, no branch updates).
 

@@ -5,10 +5,10 @@
 #   1. PATH persistence. Claude runs each Bash tool call in a FRESH shell, so an in-run
 #      `export PATH=/tmp/bin:$PATH` is gone by the next call. Only a workflow step can
 #      append to $GITHUB_PATH, which makes /tmp/bin part of PATH for every SUBSEQUENT
-#      step — including `claude -p` and its per-call subshells — so bare names
+#      step - including `claude -p` and its per-call subshells - so bare names
 #      (forge/echidna/medusa/slither) resolve.
 #   2. Install vectors. forge/echidna/medusa ship as binaries whose installers need
-#      bash / tar / unzip — NONE of which are on the `claude -p` --allowedTools allowlist,
+#      bash / tar / unzip - NONE of which are on the `claude -p` --allowedTools allowlist,
 #      so they CANNOT install in-run. This step runs with the runner's full shell (no
 #      allowlist), so it can. The pip tools (slither/solc-select/crytic-compile) DO install
 #      in-run, but staging them here too makes a cache-warm run near-instant.
@@ -70,7 +70,7 @@ pip_install() { # package
 }
 
 # Latest release asset URL matching a pattern, with optional GitHub auth to dodge the
-# 60/hr unauthenticated API rate limit (a runner token is fine on THIS shell — the
+# 60/hr unauthenticated API rate limit (a runner token is fine on THIS shell - the
 # allowlist only constrains claude -p, not the workflow step).
 api_asset() { # repo pattern
   local repo="$1" pat="$2"; local hdr=()
@@ -112,7 +112,7 @@ fi
 # Generic release-binary installer: cache-first, else resolve the latest release asset
 # matching $2, download, extract (.zip or .tar.gz by URL suffix), find the binary named
 # $3 anywhere in the archive, install to $BIN, seed the cache, publish onto the global
-# PATH. Authenticated via GH_TOKEN (set on the workflow step) — the FIRST live run got
+# PATH. Authenticated via GH_TOKEN (set on the workflow step) - the FIRST live run got
 # `echidna=skipped`/`medusa=skipped` because the UNauthenticated GitHub API (60/hr, shared
 # hosted-runner IP) 403'd and api_asset returned empty. With a token it's 1000/hr.
 fetch_bin() {  # repo  url-grep-pattern  binary-name
@@ -124,7 +124,7 @@ fetch_bin() {  # repo  url-grep-pattern  binary-name
   fi
   url="$(api_asset "$repo" "$pat")"
   if [ -z "$url" ]; then
-    log "$name: no matching release asset for '$pat' (API empty — check GH_TOKEN / rate limit)"
+    log "$name: no matching release asset for '$pat' (API empty - check GH_TOKEN / rate limit)"
     record "$name" skipped; return 1
   fi
   tmp="$(mktemp -d)"
@@ -143,7 +143,7 @@ fetch_bin() {  # repo  url-grep-pattern  binary-name
   log "$name: download/extract failed ($url)"; record "$name" fail; return 1
 }
 
-# --- Foundry (forge + cast + anvil) — build foundry repos + the fuzz arm. cache-backed.
+# --- Foundry (forge + cast + anvil) - build foundry repos + the fuzz arm. cache-backed.
 #     Direct release tarball; foundryup's `curl | bash` was unreliable headless (the first
 #     live run recorded forge=fail). The tarball carries forge/cast/anvil/chisel together. ---
 if [ -x "$CACHE_BIN/forge" ] && cp -f "$CACHE_BIN/forge" "$BIN/forge" 2>/dev/null && chmod +x "$BIN/forge" && "$BIN/forge" --version >/dev/null 2>&1; then
@@ -160,7 +160,7 @@ else
   fi
 fi
 
-# --- Echidna (property fuzzer) + Medusa (parallel fuzzer) — fuzz arm ---
+# --- Echidna (property fuzzer) + Medusa (parallel fuzzer) - fuzz arm ---
 fetch_bin crytic/echidna 'x86_64-linux'  echidna || true
 fetch_bin crytic/medusa  'linux'         medusa  || true
 

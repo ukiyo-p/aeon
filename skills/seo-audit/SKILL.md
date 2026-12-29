@@ -20,14 +20,14 @@ metadata:
 
 Today is ${today}.
 
-> **${var}** — the target **sites**, comma-separated (an origin, not a page:
+> **${var}** - the target **sites**, comma-separated (an origin, not a page:
 > `https://www.example.com`). Each site is audited whole and independently. A
 > bare host gets `https://` prepended. A path in `${var}` (`…/docs`) still works
-> — its origin is what gets crawled.
+> - its origin is what gets crawled.
 >
 > **Empty `${var}` → there is nothing to audit.** This skill has no built-in
 > default site (it ships general-purpose). Log `SEO_NO_TARGET`, send **no**
-> notification, and exit clean — a daily "set a target" ping would just get
+> notification, and exit clean - a daily "set a target" ping would just get
 > muted. Set the target once in the dashboard (the skill's `var`) and it runs
 > from the next tick.
 
@@ -43,13 +43,13 @@ indexes), honouring the robots `*` `Disallow` rules, falling back to a one-hop
 crawl of the homepage's internal links when a site has no sitemap. That is the
 same list Google works from, so auditing it is auditing what actually ranks.
 
-Auditing the whole site — not three sample templates — is what makes the
+Auditing the whole site - not three sample templates - is what makes the
 cross-page checks possible: duplicate titles, duplicate meta descriptions,
 canonicals pointing away from their own page, and pages linked but missing from
 the sitemap. None of those are visible from inside a single page, and all of
 them are ways a site quietly loses search traffic.
 
-This is on-page and technical SEO only — no keyword research, rank tracking, or
+This is on-page and technical SEO only - no keyword research, rank tracking, or
 backlink analysis. If a finding would need those, say so rather than guessing.
 The one exception is opt-in and uses no guessing: with Search Console connected,
 the audit lists queries Google *already* ranks a page for on page 2 that the
@@ -82,17 +82,17 @@ This skill is `mode: read-only`, and that is load-bearing:
 - The guard also appends the `### seo-audit` run-log entry from your final
   output, so put the log detail there (step 8), never a second self-written entry.
 
-`PAGESPEED_API_KEY` is optional. When set, the script folds in Core Web Vitals —
+`PAGESPEED_API_KEY` is optional. When set, the script folds in Core Web Vitals -
 it reads the env var itself, so **never pass the key as a command-line argument**;
 the workflow's permission analyzer blocks `$SECRET` expansions on the Bash line.
-It prefers **real-user field data** (Chrome UX Report p75 — LCP, **INP** since it
-replaced FID in 2024, and CLS — the metrics Google's page-experience signal
+It prefers **real-user field data** (Chrome UX Report p75 - LCP, **INP** since it
+replaced FID in 2024, and CLS - the metrics Google's page-experience signal
 actually uses), preferring page-level then origin-level, and falls back to the lab
 Lighthouse score only when a URL has too little traffic for field data (the
 finding says which). In site mode it samples the entry page only (PageSpeed is
 slow and quota-limited; per-page Lighthouse runs would dominate the runtime). When
 unset, Core Web Vitals are simply absent. That is a degraded run, not a failed one
-— don't mention the missing key in the notification.
+- don't mention the missing key in the notification.
 
 `GSC_SERVICE_ACCOUNT_JSON` is optional too, and read the same way (env only,
 never argv). It is a Google Cloud service-account key file with the Search
@@ -108,7 +108,7 @@ notification.
 ## Workflow
 
 1. **Resolve the targets.** Split `${var}` on commas and trim. No confirmation
-   step — this runs unattended, so treat `${var}` as final. **If `${var}` is
+   step - this runs unattended, so treat `${var}` as final. **If `${var}` is
    empty, there is no site to audit:** log `SEO_NO_TARGET` (Step 8), send no
    notification, and exit. Do not invent a default origin.
 
@@ -121,19 +121,19 @@ notification.
    ```
 
    Useful flags: `--max N` (page cap, default 50) and `--concurrency N`
-   (default 4 — politeness as much as speed). Add `--check-links` on the
+   (default 4 - politeness as much as speed). Add `--check-links` on the
    **first** site only; it probes up to 40 links and is the slow part. In site
    mode links are deduped across every page first, so a footer link is checked
    once for the whole site rather than once per page.
 
    A site where no page could be fetched returns `"ok": false` and exits 1.
-   Record it and keep going — one dead site must not abort the others. Individual
+   Record it and keep going - one dead site must not abort the others. Individual
    pages that fail are reported inside the run as the `pages_fetched` finding.
 
 3. **Read the findings, don't re-derive them.** The report has two levels:
-   - `pages[]` — one per URL, each with its own `score`, `summary`, and
+   - `pages[]` - one per URL, each with its own `score`, `summary`, and
      `findings` (same `check` / `status` / `message` / `detail` shape as before).
-   - `site_findings[]` — the cross-page checks: `pages_fetched`,
+   - `site_findings[]` - the cross-page checks: `pages_fetched`,
      `duplicate_titles`, `duplicate_descriptions`, `canonical_targets`,
      `sitemap_coverage`, and `striking_distance` when Search Console is
      connected.
@@ -144,7 +144,7 @@ notification.
 
 4. **Diff against the previous run.** Every run writes its own timestamped
    snapshot (step 5), so the baseline is the **newest snapshot that already
-   exists** — i.e. the previous run's, since this run hasn't written its own yet.
+   exists** - i.e. the previous run's, since this run hasn't written its own yet.
    Filenames sort chronologically, so:
 
    ```bash
@@ -154,15 +154,15 @@ notification.
    It prints PREV, the baseline file name under `memory/seo-audit/` (nothing,
    or a no-such-directory error, on the very first run). Match pages **by URL**,
    per site, and compare:
-   - **New fails** — a check that was `pass`/`warn` yesterday and is `fail` today.
-   - **Site score movement** — any change of 3+ points, either direction.
-   - **New / removed pages** — URLs in today's sitemap that weren't in
+   - **New fails** - a check that was `pass`/`warn` yesterday and is `fail` today.
+   - **Site score movement** - any change of 3+ points, either direction.
+   - **New / removed pages** - URLs in today's sitemap that weren't in
      yesterday's, and vice versa. A page vanishing from the sitemap is a real
      finding; so is a new page shipping with no meta description.
-   - **New cross-page problems** — a title or description that became a
+   - **New cross-page problems** - a title or description that became a
      duplicate, a canonical that started pointing elsewhere.
-   - **Newly broken links** — URLs in `broken_links` that were not there before.
-   - **Fixed** — a check that was `fail`/`warn` yesterday and is `pass` today.
+   - **Newly broken links** - URLs in `broken_links` that were not there before.
+   - **Fixed** - a check that was `fail`/`warn` yesterday and is `pass` today.
      Report these too; a skill that only ever delivers bad news gets muted.
 
    Compare **like with like**: a page-level score change is only meaningful
@@ -178,7 +178,7 @@ notification.
    - **Never claim a fix across an auditor version boundary.** Compare
      `auditor_version` in both files. If they differ, the two runs used
      different rulers: report the movement but label it
-     `(auditor v1→v2 — may be the tool, not the site)` and do **not** put it
+     `(auditor v1→v2 - may be the tool, not the site)` and do **not** put it
      under "Fixed". A previous run announced a site had "resolved" a broken
      link that was only ever a bug in this script.
    - **`response_time` never counts as fixed or regressed.** It is a single
@@ -187,14 +187,14 @@ notification.
      movement section unless it stays over threshold for 3+ consecutive runs.
    - **Attribute a fix only to something a human could have changed.** Markup,
      copy, links, headers. If you cannot name the edit that caused it, it is
-     noise — leave it out.
+     noise - leave it out.
    - **`striking_distance` never counts as fixed or regressed.** It is a rolling
      28-day window of someone else's data: queries enter and leave it daily
      without the site changing. Track it in FIXES.md (step 6), not in the diff.
 
 5. **Write this run's state** *before* notifying, so the next diff has a baseline
    even if the notification step fails. **One new file per run**, named by a UTC
-   timestamp — never overwrite a date-named file. This is what makes a manual
+   timestamp - never overwrite a date-named file. This is what makes a manual
    re-run (or a second scheduled run) safe: it can't clobber or fail to update an
    earlier run's snapshot, and the diff in step 4 always picks up the newest one.
    Node writes it, not the Write tool or a shell redirection. Three separate
@@ -228,7 +228,7 @@ notification.
    report is where transcription errors and invented numbers come from - and it
    is the file the next diff trusts.
 
-   Snapshots accumulate one per run (older date-named files stay valid — they
+   Snapshots accumulate one per run (older date-named files stay valid - they
    still sort before any timestamped one). This skill is `read-only` and has no
    `rm`, so it cannot prune them itself; if the directory ever grows unwieldy,
    clear out old snapshots out-of-band (a write-mode maintenance step or a manual
@@ -247,7 +247,7 @@ notification.
    FIXES
    ```
 
-   Structure, highest-impact first (site names below are placeholders — use the
+   Structure, highest-impact first (site names below are placeholders - use the
    real hosts from `${var}`):
 
    ```markdown
@@ -285,7 +285,7 @@ notification.
    - **One section per site**, sites ordered by how much work is open.
    - **Group by cause, not by page.** With 18 pages audited, the same warning on
      every one of them is *one* fix in a shared layout component, not 18
-     entries — write it once, list the affected pages, and say where the shared
+     entries - write it once, list the affected pages, and say where the shared
      markup lives if you can tell. Per-page entries are for per-page copy
      (a specific title, a specific meta description).
    - **Draft the actual replacement text**, don't describe it. A title or meta
@@ -293,11 +293,11 @@ notification.
      Write it in the site's voice and state its character count. For a
      grouped finding, draft the one-line component change instead.
    - **Carry `First seen` and `Open for` forward** from the previous copy. Aging
-     is the signal — a finding open for 20 runs is either important or should be
+     is the signal - a finding open for 20 runs is either important or should be
      consciously dropped.
    - **Write clean UTF-8; never carry mojibake forward.** If the previous copy
-     shows `Â·` where a `·` belongs, or `â`/`â€"` where a `—`/`→` belongs, that is
-     corruption from an earlier run — **fix it, don't reproduce it.** When in
+     shows `Â·` where a `·` belongs, or `â`/`â€"` where a `-`/`→` belongs, that is
+     corruption from an earlier run - **fix it, don't reproduce it.** When in
      doubt, use plain ASCII separators (` - `, ` | `) rather than a middot. The
      file is rewritten in full each run, so one clean rewrite ends the cycle.
    - **Move resolved items to `Recently fixed` with the date**, and keep the last
@@ -310,7 +310,7 @@ notification.
      fixes, built from `striking_distance` (see "Page-2 opportunities" below).
      Leave it out entirely when Search Console isn't connected.
 
-7. **Notify — every day, even when nothing changed** (as long as a target was
+7. **Notify - every day, even when nothing changed** (as long as a target was
    set). This skill is deliberately *not* silent-on-no-signal; the daily score
    line is the point. Keep the unchanged case to a few lines and expand only when
    something moved:
@@ -344,7 +344,7 @@ notification.
 
    With two sites and ~30 pages the score line is the headline, not a list of
    pages: one line per site, then only what moved. Name the site on every page
-   reference (`example.com /docs`) — a bare `/docs` is ambiguous once more than
+   reference (`example.com /docs`) - a bare `/docs` is ambiguous once more than
    one site is audited. Include the "weakest pages" line only when a page sits
    clearly below its site's average.
 
@@ -368,7 +368,7 @@ notification.
 
    **Any file you point at must be a clickable link, never a bare path.**
    Telegram delivery runs `parse_mode=HTML` and `scripts/notify_format.py`
-   converts `[text](url)` into `<a href="url">text</a>` — but a bare
+   converts `[text](url)` into `<a href="url">text</a>` - but a bare
    `memory/seo-audit/FIXES.md` passes through as dead plain text that nobody can
    open from their phone. Build the URL from the run's own environment so it
    stays correct in any fork:
@@ -379,9 +379,9 @@ notification.
 
    It prints FIXES_URL; write the pointer as `[FIXES.md](<FIXES_URL>)`, the URL
    written in literally. Same rule for the audited
-   pages — `[docs](https://www.example.com/docs)` rather than a naked path.
+   pages - `[docs](https://www.example.com/docs)` rather than a naked path.
 
-   Detail rules — the difference between a message that gets acted on and one
+   Detail rules - the difference between a message that gets acted on and one
    that gets skimmed:
    - **Show the current value and the replacement**, both with character counts.
      Never write "consider shortening" when you can write the shorter string.
@@ -390,7 +390,7 @@ notification.
      five findings every morning gets muted.
    - **Name the page and the element**, not just the check
      (`docs → <head> meta description`, not `meta_description`).
-   - **Say what the reader loses**, in plain terms — "Google cuts the snippet at
+   - **Say what the reader loses**, in plain terms - "Google cuts the snippet at
      ~160 chars" beats "suboptimal length".
    - `references/checklist.md` has the target and a copy-paste pattern for
      every check.
@@ -412,11 +412,11 @@ queries the page doesn't cover. You don't re-check coverage; you write the copy.
 Each entry in `detail.pages[]` is one page with its `queries[]`, already sorted by
 `opportunity` (impressions weighted toward the top of the range). Per query:
 
-- `coverage: "missing"` — some query terms (`missing_terms`) appear nowhere on
+- `coverage: "missing"` - some query terms (`missing_terms`) appear nowhere on
   the page. The page doesn't answer the query: draft a short section that does.
-- `coverage: "body_only"` — every term is in the body, but no title or h1–h3
+- `coverage: "body_only"` - every term is in the body, but no title or h1–h3
   names it. Promote it: an H2 or an FAQ entry over the copy that's already there.
-- `competing_pages` — other pages of the site rank for the same query. The
+- `competing_pages` - other pages of the site rank for the same query. The
   auditor already picked the best-ranked page as the target. **Recommend adding
   the query to the target only**, and list the competing pages so the operator
   can consider linking them to the target (or consolidating); never suggest
@@ -466,7 +466,7 @@ Rules:
 Order fixes by impact, not by the order they appear in the findings:
 
 - **Fix first (fail):** a page that failed to fetch, a page set to **`noindex`**
-  that should rank (the `indexable` check — a page in the sitemap that is also
+  that should rank (the `indexable` check - a page in the sitemap that is also
   `noindex` is a self-contradiction and a silent, total loss of that page),
   missing title, missing meta description, no H1, no viewport, not HTTPS, broken
   links, failing Core Web Vitals.
@@ -480,20 +480,20 @@ Order fixes by impact, not by the order they appear in the findings:
 
 A cross-page finding usually outranks a single page's warning: one duplicate
 title costs two pages at once, and a canonical pointing away can remove a page
-from search entirely. Likewise **weight by reach** — the same warning on 18 of
+from search entirely. Likewise **weight by reach** - the same warning on 18 of
 18 pages is a bigger deal than a worse warning on one blog post.
 
 Cap the notification at the top 5 items. Everything else lives in the JSON and
-the log — a daily message nobody finishes reading is a muted message.
+the log - a daily message nobody finishes reading is a muted message.
 
 ## Interpreting the score
 
 The score is a rough health signal (pass = full credit, warn = half, fail = none;
-info is not scored), **impact-weighted** — a missing `<title>`, a `noindex`, or
+info is not scored), **impact-weighted** - a missing `<title>`, a `noindex`, or
 no HTTPS costs far more than a missing `twitter:card` (weights live in `WEIGHTS`
 in the auditor). It is not a Google ranking. Treat it as a before/after
 yardstick, not a promise about SERP position. Never claim a change guarantees
-higher rankings — outcomes depend on competition, content quality, and off-page
+higher rankings - outcomes depend on competition, content quality, and off-page
 factors this skill doesn't measure.
 
 ## Limits
@@ -505,11 +505,11 @@ factors this skill doesn't measure.
   catches a page that is both unlisted and unlinked.
 - **`--max` truncates the tail.** The cap keeps the homepage and shallow pages
   and drops the deepest paths (usually dated posts). When
-  `discovery.truncated` is true, say so — a score over 50 of 200 pages is not
+  `discovery.truncated` is true, say so - a score over 50 of 200 pages is not
   the site's score.
 - `sitemap_coverage` is skipped entirely on a truncated or crawl-discovered run;
   it would otherwise report the skill's own cap as missing pages.
-- Sees the initial HTML response, not JavaScript-rendered content — the scanner
+- Sees the initial HTML response, not JavaScript-rendered content - the scanner
   reads raw markup. For heavy SPAs, findings reflect the pre-hydration DOM and
   Google may render more; flag server-side rendering or prerendering if key
   content is missing from the raw HTML. Worth stating the first time a target

@@ -7,7 +7,7 @@ title: Community Skill Packs
 
 A **skill pack** is a third-party collection of Diel Cloud skills that lives in its own GitHub repo. Packs let domain experts ship curated bundles (financial intelligence, on-chain analysis, devops, niche research workflows) without fighting Diel Cloud's core release cadence.
 
-This page documents the **install protocol** — the `skills-pack.json` manifest format and the `bin/install-skill-pack` CLI that consumes it.
+This page documents the **install protocol** - the `skills-pack.json` manifest format and the `bin/install-skill-pack` CLI that consumes it.
 
 ---
 
@@ -17,7 +17,7 @@ This page documents the **install protocol** — the `skills-pack.json` manifest
 bin/install-skill-pack --list
 ```
 
-Prints every pack declared in `catalog/skill-packs.json` — repo, skill count, trust badge, one-line description. Trusted-source packs are marked with `*` (security scan skipped, format check still runs). The script reads the local `catalog/skill-packs.json` when present and falls back to fetching the file from `https://raw.githubusercontent.com/aeonfun/diel-cloud/main/catalog/skill-packs.json` when it isn't.
+Prints every pack declared in `catalog/skill-packs.json` - repo, skill count, trust badge, one-line description. Trusted-source packs are marked with `*` (security scan skipped, format check still runs). The script reads the local `catalog/skill-packs.json` when present and falls back to fetching the file from `https://raw.githubusercontent.com/aeonfun/diel-cloud/main/catalog/skill-packs.json` when it isn't.
 
 ## One-command install
 
@@ -34,7 +34,7 @@ That single command:
 5. Copies skills into `skills/`
 6. Records provenance in `skills.lock`
 7. Adds catalog rows to `skills.json`
-8. Inserts entries into `diel-cloud.yml` (disabled by default — operator must enable explicitly)
+8. Inserts entries into `diel-cloud.yml` (disabled by default - operator must enable explicitly)
 
 An install never replaces a skill that came from somewhere else. If `skills/<slug>` already exists, the installer goes ahead only when `skills.lock` records that skill as installed from the same repo (an update of your own install). A first-party skill, a skill from another pack, or a directory `skills.lock` knows nothing about is refused, and `--force` does not change that: it accepts a scan finding, it does not authorise deleting another skill. To replace one on purpose, remove the directory first. `bin/add-skill` follows the same rule.
 
@@ -89,19 +89,19 @@ The manifest lives at the pack root (or under `--path <subdir>` if the pack is n
 | `skills[].category` | string | optional | One of `core`, `evolution`, `basics`, `dev`, `crypto`, `productivity` (the vocabulary `scripts/check-skill-categories.sh` enforces). Defaults to `other` (the catch-all) in `skills.json`. |
 | `skills[].schedule` | string | optional | Cron string written into `diel-cloud.yml`. Default `0 12 * * *`. Must be 5 cron fields, `workflow_dispatch`, or `reactive`: the installer rewrites `hourly`/`daily`/`weekly`/`monthly`/`yearly` (and `@daily` style) to their standard cron and anything else to the default, with a warning, and `validate-pack.sh` flags both. |
 | `skills[].default_enabled` | boolean | optional | If `true`, the skill is added to `diel-cloud.yml` with `enabled: true`. Default `false` (operator opts in explicitly). |
-| `skills[].secrets_required` | string[] | optional | Env vars the skill **cannot run without** (e.g. API keys). `install-skill-pack` warns loudly when any are unset before the first scheduled run, but does **not** gate the install — an operator may install dry-run or wire the secret afterward. |
+| `skills[].secrets_required` | string[] | optional | Env vars the skill **cannot run without** (e.g. API keys). `install-skill-pack` warns loudly when any are unset before the first scheduled run, but does **not** gate the install - an operator may install dry-run or wire the secret afterward. |
 | `skills[].secrets_optional` | string[] | optional | Env vars that tune behaviour but aren't required (e.g. a model override). Surfaced at install for visibility; informational only. |
-| `skills[].capabilities` | string[] | optional | Self-declared blast-radius hints. **Locked taxonomy** — one or more of `read_only`, `external_api`, `writes_external_host`, `onchain_writes`, `agent_messaging`, `sends_notifications`. Surfaced in `install-skill-pack` listings; unknown values are rejected with an error pointing at [docs/CAPABILITIES.md](CAPABILITIES.md). |
+| `skills[].capabilities` | string[] | optional | Self-declared blast-radius hints. **Locked taxonomy** - one or more of `read_only`, `external_api`, `writes_external_host`, `onchain_writes`, `agent_messaging`, `sends_notifications`. Surfaced in `install-skill-pack` listings; unknown values are rejected with an error pointing at [docs/CAPABILITIES.md](CAPABILITIES.md). |
 
 ### What's enforced
 
-- `slug` must look like a slug — no `/`, `..`, or whitespace. Invalid slugs abort the install before any file is written.
+- `slug` must look like a slug - no `/`, `..`, or whitespace. Invalid slugs abort the install before any file is written.
 - `path` may not contain `..`. Pack maintainers can't reach outside their own repo tarball.
 - The manifest must be valid JSON. Parse failures abort cleanly.
 
 ### Fallback when no manifest exists
 
-If the pack repo has no `skills-pack.json`, `install-skill-pack` falls back to scanning `skills/*/SKILL.md` and installs each discovered skill with the defaults above (`schedule = "0 12 * * *"`, `default_enabled = false`, `category = "other"`). This means existing repos that follow the `skills/<name>/SKILL.md` convention work out of the box — adding a manifest is an optional upgrade that lets the pack maintainer name and version the bundle.
+If the pack repo has no `skills-pack.json`, `install-skill-pack` falls back to scanning `skills/*/SKILL.md` and installs each discovered skill with the defaults above (`schedule = "0 12 * * *"`, `default_enabled = false`, `category = "other"`). This means existing repos that follow the `skills/<name>/SKILL.md` convention work out of the box - adding a manifest is an optional upgrade that lets the pack maintainer name and version the bundle.
 
 ---
 
@@ -160,9 +160,9 @@ The two skills land in `skills/arxiv-watcher` and `skills/citation-graph`, with 
 
 `install-skill-pack` runs the same security scanner as `bin/add-skill` (`scripts/skill-scan.sh`) on each skill's whole folder: `SKILL.md` and every text file it ships, such as `references/`, `templates/` and helper scripts, whatever the extension. Binary files are skipped; a folder over 500 text files or a file over 1 MiB fails the scan. Behavior:
 
-- **Trusted source** (listed in `skills/security/trusted-sources.txt` as either `owner` or `owner/repo`) — the deep content scan is skipped. Format validation still applies.
-- **Untrusted source, clean scan** — install proceeds.
-- **Untrusted source, HIGH findings** — install pauses. Interactive runs prompt `y/N`. Non-interactive runs require `--yes` (accept anyway) or `--force` (skip the check entirely). Without either, the skill is blocked.
+- **Trusted source** (listed in `skills/security/trusted-sources.txt` as either `owner` or `owner/repo`) - the deep content scan is skipped. Format validation still applies.
+- **Untrusted source, clean scan** - install proceeds.
+- **Untrusted source, HIGH findings** - install pauses. Interactive runs prompt `y/N`. Non-interactive runs require `--yes` (accept anyway) or `--force` (skip the check entirely). Without either, the skill is blocked.
 
 The operator is always the trust boundary. The install script does not auto-trust packs based on manifest claims.
 
@@ -181,7 +181,7 @@ The operator is always the trust boundary. The install script does not auto-trus
    installer - the `SKILL.md` frontmatter is what `skills.json` reads.
 4. `skills-pack.json` declares every skill the pack intends to install. Skills present in `skills/` but missing from the manifest are not installed.
 5. Optional but encouraged: a `README.md` that names each skill, explains scheduling assumptions, and lists any required environment variables.
-6. Run `./scripts/validate-pack.sh /path/to/your-pack-dir` (from a Diel Cloud checkout) to pre-flight the pack locally — it runs the same structural invariants `install-skill-pack` enforces (valid `skills-pack.json`, clean slugs, no `..` in paths, present per-skill `SKILL.md`, locked-taxonomy capabilities) and exits non-zero on any blocking error. Add `--path <subdir>` if `skills-pack.json` is nested.
+6. Run `./scripts/validate-pack.sh /path/to/your-pack-dir` (from a Diel Cloud checkout) to pre-flight the pack locally - it runs the same structural invariants `install-skill-pack` enforces (valid `skills-pack.json`, clean slugs, no `..` in paths, present per-skill `SKILL.md`, locked-taxonomy capabilities) and exits non-zero on any blocking error. Add `--path <subdir>` if `skills-pack.json` is nested.
 7. Open a PR against `aeonfun/diel-cloud` that does **two** things in one diff: adds a row to the [Listed packs](#listed-packs) table at the bottom of this file, AND adds a matching entry to `catalog/skill-packs.json` (the machine-readable registry - see schema below).
 
 ---
@@ -219,17 +219,17 @@ The operator is always the trust boundary. The install script does not auto-trus
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
-| `repo` | string | **required** | `owner/repo` — the GitHub repo holding the pack. |
+| `repo` | string | **required** | `owner/repo` - the GitHub repo holding the pack. |
 | `name` | string | recommended | Human-readable display name. Falls back to repo name. |
 | `description` | string | recommended | One-line summary shown by `--list`. |
 | `author` | string | recommended | Maintainer handle or org. |
 | `license` | string | optional | SPDX identifier. |
 | `homepage` | string | optional | Project page or docs link. |
 | `category` | string | optional | Free-form discovery tag for the pack (e.g. `dev`, `crypto`, `research`); not validated. Per-skill categories are what group skills into packs. |
-| `trust_level` | string | optional | `trusted` (also requires the source in `skills/security/trusted-sources.txt`) or `community`. Default `community`. Listing here is a discovery hint — the actual scan-bypass behaviour is decided by the trusted-sources file. |
+| `trust_level` | string | optional | `trusted` (also requires the source in `skills/security/trusted-sources.txt`) or `community`. Default `community`. Listing here is a discovery hint - the actual scan-bypass behaviour is decided by the trusted-sources file. |
 | `skills[]` | array | **required** | Slugs the pack ships. Mirror the pack's own `skills-pack.json`. |
 | `secrets_required` | string[] | optional | Aggregated list of env vars the pack's skills declare as required. Drives the `bin/install-skill-pack --list --no-secrets` filter, which hides any pack with a non-empty `secrets_required`. Keep this in sync with the union of `skills[].secrets_required` in the pack's own `skills-pack.json`. |
-| `capabilities` | string[] | optional | Aggregated blast-radius hints across the pack's skills. **Locked taxonomy** — see [docs/CAPABILITIES.md](CAPABILITIES.md) for the six allowed values and how to choose. List-only metadata: surfaces as `[caps: ...]` on `bin/install-skill-pack --list` and is taxonomy-validated at print time; not read by install (per-skill `skills[].capabilities` in the pack's own `skills-pack.json` is the source of truth at install time). Keep this in sync with the union of `skills[].capabilities`. |
+| `capabilities` | string[] | optional | Aggregated blast-radius hints across the pack's skills. **Locked taxonomy** - see [docs/CAPABILITIES.md](CAPABILITIES.md) for the six allowed values and how to choose. List-only metadata: surfaces as `[caps: ...]` on `bin/install-skill-pack --list` and is taxonomy-validated at print time; not read by install (per-skill `skills[].capabilities` in the pack's own `skills-pack.json` is the source of truth at install time). Keep this in sync with the union of `skills[].capabilities`. |
 
 ### Why two files (Listed packs table + skill-packs.json)?
 

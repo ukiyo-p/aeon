@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# reactive_when.sh — evaluate ONE reactive-trigger `when:` condition against a
+# reactive_when.sh - evaluate ONE reactive-trigger `when:` condition against a
 # single skill's cron-state object, read as JSON on stdin.
 #
 #   echo "$STATE" | jq -c '.["digest"]' | scripts/reactive_when.sh "consecutive_failures >= 3"
@@ -10,9 +10,9 @@
 #   2  condition is unparseable
 #
 # Supported conditions (kept in lockstep with the `reactive:` docs in diel-cloud.yml):
-#   consecutive_failures >= N     — source skill failed N+ times in a row
-#   last_status = <value>         — source skill's last run ended <value>
-#   success_rate <op> X           — op is one of  <  <=  >  >=  (0.0-1.0 float)
+#   consecutive_failures >= N     - source skill failed N+ times in a row
+#   last_status = <value>         - source skill's last run ended <value>
+#   success_rate <op> X           - op is one of  <  <=  >  >=  (0.0-1.0 float)
 #                                   only meaningful once the skill has run at least
 #                                   once; a never-run skill sits at 0.0 and is
 #                                   reported as "no signal" (exit 1) rather than a
@@ -22,7 +22,7 @@
 # The comparison operators live in quoted regex variables, not inline in [[ =~ ]]:
 # a bare > or < inside an inline conditional pattern is parsed as a redirection, and
 # a backslash-escaped \< / \> is a word-boundary anchor under GNU regex on the CI
-# runner. A regex held in a variable sidesteps both — the operators are passed to
+# runner. A regex held in a variable sidesteps both - the operators are passed to
 # regcomp as plain literals.
 set -euo pipefail
 

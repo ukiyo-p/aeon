@@ -18,7 +18,7 @@ Read memory/MEMORY.md for context.
 
 ## Network note
 
-`curl` works — there is no network sandbox. For every curl call, if it fails or returns empty/error, use **WebFetch** for the same URL as a fallback for a flaky public GET.
+`curl` works - there is no network sandbox. For every curl call, if it fails or returns empty/error, use **WebFetch** for the same URL as a fallback for a flaky public GET.
 
 ## Steps
 
@@ -42,7 +42,7 @@ Expected log format (written by token-pick and monitor-polymarket):
 
 Focus on the last **30 days** of logs. If a token was picked multiple times, record each instance separately.
 
-If zero picks are found in the window, log `PICKS_TRACKER_SKIP: no picks in last 30 days — enable token-pick / monitor-polymarket` and stop (no notification).
+If zero picks are found in the window, log `PICKS_TRACKER_SKIP: no picks in last 30 days - enable token-pick / monitor-polymarket` and stop (no notification).
 
 ### 2. Fetch current token prices
 
@@ -92,9 +92,9 @@ Round to 1 decimal place. Use a `~` prefix if the pick price was approximate.
 If the same token was picked multiple times, calculate performance from each individual pick date.
 
 Classify each pick:
-- 🟢 **Win** — +10% or better
-- 🟡 **Hold** — between -10% and +10%
-- 🔴 **Loss** — -10% or worse
+- 🟢 **Win** - +10% or better
+- 🟡 **Hold** - between -10% and +10%
+- 🔴 **Loss** - -10% or worse
 
 ### 4. Check prediction market pick resolution
 
@@ -110,7 +110,7 @@ For each market pick:
 - If resolved: was the position correct? Mark ✅ (correct) or ❌ (wrong) or ⏳ (still open)
 - Note the resolution price/outcome if available
 
-Markets with no Polymarket equivalent (internal or experimental markets) — mark as ⏳ or skip.
+Markets with no Polymarket equivalent (internal or experimental markets) - mark as ⏳ or skip.
 
 ### 5. Score summary
 
@@ -126,7 +126,7 @@ Keep it honest. No cherry-picking dates.
 
 ### 6. Format and send notification
 
-Send via `./notify` (inline multi-line literal — do NOT pipe or use `$(cat)`):
+Send via `./notify` (inline multi-line literal - do NOT pipe or use `$(cat)`):
 
 ```
 **picks scorecard - [START_DATE] → [TODAY]**
@@ -187,4 +187,4 @@ Append to `memory/logs/${today}.md`:
 
 ## Environment Variables
 
-- `COINGECKO_API_KEY` — optional, increases rate limits. Skill works without it via free tier + WebFetch fallback.
+- `COINGECKO_API_KEY` - optional, increases rate limits. Skill works without it via free tier + WebFetch fallback.

@@ -4,7 +4,7 @@
  * Opt-in + no-op, mirroring scripts/langfuse-otel.sh: nothing is exported unless
  * OTEL_EXPORTER_OTLP_ENDPOINT is set. `@vercel/otel` reads the standard OTEL_*
  * env vars (endpoint, headers, protocol) to configure the OTLP exporter, so the
- * operator points it wherever the run-trace shim already points — or at any
+ * operator points it wherever the run-trace shim already points - or at any
  * generic OTLP collector. A bad/unreachable endpoint degrades to "no traces",
  * never a broken dashboard: export is out-of-band from request handling.
  *

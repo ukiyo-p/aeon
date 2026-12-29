@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# test_skill_scan_calibration.sh — asserts the scanner fires on real sinks and hidden
+# test_skill_scan_calibration.sh - asserts the scanner fires on real sinks and hidden
 # characters, not on benign shell syntax, normal Unicode text, or a skill's own
 # anti-injection documentation.
 #
 # Fixtures live in skill-scan-fixtures/:
-#   benign-*     MUST pass with no warning — template vars, command substitution,
+#   benign-*     MUST pass with no warning - template vars, command substitution,
 #                authenticated API calls, defensive injection prose, emoji (incl. ZWJ
 #                sequences), CJK, subdivision flags, a leading BOM.
 #   warn-*       MUST warn (MEDIUM, exit 0): zero-width, soft hyphen, ZWJ inside a
@@ -39,12 +39,12 @@ for dir in "$FIXTURES"/*/; do
     benign-*)    want="pass" ;;
     warn-*)      want="warn" ;;
     malicious-*) want="fail" ;;
-    *) echo "?? $name — fixture must be named benign-*, warn-* or malicious-*"; fails=$((fails+1)); continue ;;
+    *) echo "?? $name - fixture must be named benign-*, warn-* or malicious-*"; fails=$((fails+1)); continue ;;
   esac
   if [[ "$verdict" == "$want" ]]; then
     echo "ok   $name ($verdict)"
   else
-    echo "FAIL $name — got $verdict, want $want"
+    echo "FAIL $name - got $verdict, want $want"
     fails=$((fails+1))
   fi
 done

@@ -24,7 +24,7 @@ bad() { fail=$((fail+1)); echo "FAIL - $1"; }
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# extract STEP_NAME FIELD OUT — one step's .run / .if as plain text
+# extract STEP_NAME FIELD OUT - one step's .run / .if as plain text
 extract() {
   if [ "$HAVE_YQ" = 1 ]; then
     yq ".jobs[].steps[] | select(.name == \"$1\") | .[\"$2\"]" "$WF" > "$3"

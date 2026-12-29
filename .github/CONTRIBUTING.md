@@ -8,9 +8,9 @@ reverse-engineer them from existing PRs.
 
 Most contributions fall into one of three buckets, each with its own checklist below:
 
-- **A new skill** — published as your own **community skill pack** (your repo), then listed here. New skills don't go into the core catalog.
-- **A new LLM gateway** — wiring a provider through the five files that resolve it.
-- **A core fix** — dashboard, scripts, workflows, docs, or an improvement to an existing core skill.
+- **A new skill** - published as your own **community skill pack** (your repo), then listed here. New skills don't go into the core catalog.
+- **A new LLM gateway** - wiring a provider through the five files that resolve it.
+- **A core fix** - dashboard, scripts, workflows, docs, or an improvement to an existing core skill.
 
 ## Before you start
 
@@ -21,7 +21,7 @@ Most contributions fall into one of three buckets, each with its own checklist b
 - **Branch from `main`.** Never push to `main`. Use a descriptive branch name
   (`feat/…`, `fix/…`, `docs/…`).
 - **One change per PR.** A focused 20-line fix lands faster than a 500-line bundle.
-- **PRs are squash-merged.** Write a clear PR title — it becomes the commit
+- **PRs are squash-merged.** Write a clear PR title - it becomes the commit
   subject on `main`.
 
 ## Development setup
@@ -41,7 +41,7 @@ for the dashboard app itself is documented in
 
 ### Contributing a skill
 
-**New skills ship as your own community skill pack, not as a PR into the core catalog.** The core `skills/` set is curated by the maintainers to keep the default install lean — anyone extends Diel Cloud by publishing a **community skill pack**: a small public repo of skills that users install in one click from the dashboard's **Packs** view. You keep ownership, licensing, and release cadence. (PRs that *fix or improve an existing core skill* are welcome as a normal PR — that's a core fix, not a new skill.)
+**New skills ship as your own community skill pack, not as a PR into the core catalog.** The core `skills/` set is curated by the maintainers to keep the default install lean - anyone extends Diel Cloud by publishing a **community skill pack**: a small public repo of skills that users install in one click from the dashboard's **Packs** view. You keep ownership, licensing, and release cadence. (PRs that *fix or improve an existing core skill* are welcome as a normal PR - that's a core fix, not a new skill.)
 
 **1. Build the skill.** Scaffold from a template, then write its `SKILL.md`:
 
@@ -53,7 +53,7 @@ bin/new-from-template <template> <skill-name> --category <pack>
 `crypto`, `productivity` (see [`docs/skill-packs.md`](../docs/skill-packs.md)).
 Leave it off to keep the template's own default.
 
-Every `SKILL.md` opens with YAML frontmatter — the full contract is in
+Every `SKILL.md` opens with YAML frontmatter - the full contract is in
 [`docs/examples/skill-templates/TEMPLATE.md`](../docs/examples/skill-templates/TEMPLATE.md). Essentials:
 
 ```yaml
@@ -66,12 +66,12 @@ mcp: [base]
 ---
 ```
 
-- **Be explicit and self-contained** — a skill runs unattended.
+- **Be explicit and self-contained** - a skill runs unattended.
 - **Add a "Network note"** with the right path (`./secretcurl` with `{ENV_NAME}`
   placeholders for auth'd APIs, `gh api` for GitHub, `curl` + **WebFetch** fallback
   for keyless public APIs). See [`CLAUDE.md`](../CLAUDE.md#network--secrets).
-- **Notify through `./notify`** — never call a channel API directly.
-- **Don't monkey-patch Diel Cloud internals** — a skill is a prompt, not a patch.
+- **Notify through `./notify`** - never call a channel API directly.
+- **Don't monkey-patch Diel Cloud internals** - a skill is a prompt, not a patch.
 
 **2. Package it as a pack.** In your own public repo, put each skill at `skills/<slug>/SKILL.md` and add a `skills-pack.json` manifest at the root declaring what installs:
 
@@ -105,17 +105,17 @@ like Bankr/OpenRouter/UsePod/Grok/GLM) and **sidecar** (OpenAI-compatible - brid
 per run by a [claude-code-router](https://github.com/musistudio/claude-code-router)
 sidecar, like Venice/Surplus).
 
-1. **`apps/dashboard/lib/gateway-registry.ts`** — add `slug: { label, secretName, prefixes, domain }` (empty `prefixes: []` = dropdown-only, no auto-detect). This is the **single source of truth**: it auto-flows to the `GatewayProvider` union (`lib/types.ts`), `CLAUDE_AUTH_SECRETS` (`lib/constants.ts`), the secrets route's gateway-key detection, the auth key-prefix detection (`lib/auth-provider.ts`), and the service-icon domain.
+1. **`apps/dashboard/lib/gateway-registry.ts`** - add `slug: { label, secretName, prefixes, domain }` (empty `prefixes: []` = dropdown-only, no auto-detect). This is the **single source of truth**: it auto-flows to the `GatewayProvider` union (`lib/types.ts`), `CLAUDE_AUTH_SECRETS` (`lib/constants.ts`), the secrets route's gateway-key detection, the auth key-prefix detection (`lib/auth-provider.ts`), and the service-icon domain.
 2. **Connect modal** - nothing to edit. Its provider dropdown and key-prefix detection (`apps/dashboard/lib/connect-detect.ts`) read `harness-adapter/gateways.json`, so the gateway shows up once step 6 regenerates it.
-3. **`apps/dashboard/lib/secrets-catalog.ts`** — add a `BUILTIN_SECRETS` row (description only) so the secret shows in Settings (and in `diel-cloud secrets ls`).
-4. **`scripts/llm-gateway.sh`** — add a `dielcloud_present()` case, add the slug to the auto-resolver's default `GATEWAY_ORDER`, and add a `case` branch (a **native** provider exports `ANTHROPIC_BASE_URL` + the auth token; a **sidecar** provider calls `start_ccr_sidecar <slug> <openai-url> <key> <model>`).
-5. **`.github/workflows/diel-cloud.yml`** — pass the new secret (and any `*_MODEL` override **variables**) into the run's `env:` (also `messages.yml`), so the resolver can see it.
+3. **`apps/dashboard/lib/secrets-catalog.ts`** - add a `BUILTIN_SECRETS` row (description only) so the secret shows in Settings (and in `diel-cloud secrets ls`).
+4. **`scripts/llm-gateway.sh`** - add a `dielcloud_present()` case, add the slug to the auto-resolver's default `GATEWAY_ORDER`, and add a `case` branch (a **native** provider exports `ANTHROPIC_BASE_URL` + the auth token; a **sidecar** provider calls `start_ccr_sidecar <slug> <openai-url> <key> <model>`).
+5. **`.github/workflows/diel-cloud.yml`** - pass the new secret (and any `*_MODEL` override **variables**) into the run's `env:` (also `messages.yml`), so the resolver can see it.
 
 6. **`harness-adapter/adapters/claude.sh`** - add an entry to the `gw-meta` block in the same position as in `GATEWAY_ORDER` (label, secrets, prefixes, transport, base URL, where to get a key), then run `harness-adapter/bin/generate-harnesses-json` and commit the regenerated `harness-adapter/gateways.json`. `diel-cloud init` and `bin/onboard` read it, and `scripts/tests/test_credential_manifest.sh` (ci-tests) fails if it disagrees with steps 1, 4 or 5.
 
 Then add a row to the gateway table in [`docs/CONFIGURATION.md`](../docs/CONFIGURATION.md#llm-gateways). To
 verify the full loop: paste a key in the dashboard (prefix should auto-detect, or
-pick it from the dropdown) and run any skill — the workflow log prints
+pick it from the dropdown) and run any skill - the workflow log prints
 `::notice:: gateway=auto resolved to <slug>` followed by `::notice:: Routing through …`.
 
 ## Project layout
@@ -152,7 +152,7 @@ soul/                    ← optional identity files (SOUL.md, STYLE.md, example
 skills/                  ← each skill is a SKILL.md prompt file (`category:` = its pack)
 apps/                    ← standalone sub-projects, each with its own package.json
   dashboard/             ← local web UI (Next.js + json-render feed)
-  cli/                   ← headless CLI (`./diel-cloud <command>`) — the dashboard's features as commands
+  cli/                   ← headless CLI (`./diel-cloud <command>`) - the dashboard's features as commands
   mcp-server/            ← local stdio MCP server (the hosted one lives in the Diel Cloud dashboard)
   webhook/               ← Telegram instant-mode Cloudflare Worker (~1s delivery)
 memory/                  ← durable memory the agent reads/writes across runs
@@ -221,14 +221,14 @@ counts that `validate-readme-catalog.mjs` reports, and refresh `eyebrowlock.json
 `eyebrow scan --path . --lockfile eyebrowlock.json` (see the header of
 `.github/workflows/ci-skill-integrity.yml`).
 
-Touching `apps/**`? Run that app's own checks — for the dashboard:
+Touching `apps/**`? Run that app's own checks - for the dashboard:
 
 ```bash
 cd apps/dashboard && npm ci && npm run typecheck && npm test && npm run build
 ```
 
 If `ci-skills-json`/`ci-packs-json` fails, you changed a generator input without
-committing the regen — run both `generate-*` scripts and commit the result.
+committing the regen - run both `generate-*` scripts and commit the result.
 
 ## Submitting a pull request
 
@@ -244,7 +244,7 @@ Open an issue. For a bug, include the skill name, the relevant (redacted)
 notifications came through. For a feature you'd like Diel Cloud to build itself, label
 the issue `ai-build`.
 
-**Found a security problem?** Don't open an issue — follow
+**Found a security problem?** Don't open an issue - follow
 [`SECURITY.md`](SECURITY.md) and report it privately.
 
 ## License

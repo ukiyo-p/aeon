@@ -11,7 +11,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 # Extract the guard verbatim from the "Update cron state" step: from the env-bound
 # chain-name re-derivation up to (excluding) the real cron-state.json write. Real
-# git/state-file work is intentionally out of scope here — see test_chain_runner.sh
+# git/state-file work is intentionally out of scope here - see test_chain_runner.sh
 # for the sibling dispatch_skill() extraction using the same anchored-sed pattern.
 awk '
   /^          # env-bound \+ allowlisted, same as the Run chain step\./ { on=1 }
@@ -19,10 +19,10 @@ awk '
   on { print }
 ' "$WORKFLOW" | sed 's/^          //' > "$TMP/guard.sh"
 # Sanity: the extraction must have found both the chain-name guard and the
-# invalid-dispatch guard — a rename/reflow of the source step would otherwise
+# invalid-dispatch guard - a rename/reflow of the source step would otherwise
 # silently extract nothing (or half) and the test would pass on a stub script.
 grep -q "Invalid chain name" "$TMP/guard.sh" && grep -q 'CHAIN_STATUS' "$TMP/guard.sh" \
-  || { echo "FAIL: extraction anchor drifted — expected content missing from extracted guard" >&2; cat "$TMP/guard.sh" >&2; exit 1; }
+  || { echo "FAIL: extraction anchor drifted - expected content missing from extracted guard" >&2; cat "$TMP/guard.sh" >&2; exit 1; }
 printf 'echo REACHED_STATE_WRITE\n' >> "$TMP/guard.sh"
 
 run_guard() {

@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# envelope.sh — emit/validate the Claude Code-compatible JSON envelope.
+# envelope.sh - emit/validate the Claude Code-compatible JSON envelope.
 #
 # The contract every adapter must satisfy on stdout:
 #   { "result": "<text>",
@@ -58,11 +58,11 @@ wrap_raw_output() {
 # Failure-evidence dump: adapters register paths in $RH_TMPDIR/rh-debug-files
 # (one per line, BEFORE the CLI invocation) so a timeout still shows WHY the run
 # stalled before the EXIT trap deletes the scratch dir. A directory entry means
-# "newest regular file beneath" — qwen's chat JSONL session id is minted at
+# "newest regular file beneath" - qwen's chat JSONL session id is minted at
 # runtime, so only its parent dir is knowable up front. Bounded and
 # schema-agnostic; every line is prefixed rh-debug: so gateway-error.sh can
 # exclude the whole dump from the saved error signature. Job-log stderr is
-# secret-masked by the runner; artifacts are NOT — hence no artifact upload.
+# secret-masked by the runner; artifacts are NOT - hence no artifact upload.
 rh_dump_debug_files() {
   local reg="${RH_TMPDIR:-}/rh-debug-files" f newest
   [ -f "$reg" ] || return 0

@@ -11,7 +11,7 @@ Six pre-built skill starters for the most common operator use cases. Each templa
 | [`code-reviewer`](code-reviewer/SKILL.md) | First-touch review of newly opened PRs on a watched repo (verdict + welcoming comment + label). | `WATCHED_REPO`, `REVIEW_FOCUS`, `MAX_PR_LINES` |
 | [`social-monitor`](social-monitor/SKILL.md) | Mention/keyword sweep on X and Reddit, with sentiment summary and link list. | `KEYWORDS`, `LANGUAGE`, `MIN_LIKES` |
 | [`deploy-watcher`](deploy-watcher/SKILL.md) | Watch Vercel project deploy status, alert on failures with last-success comparison. | `VERCEL_PROJECT`, `ALERT_ON`, `LOOKBACK_HOURS` |
-| [`community-manager`](community-manager/SKILL.md) | Summary of activity in a Discord, Telegram, or Slack channel — top threads + open questions. | `CHANNEL_PLATFORM`, `CHANNEL_NAME`, `TOP_N_THREADS` |
+| [`community-manager`](community-manager/SKILL.md) | Summary of activity in a Discord, Telegram, or Slack channel - top threads + open questions. | `CHANNEL_PLATFORM`, `CHANNEL_NAME`, `TOP_N_THREADS` |
 
 ## Install a template
 
@@ -73,12 +73,12 @@ requires:
 ```
 
 - Each entry is the exact env-var name the skill reads (e.g. `XAI_API_KEY`).
-- A bare name is **required** — the skill can't do its core job without it.
-- A trailing `?` means **works better with** — the skill still runs without the
+- A bare name is **required** - the skill can't do its core job without it.
+- A trailing `?` means **works better with** - the skill still runs without the
   key (degraded, rate-limited, or one feature skipped), it's just better with it.
 - Names should match the central credential registry (`apps/dashboard/app/api/secrets/route.ts`),
   so the dashboard can show the description and where to get the key. A name not
-  in the registry still renders — it's treated as a custom credential.
+  in the registry still renders - it's treated as a custom credential.
 - Omit `requires:` entirely (or use `[]`) for skills that only use the built-in
   Claude + GitHub tokens.
 
@@ -86,7 +86,7 @@ requires:
 
 If a skill calls an [MCP server](../../CONFIGURATION.md#mcp-servers-in-skill-runs) during
 its run, declare it in the `mcp:` frontmatter list. Same two-tier semantics as
-`requires:` — a bare slug is **required**, a trailing `?` means **works better
+`requires:` - a bare slug is **required**, a trailing `?` means **works better
 with**. Slugs reference the MCP catalog (`apps/dashboard/lib/mcp-catalog.ts`).
 
 ```yaml
@@ -98,7 +98,7 @@ The dashboard shows a per-skill **MCP servers** panel (install state pulled from
 `.mcp.json`, name/logo from the catalog) and a ⚠ banner with a one-click jump to
 the MCP page when a required server isn't installed.
 
-Replacement tokens use the form `[REPLACE: KEY]`. Keys are uppercase snake-case so they're easy to spot in a diff. The literal token `[REPLACE: SKILL_NAME]` is special — it's auto-set to the skill name passed to `bin/new-from-template` (the second positional argument).
+Replacement tokens use the form `[REPLACE: KEY]`. Keys are uppercase snake-case so they're easy to spot in a diff. The literal token `[REPLACE: SKILL_NAME]` is special - it's auto-set to the skill name passed to `bin/new-from-template` (the second positional argument).
 
 ## Adding a new template
 
@@ -106,4 +106,4 @@ Replacement tokens use the form `[REPLACE: KEY]`. Keys are uppercase snake-case 
 2. Drop a `SKILL.md` inside, with `[REPLACE: KEY]` tokens for the operator-specific parts and a `metadata.category` from the six valid ones (`core`, `evolution`, `basics`, `dev`, `crypto`, `productivity`); `ci-skill-category` checks templates too. Write its shell snippets in shapes the run accepts: one command per Bash call with every value written in literally (no `VAR=$(...)`, `$(( ))`, `if` / `for`, or `$var` in a jq filter or on a `./secretcurl` line), request bodies piped in with `jq -n '<literal>' | ./secretcurl ... --data-binary @-`, replies saved with `-o /tmp/<file>` (never `>`), files written with Write/Edit, and key checks read from the "Keys set for this run" line (never `[ -n "$KEY" ]`).
 3. Add a row to the table at the top of this file.
 
-That's it — `bin/new-from-template --list` discovers templates by scanning for `SKILL.md` files under `templates/`, so no registry update is required.
+That's it - `bin/new-from-template --list` discovers templates by scanning for `SKILL.md` files under `templates/`, so no registry update is required.

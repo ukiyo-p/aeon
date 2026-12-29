@@ -12,7 +12,7 @@ metadata:
   requires:
     - XAI_API_KEY
 ---
-> **${var}** — Comma-separated project names to track (e.g. "MyApp, my-lib"). If empty, derives targets from MEMORY.md and memory/topics/projects.md.
+> **${var}** - Comma-separated project names to track (e.g. "MyApp, my-lib"). If empty, derives targets from MEMORY.md and memory/topics/projects.md.
 
 Read memory/MEMORY.md for current project status.
 Read the last 3 days of memory/logs/ to avoid re-surfacing already-noted mentions.
@@ -22,8 +22,8 @@ Read the last 3 days of memory/logs/ to avoid re-surfacing already-noted mention
 1. **Define the targets.**
    - If `${var}` is set: parse it as a comma-separated list of project names.
    - Otherwise: scan `memory/MEMORY.md` (goals, active topics) and `memory/topics/projects.md` (if it exists) for the operator's active projects. A target needs at least a name; collect a site/domain and a GitHub `owner/repo` too when known.
-   - Cap at 6 targets — prefer the most active ones.
-   - If zero targets can be derived: log `MENTION_RADAR_SKIP: no projects configured — set var or add projects to memory/topics/projects.md` and stop. No notification.
+   - Cap at 6 targets - prefer the most active ones.
+   - If zero targets can be derived: log `MENTION_RADAR_SKIP: no projects configured - set var or add projects to memory/topics/projects.md` and stop. No notification.
 
    For each target, build search terms:
    - The exact project name in quotes (e.g. `"MyApp" site:x.com OR site:reddit.com OR site:news.ycombinator.com`)
@@ -67,12 +67,12 @@ Read the last 3 days of memory/logs/ to avoid re-surfacing already-noted mention
    Skip any repo that 404s (private or not yet public). Compare to the last log entry to compute deltas. If no prior data, record as baseline.
 
 4. **Categorize each mention** found:
-   - **Discovery** — person found the project for the first time, sharing it, impressed ("this is cool", star notification, share)
-   - **Confusion** — person unclear on what it does, asking questions, mischaracterizing it
-   - **Friction** — person ran into a problem (setup, docs, missing feature)
-   - **Competitor comparison** — mentioned alongside or against a competing project
-   - **Feature request / wish** — explicit ask for something missing
-   - **Press / newsletter** — cited in a publication or digest
+   - **Discovery** - person found the project for the first time, sharing it, impressed ("this is cool", star notification, share)
+   - **Confusion** - person unclear on what it does, asking questions, mischaracterizing it
+   - **Friction** - person ran into a problem (setup, docs, missing feature)
+   - **Competitor comparison** - mentioned alongside or against a competing project
+   - **Feature request / wish** - explicit ask for something missing
+   - **Press / newsletter** - cited in a publication or digest
 
 5. **Identify engagement opportunities.** Flag any mention where:
    - The person is confused and a 1-tweet clarification would help
@@ -95,7 +95,7 @@ Read the last 3 days of memory/logs/ to avoid re-surfacing already-noted mention
    QUIET: [project] - no external mentions found
    ```
    Use `QUIET: [project]` for any project with zero external mentions this cycle.
-   Skip GitHub-only star delta if it's less than 5 — only mention notable jumps.
+   Skip GitHub-only star delta if it's less than 5 - only mention notable jumps.
 
 7. **Only notify if there's signal.** Skip notification if ALL projects are quiet and no GitHub deltas > 5 stars. Log `MENTION_RADAR_QUIET` instead.
 
@@ -116,7 +116,7 @@ Read the last 3 days of memory/logs/ to avoid re-surfacing already-noted mention
 - This is signal filtering, not a metrics report. One real conversation > ten impressions.
 - Prioritize quality of mention over quantity. A thoughtful Reddit post or HN comment matters more than a retweet.
 - Don't manufacture urgency. If there's nothing worth acting on, say so.
-- Be specific — link the source, quote the key line, name the person if identifiable.
+- Be specific - link the source, quote the key line, name the person if identifiable.
 - The point is engagement opportunity and awareness, not vanity numbers.
 
 ## Fetching
@@ -140,4 +140,4 @@ Read the last 3 days of memory/logs/ to avoid re-surfacing already-noted mention
 ## Environment Variables
 
 - `XAI_API_KEY` - X.AI API key for Grok's `x_search` tool. Declared in `requires:`, so it is **injected into this skill's environment** and is the **only** path for X/Twitter mentions. If it is unset or the call truly fails, X mentions degrade to the WebSearch fallback at lower quality; the broader-web search is unaffected.
-- `gh` CLI — pre-authenticated in GitHub Actions; used for the GitHub network-signal check (step 3). Not an env var you set here.
+- `gh` CLI - pre-authenticated in GitHub Actions; used for the GitHub network-signal check (step 3). Not an env var you set here.

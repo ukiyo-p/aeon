@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Contract: prd-issues always creates issues — no --create flag / plan-only mode.
+# Contract: prd-issues always creates issues - no --create flag / plan-only mode.
 # Run: bash scripts/tests/test_prd_issues_create_default.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

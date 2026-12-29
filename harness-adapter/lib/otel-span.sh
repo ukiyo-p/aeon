@@ -6,14 +6,14 @@
 # scripts/langfuse-otel.sh: it emits nothing unless ALL of these hold, and it
 # NEVER fails the caller (every path returns 0 / is `|| true`-guarded):
 #   • OTEL_EXPORTER_OTLP_ENDPOINT is set (the same env the shim exports)
-#   • the harness is NOT claude — Claude Code emits its own OTEL spans natively,
+#   • the harness is NOT claude - Claude Code emits its own OTEL spans natively,
 #     so tracing it here would double-count; this fills the gap for the other
 #     six harnesses (grok/codex/pi/vibe/kimi/fx), which emit nothing on their own
 #   • `otel-cli` is on PATH (the shell OTLP emitter; staged by
 #     scripts/install-otel-cli.sh in CI) and `jq` is available to read usage
 #
 # WHY otel-cli: bash can't speak OTLP/protobuf, and Langfuse's endpoint rejects
-# OTLP/JSON — so a hand-rolled curl won't ingest. otel-cli emits protobuf over
+# OTLP/JSON - so a hand-rolled curl won't ingest. otel-cli emits protobuf over
 # HTTP and reads OTEL_EXPORTER_OTLP_ENDPOINT / _HEADERS / _PROTOCOL from the
 # environment, exactly as langfuse-otel.sh sets them.
 #
@@ -23,7 +23,7 @@
 # content logging is on; see rh_trace_end.)
 
 # A timestamp otel-cli accepts for --start/--end: Unix epoch "seconds.fraction"
-# (its docs' canonical form is `date +%s.%N`). NOT bare nanoseconds — otel-cli
+# (its docs' canonical form is `date +%s.%N`). NOT bare nanoseconds - otel-cli
 # misparses a plain 19-digit integer into a far-future time. GNU date supports
 # %N; BSD/macOS date leaves a literal "N", so fall back to whole seconds there
 # (otel-cli accepts a plain epoch-seconds integer too).

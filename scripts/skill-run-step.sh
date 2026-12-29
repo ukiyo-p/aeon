@@ -50,8 +50,8 @@ record_skill_run() {
   echo "SKILL_TOTAL_TOKENS=$TOTAL_TOKENS" >> "$GITHUB_OUTPUT"
   # Session id → lets the post-run "Under the hood" step locate this run's
   # transcript (~/.claude/projects/*/<id>.jsonl) and tally tool actions.
-  # Empty on the grok harness (no Claude transcript) — the step then no-ops.
+  # Empty on the grok harness (no Claude transcript) - the step then no-ops.
   echo "SESSION_ID=$(echo "$CLAUDE_OUTPUT" | jq -r '.session_id // empty')" >> "$GITHUB_OUTPUT"
 
-  echo "::notice::Token usage — model: ${EFFECTIVE_MODEL:-$BANNER_MODEL}, input: $INPUT_TOKENS, output: $OUTPUT_TOKENS, cache_read: $CACHE_READ, cache_creation: $CACHE_CREATION, total: $TOTAL_TOKENS"
+  echo "::notice::Token usage - model: ${EFFECTIVE_MODEL:-$BANNER_MODEL}, input: $INPUT_TOKENS, output: $OUTPUT_TOKENS, cache_read: $CACHE_READ, cache_creation: $CACHE_CREATION, total: $TOTAL_TOKENS"
 }

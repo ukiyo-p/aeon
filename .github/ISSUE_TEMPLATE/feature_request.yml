@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the idea. Diel Cloud grows mostly by adding **skills** and **gateways** — both have documented patterns (see the README and `CONTRIBUTING.md`). Tell us what should exist and why; if it's a skill, a rough schedule and `var` shape help a lot.
+        Thanks for the idea. Diel Cloud grows mostly by adding **skills** and **gateways** - both have documented patterns (see the README and `CONTRIBUTING.md`). Tell us what should exist and why; if it's a skill, a rough schedule and `var` shape help a lot.
   - type: dropdown
     id: type
     attributes:
@@ -43,14 +43,14 @@ body:
   - type: input
     id: skill-shape
     attributes:
-      label: If it's a skill — schedule & var
+      label: If it's a skill - schedule & var
       description: Roughly how often should it run, and what would its `var` input be? Leave blank if not a skill.
       placeholder: "weekly (Mon 13:00 UTC), var: owner/repo"
   - type: dropdown
     id: contribute
     attributes:
       label: Would you be willing to open a PR?
-      description: No obligation — this just helps us know whether to pick it up.
+      description: No obligation - this just helps us know whether to pick it up.
       options:
         - "No"
         - "Maybe, with guidance"

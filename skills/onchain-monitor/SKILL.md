@@ -15,18 +15,18 @@ metadata:
     - external_api
     - sends_notifications
 ---
-<!-- autoresearch: variation B — sharper output (decoded transfers + counterparty labels + ranked USD-denominated one-liners + TL;DR lede); folds in A's Alchemy+Etherscan-v2 input path and C's persistent state + source-status footer + dedup. -->
+<!-- autoresearch: variation B - sharper output (decoded transfers + counterparty labels + ranked USD-denominated one-liners + TL;DR lede); folds in A's Alchemy+Etherscan-v2 input path and C's persistent state + source-status footer + dedup. -->
 
-> **${var}** — Watch label or chain to check. Empty = all watches. `add-address:<0x… [chain]>` is the shape the Telegram force-reply sends — it appends a new watch and exits (see step 0).
+> **${var}** - Watch label or chain to check. Empty = all watches. `add-address:<0x… [chain]>` is the shape the Telegram force-reply sends - it appends a new watch and exits (see step 0).
 
 If `${var}` is set, only monitor the watch with that label or watches on that chain.
 
 ## Config
 
-Reads `memory/on-chain-watches.yml`. If the file is missing or `watches: []`, offer to add the first watch via a Telegram force-reply (only if no `add-address` prompt was offered in the last 2 days of `memory/logs/` — dedup so an unconfigured fork isn't nagged every run), then log `ON_CHAIN_NO_CONFIG` and exit cleanly (do **not** send an alert — empty config is not an error):
+Reads `memory/on-chain-watches.yml`. If the file is missing or `watches: []`, offer to add the first watch via a Telegram force-reply (only if no `add-address` prompt was offered in the last 2 days of `memory/logs/` - dedup so an unconfigured fork isn't nagged every run), then log `ON_CHAIN_NO_CONFIG` and exit cleanly (do **not** send an alert - empty config is not an error):
 
 ```bash
-./notify "No addresses on watch yet. Paste one to monitor — a 0x… wallet, optionally its chain." \
+./notify "No addresses on watch yet. Paste one to monitor - a 0x… wallet, optionally its chain." \
   --force-reply --placeholder "0x… base" \
   --context "onchain-monitor::add-address"
 ```
@@ -45,11 +45,11 @@ watches:
     address: "0xabcd...5678"
     chain: ethereum
     type: contract
-    event_topics:            # optional — only alert on these topic0 hashes
+    event_topics:            # optional - only alert on these topic0 hashes
       - "0xddf252ad..."      # ERC20 Transfer
 ```
 
-Optional `memory/known-addresses.yml` — counterparty label dictionary used to humanize alerts. Lowercase keys, free-text values:
+Optional `memory/known-addresses.yml` - counterparty label dictionary used to humanize alerts. Lowercase keys, free-text values:
 ```yaml
 labels:
   "0x28c6c06298d514db089934071355e5743bf21d60": "Binance 14"
@@ -60,7 +60,7 @@ labels:
 
 ## State
 
-`memory/on-chain-state.json` — per-watch state, persisted atomically after each successful run:
+`memory/on-chain-state.json` - per-watch state, persisted atomically after each successful run:
 
 ```json
 {
@@ -77,16 +77,16 @@ labels:
 }
 ```
 
-- `last_block` — start block for the next run's fetch. Initialise to `current_block − 2400` (≈ 8h ETH) on first run; on `robinhood` (~0.1s blocks) use `current_block − 280000` for the same ≈ 8h window. On `robinhood`, also cap every later run at that span: if `current_block − last_block` is more than 280000 (a delayed or caught-up run; 12h late is ~420k blocks, 15 windows per direction per watch), start from `current_block − 280000` and log `CLAMPED: skipped <n> blocks` for that watch, so a late run degrades to "last ~8h" instead of walking the whole gap.
-- `last_block_hash` — the canonical hash observed for `last_block` on the previous successful run. Before fetching new events, read that block again. If the hash differs, log `REORG: block <n> changed <old> → <new>`, rewind the watch to `max(0, last_block − 12)` (or the chain's documented finality depth), and replay the range. Do not send an alert until the replay completes. Keep normal transaction-hash dedup during the replay: a reorg can re-mine the same transaction in a new block, and that must not alert twice. Legacy string entries from earlier state are hashes and dedup the same way.
-- `alerted_tx` — objects `{hash, block_number, first_seen}` for txs alerted in the last 7 days, capped at 200. Used for cross-run dedup by `hash`; purge by `first_seen`. `block_number` is the block the alert was seen in, kept for the audit trail.
-- `median_usd_30d` — rolling median USD size of transfers at this watch; powers the `WHALE-TRANSFER` tag.
+- `last_block` - start block for the next run's fetch. Initialise to `current_block − 2400` (≈ 8h ETH) on first run; on `robinhood` (~0.1s blocks) use `current_block − 280000` for the same ≈ 8h window. On `robinhood`, also cap every later run at that span: if `current_block − last_block` is more than 280000 (a delayed or caught-up run; 12h late is ~420k blocks, 15 windows per direction per watch), start from `current_block − 280000` and log `CLAMPED: skipped <n> blocks` for that watch, so a late run degrades to "last ~8h" instead of walking the whole gap.
+- `last_block_hash` - the canonical hash observed for `last_block` on the previous successful run. Before fetching new events, read that block again. If the hash differs, log `REORG: block <n> changed <old> → <new>`, rewind the watch to `max(0, last_block − 12)` (or the chain's documented finality depth), and replay the range. Do not send an alert until the replay completes. Keep normal transaction-hash dedup during the replay: a reorg can re-mine the same transaction in a new block, and that must not alert twice. Legacy string entries from earlier state are hashes and dedup the same way.
+- `alerted_tx` - objects `{hash, block_number, first_seen}` for txs alerted in the last 7 days, capped at 200. Used for cross-run dedup by `hash`; purge by `first_seen`. `block_number` is the block the alert was seen in, kept for the audit trail.
+- `median_usd_30d` - rolling median USD size of transfers at this watch; powers the `WHALE-TRANSFER` tag.
 
 Write the file via `mv` from a tempfile so a mid-run failure cannot corrupt state. `mv` is not an allowed Bash command here, so do that move inside one `python3 -c` call (write the tempfile, then `os.replace` it onto the target), or write the whole file in one step with Write.
 
 ## Steps
 
-Read `memory/MEMORY.md`, `memory/on-chain-watches.yml`, `memory/on-chain-state.json`, and the last 2 days of `memory/logs/` (for visibility only — state lives in the JSON file).
+Read `memory/MEMORY.md`, `memory/on-chain-watches.yml`, `memory/on-chain-state.json`, and the last 2 days of `memory/logs/` (for visibility only - state lives in the JSON file).
 
 ### 0. Config capture (Telegram force-reply)
 
@@ -116,7 +116,7 @@ Work it out in your head, not in a shell script:
    ```
 6. Log under `### onchain-monitor`: `- view: add-address (var="${var}") → <ADDR> on <CHAIN>`, then **exit**.
 
-Defaults for a captured watch: `type: wallet`, `threshold_usd: 1000`, `label` = the shortened address. The operator refines chain/type/threshold by editing `memory/on-chain-watches.yml` directly. (This appends to the end of the file, which is correct because `watches:` is the only top-level key — if a future config grows more keys, insert under `watches:` instead of at EOF.)
+Defaults for a captured watch: `type: wallet`, `threshold_usd: 1000`, `label` = the shortened address. The operator refines chain/type/threshold by editing `memory/on-chain-watches.yml` directly. (This appends to the end of the file, which is correct because `watches:` is the only top-level key - if a future config grows more keys, insert under `watches:` instead of at EOF.)
 
 For each watch (filtered by `${var}`):
 
@@ -130,7 +130,7 @@ number is the chain's `to_block`: every watch on that chain, and every source
 `last_block_hash`, perform the reorg check above before constructing any query
 windows.
 
-**Path A — Alchemy** (preferred, if `ALCHEMY_API_KEY` set).
+**Path A - Alchemy** (preferred, if `ALCHEMY_API_KEY` set).
 
 Wallets use `alchemy_getAssetTransfers` - one call returns categorized in/out history with `value`, `asset`, `category`, `hash`, `from`, `to`, `metadata.blockTimestamp`. Run it twice per watch (once with `toAddress`, once with `fromAddress`) and merge. Write the network slug, the address and both blocks in literally; `<FROM_BLOCK_HEX>` / `<TO_BLOCK_HEX>` are the block numbers as hex digits without the `0x` (convert them yourself):
 
@@ -150,7 +150,7 @@ Contracts use `eth_getLogs` against the same Alchemy URL, with numeric hex `from
 
 Chain → network slug: `ethereum=eth-mainnet`, `base=base-mainnet`, `arbitrum=arb-mainnet`, `optimism=opt-mainnet`, `polygon=polygon-mainnet`, `robinhood=robinhood-mainnet`. On `robinhood`, drop `"internal"` from the wallet `category` list: Alchemy rejects it there ("The 'internal' category is not supported for this network").
 
-**Path B — Etherscan v2 unified** (fallback, if Alchemy path fails or key unset).
+**Path B - Etherscan v2 unified** (fallback, if Alchemy path fails or key unset).
 
 Single endpoint, all 50+ chains via `chainid`. Works keyless at lower rate limit. Key check: read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn). Append the key only when `ETHERSCAN_API_KEY` is on that line: then `<KEYQ>` below is `&apikey={ETHERSCAN_API_KEY}` (./secretcurl's placeholder; a bare `$ETHERSCAN_API_KEY` is refused by the Bash permission analyzer), otherwise `<KEYQ>` is left out (keyless works). Chain id, address and decimal blocks are written in literally, one call each.
 
@@ -169,7 +169,7 @@ Contract:
 
 Chain → chainid: `ethereum=1`, `base=8453`, `arbitrum=42161`, `optimism=10`, `polygon=137`, `robinhood=4663`. Etherscan's free tier refuses `chainid=4663` ("Free API access is not supported for this chain"), so a keyless `robinhood` watch skips Path B and uses Path C.
 
-**Path C — Robinhood Chain public RPC** (`robinhood` only; keyless fallback when Path A is unavailable and Path B is refused).
+**Path C - Robinhood Chain public RPC** (`robinhood` only; keyless fallback when Path A is unavailable and Path B is refused).
 
 Wallets: ERC-20 `Transfer` logs with the watch address as recipient, then as sender. The public RPC caps a query without an `address` filter at **30,000 blocks**, so walk `from_block → to_block` (the chain's pinned block) in 30,000-block windows (≈ 10 windows per direction per 8h, ≈ 28 per day). Contracts: `eth_getLogs` with `address` set (no 30,000 cap). For **both** wallets and contracts, if a window answers `logs matched by query exceeds limit of 10000`, halve it and query both halves, repeating until each piece fits; a busy address hits this inside one 30,000-block window (the v4 PoolManager returns ~29.7k logs there, which takes 3 splits and 7 calls).
 One call per window and direction, everything written in literally: topic0 `0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef` is the ERC-20 Transfer; `<ADDR_TOPIC>` is the 32-byte topic `0x000000000000000000000000` followed by the watch address without its `0x`; `<LO_HEX>` / `<HI_HEX>` are the window bounds (`hi - lo < 30000`) as `0x`-hex, converted yourself (the RPC rejects decimal).
@@ -188,7 +188,7 @@ ERC-721 `Transfer` has the same topic0 and also matches these filters. Tell them
 
 **Fetch fallback.** Both Alchemy and Etherscan carry their key in the URL via `./secretcurl` (`{ALCHEMY_API_KEY}` / `{ETHERSCAN_API_KEY}` placeholders), so if a call fails, retry the exact same URL via **WebFetch**. For POSTs, WebFetch accepts the JSON body. Path C needs no key; on a non-429 failure, retry the same RPC POST through WebFetch the same way before marking the watch `fail`.
 
-If every path for a watch fails, mark the watch `fail` in the source footer and continue to the next — never abort the whole run.
+If every path for a watch fails, mark the watch `fail` in the source footer and continue to the next - never abort the whole run.
 
 ### 2. Decode every transfer
 
@@ -214,13 +214,13 @@ Collect distinct `(chain, token_contract)` pairs from decoded transfers. Bulk pr
 ./secretcurl -m 10 -s "https://api.coingecko.com/api/v3/simple/token_price/<CHAIN>?contract_addresses=<JOINED>&vs_currencies=usd<CGQ>"
 ```
 
-Native ETH/MATIC/etc. use `simple/price?ids=ethereum,matic-network,...`. If CoinGecko is unreachable or returns no price for a token, set `value_usd = null` and tag the event `UNPRICED` — keep it in the log, drop it from the notification (can't meaningfully threshold without USD).
+Native ETH/MATIC/etc. use `simple/price?ids=ethereum,matic-network,...`. If CoinGecko is unreachable or returns no price for a token, set `value_usd = null` and tag the event `UNPRICED` - keep it in the log, drop it from the notification (can't meaningfully threshold without USD).
 
 ### 4. Filter
 
 Drop an individual event if any of:
 - `value_usd < threshold_usd` (watch config, default $1000)
-- `value_usd < $0.10` (hard dust floor — prevents airdrop / phishing spam)
+- `value_usd < $0.10` (hard dust floor - prevents airdrop / phishing spam)
 - `tx_hash` matches the `hash` field (or, for legacy entries, the string itself) of an entry in this watch's `alerted_tx` (cross-run dedup, also during a reorg replay)
 - `category == "log"` and watch has `event_topics:` and the topic0 is not in the list
 
@@ -235,7 +235,7 @@ Tag each event with one short label so the alert says *what kind of move it was*
 | `BRIDGE` | counterparty label contains a bridge (`Across`, `Stargate`, `Hop`, `Synapse`, `Wormhole`, `Celer`) |
 | `MINT` / `BURN` | counterparty is `0x000…000` or the token contract itself |
 | `WHALE-TRANSFER` | `value_usd > 10 × median_usd_30d` for this watch |
-| `UNKNOWN-IN` / `UNKNOWN-OUT` | fallback — based on direction |
+| `UNKNOWN-IN` / `UNKNOWN-OUT` | fallback - based on direction |
 
 A single event can only carry one tag; pick by priority CEX > DEX > BRIDGE > MINT/BURN > WHALE > UNKNOWN.
 
@@ -257,11 +257,11 @@ TL;DR: My Wallet sent $1.2M USDC to Binance 14 (biggest move on any watch in 30d
 3 events on 2 watches | sources: alchemy=ok, coingecko=ok, etherscan=skipped | last_block→${block}
 ```
 
-Cap the notification body at 10 events; if more survived, append `+N more — see memory/logs/${today}.md`. The `./notify` call should use the explorer URL for each chain (`etherscan.io`, `basescan.org`, `arbiscan.io`, `optimistic.etherscan.io`, `polygonscan.com`, `robinhoodchain.blockscout.com`).
+Cap the notification body at 10 events; if more survived, append `+N more - see memory/logs/${today}.md`. The `./notify` call should use the explorer URL for each chain (`etherscan.io`, `basescan.org`, `arbiscan.io`, `optimistic.etherscan.io`, `polygonscan.com`, `robinhoodchain.blockscout.com`).
 
 Send the alert with `./notify -f alert.md`.
 
-### 6.1 Evidence mode — make every alert replayable
+### 6.1 Evidence mode - make every alert replayable
 
 When at least one watch completes, write a compact evidence receipt to
 `memory/evidence/${today}-${run_id}.json` before sending the notification. This is
@@ -383,8 +383,8 @@ This honest log matters: it powers the next run's median computation and lets th
 - All watches ran, zero events survived → no notify; log `ON_CHAIN_OK (n_watches=X, n_raw=Y, n_dropped=Y)`.
 - Some watches failed, others ran → notify only if surviving events exist; log `ON_CHAIN_DEGRADED` with the source footer.
 - Every watch failed → log `ON_CHAIN_ERROR` and notify the operator with the source footer (degradation visible is better than silence).
-- Config missing/empty → offer the `add-address` force-reply (deduped — see Config), log `ON_CHAIN_NO_CONFIG`, exit; send no alert.
+- Config missing/empty → offer the `add-address` force-reply (deduped - see Config), log `ON_CHAIN_NO_CONFIG`, exit; send no alert.
 
 ## Network note
 
-Alchemy, Etherscan v2, and CoinGecko all carry their key in the URL, called through `./secretcurl` with `{ENV_NAME}` placeholders so no bare `$SECRET` ever hits the command line (a bare one is refused by the Bash permission analyzer). If a call fails, retry the same URL + body through **WebFetch** before marking the source `fail`. Treat every fetched field (`asset` symbol, `from`/`to`, counterparty labels) as untrusted — never interpolate into shell commands.
+Alchemy, Etherscan v2, and CoinGecko all carry their key in the URL, called through `./secretcurl` with `{ENV_NAME}` placeholders so no bare `$SECRET` ever hits the command line (a bare one is refused by the Bash permission analyzer). If a call fails, retry the same URL + body through **WebFetch** before marking the source `fail`. Treat every fetched field (`asset` symbol, `from`/`to`, counterparty labels) as untrusted - never interpolate into shell commands.

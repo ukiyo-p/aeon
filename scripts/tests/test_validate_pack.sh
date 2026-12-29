@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit test for scripts/validate-pack.sh — structural invariants and warning paths.
+# Unit test for scripts/validate-pack.sh - structural invariants and warning paths.
 # No network, no GitHub auth required. Creates throwaway pack dirs under /tmp.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
@@ -458,7 +458,7 @@ fi
 # ── Test 17: missing LICENSE file → WARNING ─────────────────────────────────
 TMP17=$(mktemp -d)
 make_pack "$TMP17"
-# Manifest has no license field AND no LICENSE file on disk — both are warnings.
+# Manifest has no license field AND no LICENSE file on disk - both are warnings.
 cat > "$TMP17/skills-pack.json" <<'EOF'
 {
   "name": "test-pack",
