@@ -23,6 +23,8 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **The home run list keeps skill runs after CI fills the newest Actions page.** `listRuns` asked GitHub for the newest 30 workflow runs and then dropped CI, so a pull request could push every skill run out of that window. The setup checklist then showed First skill run as incomplete. The fetch now continues until the Diel Cloud filter has the requested number of runs, and the limit applies after that filter.
+
 - **`pr-review` resolves inline findings that are no longer blocking.** A pr-rework push or an operator commit could fix the code while the old `[ISSUE]` or `[CRITICAL]` thread stayed unresolved, and that open thread still blocked merge. After the current head has a trusted receipt, `scripts/pr-review-resolve.sh` closes those threads when the latest review no longer treats the finding as blocking.
 
 - **`auto-merge` notifies when a PR is queued.** A merge-queue repo leaves the PR open until the queue merges it into the base branch, and the skill previously stayed silent unless GitHub had already reported `MERGED`. A confirmed `QUEUED` outcome now sends the same kind of notification as a merge, without claiming a merge SHA.

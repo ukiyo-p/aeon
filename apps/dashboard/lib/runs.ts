@@ -2,7 +2,7 @@ import { execFileSync } from 'child_process'
 import { REPO_ROOT, ghArgsRepo } from './gh'
 import type { GhRunJson, Run } from './types'
 
-type GhRunListItem = Pick<
+export type GhRunListItem = Pick<
   GhRunJson,
   'databaseId' | 'name' | 'status' | 'conclusion' | 'createdAt' | 'url' | 'displayTitle' | 'event'
 >
@@ -23,8 +23,14 @@ export interface RunLogs {
   summary: string
 }
 
-// Recent Diel Cloud-launched runs, newest first. Shared by GET /api/runs and `diel-cloud runs ls`.
-export function listRuns(limit = 30): Run[] {
+// `gh run list --limit` caps the raw history, CI included. Fetch past that cap
+// until the Diel Cloud filter has `limit` runs, then apply the limit.
+const RUN_FETCH_PAGE = 100
+const RUN_FETCH_MAX = 1000
+
+export type RunPageFetcher = (limit: number) => GhRunListItem[]
+
+function fetchRunPage(limit: number): GhRunListItem[] {
   const out = execFileSync(
     'gh',
     [
@@ -38,22 +44,36 @@ export function listRuns(limit = 30): Run[] {
     ],
     { stdio: 'pipe', cwd: REPO_ROOT },
   ).toString()
-  const raw = JSON.parse(out) as GhRunListItem[]
-  return (
-    raw
-      // Keep only Diel Cloud-launched runs; drop CI, Dependabot, and other managed noise.
-      .filter(r => RUN_EVENTS.has(r.event))
-      // "Sync from upstream" is schedule-triggered fork maintenance, not skill activity.
-      .filter(r => r.name !== 'Sync from upstream')
-      .map(r => ({
-        id: r.databaseId,
-        workflow: r.displayTitle || r.name,
-        status: r.status,
-        conclusion: r.conclusion,
-        created_at: r.createdAt,
-        url: r.url,
-      }))
-  )
+  return JSON.parse(out) as GhRunListItem[]
+}
+
+// Keep Diel Cloud-launched runs. Drop CI, Dependabot, and other managed noise.
+// "Sync from upstream" is schedule-triggered fork maintenance, not skill activity.
+function isListedRun(run: Pick<GhRunListItem, 'event' | 'name'>): boolean {
+  return RUN_EVENTS.has(run.event) && run.name !== 'Sync from upstream'
+}
+
+function toRun(run: GhRunListItem): Run {
+  return {
+    id: run.databaseId,
+    workflow: run.displayTitle || run.name,
+    status: run.status,
+    conclusion: run.conclusion,
+    created_at: run.createdAt,
+    url: run.url,
+  }
+}
+
+// Recent Diel Cloud-launched runs, newest first. Shared by GET /api/runs and `diel-cloud runs ls`.
+export function listRuns(limit = 30, fetchPage: RunPageFetcher = fetchRunPage): Run[] {
+  let fetchLimit = Math.min(Math.max(limit, RUN_FETCH_PAGE), RUN_FETCH_MAX)
+  for (;;) {
+    const raw = fetchPage(fetchLimit)
+    const kept = raw.filter(isListedRun)
+    const exhausted = raw.length < fetchLimit || fetchLimit >= RUN_FETCH_MAX
+    if (kept.length >= limit || exhausted) return kept.slice(0, limit).map(toRun)
+    fetchLimit = Math.min(fetchLimit * 2, RUN_FETCH_MAX)
+  }
 }
 
 // A single run's status plus the interesting slice of its logs: the Claude "Run"
