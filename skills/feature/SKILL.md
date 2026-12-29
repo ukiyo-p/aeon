@@ -507,6 +507,8 @@ Append to `memory/logs/${today}.md` under the consolidated `### feature` heading
 
 Append **one** consolidated block under a single `### feature` heading in `memory/logs/${today}.md` (the health loop parses this shape). Start with a discriminator line naming the branch that ran, then the branch-specific bullets. Preserve every status code so per-branch history stays greppable.
 
+This is a real file write, not a print: use the Write/Edit tool on `memory/logs/${today}.md` (create the file if missing) **before** ending the run. Every branch must write it — including an all-skip run (`FEATURE_SKIP` lines plus `FEATURE_OK`). Quoting the block in your final response is not the append; the health loop only reads the file. In the final `## Summary`, report only what actually happened: never claim a log entry was appended unless the file contains it, and never call an open PR merged (say it is open or already covering the issue).
+
 **Watched branch:**
 ```markdown
 ### feature
