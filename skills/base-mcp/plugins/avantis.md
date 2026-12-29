@@ -6,7 +6,7 @@ description: "Skill plugin reference for reading Avantis market data and positio
 # Avantis Plugin
 
 > [!IMPORTANT]
-> Complete the short Base MCP onboarding flow defined in `SKILL.md` before calling any Avantis endpoint. The user's wallet address — used as `trader` in every tx-builder call — is fetched lazily when needed.
+> Complete the short Base MCP onboarding flow defined in `SKILL.md` before calling any Avantis endpoint. The user's wallet address - used as `trader` in every tx-builder call - is fetched lazily when needed.
 
 Avantis is a perpetual futures DEX on Base mainnet (`chainId` 8453). The plugin returns **unsigned** call data; signing and broadcasting are the wallet's job (Base MCP `send_calls`).
 
@@ -14,14 +14,14 @@ Avantis is a perpetual futures DEX on Base mainnet (`chainId` 8453). The plugin 
 
 | Capability | Hosts | Where it runs |
 | --- | --- | --- |
-| **View-only reads** — pair config, leverage envelopes, fees, open positions, limit orders, trade history, PnL, market-order settlement | `data.avantisfi.com`, `core.avantisfi.com`, `api.avantisfi.com` | Every surface. Use the harness HTTP tool when available; otherwise Base MCP `web_request` — these hosts are on the allowlist. |
-| **Transaction-builder** — open/close trades, cancel orders, deposit/withdraw margin, set TP/SL, approve USDC, set/remove delegate | `tx-builder.avantisfi.com` | CLI harnesses (Claude Code, Codex, Cursor terminal). On chat-only surfaces (ChatGPT, Claude.ai), do not retry through `web_request`; link the user to the Avantis web UI — see [Chat-only fallback](#chat-only-fallback-avantis-ui). |
+| **View-only reads** - pair config, leverage envelopes, fees, open positions, limit orders, trade history, PnL, market-order settlement | `data.avantisfi.com`, `core.avantisfi.com`, `api.avantisfi.com` | Every surface. Use the harness HTTP tool when available; otherwise Base MCP `web_request` - these hosts are on the allowlist. |
+| **Transaction-builder** - open/close trades, cancel orders, deposit/withdraw margin, set TP/SL, approve USDC, set/remove delegate | `tx-builder.avantisfi.com` | CLI harnesses (Claude Code, Codex, Cursor terminal). On chat-only surfaces (ChatGPT, Claude.ai), do not retry through `web_request`; link the user to the Avantis web UI - see [Chat-only fallback](#chat-only-fallback-avantis-ui). |
 
 Routing order for any Avantis HTTP call:
 
-1. **Harness HTTP tool** (`curl`, `fetch`, shell) — works for every host, any method, no allowlist.
-2. **Base MCP `web_request`** — chat-only surfaces, view-only hosts only.
-3. **Avantis web UI** — chat-only surfaces, tx-builder operations. See [Chat-only fallback](#chat-only-fallback-avantis-ui).
+1. **Harness HTTP tool** (`curl`, `fetch`, shell) - works for every host, any method, no allowlist.
+2. **Base MCP `web_request`** - chat-only surfaces, view-only hosts only.
+3. **Avantis web UI** - chat-only surfaces, tx-builder operations. See [Chat-only fallback](#chat-only-fallback-avantis-ui).
 
 Do not sign, approve, or submit transactions unless the user explicitly asks. Generating call data and `send_calls` approval links is safe; the user approves any real transaction.
 
@@ -136,11 +136,11 @@ Modern codes: `BAD_REQUEST`, `VALIDATION_ERROR` (with `details.fieldErrors`), `U
 | tx-builder request inputs (`collateralUsdc`, `amountUsdc`, `openPrice`, `takeProfit`, `stopLoss`, `leverage`, `slippagePercent`, `executionFeeEth`) | **Human decimals**, not raw scaled integers |
 | tx-builder response `value` | `0x`-prefixed wei (ETH) |
 | `data.avantisfi.com /v2/trading` | Human decimals everywhere |
-| `core /user-data` `positions[]` and `limitOrders[]` | Raw stringified ints — USDC `/1e6`, prices / leverage / percent / slippage `/1e10` |
-| `api.avantisfi.com /v2/history/portfolio/*` | Mixed; mostly human decimals — check each endpoint |
+| `core /user-data` `positions[]` and `limitOrders[]` | Raw stringified ints - USDC `/1e6`, prices / leverage / percent / slippage `/1e10` |
+| `api.avantisfi.com /v2/history/portfolio/*` | Mixed; mostly human decimals - check each endpoint |
 | `api.avantisfi.com /v2/history/referral/stats/*` | USDC fields **already** divided by `1e6` |
 
-Do not pass `1e6` USDC or `1e10` price units into tx-builder query parameters — they take human decimals.
+Do not pass `1e6` USDC or `1e10` price units into tx-builder query parameters - they take human decimals.
 
 ---
 
@@ -160,7 +160,7 @@ For management actions (close, cancel, margin, TP/SL) always read `core /user-da
 
 ---
 
-## Step 1 — Pair, Leverage, Liquidity (data API)
+## Step 1 - Pair, Leverage, Liquidity (data API)
 
 ```
 GET https://data.avantisfi.com/v2/trading
@@ -195,7 +195,7 @@ Use `pairInfos["<pairIndex>"]` to inspect a pair. Important fields:
 | `feed.attributes.is_open`, `feed.attributes.next_open`, `feed.attributes.next_close` | Market open / schedule |
 | `lazerFeed.state` | `stable` → Lazer feed is available; use `priceSourcing=1` (PYTH_LAZER) where needed |
 
-All numeric fields here are already human-decimal — no `1e6` / `1e10` math.
+All numeric fields here are already human-decimal - no `1e6` / `1e10` math.
 
 Market-open logic (for `market` orders):
 
@@ -225,7 +225,7 @@ The data API is cached server-side (`~5 min` TTL). If you call it directly from 
 
 ---
 
-## Step 2 — Positions and Limit Orders (core backend)
+## Step 2 - Positions and Limit Orders (core backend)
 
 ```
 GET https://core.avantisfi.com/user-data?trader=<address>
@@ -281,17 +281,17 @@ Response:
 
 | Field | Scaling | Use |
 | --- | --- | --- |
-| `pairIndex` | — | tx-builder `pairIndex` |
-| `index` | — | tx-builder `tradeIndex` |
-| `buy` | — | `true` = long, `false` = short |
+| `pairIndex` | - | tx-builder `pairIndex` |
+| `index` | - | tx-builder `tradeIndex` |
+| `buy` | - | `true` = long, `false` = short |
 | `collateral` | `/ 1e6` | Use as `collateralUsdc` when closing full size |
 | `leverage` | `/ 1e10` | Display / validation |
 | `openPrice`, `tp`, `sl`, `liquidationPrice` | `/ 1e10` | Display / TP-SL decisions |
 | `rolloverFee` | `/ 1e6` | Accrued margin fee, USDC |
-| `lossProtection` | — | Tier integer (`0` = none) |
-| `openedAt` | — | Unix seconds |
-| `isPnl` | — | `true` = ZFP trade, `false` = fixed-fee |
-| `isOneCT` | — | One-click-trading flag; ignore unless needed |
+| `lossProtection` | - | Tier integer (`0` = none) |
+| `openedAt` | - | Unix seconds |
+| `isPnl` | - | `true` = ZFP trade, `false` = fixed-fee |
+| `isOneCT` | - | One-click-trading flag; ignore unless needed |
 
 `limitOrders[]` adds:
 
@@ -299,25 +299,25 @@ Response:
 | --- | --- | --- |
 | `price` | `/ 1e10` | Trigger price |
 | `slippageP` | `/ 1e10` | Slippage tolerance percent at execution |
-| `block` | — | Block number when the order was registered |
+| `block` | - | Block number when the order was registered |
 | `positionSize` | `/ 1e6` | `collateral × leverage` (USDC) |
 | `executionFee` | `/ 1e6` | Currently `0` |
-| `limitOrderType` | — | `0` = `LIMIT`, others reserved |
+| `limitOrderType` | - | `0` = `LIMIT`, others reserved |
 
 Unknown or malformed traders return `{ positions: [], limitOrders: [] }`, **not** an error. Treat empty as "no open state", not "lookup failed".
 
 Other core endpoints (rarely needed by agents):
 
-- `GET /open-interests` — per-pair `longOI / shortOI / pendingLongOI / pendingShortOI` (USDC, human decimals).
-- `GET /v2/open-interests` — same plus per-market-maker `mmData` breakdown.
-- `GET /user-data/config?wallet=0x...` — one-click-trading feature flags. Not a trading-permission gate.
-- `GET /health` — plain text `OK`.
+- `GET /open-interests` - per-pair `longOI / shortOI / pendingLongOI / pendingShortOI` (USDC, human decimals).
+- `GET /v2/open-interests` - same plus per-market-maker `mmData` breakdown.
+- `GET /user-data/config?wallet=0x...` - one-click-trading feature flags. Not a trading-permission gate.
+- `GET /health` - plain text `OK`.
 
 Rate-limited at the gateway (`HTTP 429` under load).
 
 ---
 
-## Step 3 — Approve USDC
+## Step 3 - Approve USDC
 
 Exact approval:
 
@@ -346,7 +346,7 @@ GET https://tx-builder.avantisfi.com/token/approve
 
 ---
 
-## Step 4 — Open A Trade
+## Step 4 - Open A Trade
 
 ```
 GET https://tx-builder.avantisfi.com/trade/open
@@ -444,7 +444,7 @@ Use this to surface concrete numbers to the user. Do not pass `&skipValidation=t
 
 ---
 
-## Step 5 — Close, Cancel, Margin, TP/SL
+## Step 5 - Close, Cancel, Margin, TP/SL
 
 Always read `core /user-data` first and use real indices from the returned arrays.
 
@@ -606,7 +606,7 @@ Response (executed):
 | `canceled` | `initiated` + `canceled` (`blockNumber`, `blockTimestamp`, `logIndex`, `txHash`, `orderId`, `txFrom`, `trader`, `pairIndex`) |
 | `pending` | `initiated` only |
 
-Unknown hashes return HTTP 200 with `{ "success": false, "errorMessage": "Market order not found ..." }`. Treat as still-pending or invalid hash — do not interpret as canceled.
+Unknown hashes return HTTP 200 with `{ "success": false, "errorMessage": "Market order not found ..." }`. Treat as still-pending or invalid hash - do not interpret as canceled.
 
 Polling pattern (exponential backoff, ~60 s cap):
 
@@ -647,11 +647,11 @@ Always check `success` before reading data. `userAddress` must be `0x`-prefixed;
 | `GET /v2/history/portfolio/all/:userAddress/:page/:limit?` | All trades (open + closed). Same `page` / `limit` rules as above. |
 | `GET /v2/history/portfolio/top/:userAddress` | Top 3 closed trades by net PnL. |
 | `GET /v2/history/portfolio/top/:userAddress/:limit?/:timeStamp?` | Top N by net PnL, optionally from a **Unix-seconds** floor. Includes still-open market entries (filter differs from `/top/:userAddress`). |
-| `GET /v2/history/portfolio/profit-loss/:userAddress/:grouped?/:startDate?` | Aggregate PnL. `grouped` must be the literal string `grouped` to bucket per `pairIndex`; anything else (including omitted) returns a single combined bucket. `startDate` is anything `new Date(...)` can parse; omit (or pass `false`) for no time filter — internally compared in Unix seconds. |
+| `GET /v2/history/portfolio/profit-loss/:userAddress/:grouped?/:startDate?` | Aggregate PnL. `grouped` must be the literal string `grouped` to bucket per `pairIndex`; anything else (including omitted) returns a single combined bucket. `startDate` is anything `new Date(...)` can parse; omit (or pass `false`) for no time filter - internally compared in Unix seconds. |
 | `GET /v2/history/referral/stats/:userAddress` | Referral activity (as referrer and as trader). USDC fields here are **pre-divided by 1e6**. |
 | `GET /v2/market-order-initiated/status/:txHash` | See [Settlement Polling](#settlement-polling-history-api). |
 
-**Correct page index — examples:**
+**Correct page index - examples:**
 
 ```
 GET https://api.avantisfi.com/v2/history/portfolio/history/<address>/1/20   # ✅ first page
@@ -766,7 +766,7 @@ When the user wants a tx-builder action (open, close, cancel, margin update, TP/
    - `https://www.avantisfi.com/trade?asset=BTC-USD`
    - `https://www.avantisfi.com/trade?asset=SNDK-USD`
 
-4. If the user already supplied concrete trade parameters (side, leverage, collateral, TP, SL), summarize them in your message so they can reproduce the intent inside the UI. Do not claim the position was opened or modified — the UI flow is user-driven.
+4. If the user already supplied concrete trade parameters (side, leverage, collateral, TP, SL), summarize them in your message so they can reproduce the intent inside the UI. Do not claim the position was opened or modified - the UI flow is user-driven.
 
 Only use this fallback for tx-builder operations. View-only reads continue to work via `web_request` on the same surfaces.
 
@@ -798,7 +798,7 @@ History endpoints: HTTP 200 with `success:false` is the normal failure mode. For
 
 Recommended handling:
 
-- Surface validation messages verbatim — they describe the exact constraint that failed.
+- Surface validation messages verbatim - they describe the exact constraint that failed.
 - For `/trade/open`, inspect `meta.validation` on success and show the user position size, min position, leverage envelope, and available liquidity when useful.
 - For management actions, do not rely on tx-builder to prove the position/order exists. Verify via `core /user-data`.
 - Never silently retry a `BAD_REQUEST` with adjusted parameters; show options and ask the user.
@@ -807,7 +807,7 @@ Recommended handling:
 
 ## Sanity Caps (tx-builder server-side)
 
-These are looser than per-pair envelopes — the per-pair check still applies.
+These are looser than per-pair envelopes - the per-pair check still applies.
 
 | Field | Server cap | Notes |
 | --- | --- | --- |
@@ -844,12 +844,12 @@ These apply when reading raw `core /user-data` strings or decoding on-chain logs
 | `GET /delegate/set` | Yes | Set delegate | `0x0` |
 | `GET /delegate/remove` | Yes | Remove delegate | `0x0` |
 | `GET /token/approve` | Yes | Approve USDC | `0x0` |
-| `GET /pairs` | No | Pair summaries (index + symbol + Lazer flag) | — |
-| `GET /pairs/<index>` | No | Single pair detail | — |
-| `GET /addresses` | No | Contract addresses on Base | — |
-| `GET /health` | No | `{ status:"ok", chainId:8453 }` | — |
-| `GET /docs` | No | Swagger UI | — |
-| `GET /openapi.json` | No | OpenAPI 3.1 spec | — |
+| `GET /pairs` | No | Pair summaries (index + symbol + Lazer flag) | - |
+| `GET /pairs/<index>` | No | Single pair detail | - |
+| `GET /addresses` | No | Contract addresses on Base | - |
+| `GET /health` | No | `{ status:"ok", chainId:8453 }` | - |
+| `GET /docs` | No | Swagger UI | - |
+| `GET /openapi.json` | No | OpenAPI 3.1 spec | - |
 
 ---
 
@@ -883,7 +883,7 @@ const pnlByPair    = pnl.data.reduce((acc, row) => { acc[row.pairIndex] = row.to
 Scaling reminders:
 
 - `/user-data` returns raw stringified ints (USDC `/1e6`, prices/leverage `/1e10`).
-- `/v2/history/portfolio/all` mixes — most numeric fields are already human decimals.
+- `/v2/history/portfolio/all` mixes - most numeric fields are already human decimals.
 - `/v2/history/portfolio/profit-loss` returns human decimals rounded to two places.
 
 For top trades, swap `profit-loss` for `/v2/history/portfolio/top/<addr>/5` (top 5 by net PnL).
@@ -917,7 +917,7 @@ Avantis prices flow through Pyth, never Chainlink directly for entry / settlemen
 | **Pyth Core / Hermes** (`priceSourcing=0`) | Every pair has a `feed.feedId` (bytes32). Default for pairs without a stable Lazer feed. | Auto-fetches update bytes from `feed-v3.avantisfi.com /v2/pairs/<pairIndex>/price-update-data` (`core` leg). |
 | **Pyth Lazer / Pro** (`priceSourcing=1`) | Pairs with `lazerFeed.state === 'stable'` get faster updates. | Auto-fetches from the same `feed-v3` endpoint and uses the `pro` leg. |
 
-Agents do not normally call Pyth directly — tx-builder fetches the update bytes for `/margin/update` and `/tpsl/update`. Override via `priceUpdateData` + `priceSourcing` only when you have a fresh blob cached and want a fully offline call.
+Agents do not normally call Pyth directly - tx-builder fetches the update bytes for `/margin/update` and `/tpsl/update`. Override via `priceUpdateData` + `priceSourcing` only when you have a fresh blob cached and want a fully offline call.
 
 ---
 
@@ -927,19 +927,19 @@ Order matches the on-chain `ITradingStorage.Trade` struct. Useful when reading r
 
 | # | Field | Type | Scale |
 | --- | --- | --- | --- |
-| 0 | `trader` | address | — |
-| 1 | `pairIndex` | uint256 | — |
-| 2 | `index` | uint256 | — (`0` on open; assigned at fill) |
+| 0 | `trader` | address | - |
+| 1 | `pairIndex` | uint256 | - |
+| 2 | `index` | uint256 | - (`0` on open; assigned at fill) |
 | 3 | `initialPosToken` | uint256 | `× 10^6` (USDC collateral) |
 | 4 | `positionSizeUSDC` | uint256 | `× 10^6` (often `0` on open; repurposed as timestamp on chain after open) |
 | 5 | `openPrice` | uint256 | `× 10^10` |
-| 6 | `buy` | bool | — (`true` = long) |
+| 6 | `buy` | bool | - (`true` = long) |
 | 7 | `leverage` | uint256 | `× 10^10` |
 | 8 | `tp` | uint256 | `× 10^10` (`0` = none) |
 | 9 | `sl` | uint256 | `× 10^10` (`0` = none) |
 | 10 | `timestamp` | uint256 | usually `0`; contract overrides |
 
-`Trading.openTrade(t, type, slippageP)` — `type` is the `OpenLimitOrderType` enum from [Step 4 — Open A Trade](#step-4--open-a-trade); `slippageP` is `× 10^10` percent.
+`Trading.openTrade(t, type, slippageP)` - `type` is the `OpenLimitOrderType` enum from [Step 4 - Open A Trade](#step-4--open-a-trade); `slippageP` is `× 10^10` percent.
 
 ---
 

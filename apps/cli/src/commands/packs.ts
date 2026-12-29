@@ -2,7 +2,7 @@ import { getPacks } from '../../../dashboard/lib/packs.ts'
 import { runSkill, buildSkillRunArgs } from '../../../dashboard/lib/run-skill.ts'
 import { emit, table, c, fail, isDryRun, requireGh, truncate } from '../output.ts'
 
-const USAGE = `diel-cloud packs — skill packs (first-party + community)
+const USAGE = `diel-cloud packs - skill packs (first-party + community)
 
   diel-cloud packs ls                          List packs with enabled/installed counts
   diel-cloud packs install <owner/repo> [slugs…] [--branch <b>]
@@ -12,7 +12,7 @@ Options:
   --dry-run   Preview the install dispatch
   --json      Machine-readable output
 
-Installed skills land DISABLED and security-scanned — enable them with
+Installed skills land DISABLED and security-scanned - enable them with
 \`diel-cloud skills enable <name>\` after setting any required secrets.`
 
 export async function packsCommand(argv: string[]) {
@@ -64,7 +64,7 @@ function install(args: string[]) {
   emit({ ok: true, installing: varArg }, () =>
     console.log(
       c.green('✓ ') +
-        `dispatched install-skill for "${varArg}" — it opens an auto-merging PR; watch \`diel-cloud runs ls\``,
+        `dispatched install-skill for "${varArg}" - it opens an auto-merging PR; watch \`diel-cloud runs ls\``,
     ),
   )
 }

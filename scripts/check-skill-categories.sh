@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-# check-skill-categories.sh — Lint that every skills/*/SKILL.md declares a valid
+# check-skill-categories.sh - Lint that every skills/*/SKILL.md declares a valid
 # `category:` in its frontmatter. Category is the single source of truth for which
 # pack a skill joins (see docs/skill-packs.md); a missing or typo'd one would
 # silently dump the skill into the Lab catch-all instead of its intended pack.
@@ -12,7 +12,7 @@ set -eo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SKILLS_DIR="$ROOT/skills"
 
-# Valid frontmatter categories. A skill's category IS its pack — one grouping
+# Valid frontmatter categories. A skill's category IS its pack - one grouping
 # (see docs/skill-packs.md). To move a skill between packs, change this one line.
 # `lab` is the catch-all for a missing/unknown category and isn't set by hand.
 VALID="core evolution basics dev crypto productivity"

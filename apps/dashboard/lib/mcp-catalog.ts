@@ -65,11 +65,11 @@ export const MCP_CATALOG: McpCatalogEntry[] = [
     // as the authorization server, AS metadata at agent.robinhood.com/.well-known/
     // oauth-authorization-server/mcp/trading. Supports authorization_code +
     // refresh_token grants, PKCE S256, DCR (registration_endpoint), public client
-    // (auth method "none"). Its ONLY advertised scope is "internal" — do NOT request
+    // (auth method "none"). Its ONLY advertised scope is "internal" - do NOT request
     // offline_access here (glim needs it, Robinhood doesn't have it and would reject
     // it); refresh tokens come from the refresh_token grant by default. Durable
     // refresh (rotated-token persistence via GH_SECRETS_PAT) is handled generically
-    // by scripts/mcp-oauth-refresh.sh — see docs/mcp-oauth.md.
+    // by scripts/mcp-oauth-refresh.sh - see docs/mcp-oauth.md.
     oauth: true,
   },
   {
@@ -85,7 +85,7 @@ export const MCP_CATALOG: McpCatalogEntry[] = [
     // refresh_token grants, PKCE S256, DCR registration_endpoint, public client via
     // auth method "none"). Request offline_access so the token endpoint returns a
     // refresh token (durable headless auth); openid for identity. Skip profile/email
-    // — not needed for API access (same shape as glim).
+    // - not needed for API access (same shape as glim).
     oauth: true,
     oauthScopes: ['openid', 'offline_access'],
   },
@@ -98,7 +98,7 @@ export const MCP_CATALOG: McpCatalogEntry[] = [
       'glim.sh - live data for AI agents: web search, full page extraction, Twitter/X, Reddit, GitHub, Amazon, YouTube transcripts. Pay-per-call with x402 (Base/Solana USDC) or MPP (Tempo), or sign in and draw from a prepaid account balance.',
     // Standard OAuth (PRM https://glim.sh/api/auth → AS metadata + DCR). Request
     // offline_access so the token endpoint returns a refresh token (durable headless
-    // auth); openid for identity. Skip profile/email — not needed for API access.
+    // auth); openid for identity. Skip profile/email - not needed for API access.
     oauth: true,
     oauthScopes: ['openid', 'offline_access'],
   },
@@ -114,7 +114,7 @@ export const MCP_CATALOG: McpCatalogEntry[] = [
     // PKCE S256, DCR registration_endpoint, public client via auth "none"). offline_access
     // returns a refresh token; the resource scope grants tool access. oauth.fd.xyz rotates
     // refresh tokens, so GH_SECRETS_PAT is required (same as the other providers here).
-    // Scopes verified live against the PRM's advertised scopes_supported — do NOT trim the
+    // Scopes verified live against the PRM's advertised scopes_supported - do NOT trim the
     // resource scope: unlike glim/executor this server gates tool access on it.
     oauth: true,
     oauthScopes: ['openid', 'offline_access', 'api://fd-agent-wallet-mcp/mcp:tools'],
@@ -130,14 +130,14 @@ export const MCP_CATALOG: McpCatalogEntry[] = [
     // resource_metadata pointer to PRM at /.well-known/oauth-protected-resource/mcp,
     // which names AS https://oauth.posthog.com (full metadata: authorization_code +
     // refresh_token grants, PKCE S256, DCR registration_endpoint, public client via
-    // auth method "none"). PostHog does NOT advertise offline_access (like Robinhood) —
+    // auth method "none"). PostHog does NOT advertise offline_access (like Robinhood) -
     // refresh tokens come from the refresh_token grant by default, so don't request it.
     // Durable refresh (rotated-token persistence via GH_SECRETS_PAT) is handled
-    // generically by scripts/mcp-oauth-refresh.sh — see docs/mcp-oauth.md.
+    // generically by scripts/mcp-oauth-refresh.sh - see docs/mcp-oauth.md.
     // Scope the grant to the read access these skills need: the flow otherwise falls
     // back to ALL scopes_supported, which includes every :write scope. Widen oauthScopes
     // when a skill needs more. Streamable HTTP (transport defaults to 'http').
-    // NOTE: 'user:read' is REQUIRED even for read-only use — the MCP server calls a
+    // NOTE: 'user:read' is REQUIRED even for read-only use - the MCP server calls a
     // whoami on session init and 403s the whole connection ("insufficient_scope,
     // scope=user:read") without it (verified 2026-07-21 against a live token). Missing
     // it makes every tool invisible: the handshake fails, so Claude Code sees no
@@ -157,11 +157,11 @@ export const MCP_CATALOG: McpCatalogEntry[] = [
     // AS https://mcp.higgsfield.ai (upstream Clerk) with authorization_code + refresh_token
     // grants, PKCE S256, DCR (registration_endpoint /oauth2/register), public client via
     // auth method "none". Advertises offline_access, so the token endpoint returns a refresh
-    // token (durable headless auth) — request it plus openid + email for identity. The PRM
+    // token (durable headless auth) - request it plus openid + email for identity. The PRM
     // also lists a device_code AS (fnf-device-auth.higgsfield.ai) for redirect-less clients;
     // the dashboard does the auth-code+PKCE flow, so we don't use it.
     // Durable refresh (rotated-token persistence via GH_SECRETS_PAT) is handled generically
-    // by scripts/mcp-oauth-refresh.sh — see docs/mcp-oauth.md.
+    // by scripts/mcp-oauth-refresh.sh - see docs/mcp-oauth.md.
     oauth: true,
     oauthScopes: ['openid', 'email', 'offline_access'],
   },

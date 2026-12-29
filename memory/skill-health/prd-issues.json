@@ -2,7 +2,7 @@
   "skill": "prd-issues",
   "last_analyzed": "2026-12-29T03:28:19Z",
   "quality_score": 4,
-  "assessment": "Legitimate zero-new-issues run executed per the skill contract: PRD read in full, 36 open + 16 closed issues inspected, clause-by-clause coverage mapping to specific issue numbers, deferred/human-gated items and an operator label-gap flag — corroborated by the on-disk memory log.",
+  "assessment": "Legitimate zero-new-issues run executed per the skill contract: PRD read in full, 36 open + 16 closed issues inspected, clause-by-clause coverage mapping to specific issue numbers, deferred/human-gated items and an operator label-gap flag - corroborated by the on-disk memory log.",
   "flags": [],
   "avg_score": 3.58,
   "history": [

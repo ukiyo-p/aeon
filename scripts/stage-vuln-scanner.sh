@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Stage the vuln-scanner skill's scanner binaries in the WORKFLOW step, before
-# `claude -p` starts. This is purpose-built binary staging — NOT a network
+# `claude -p` starts. This is purpose-built binary staging - NOT a network
 # workaround (there is no network sandbox; `curl` reaches the network fine).
 #
 # Two real reasons this belongs in a workflow step rather than in-run:
 #
 #   1. PATH persistence. Claude runs each Bash tool call in a FRESH shell, so an
-#      in-run `export PATH=/tmp/bin:$PATH` is gone by the next call — leaving
+#      in-run `export PATH=/tmp/bin:$PATH` is gone by the next call - leaving
 #      /tmp/bin-only binaries (trufflehog, osv-scanner) unresolvable by bare
 #      name. Only a workflow step can append to $GITHUB_PATH, which makes
-#      /tmp/bin part of PATH for every SUBSEQUENT step — including `claude -p`
-#      and all the Bash subprocesses it spawns — so bare names resolve.
+#      /tmp/bin part of PATH for every SUBSEQUENT step - including `claude -p`
+#      and all the Bash subprocesses it spawns - so bare names resolve.
 #      (semgrep/slither dodge this only because pip puts them on the global PATH.)
 #   2. Install vectors. `pip` (bare) and `curl | sh` aren't on the `claude -p`
 #      --allowedTools allowlist, so installing here (full capability, no
@@ -161,7 +161,7 @@ else
   record osv-scanner fail
 fi
 
-# --- Slither (Solidity SAST) — optional; only needed when the target has *.sol.
+# --- Slither (Solidity SAST) - optional; only needed when the target has *.sol.
 #     Don't fail the staging if it can't install. ---
 if command -v slither >/dev/null 2>&1; then
   ln -sf "$(command -v slither)" "$BIN/slither" 2>/dev/null || true
@@ -171,11 +171,11 @@ elif pip_install slither-analyzer && command -v slither >/dev/null 2>&1; then
   log "slither installed ($(slither --version 2>/dev/null | head -1))"
   record slither installed
 else
-  log "slither not installed (optional — only used for Solidity repos)"
+  log "slither not installed (optional - only used for Solidity repos)"
   record slither skipped
 fi
 
-# --- cargo-fuzz (dynamic testing, A3.5) — only useful when the cloned repo
+# --- cargo-fuzz (dynamic testing, A3.5) - only useful when the cloned repo
 #     already ships its own fuzz/fuzz_targets, but we don't know the target yet
 #     at staging time (Arm A picks it after this step runs). Stage it always,
 #     same tolerance as slither above: unconditional install, conditional use.
@@ -190,7 +190,7 @@ elif rustup toolchain install nightly --profile minimal >/dev/null 2>&1 \
   log "cargo-fuzz installed ($(cargo-fuzz --version 2>/dev/null | head -1))"
   record cargo-fuzz installed
 else
-  log "cargo-fuzz not installed (optional — only used for repos shipping fuzz/fuzz_targets)"
+  log "cargo-fuzz not installed (optional - only used for repos shipping fuzz/fuzz_targets)"
   record cargo-fuzz skipped
 fi
 

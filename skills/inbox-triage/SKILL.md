@@ -15,9 +15,9 @@ Today is ${today}. Read `memory/MEMORY.md` before starting.
 
 ## Why this skill exists
 
-Hand-tracked follow-ups live in MEMORY.md. `vuln-tracker` tracks the operator's vuln PRs by scanning branch names and ages the `memory/pending-disclosures/` queue. Neither reads from the actual GitHub notification inbox. When a maintainer replies to a vuln PR — or a security advisory opens on a watched repo — it sits unread until someone manually checks GitHub. This skill reads the inbox and routes what needs action.
+Hand-tracked follow-ups live in MEMORY.md. `vuln-tracker` tracks the operator's vuln PRs by scanning branch names and ages the `memory/pending-disclosures/` queue. Neither reads from the actual GitHub notification inbox. When a maintainer replies to a vuln PR - or a security advisory opens on a watched repo - it sits unread until someone manually checks GitHub. This skill reads the inbox and routes what needs action.
 
-`vuln-tracker` covers PR and disclosure lifecycle by branch and draft state. This skill covers the **notification layer** — inbound responses, review requests, security alerts, mentions.
+`vuln-tracker` covers PR and disclosure lifecycle by branch and draft state. This skill covers the **notification layer** - inbound responses, review requests, security alerts, mentions.
 
 ## Steps
 
@@ -34,12 +34,12 @@ Limit to the first 100 notifications if `--paginate` returns more (GitHub caps a
 
 For each notification record:
 - `id`
-- `reason` — why you're being notified (mention, review_requested, author, state_change, security_alert, assign, etc.)
+- `reason` - why you're being notified (mention, review_requested, author, state_change, security_alert, assign, etc.)
 - `subject.title`
-- `subject.type` — PullRequest, Issue, Release, etc.
-- `subject.url` — API URL for the subject
+- `subject.type` - PullRequest, Issue, Release, etc.
+- `subject.url` - API URL for the subject
 - `repository.full_name`
-- `updated_at` — ISO timestamp
+- `updated_at` - ISO timestamp
 
 ### 2. Filter
 
@@ -54,7 +54,7 @@ Assign each notification to exactly one category (first match wins):
 | Category | Match criteria |
 |----------|---------------|
 | `SECURITY` | `reason == "security_alert"` OR title contains any of: vulnerability, vuln, CVE, advisory, security |
-| `VULN_REPLY` | `subject.type == "PullRequest"` AND `reason` is one of: author, state_change, comment AND `repository.full_name` is NOT under the operator's own account/org (derive the operator's GitHub handle from `soul/SOUL.md` or the workflow's `GITHUB_ACTOR` — these are PRs filed on third-party repos by the vuln-scanner) |
+| `VULN_REPLY` | `subject.type == "PullRequest"` AND `reason` is one of: author, state_change, comment AND `repository.full_name` is NOT under the operator's own account/org (derive the operator's GitHub handle from `soul/SOUL.md` or the workflow's `GITHUB_ACTOR` - these are PRs filed on third-party repos by the vuln-scanner) |
 | `REVIEW_NEEDED` | `reason == "review_requested"` |
 | `MENTION` | `reason == "mention"` OR `reason == "team_mention"` |
 | `GENERAL` | everything else |
@@ -64,9 +64,9 @@ Assign each notification to exactly one category (first match wins):
 For each `VULN_REPLY` notification, compute `age_days` = today minus `updated_at` date (integer days).
 
 Flag urgency:
-- `CRITICAL` — age_days > 7 (maintainer likely hasn't responded)
-- `AGING` — age_days 3–7
-- `FRESH` — age_days < 3
+- `CRITICAL` - age_days > 7 (maintainer likely hasn't responded)
+- `AGING` - age_days 3–7
+- `FRESH` - age_days < 3
 
 Cross-reference with `memory/topics/vuln-followup.md` if it exists: look for the PR title in that file and pull any tracked notes (e.g. "approved", "NEEDS-ANSWER", merge status).
 
@@ -134,12 +134,12 @@ None.
 
 Read `memory/MEMORY.md`. Find the `## Known Follow-ups` section.
 
-**Add** any VULN_REPLY CRITICAL item not already tracked there — append:
+**Add** any VULN_REPLY CRITICAL item not already tracked there - append:
 ```
 - **{repo} #{number} NEEDS-ANSWER** - {age_days}d since maintainer activity ({url})
 ```
 
-**Update** any existing NEEDS-ANSWER item for a PR that now appears as FRESH in VULN_REPLY (maintainer responded recently) — change its note to `RESPONDED — verify resolution`.
+**Update** any existing NEEDS-ANSWER item for a PR that now appears as FRESH in VULN_REPLY (maintainer responded recently) - change its note to `RESPONDED - verify resolution`.
 
 Do NOT add GENERAL, REVIEW_NEEDED, MENTION, or SECURITY items to MEMORY.md Known Follow-ups (too noisy; security items warrant a separate issue if severe).
 
@@ -206,10 +206,10 @@ None beyond `GITHUB_TOKEN`, which GitHub Actions sets automatically and `gh` use
 
 ## Network Note
 
-Uses `gh api` for all GitHub calls — it handles auth internally, so no `$SECRET` ever appears on the command line for the Bash permission layer to refuse. `gh api` works in a GitHub Actions run. If `gh api /notifications` fails (rate limit, auth error), log the error and exit with `INBOX_TRIAGE_SKIP: api error`. Use WebFetch as a fallback only if `gh` is unavailable — the endpoint is `https://api.github.com/notifications` with `Authorization: Bearer $GITHUB_TOKEN`, but WebFetch can't carry that auth header; prefer `gh`.
+Uses `gh api` for all GitHub calls - it handles auth internally, so no `$SECRET` ever appears on the command line for the Bash permission layer to refuse. `gh api` works in a GitHub Actions run. If `gh api /notifications` fails (rate limit, auth error), log the error and exit with `INBOX_TRIAGE_SKIP: api error`. Use WebFetch as a fallback only if `gh` is unavailable - the endpoint is `https://api.github.com/notifications` with `Authorization: Bearer $GITHUB_TOKEN`, but WebFetch can't carry that auth header; prefer `gh`.
 
 ## What this is NOT
 
 - Not a replacement for hand-tracked follow-ups in MEMORY.md. This reads the raw GitHub inbox.
-- Not a duplicate of `vuln-tracker` — vuln-tracker tracks lifecycle by branch name. This catches inbound maintainer replies via notifications.
+- Not a duplicate of `vuln-tracker` - vuln-tracker tracks lifecycle by branch name. This catches inbound maintainer replies via notifications.
 - Not a duplicate of `vuln-tracker`'s disclosure-queue aging - that manages `memory/pending-disclosures/` advisory drafts. This reads GitHub security alerts and PR responses.

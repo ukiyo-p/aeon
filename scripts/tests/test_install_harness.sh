@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/install-harness.sh — the shared CLI+auth staging used by BOTH
+# Tests for scripts/install-harness.sh - the shared CLI+auth staging used by BOTH
 # the runner workflow (diel-cloud.yml) and messages.yml.
 #
 # Fake `npm`/`pipx` on PATH record their argv instead of installing, and $HOME is
@@ -7,7 +7,7 @@
 # the generated provider config, and the supply-chain version pins.
 #
 # The codex config is the sharp case. codex parses config as TOML and fails the
-# whole run on a malformed one — and it removed wire_api="chat" as a hard
+# whole run on a malformed one - and it removed wire_api="chat" as a hard
 # config-load error, which reads as a dead model, not a config bug. That class of
 # failure was previously only discoverable by dispatching a real run.
 #
@@ -113,7 +113,7 @@ else bad "codex/openrouter: no config written"; fi
 run codex AUTH_MODE=native-key
 CFG="$H_DIR/.codex/config.toml"
 if [ -f "$CFG" ]; then
-  # native-key uses codex's built-in openai provider — an OpenRouter block here
+  # native-key uses codex's built-in openai provider - an OpenRouter block here
   # would override the operator's own account.
   grep -q 'openrouter' "$CFG" && bad "codex/native-key must not write an OpenRouter block" \
     || pass "codex/native-key: no OpenRouter block"
@@ -151,7 +151,7 @@ run vibe HM=deepseek/deepseek-v4.1-flash AUTH_MODE=openrouter OPENROUTER_API_KEY
 CFG="$H_DIR/.vibe/config.toml"
 grep -q 'name = "deepseek/deepseek-v4.1-flash"' "$CFG" 2>/dev/null \
   && pass "vibe/openrouter: DeepSeek id staged as the model name" || bad "vibe DeepSeek model name"
-# With a Mistral key, vibe's DEFAULT provider is already Mistral — writing an
+# With a Mistral key, vibe's DEFAULT provider is already Mistral - writing an
 # OpenRouter config would silently redirect the operator's own account.
 run vibe AUTH_MODE=native-key
 [ ! -f "$H_DIR/.vibe/config.toml" ] \
@@ -192,7 +192,7 @@ grep -q 'name = "mistralai/mistral-medium-3-5"' "$H_DIR/.vibe/config.toml" \
   && pass "vibe/openrouter: Mistral default still staged on OpenRouter" || bad "vibe openrouter default changed"
 
 # fx has no OpenRouter fallback (see resolve-harness.sh), so unlike every other
-# harness here there's no config-generation branch to test — just: does the
+# harness here there's no config-generation branch to test - just: does the
 # native-key path succeed and stage nothing, and does a missing credential fail
 # closed instead of installing a CLI that's guaranteed to fail later.
 if run fx AUTH_MODE=native-key AI_GATEWAY_API_KEY=sk-test "$FX_SUM"; then
@@ -287,7 +287,7 @@ grep -qx -- '--ignore-scripts' "$PKG_LOG" \
 # MID-HEREDOC: bash had already created config.toml, so the harness was left with
 # a 0-byte config and an error naming a shell variable rather than the secret.
 # Inside a workflow the `env:` block always binds these (empty when unset), so it
-# never fired there — it only appears the moment this is callable standalone,
+# never fired there - it only appears the moment this is callable standalone,
 # which is exactly what this extraction makes it.
 if run kimi AUTH_MODE=openrouter; then
   bad "kimi with no OPENROUTER_API_KEY should fail"

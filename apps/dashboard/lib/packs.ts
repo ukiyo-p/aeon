@@ -21,7 +21,7 @@ interface CommunityManifest {
 // The first-party pack catalog (packs.json) joined with live enabled state from
 // the operator config, plus the community registry (skill-packs.json) joined with on-disk
 // installed state. Both manifests are optional; a missing file yields an empty
-// list. The config is NOT optional — an unreadable config throws so the caller
+// list. The config is NOT optional - an unreadable config throws so the caller
 // surfaces the failure instead of rendering every skill as disabled.
 // Shared by GET /api/packs and `diel-cloud packs ls`.
 export async function getPacks(): Promise<PacksResponse> {

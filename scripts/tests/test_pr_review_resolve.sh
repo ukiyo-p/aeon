@@ -102,7 +102,7 @@ grep -Fq 'resolved THREAD_FIXED src/lib.rs' <<< "$out" || fail "approve-ready di
 pass 'approve-ready resolves the trusted finding and leaves other threads'
 
 # --- discussion-needed keeps a path the current review still cites ---
-receipt discussion-needed 0 1 $'**Verdict**: discussion-needed\n- [ISSUE] src/lib.rs:12 — still broken.' > "$TMP/reviews.json"
+receipt discussion-needed 0 1 $'**Verdict**: discussion-needed\n- [ISSUE] src/lib.rs:12 - still broken.' > "$TMP/reviews.json"
 thread_page '[
   {"id":"THREAD_OPEN","isResolved":false,"isOutdated":true,"path":"src/lib.rs","comments":{"nodes":[{"author":{"login":"ukiyo-runner-bot[bot]"},"body":"[ISSUE] still broken"}]}},
   {"id":"THREAD_GONE","isResolved":false,"isOutdated":true,"path":"src/old.rs","comments":{"nodes":[{"author":{"login":"github-actions[bot]"},"body":"[CRITICAL] fixed elsewhere"}]}}
@@ -113,7 +113,7 @@ grep -Fxq 'resolved 1' <<< "$out" || fail "partial count: $out"
 pass 'a remaining finding keeps its path open and closes an outdated finding elsewhere'
 
 # --- a current thread on a cited path stays open even when outdated is false ---
-receipt discussion-needed 0 1 $'**Verdict**: discussion-needed\n- [ISSUE] src/lib.rs:12 — still broken.' > "$TMP/reviews.json"
+receipt discussion-needed 0 1 $'**Verdict**: discussion-needed\n- [ISSUE] src/lib.rs:12 - still broken.' > "$TMP/reviews.json"
 thread_page '[
   {"id":"THREAD_CURRENT","isResolved":false,"isOutdated":false,"path":"src/lib.rs","comments":{"nodes":[{"author":{"login":"ukiyo-runner-bot[bot]"},"body":"[ISSUE] still broken"}]}}
 ]' > "$TMP/threads.json"

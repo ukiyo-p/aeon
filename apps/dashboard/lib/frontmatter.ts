@@ -12,7 +12,7 @@ export interface Frontmatter {
 }
 
 // The categories a skill's frontmatter may declare. A skill's category IS its
-// pack (one grouping), so this is CATEGORIES — derived rather than restated so
+// pack (one grouping), so this is CATEGORIES - derived rather than restated so
 // the two can't drift. `lab` (category `other`) is the catch-all and isn't
 // author-selectable, so it's absent from both.
 export const SKILL_CATEGORIES: string[] = CATEGORIES.map(c => c.key)

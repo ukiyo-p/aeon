@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-verify-pack-claims — does a skill's CODE match the capabilities it DECLARES?
+verify-pack-claims - does a skill's CODE match the capabilities it DECLARES?
 
 docs/CAPABILITIES.md is explicit that `capabilities` is a *self-declared* hint
 and "not a gate": install-skill-pack only checks each value is in the locked
 taxonomy, and validate-pack.sh checks the same. Nothing checks whether the
-declaration is TRUE — a skill can declare `read_only` and still ship a
+declaration is TRUE - a skill can declare `read_only` and still ship a
 `curl -X POST` to a third-party host, or declare `external_api` and sign a
 transaction. This fills exactly that gap, as defense-in-depth alongside the two
 existing text gates:
@@ -15,7 +15,7 @@ existing text gates:
   - this                   → "does the declared capability set match what the
                               code is observed to do?" (claim vs. code)
 
-It is advisory, never a gate — matching the capability model. It derives an
+It is advisory, never a gate - matching the capability model. It derives an
 *observed* capability set from conservative text triage (every finding carries
 a file:line + label so a human can confirm) and compares it to the *declared*
 set (manifest capabilities[] ∪ SKILL.md frontmatter). A skill "mismatches" only
@@ -33,7 +33,7 @@ Usage:
                                         [--baseline FILE] [--update-baseline]
 
 A baseline (plain JSON) pins the undeclared findings a reviewer has already
-accepted, so --strict fails only on *new* ones — a ratchet rather than an
+accepted, so --strict fails only on *new* ones - a ratchet rather than an
 all-or-nothing gate. It carries a required `version` and the `pack` name it
 was written for, so a baseline from one pack can't silently waive another's.
 --update-baseline writes today's findings and exits 0.
@@ -54,8 +54,8 @@ from pathlib import Path
 
 # ── Taxonomy ──────────────────────────────────────────────────────────────────
 # Locked to docs/CAPABILITIES.md, ordered from least to most blast radius.
-# Read from bin/install-skill-pack's ALLOWED_CAPABILITIES array — the single
-# source check-capabilities-parity.sh asserts against docs — so this module
+# Read from bin/install-skill-pack's ALLOWED_CAPABILITIES array - the single
+# source check-capabilities-parity.sh asserts against docs - so this module
 # cannot silently drift from the installer. A literal fallback keeps the pure
 # functions working offline / when the module is vendored away from bin/.
 _FALLBACK_CAPABILITIES: tuple[str, ...] = (
@@ -92,7 +92,7 @@ def _load_allowed_capabilities() -> tuple[str, ...]:
 CAPABILITIES: tuple[str, ...] = _load_allowed_capabilities()
 
 # A declared capability that covers (implies) another observed one. Declaring
-# the broader risk satisfies the narrower observation — a skill that declares it
+# the broader risk satisfies the narrower observation - a skill that declares it
 # writes to an external host has already owned that it makes outbound calls, so
 # observing `external_api` is not an undeclared risk. Mirrors the "subset of
 # external_api" notes in docs/CAPABILITIES.md.
@@ -233,8 +233,8 @@ def _write_is_benign(command: str) -> bool:
 
     - A JSON-RPC call sent with `curl -X POST` returns data without changing
       state when every method in it is a known read (eth_call, eth_get*,
-      *_getLogs, trace_*, ...). Any other method — eth_send*, wallet_send*,
-      MCP tools/call — still counts as a write.
+      *_getLogs, trace_*, ...). Any other method - eth_send*, wallet_send*,
+      MCP tools/call - still counts as a write.
     - A write whose only URL is localhost/127.0.0.1 mirrors the read rules'
       localhost exclusion (e.g. driving a local devtools endpoint).
     """
@@ -314,7 +314,7 @@ def _scan_lines(text: str, is_markdown: bool,
     """Scan text, honoring rules and carve-outs.
 
     Returns (line_no, snippet, capability, label). For Markdown only fenced
-    code blocks are scanned — prose that merely mentions "notify" or
+    code blocks are scanned - prose that merely mentions "notify" or
     "PRIVATE_KEY" is documentation, not behavior, and was the bulk of the
     false positives on first-party skills. Fences tagged markdown/md/text/txt
     are prose too. `code_file` selects each rule's stricter `code_pattern`
@@ -693,7 +693,7 @@ def load_baseline(path: str | Path, pack_name: str | None = None) -> dict[str, s
     """Read a baseline file into a {slug: {capability, ...}} mapping.
 
     `version` is required and must equal BASELINE_VERSION. When `pack_name` is
-    given, the baseline's `pack` field must match it — a baseline is scoped to
+    given, the baseline's `pack` field must match it - a baseline is scoped to
     the pack it accepts findings for, so applying one pack's waivers to another
     is a mistake worth refusing rather than silently honoring.
     """

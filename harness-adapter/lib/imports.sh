@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# imports.sh — expand Claude Code's `@file` imports in CLAUDE.md.
+# imports.sh - expand Claude Code's `@file` imports in CLAUDE.md.
 #
 # Only Claude Code expands @imports; every other harness loads instruction files
 # verbatim. So for non-claude harnesses we pre-expand imports into a merged file
@@ -39,7 +39,7 @@ expand_imports() {
 }
 
 expand_claude_md() {
-  # expand_claude_md OUTFILE — if ./CLAUDE.md has imports, write the expanded
+  # expand_claude_md OUTFILE - if ./CLAUDE.md has imports, write the expanded
   # merge to OUTFILE and print its path; print nothing if there is no work.
   local out="$1"
   [ -f CLAUDE.md ] || return 0

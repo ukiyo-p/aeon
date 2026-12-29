@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# run-actions-summary — "what happened under the hood" for one skill run.
+# run-actions-summary - "what happened under the hood" for one skill run.
 #
 # Reads Claude Code's session transcript (JSONL) and tallies the tool calls the
-# agent actually made — Read/Edit/Write/Grep/WebFetch/Bash/… — plus a second-level
+# agent actually made - Read/Edit/Write/Grep/WebFetch/Bash/… - plus a second-level
 # breakdown of Bash by the real command (curl, git, gh, jq, python…). Non-invasive:
 # it parses the transcript AFTER the run; it never touches the run itself.
 #
@@ -12,7 +12,7 @@
 #     --md    a Markdown block (good for $GITHUB_STEP_SUMMARY)
 #   With no path, locates the transcript by SESSION_ID (arg or env), else the newest.
 #
-# Emits nothing (exit 0) when no transcript is found — a missing summary must never
+# Emits nothing (exit 0) when no transcript is found - a missing summary must never
 # fail a run.
 set -euo pipefail
 
@@ -44,17 +44,17 @@ records() {
 TOTAL=$(records | wc -l | tr -d ' ')
 [ "$TOTAL" -eq 0 ] && { echo "run-actions-summary: 0 tool calls" >&2; exit 0; }
 
-# Level 1 — by tool name.
+# Level 1 - by tool name.
 TOOLS=$(records | cut -f1 | sort | uniq -c | sort -rn)
 
-# Level 2 — "actions of note": scan every Bash command's text for a curated set of
+# Level 2 - "actions of note": scan every Bash command's text for a curated set of
 # side-effecting / exec commands and count how many commands invoke each. Occurrence-
 # based (not first-token) so it's robust to `cd … &&`, env prefixes, pipes and
-# multi-line commands — and it surfaces exactly the network/exec/write actions the
+# multi-line commands - and it surfaces exactly the network/exec/write actions the
 # run's blast radius is about (what did it curl, push, install, delete). Plumbing
 # (echo/cat/jq/grep/…) is deliberately ignored.
 BASHTXT=$(records | awk -F'\t' '$1=="Bash"{print $2}')
-bash_hits() {  # <regex> — count Bash commands whose text matches
+bash_hits() {  # <regex> - count Bash commands whose text matches
   printf '%s\n' "$BASHTXT" | grep -cE "$1" || true
 }
 NOTE=""
@@ -71,7 +71,7 @@ NOTE="${NOTE%, }"
 fmt_inline() { awk '{printf "%d× %s, ", $1, $2}' | sed 's/, $//'; }
 
 if [ "$FMT" = md ]; then
-  echo "## 🔧 Under the hood — ${TOTAL} tool calls"
+  echo "## 🔧 Under the hood - ${TOTAL} tool calls"
   echo ""
   echo "| Tool | Calls |"
   echo "|------|------:|"
@@ -82,7 +82,7 @@ if [ "$FMT" = md ]; then
   fi
 else
   LINE=$(echo "$TOOLS" | fmt_inline)
-  printf '🔧 %d tool calls — %s' "$TOTAL" "$LINE"
+  printf '🔧 %d tool calls - %s' "$TOTAL" "$LINE"
   [ -n "$NOTE" ] && printf '  ·  actions: %s' "$NOTE"
   printf '\n'
 fi

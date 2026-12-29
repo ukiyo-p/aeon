@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "description": "Hand-authored display metadata for FIRST-PARTY skill packs. `generate-packs-json` reads this + skills.json and emits packs.json (the catalog the dashboard reads). ONE grouping: a skill's pack IS its `category` (one line in its SKILL.md frontmatter) — there is no separate axis. Each pack below claims the skills whose category equals its `category` key. `core`, `evolution`, and `basics` are the three packs shown by default (locked always-on) on the dashboard — see DEFAULT_VISIBLE_PACKS in apps/dashboard/lib/constants.ts. Community packs live separately in skill-packs.json.",
+  "description": "Hand-authored display metadata for FIRST-PARTY skill packs. `generate-packs-json` reads this + skills.json and emits packs.json (the catalog the dashboard reads). ONE grouping: a skill's pack IS its `category` (one line in its SKILL.md frontmatter) - there is no separate axis. Each pack below claims the skills whose category equals its `category` key. `core`, `evolution`, and `basics` are the three packs shown by default (locked always-on) on the dashboard - see DEFAULT_VISIBLE_PACKS in apps/dashboard/lib/constants.ts. Community packs live separately in skill-packs.json.",
   "packs": [
     {
       "key": "core",

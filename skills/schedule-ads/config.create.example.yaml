@@ -4,7 +4,7 @@
 # Copy to `config.create.yaml` (same dir) and fill in.
 # The `create` branch only reads `config.create.yaml`, never this example.
 #
-# Provisions Meta campaigns + ad sets. PAUSED by default. Idempotent —
+# Provisions Meta campaigns + ad sets. PAUSED by default. Idempotent -
 # entries already in .admanage-state/campaigns.json are skipped.
 #
 # One-time bootstrap (outside sandbox, with ADMANAGE_API_KEY set):
@@ -23,7 +23,7 @@ defaults:
 
 campaigns:
   # ── example 1: traffic prospecting campaign with one ad set ──────────────
-  - name: "Prospecting — Q2 2026"
+  - name: "Prospecting - Q2 2026"
     objective: OUTCOME_TRAFFIC
     dailyBudget: 50                # USD
     bidStrategy: LOWEST_COST_WITHOUT_CAP
@@ -60,7 +60,7 @@ campaigns:
           publisher_platforms: [facebook, instagram]
 
   # ── example 2: sales campaign with website purchases ─────────────────────
-  # - name: "Sales — Q2"
+  # - name: "Sales - Q2"
   #   objective: OUTCOME_SALES
   #   dailyBudget: 150
   #   bidStrategy: LOWEST_COST_WITHOUT_CAP
@@ -83,7 +83,7 @@ campaigns:
   #         custom_event_type: PURCHASE
 
   # ── example 3: leads campaign (requires a lead form) ─────────────────────
-  # - name: "Waitlist — Leads"
+  # - name: "Waitlist - Leads"
   #   objective: OUTCOME_LEADS
   #   dailyBudget: 30
   #   bidStrategy: LOWEST_COST_WITHOUT_CAP

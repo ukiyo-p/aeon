@@ -10,7 +10,7 @@ import type { Skill } from '../../../dashboard/lib/types.ts'
 import { emit, table, c, fail, isDryRun, truncate, configFile } from '../output.ts'
 import { applyConfig, reportConfig, printSync } from '../mutate.ts'
 
-const USAGE = `diel-cloud skills — inspect and configure the skill roster
+const USAGE = `diel-cloud skills - inspect and configure the skill roster
 
 Read:
   diel-cloud skills ls [--enabled] [--pack <key>]   List skills with their live config
@@ -79,14 +79,14 @@ function requireName(args: string[]): string {
 async function requireInstalled(name: string) {
   const { skills } = await getSkills()
   if (!skills.some(s => s.name === name)) {
-    fail(`unknown skill: ${name} — no skills/${name}/SKILL.md. Run \`diel-cloud skills ls\` to see what's installed.`)
+    fail(`unknown skill: ${name} - no skills/${name}/SKILL.md. Run \`diel-cloud skills ls\` to see what's installed.`)
   }
 }
 
 async function toggle(args: string[], enabled: boolean) {
   const name = requireName(args)
   // Enabling upserts (a new skill has no entry yet); disabling only edits an
-  // existing entry — no entry already means disabled, so there's nothing to write.
+  // existing entry - no entry already means disabled, so there's nothing to write.
   if (!enabled) {
     const res = await applyConfig(raw => updateSkillInConfig(raw, name, { enabled }), `chore: disable ${name}`)
     reportConfig(res, `disable ${name}`)
@@ -134,7 +134,7 @@ async function setFields(args: string[]) {
     }
     updates.harness = values.harness
   }
-  if (Object.keys(updates).length === 0) fail('nothing to set — pass --var, --model, or --harness')
+  if (Object.keys(updates).length === 0) fail('nothing to set - pass --var, --model, or --harness')
   await requireInstalled(name)
   const res = await applyConfig(raw => upsertSkillInConfig(raw, name, updates), `chore: update ${name} config`)
   reportConfig(
@@ -202,7 +202,7 @@ function run(args: string[]) {
   }
   runSkill(name, values)
   emit({ ok: true, dispatched: name }, () =>
-    console.log(c.green('✓ ') + `dispatched ${name} — watch it with \`diel-cloud runs ls\``),
+    console.log(c.green('✓ ') + `dispatched ${name} - watch it with \`diel-cloud runs ls\``),
   )
 }
 
@@ -257,11 +257,11 @@ function showSkill(skills: Skill[], name: string) {
       ['pack', `${s.pack}${s.packName ? ` (${s.packName})` : ''}`],
       ['category', s.category],
       ['schedule', s.schedule],
-      ['var', s.var || c.dim('—')],
+      ['var', s.var || c.dim('-')],
       ['model', s.model || c.dim('(inherit)')],
       ['harness', s.harness || c.dim('(inherit)')],
-      ['requires', s.requires.map(r => r.key + (r.optional ? '?' : '')).join(', ') || c.dim('—')],
-      ['mcp', s.mcp.map(m => m.slug + (m.optional ? '?' : '')).join(', ') || c.dim('—')],
+      ['requires', s.requires.map(r => r.key + (r.optional ? '?' : '')).join(', ') || c.dim('-')],
+      ['mcp', s.mcp.map(m => m.slug + (m.optional ? '?' : '')).join(', ') || c.dim('-')],
     ]
     for (const [k, v] of rows) console.log(c.dim(k.padEnd(10)) + v)
   })

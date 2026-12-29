@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# fx adapter — Vercel's fx (github.com/vercel-labs/fx) behind the Claude Code contract.
+# fx adapter - Vercel's fx (github.com/vercel-labs/fx) behind the Claude Code contract.
 #
 # quirks this adapter absorbs, all verified against a real locally-built fx
 # binary (zig build), not just docs:
-#   * `fx ask --json` prints ONE json object on stdout, not a stream — much
+#   * `fx ask --json` prints ONE json object on stdout, not a stream - much
 #     simpler than the pi/grok jsonl-event adapters. shape:
 #     {output, exit_code, model, session_id, steps, tool_calls, error?}
 #   * usage/cost is NOT in that blob. fx tracks it internally
@@ -22,13 +22,13 @@
 #     (stdin_prompt_resource_byte_limit in cli_ask.zig) and this keeps every
 #     adapter's prompt-delivery shape consistent.
 #   * permission mode: --auto (default), not --yolo. this is a real, deliberate
-#     difference from grok.sh's bypassPermissions choice, not an oversight —
+#     difference from grok.sh's bypassPermissions choice, not an oversight -
 #     grok bypasses because grok ABORTS THE WHOLE TURN on any denial with no
 #     partial output (a hard dealbreaker for unattended use). fx does the
 #     opposite: a blocked action fails clean and structured
 #     ({"error":"noninteractive_permission_prompt_unavailable"}, confirmed
 #     live against the binary), so there's no failure-mode reason to skip
-#     fx's own real permission system — it's an allowlist-first admission
+#     fx's own real permission system - it's an allowlist-first admission
 #     layer plus an LLM-reviewed second opinion on borderline actions
 #     (src/core/permissions/), independently audited today and found solid.
 #     Diel Cloud's OS sandbox is still the actual write-boundary for read-only
@@ -36,9 +36,9 @@
 #   * MCP config shape is NOT the mcpServers convention. fx reads
 #     {home}/.fx/mcp.json with top-level key "mcp", and per-server shape
 #     {type:"local", command:[argv...], env:{...}} for stdio or
-#     {type:"http"|"sse", url, headers:{...}} for remote — confirmed against
+#     {type:"http"|"sse", url, headers:{...}} for remote - confirmed against
 #     src/builtins/mcp.zig's own fixtures. translated below.
-#   * no FX_HOME override exists (fx reads real $HOME directly, confirmed —
+#   * no FX_HOME override exists (fx reads real $HOME directly, confirmed -
 #     no override env anywhere in src/core/config or src/core/cli). so this
 #     adapter runs fx under an isolated HOME inside RH_TMPDIR: keeps Diel Cloud
 #     runs from touching/depending on real user state and gives us a clean
@@ -99,7 +99,7 @@ if [ -n "${RH_MCP_CONFIG:-}" ] && [ -f "${RH_MCP_CONFIG:-}" ]; then
              url: .value.url, headers: (.value.headers // {})}
           end)
       }) | from_entries)}' "$RH_MCP_CONFIG" > "$FX_HOME/.fx/mcp.json" 2>/dev/null \
-    || echo "warning: mcp config translation failed — continuing without MCP" >&2
+    || echo "warning: mcp config translation failed - continuing without MCP" >&2
 fi
 
 # compat preamble + operator append ride the PROMPT (not --system, see header).
@@ -147,7 +147,7 @@ rc=$?
 if [ -n "$ERR" ]; then
   case "$ERR" in
     MissingCredentials)
-      echo "fx exited: missing credentials — set AI_GATEWAY_API_KEY (or VERCEL_OIDC_TOKEN)" >&2 ;;
+      echo "fx exited: missing credentials - set AI_GATEWAY_API_KEY (or VERCEL_OIDC_TOKEN)" >&2 ;;
     noninteractive_permission_prompt_unavailable)
       echo "fx blocked on a permission it couldn't resolve unattended (error=$ERR)" >&2 ;;
     *)
@@ -168,7 +168,7 @@ fi
 if [ -n "${RH_JSON_SCHEMA:-}" ]; then
   RESULT="$(schema_extract_json "$RESULT")"
   if ! schema_validate "$RH_JSON_SCHEMA" "$RESULT"; then
-    echo "structured output failed validation — retrying once" >&2
+    echo "structured output failed validation - retrying once" >&2
     run_once "${PROMPT}$(schema_retry_suffix)" || true
     RESULT="$(schema_extract_json "$RESULT")"
     if ! schema_validate "$RH_JSON_SCHEMA" "$RESULT"; then
@@ -178,7 +178,7 @@ if [ -n "${RH_JSON_SCHEMA:-}" ]; then
   fi
 fi
 
-# usage/cost: second call, keyed off session_id. best-effort — a run that
+# usage/cost: second call, keyed off session_id. best-effort - a run that
 # produced real output shouldn't fail just because the usage lookup did.
 TIN=0; TOUT=0; TCR=0; COST=""
 if [ -n "$SID" ]; then
@@ -189,7 +189,7 @@ if [ -n "$SID" ]; then
     TCR=$(jq -r '.usage.cache_read_tokens // .cache_read_tokens // 0' "$USAGE_OUT")
     COST=$(jq -r '.usage.total_cost // .total_cost // empty' "$USAGE_OUT")
   else
-    echo "notice: fx session usage lookup failed — usage will report as 0" >&2
+    echo "notice: fx session usage lookup failed - usage will report as 0" >&2
   fi
 fi
 

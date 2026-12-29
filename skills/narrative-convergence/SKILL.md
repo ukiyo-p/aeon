@@ -9,23 +9,23 @@ metadata:
     - meta
     - intelligence
 ---
-> **${var}** — Optional entity or theme filter (e.g. "Anthropic", "coordination markets"). If empty, scans all skill output categories.
+> **${var}** - Optional entity or theme filter (e.g. "Anthropic", "coordination markets"). If empty, scans all skill output categories.
 
 Today is ${today}. Read `memory/MEMORY.md` before starting.
 
 ## Voice
 
-If `soul/SOUL.md` and `soul/STYLE.md` exist and are populated, read them and match the operator's voice when drafting the write angles and hook lines (step 5) and the notification. Otherwise use a clear, direct, neutral tone — short, declarative, position-first.
+If `soul/SOUL.md` and `soul/STYLE.md` exist and are populated, read them and match the operator's voice when drafting the write angles and hook lines (step 5) and the notification. Otherwise use a clear, direct, neutral tone - short, declarative, position-first.
 
 ## Why this skill exists
 
 `narrative-tracker` follows narratives inside one feed (crypto X) and tracks their phase. It works well when the narrative is already named.
 
-This skill does something different: it detects **emergent cross-skill convergence** — when independent operational skills (security scanners, market trackers, sector pulses, etc.) all surface the same entity, company, protocol, or theme within 48h, without any prior coordination. That kind of convergence is a higher-signal indicator than any single source — it often precedes a breakout narrative. Example: a security skill flags a company's automated-vulnerability work, a social digest catches that same company announcing a major deal, and a market tracker notes a related fraud-prevention win — three independent skills, one entity, in 48h. That bleedthrough is the signal. This skill catches it automatically.
+This skill does something different: it detects **emergent cross-skill convergence** - when independent operational skills (security scanners, market trackers, sector pulses, etc.) all surface the same entity, company, protocol, or theme within 48h, without any prior coordination. That kind of convergence is a higher-signal indicator than any single source - it often precedes a breakout narrative. Example: a security skill flags a company's automated-vulnerability work, a social digest catches that same company announcing a major deal, and a market tracker notes a related fraud-prevention win - three independent skills, one entity, in 48h. That bleedthrough is the signal. This skill catches it automatically.
 
 ## Config
 
-The signal-category map is **operator-editable** and lives in `memory/topics/signal-categories.md`. If the file doesn't exist, create the seed below and continue. The categories are what let the skill measure *cross-category* diversity (the core of the convergence score) — edit them to match the skills you actually run.
+The signal-category map is **operator-editable** and lives in `memory/topics/signal-categories.md`. If the file doesn't exist, create the seed below and continue. The categories are what let the skill measure *cross-category* diversity (the core of the convergence score) - edit them to match the skills you actually run.
 
 ```markdown
 # Signal Categories
@@ -51,17 +51,17 @@ shiplog, fleet-control, fork-fleet, narrative-convergence
 
 ### 1. Identify which outputs to read
 
-List `output/.chains/*.md` with the Glob tool. Exclude the **Housekeeping** skills from `signal-categories.md` — they carry no external signal.
+List `output/.chains/*.md` with the Glob tool. Exclude the **Housekeeping** skills from `signal-categories.md` - they carry no external signal.
 
 Map each remaining output file to its category using the table in `signal-categories.md`. Any signal skill not listed in the table goes into an `other` category (so newly-added skills still count toward convergence, just without a named lane).
 
-If `${var}` is set, note it as a filter hint but still read all outputs — apply filtering at the scoring step.
+If `${var}` is set, note it as a filter hint but still read all outputs - apply filtering at the scoring step.
 
 ### 2. Read each signal skill's output
 
 For each signal skill output file that exists:
 
-1. Read the file (or first 600 chars if large — enough to get entities and theme).
+1. Read the file (or first 600 chars if large - enough to get entities and theme).
 2. Extract: **named entities** (companies, protocols, people, tokens, projects) and **key themes** (e.g. "DNS rebinding", "coordination markets", "compute commoditization").
 3. Note the **skill name** and **category**.
 
@@ -109,7 +109,7 @@ Update the final ranking after suppression. (If no `output/articles/` dir exists
 ### 5. Develop write opportunities
 
 For each surviving top signal (minimum 2 signals to notify, else skip):
-- State the **convergence story**: "3 independent skills surfaced X in 48h — [skill1] saw Y angle, [skill2] saw Z angle".
+- State the **convergence story**: "3 independent skills surfaced X in 48h - [skill1] saw Y angle, [skill2] saw Z angle".
 - Suggest a **specific write angle** that synthesizes the signals (operator voice if soul files present).
 - Draft a **hook line**: short, declarative, position-first.
 
@@ -192,4 +192,4 @@ None. All reads from local `output/.chains/`, `memory/`, and `output/articles/` 
 
 ## Network Note
 
-No network calls required. All data comes from local files written by other skills. If `output/.chains/` is sparse (e.g. first morning run before skills have written), fall back to reading the last 3 memory logs directly — every skill appends a log entry, so the signal map can be reconstructed from logs alone. The only outbound call is `./notify`, which works reliably.
+No network calls required. All data comes from local files written by other skills. If `output/.chains/` is sparse (e.g. first morning run before skills have written), fall back to reading the last 3 memory logs directly - every skill appends a log entry, so the signal map can be reconstructed from logs alone. The only outbound call is `./notify`, which works reliably.

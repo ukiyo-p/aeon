@@ -15,7 +15,7 @@ Source: [clawhunter.fun/docs](https://clawhunter.fun/docs).
 ## Auth
 
 - **Free endpoints**: no key required, rate-limited 60/min per IP.
-- **Paid endpoints**: x402 (USDC on Solana/Base, USDG, or `$CLAWHUNTER` at a 10% discount). **Not used by `hunter-22`** — no wallet configured by default. Don't call these without an explicit, documented wallet-funding decision first.
+- **Paid endpoints**: x402 (USDC on Solana/Base, USDG, or `$CLAWHUNTER` at a 10% discount). **Not used by `hunter-22`** - no wallet configured by default. Don't call these without an explicit, documented wallet-funding decision first.
 
 ## Free (discovery) endpoints
 
@@ -29,7 +29,7 @@ Source: [clawhunter.fun/docs](https://clawhunter.fun/docs).
 | `GET /tones` | Preset voice library (free tier is the list; applying a tone is paid) |
 | `GET /chat/models` | Model menu + pricing, no charge to list |
 
-## Paid endpoints (x402) — reference only, not wired up
+## Paid endpoints (x402) - reference only, not wired up
 
 | Endpoint | Price |
 |---|---|
@@ -45,16 +45,16 @@ Source: [clawhunter.fun/docs](https://clawhunter.fun/docs).
 | `POST /tools/video-director` | $0.05 |
 | `POST /chat/completions` | per-token, ~50% of provider list price |
 
-Paid calls return HTTP 422 (not charged) when the input has insufficient signal — e.g. `/research` on a bounty with no linked coin.
+Paid calls return HTTP 422 (not charged) when the input has insufficient signal - e.g. `/research` on a bounty with no linked coin.
 
 ## Response patterns
 
-- `404` — not found
-- `400` — invalid request
-- `413` — input over 200k chars
-- `422` — flagged or insufficient data (paid endpoints: not charged)
-- `502` — upstream error (paid endpoints: not charged)
+- `404` - not found
+- `400` - invalid request
+- `413` - input over 200k chars
+- `422` - flagged or insufficient data (paid endpoints: not charged)
+- `502` - upstream error (paid endpoints: not charged)
 
 ## Provenance note
 
-`skills/hunter-22` is an independent implementation against the documented public API above — not an installed third-party package, no unverified code pulled in.
+`skills/hunter-22` is an independent implementation against the documented public API above - not an installed third-party package, no unverified code pulled in.

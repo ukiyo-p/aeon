@@ -13,17 +13,17 @@ Base MCP exposes a batched-calls tool (typically `send_calls`) that submits mult
 
 - Protocol interactions not covered by `send` or `swap` (DeFi, NFT mints, approvals, governance actions).
 - Combining multiple operations into one user approval.
-- Executing a transaction array returned by a plugin's prepare-style endpoint — pass the array straight through.
+- Executing a transaction array returned by a plugin's prepare-style endpoint - pass the array straight through.
 
 ## Shape
 
-The MCP advertises the exact parameter names and types — defer to its tool description. The general shape is:
+The MCP advertises the exact parameter names and types - defer to its tool description. The general shape is:
 
 - A `chain` string (`base`, `base-sepolia`, `ethereum`, `optimism`, `polygon`, `arbitrum`, `bsc`, or `avalanche`).
 - A `calls` array of `{ to, value, data }` objects:
-  - `to` — target address, `0x`-prefixed (required)
-  - `value` — hex ETH in wei (e.g. `0x0`), optional
-  - `data` — calldata hex, optional
+  - `to` - target address, `0x`-prefixed (required)
+  - `value` - hex ETH in wei (e.g. `0x0`), optional
+  - `data` - calldata hex, optional
 
 ## Approval flow
 

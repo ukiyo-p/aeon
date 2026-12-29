@@ -11,11 +11,11 @@ metadata:
   requires:
     - XAI_API_KEY
 ---
-<!-- autoresearch: variation B — narrative-first output with sentiment splits, contrarian view, and what-changed delta -->
+<!-- autoresearch: variation B - narrative-first output with sentiment splits, contrarian view, and what-changed delta -->
 
-> **${var}** — Topic to research (required). Append `--quick` for a lighter pass (≤15 sources), or `--days=N` to change the lookback window (default: 30).
+> **${var}** - Topic to research (required). Append `--quick` for a lighter pass (≤15 sources), or `--days=N` to change the lookback window (default: 30).
 
-Google aggregates editors. A flat "top N posts per platform" aggregates noise. This skill does two things differently: (1) reframes output around **narratives** (clusters the same story across platforms) instead of platform-siloed recaps, and (2) makes the **disagreement** between platforms the primary signal — where Reddit is bearish and X is bullish on the same story, that divergence is usually the most actionable finding.
+Google aggregates editors. A flat "top N posts per platform" aggregates noise. This skill does two things differently: (1) reframes output around **narratives** (clusters the same story across platforms) instead of platform-siloed recaps, and (2) makes the **disagreement** between platforms the primary signal - where Reddit is bearish and X is bullish on the same story, that divergence is usually the most actionable finding.
 
 If `${var}` is empty, abort and notify: `"last30 requires var= set to a topic"`. Exit.
 
@@ -48,14 +48,14 @@ date -u +%Y
 The first prints FROM_DATE, the second TO_DATE (TODAY is the same value), the third FROM_TS, the fourth YEAR. Work out `TOPIC_SLUG` yourself: the topic lowercased, every run of characters outside `a-z0-9` turned into one `-`, leading and trailing `-` trimmed. `TOPIC_ENC` (used in the URLs below) is the topic URL-encoded.
 
 Read `memory/MEMORY.md` for tracked interests.
-Read `memory/topics/last30-${TOPIC_SLUG}.md` if it exists — it holds the prior snapshot used for the **What Changed** section below. If absent, this is a cold run.
+Read `memory/topics/last30-${TOPIC_SLUG}.md` if it exists - it holds the prior snapshot used for the **What Changed** section below. If absent, this is a cold run.
 Read the last 3 `memory/logs/` entries to avoid duplicating very recent work on the same topic.
 
 ---
 
 ### 1. Entity pre-resolution
 
-Run 2-3 WebSearches to discover the right handles, communities, and terms. Do this **before** platform queries — searching blind across wrong subreddits wastes sources.
+Run 2-3 WebSearches to discover the right handles, communities, and terms. Do this **before** platform queries - searching blind across wrong subreddits wastes sources.
 
 ```
 WebSearch: "${topic}" site:reddit.com
@@ -69,7 +69,7 @@ Extract:
 - **2-3 search variants** (alternate names, abbreviations, hashtags)
 - **Anchor tokens**: proper nouns, project names, specific numbers, URL domains that identify the topic. These are used for clustering in step 7.
 
-Write the resolved entities to a scratch variable — you'll pin them into every downstream prompt to prevent topic drift.
+Write the resolved entities to a scratch variable - you'll pin them into every downstream prompt to prevent topic drift.
 
 ---
 
@@ -94,7 +94,7 @@ curl -sL -A 'diel-cloud-bot:last30:v1 (by /u/aeon-agent)' \
 
 **Empty-result detection**: if `data.children.length == 0` on a 200 response, that's a rate-limit, not a real empty. Back off 10s, retry once. If still empty, fall back to WebFetch on the same URL.
 
-Extract per post: `title`, `selftext` (first 500 chars), `score`, `num_comments`, `permalink` (build full URL), `created_utc`, `subreddit`, `url` (the external link if any — captured for canonical-URL dedup in step 7).
+Extract per post: `title`, `selftext` (first 500 chars), `score`, `num_comments`, `permalink` (build full URL), `created_utc`, `subreddit`, `url` (the external link if any - captured for canonical-URL dedup in step 7).
 
 **Quick mode:** broad search only, 15 posts.
 **Full mode:** all identified subreddits + broad search. For the top 3-5 threads by `score + num_comments`, fetch top comments, one call per thread:
@@ -109,9 +109,9 @@ curl -sL -A 'diel-cloud-bot:last30:v1 (by /u/aeon-agent)' \
 
 ### 3. X / Twitter (30-day window)
 
-`XAI_API_KEY` is **injected into this skill's environment** (declared in `requires:`) and is present and valid. The **primary** X source is a direct `curl` to `https://api.x.ai/v1/responses` — there is no network sandbox. See **## Fetching** for the full contract (timeout, HTTP capture, fallback taxonomy). WebSearch is a last-resort fallback only.
+`XAI_API_KEY` is **injected into this skill's environment** (declared in `requires:`) and is present and valid. The **primary** X source is a direct `curl` to `https://api.x.ai/v1/responses` - there is no network sandbox. See **## Fetching** for the full contract (timeout, HTTP capture, fallback taxonomy). WebSearch is a last-resort fallback only.
 
-**Path A — X.AI API (primary).** Confirm the key, then run the topic-window query. Set the Bash tool `timeout` to **≥180000** (x_search takes 30–120s); the curl carries `--max-time 150`. A slow curl is **not** a missing key — never treat a timeout as key-unavailable.
+**Path A - X.AI API (primary).** Confirm the key, then run the topic-window query. Set the Bash tool `timeout` to **≥180000** (x_search takes 30–120s); the curl carries `--max-time 150`. A slow curl is **not** a missing key - never treat a timeout as key-unavailable.
 
 Key check: read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn). `XAI_API_KEY` on that line = `KEY_PRESENT` (it will be, so Path A is required), not on it = `KEY_UNSET`.
 
@@ -129,7 +129,7 @@ On `HTTP=200` with a non-empty body, set `X_STATUS=api` and parse with the stand
 jq -r '.output[]|select(.type=="message")|.content[]|select(.type=="output_text")|.text' /tmp/xai-last30-topic.json
 ```
 
-**Full mode — handle-restricted second call.** Using the 2-3 X handles resolved in step 1, issue a second call scoped to them (the handles are named directly in the prompt; unique tmp filename so it doesn't clobber the topic call):
+**Full mode - handle-restricted second call.** Using the 2-3 X handles resolved in step 1, issue a second call scoped to them (the handles are named directly in the prompt; unique tmp filename so it doesn't clobber the topic call):
 Build the handle-restricted payload with `jq -n` the same way (topic, handles and dates written into the filter literally) and pipe it straight into its own send:
 ```bash
 jq -n '{model:"grok-4.7", input:[{role:"user",content:"Search X for tweets from these accounts about <TOPIC>: <RESOLVED_HANDLES>. Date range: <FROM_DATE> to <TO_DATE>. For each: @handle, full text, date, engagement counts (likes, retweets, replies; 0 if unknown), and the direct link https://x.com/handle/status/ID."}], tools:[{type:"x_search",from_date:"<FROM_DATE>",to_date:"<TO_DATE>"}]}' \
@@ -140,7 +140,7 @@ jq -n '{model:"grok-4.7", input:[{role:"user",content:"Search X for tweets from 
 ```
 Parse with the same `jq` extractor. **Quick mode** runs the topic call only.
 
-**Path B — WebSearch fallback (last resort only).** Reach here **only** on a real Path A failure — never while the key works. Record the **true reason** in `X_STATUS` (`key-unset` only if step 1 printed `KEY_UNSET`; `http-<code>` for a non-2xx; `empty` for 200-but-nothing-parsed; `timeout` for an exceeded `--max-time`) — never write "XAI_API_KEY unavailable" when the key was set. WebSearch quality is lower (it favours old high-engagement tweets), so prioritise results dated within the last 48h:
+**Path B - WebSearch fallback (last resort only).** Reach here **only** on a real Path A failure - never while the key works. Record the **true reason** in `X_STATUS` (`key-unset` only if step 1 printed `KEY_UNSET`; `http-<code>` for a non-2xx; `empty` for 200-but-nothing-parsed; `timeout` for an exceeded `--max-time`) - never write "XAI_API_KEY unavailable" when the key was set. WebSearch quality is lower (it favours old high-engagement tweets), so prioritise results dated within the last 48h:
 ```
 WebSearch: "${topic}" site:x.com OR site:twitter.com
 ```
@@ -152,7 +152,7 @@ Extract from each tweet: `@handle`, full text, `date`, engagement (`likes`/`retw
 
 ### 4. Hacker News (30-day window)
 
-Use `search_by_date` — NOT `/search` — to keep the window honest (relevance ranking pulls in old viral posts). Add a `points>20` floor to cut noise.
+Use `search_by_date` - NOT `/search` - to keep the window honest (relevance ranking pulls in old viral posts). Add a `points>20` floor to cut noise.
 
 Stories, `TOPIC_ENC` and `FROM_TS` written in literally:
 ```bash
@@ -187,7 +187,7 @@ If the topic looks US-politics / events shaped (election, court case, regulation
 curl -s "https://api.elections.kalshi.com/trade-api/v2/markets?limit=50&status=open"
 ```
 
-If WebFetch falls back is needed, use it. If no matching markets exist on either, **omit this section entirely** — don't force a "no markets found" note.
+If WebFetch falls back is needed, use it. If no matching markets exist on either, **omit this section entirely** - don't force a "no markets found" note.
 
 ---
 
@@ -213,7 +213,7 @@ Use **WebFetch** on the top 5-8 results. Prioritize: substacks and personal blog
 
 ### 7. Deduplicate, then cluster into narratives
 
-This is the core analytical step. Do **not** skip directly to writing — build the cluster structure first.
+This is the core analytical step. Do **not** skip directly to writing - build the cluster structure first.
 
 **7a. Canonical-URL dedup**: News events trigger near-duplicate Reddit + HN submissions of the same article. Before clustering, collapse items sharing the same `url` (normalize: strip query strings, lowercase, trim trailing slash) into a single "event" with merged engagement across platforms. This kills the news-repost flood.
 
@@ -225,15 +225,15 @@ This is the core analytical step. Do **not** skip directly to writing — build 
 
 Work from these briefs for the clustering and writing steps. Raw payloads stay as reference for direct quotes only.
 
-**7c. Anchor-token clustering**: extract from each item the set of anchor tokens (proper nouns, project names, specific numbers, URL domains, handles/usernames). Two items with **≥2 overlapping anchor tokens** within the window are in the same narrative. Prefer anchor overlap to bag-of-words — "Solana" + "Firedancer" is a narrative; "blockchain" + "fast" is not.
+**7c. Anchor-token clustering**: extract from each item the set of anchor tokens (proper nouns, project names, specific numbers, URL domains, handles/usernames). Two items with **≥2 overlapping anchor tokens** within the window are in the same narrative. Prefer anchor overlap to bag-of-words - "Solana" + "Firedancer" is a narrative; "blockchain" + "fast" is not.
 
-**7d. Narrative ranking** — sort clusters by:
-1. **Platforms covered** (3+ > 2 > 1) — higher is higher rank
+**7d. Narrative ranking** - sort clusters by:
+1. **Platforms covered** (3+ > 2 > 1) - higher is higher rank
 2. **Combined engagement** (upvotes + likes + points + comments across platforms)
-3. **Divergence signal** — if platforms disagree on sentiment, boost rank (divergence is the point)
+3. **Divergence signal** - if platforms disagree on sentiment, boost rank (divergence is the point)
 4. **Recency** within the window (more recent, higher weight)
 
-**7e. Per-narrative sentiment split**: for each narrative that appears on ≥2 platforms, classify each platform's stance as `bull`, `bear`, `mixed`, or `neutral` based on top posts' tone (not raw comment averages — tone of the highest-engaged takes). This populates the Sentiment Map.
+**7e. Per-narrative sentiment split**: for each narrative that appears on ≥2 platforms, classify each platform's stance as `bull`, `bear`, `mixed`, or `neutral` based on top posts' tone (not raw comment averages - tone of the highest-engaged takes). This populates the Sentiment Map.
 
 ---
 
@@ -245,7 +245,7 @@ Load `memory/topics/last30-${TOPIC_SLUG}.md` if it exists.
 - **Prior exists**: compare narrative titles and sentiment splits.
   - **New narratives** (in current, not in prior): call out as `NEW`.
   - **Gone** (in prior, missing or sub-threshold now): call out as `FADED`.
-  - **Sentiment flipped** (bull→bear or similar on ≥1 platform): call out as `FLIPPED — was X on Reddit, now Y`.
+  - **Sentiment flipped** (bull→bear or similar on ≥1 platform): call out as `FLIPPED - was X on Reddit, now Y`.
   - **Sustained** (same narrative, same sentiment): don't report unless engagement 2x'd (then `HEATING`).
 
 After writing the report, overwrite `memory/topics/last30-${TOPIC_SLUG}.md` with the new snapshot (narrative titles + sentiment splits + date) so the next run has a baseline.
@@ -322,8 +322,8 @@ Save to `output/articles/last30-${TOPIC_SLUG}-${TODAY}.md`.
 
 **Writing discipline**:
 - Every quote must trace to a fetched source. No invented numbers.
-- No narrative may be padded — if you can't fill 150 words of substance, it's a Standalone Signal, not a narrative.
-- "Best take" means insight, not engagement volume — a 50-upvote comment with a falsifiable claim beats a 500-upvote meme.
+- No narrative may be padded - if you can't fill 150 words of substance, it's a Standalone Signal, not a narrative.
+- "Best take" means insight, not engagement volume - a 50-upvote comment with a falsifiable claim beats a 500-upvote meme.
 - Strip out news-repost bots and pure headlines. If a post adds no commentary over the article it links, cite the article, not the post.
 
 ---
@@ -331,11 +331,11 @@ Save to `output/articles/last30-${TOPIC_SLUG}-${TODAY}.md`.
 ### 10. Exit status, log, and notify
 
 Determine exit status:
-- `LAST30_OK` — ≥15 sources and ≥2 platforms contributed non-trivially
-- `LAST30_THIN` — 5-14 sources OR only 1 platform contributed (still emit report, flag in notify)
-- `LAST30_EMPTY` — <5 sources total (no report written, notify the gap with platform status)
-- `LAST30_DEGRADED` — report written but ≥1 major source (X, Reddit, or Web) failed entirely
-- `LAST30_ERROR` — unhandled failure before any source succeeded
+- `LAST30_OK` - ≥15 sources and ≥2 platforms contributed non-trivially
+- `LAST30_THIN` - 5-14 sources OR only 1 platform contributed (still emit report, flag in notify)
+- `LAST30_EMPTY` - <5 sources total (no report written, notify the gap with platform status)
+- `LAST30_DEGRADED` - report written but ≥1 major source (X, Reddit, or Web) failed entirely
+- `LAST30_ERROR` - unhandled failure before any source succeeded
 
 Append to `memory/logs/${TODAY}.md`:
 ```
@@ -365,7 +365,7 @@ ${what_changed_oneline_or_blank}
 Report: output/articles/last30-${TOPIC_SLUG}-${TODAY}.md
 ```
 
-For `LAST30_EMPTY` or `LAST30_ERROR`, skip the verdict/narrative lines and instead list which source layers failed and why with the **true reason** (e.g. `x=http-500, reddit=rate-limit-retry-failed` — never `x=XAI_API_KEY unavailable` when the key was set).
+For `LAST30_EMPTY` or `LAST30_ERROR`, skip the verdict/narrative lines and instead list which source layers failed and why with the **true reason** (e.g. `x=http-500, reddit=rate-limit-retry-failed` - never `x=XAI_API_KEY unavailable` when the key was set).
 
 ---
 
@@ -375,23 +375,23 @@ For `LAST30_EMPTY` or `LAST30_ERROR`, skip the verdict/narrative lines and inste
 
 **You MUST attempt the direct curl before any fallback:**
 1. **Check, don't assume.** Read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn): `XAI_API_KEY` on that line = `KEY_PRESENT`, not on it = `KEY_UNSET`. If `KEY_PRESENT` (it will be), Path A is required.
-2. **Allow enough time.** `x_search` typically takes 30–120s (it searches X live). Set the Bash tool `timeout` to **≥180000 (180s)** and keep **`--max-time 150`** on the curl. A slow curl is **not** a missing key — never treat a timeout as key-unavailable.
+2. **Allow enough time.** `x_search` typically takes 30–120s (it searches X live). Set the Bash tool `timeout` to **≥180000 (180s)** and keep **`--max-time 150`** on the curl. A slow curl is **not** a missing key - never treat a timeout as key-unavailable.
 3. **Capture the HTTP status** (`-o /tmp/xai-last30*.json -w '%{http_code}'`) so the fallback decision is fact-based. `HTTP=200` + non-empty body → use it. Parse with `jq -r '.output[]|select(.type=="message")|.content[]|select(.type=="output_text")|.text'`.
-4. **Fall back only on a real failure**, recording the true reason — `key-unset` (only if step 1 said `KEY_UNSET`), `http-<code>` (non-2xx), `empty` (200 but nothing parsed), or `timeout`. Never write "XAI_API_KEY unavailable" when the key was set.
+4. **Fall back only on a real failure**, recording the true reason - `key-unset` (only if step 1 said `KEY_UNSET`), `http-<code>` (non-2xx), `empty` (200 but nothing parsed), or `timeout`. Never write "XAI_API_KEY unavailable" when the key was set.
 
-**WebSearch / WebFetch are last-resort fallbacks only** — lower quality (WebSearch favours old high-engagement tweets). Never reach for them while the key works.
+**WebSearch / WebFetch are last-resort fallbacks only** - lower quality (WebSearch favours old high-engagement tweets). Never reach for them while the key works.
 
-**Public APIs (Reddit, HN, Polymarket, Kalshi — no auth):** curl may still fail on rate-limits or a missing User-Agent — always fall back to **WebFetch** on the same URL. This is unrelated to the X.AI key.
+**Public APIs (Reddit, HN, Polymarket, Kalshi - no auth):** curl may still fail on rate-limits or a missing User-Agent - always fall back to **WebFetch** on the same URL. This is unrelated to the X.AI key.
 
 ## Environment Variables
 
-- `XAI_API_KEY` — X.AI API key for Grok's `x_search` tool. Declared in `requires:`, so it is **injected into this skill's environment** and is the **primary** fetch path for the X/Twitter layer. If it is ever unset, the X layer degrades to WebSearch at lower quality; the rest of the report (Reddit/HN/Polymarket/Web) still runs.
+- `XAI_API_KEY` - X.AI API key for Grok's `x_search` tool. Declared in `requires:`, so it is **injected into this skill's environment** and is the **primary** fetch path for the X/Twitter layer. If it is ever unset, the X layer degrades to WebSearch at lower quality; the rest of the report (Reddit/HN/Polymarket/Web) still runs.
 
 ## Notes
 
 - **Rate limits**: Reddit `.json` anon cap is ~10 req/min. With 4 subreddits + 1 broad + up to 5 comment threads, stay under. Add 1-2s spacing between requests.
 - **HN timestamps**: `numericFilters=created_at_i><FROM_TS>` - Unix epoch integer, no quotes.
-- **Clustering is judgment**: don't force connections. A topic only visible on one platform is a Standalone Signal — that's fine, it may be early.
+- **Clustering is judgment**: don't force connections. A topic only visible on one platform is a Standalone Signal - that's fine, it may be early.
 - **Divergence is the point**: where platforms disagree on the same narrative, that's usually the most actionable signal in the whole report. Lead with it.
 - **No hallucination**: every quote, statistic, and claim traces to a fetched source. Never invent engagement numbers or counts.
 - **Best takes > most popular**: a 50-upvote comment with genuine insight beats a 500-upvote meme.

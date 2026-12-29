@@ -1,19 +1,19 @@
 #!/usr/bin/env node
-// gen-agents-md.js — generate AGENTS.md as a FULL, self-contained mirror of
+// gen-agents-md.js - generate AGENTS.md as a FULL, self-contained mirror of
 // CLAUDE.md for every non-claude harness (grok / codex / pi / vibe / kimi).
 //
 // Why a full mirror (it used to carry ONLY STRATEGY.md):
 //
-// The non-claude harnesses load instruction files VERBATIM — they do not expand
+// The non-claude harnesses load instruction files VERBATIM - they do not expand
 // Claude Code's `@import` directives. Claude reads `CLAUDE.md` and expands its
 // `@STRATEGY.md` import itself; the others cannot, so a strategy-only AGENTS.md
 // left them with the north-star but WITHOUT the operating manual. Worse, codex's
 // native project doc IS `AGENTS.md`, and its `project_doc_fallback_filenames`
-// only fires when AGENTS.md is ABSENT — so with a committed AGENTS.md, codex read
+// only fires when AGENTS.md is ABSENT - so with a committed AGENTS.md, codex read
 // the strategy-only file and never fell back to CLAUDE.md, running under-briefed.
 //
 // So AGENTS.md is now `CLAUDE.md` with every whole-line `@import` (e.g.
-// `@STRATEGY.md`) expanded inline — the same EFFECTIVE instructions Claude Code
+// `@STRATEGY.md`) expanded inline - the same EFFECTIVE instructions Claude Code
 // sees after expansion. A harness reading ONLY AGENTS.md now gets the entire
 // manual AND the strategy.
 //
@@ -87,11 +87,11 @@ if (process.argv.includes('--check')) {
   try {
     current = fs.readFileSync(outPath, 'utf8')
   } catch {
-    console.error('AGENTS.md is missing — run: node scripts/gen-agents-md.js')
+    console.error('AGENTS.md is missing - run: node scripts/gen-agents-md.js')
     process.exit(1)
   }
   if (current !== generated) {
-    console.error('AGENTS.md is out of date — run: node scripts/gen-agents-md.js')
+    console.error('AGENTS.md is out of date - run: node scripts/gen-agents-md.js')
     process.exit(1)
   }
   console.log('AGENTS.md is up to date')

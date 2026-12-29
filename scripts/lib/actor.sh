@@ -3,10 +3,10 @@
 # GitHub login the current token acts as.
 #
 # Three token kinds reach these scripts:
-#   1. A PAT (GH_GLOBAL) — can read /user, which answers the login directly.
-#   2. The Actions GITHUB_TOKEN — /user returns HTTP 403; the token acts as
+#   1. A PAT (GH_GLOBAL) - can read /user, which answers the login directly.
+#   2. The Actions GITHUB_TOKEN - /user returns HTTP 403; the token acts as
 #      github-actions[bot].
-#   3. A GitHub App installation token — /user also returns HTTP 403, but the
+#   3. A GitHub App installation token - /user also returns HTTP 403, but the
 #      token acts as "<app-slug>[bot]", not github-actions[bot].
 #
 # `gh auth status` answers the same question without /user and names an App

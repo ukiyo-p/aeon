@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# stage-deploy-uni-hook.sh — stage Foundry + a ready-to-deploy Uniswap v4 project
+# stage-deploy-uni-hook.sh - stage Foundry + a ready-to-deploy Uniswap v4 project
 # for the deploy-uni-hook skill, in the WORKFLOW step (full capability), BEFORE
 # `claude -p` starts. Mirrors scripts/stage-vuln-scanner.sh.
 #
 # Two reasons this must be a workflow step, not in-run:
 #   1. The `claude -p` sandbox denies toolchain installs (curl|bash, cargo probes
-#      — confirmed on run 30573871187). A workflow step has full capability.
+#      - confirmed on run 30573871187). A workflow step has full capability.
 #   2. PATH persistence. Claude runs each Bash call in a FRESH shell, so an in-run
 #      `export PATH` is gone by the next call. Only a workflow step can append
 #      $GITHUB_PATH, which reaches `claude -p` and every subprocess it spawns.
@@ -42,7 +42,7 @@ if [ -x "$HOME/.foundry/bin/forge" ]; then
   [ -n "${GITHUB_PATH:-}" ] && echo "$HOME/.foundry/bin" >> "$GITHUB_PATH"
 fi
 if ! command -v forge >/dev/null 2>&1; then
-  log "WARN forge unavailable after install attempt — skill will degrade to NO_TOOLCHAIN"
+  log "WARN forge unavailable after install attempt - skill will degrade to NO_TOOLCHAIN"
   exit 0
 fi
 log "forge $(forge --version 2>/dev/null | head -1)"

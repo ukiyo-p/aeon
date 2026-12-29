@@ -1,4 +1,4 @@
-HEARTBEAT_OK · STATUS_PAGE=WATCH — self-check warning already logged, status page regenerated with updated timestamp. No new findings since yesterday's heartbeat run.
+HEARTBEAT_OK · STATUS_PAGE=WATCH - self-check warning already logged, status page regenerated with updated timestamp. No new findings since yesterday's heartbeat run.
 
 ## Summary
 

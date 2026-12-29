@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// validate-config.js — Deterministic structural validator for the Diel Cloud
+// validate-config.js - Deterministic structural validator for the Diel Cloud
 // config (diel-cloud.yml, or legacy aeon.yml while it exists) and the run
 // workflow. One pass over the three invariant classes that have caused full
 // outages; run in CI (and callable from any skill) so they don't have to be
@@ -13,9 +13,9 @@
 //      repo before the skill-run step, with a checkout whose condition covers the run
 //      step's (unconditional, or the same if:), so the repo is never absent when
 //      Run executes (checkout-ordering class).
-//   2. Duplicate skill keys — a shadowed key in the config silently disables a skill
+//   2. Duplicate skill keys - a shadowed key in the config silently disables a skill
 //      (duplicate-key class).
-//   3. Skill-reference integrity — every skill named in the config resolves to a real
+//   3. Skill-reference integrity - every skill named in the config resolves to a real
 //      skills/<name>/SKILL.md (missing-file / dangling-reference class). Skills are
 //      markdown with no compiler, so a reference left behind after a prune only
 //      surfaces when a cron fires and the scheduler launches a skill that no longer
@@ -50,7 +50,7 @@
 // (scripts/lib/skill-aliases.json): an old key resolves when either its old or
 // its renamed skills/<dir> exists, and the other way round.
 //
-// Reads local files only — no network, no dependencies.
+// Reads local files only - no network, no dependencies.
 
 const fs = require('fs');
 const path = require('path');
@@ -119,15 +119,15 @@ function pass(line) { out.push(line); }
 function fail(line) { out.push(line); failed = true; }
 
 // ---------------------------------------------------------------------------
-// Check 1 — checkout ordering.
+// Check 1 - checkout ordering.
 // The run workflow has no single unconditional checkout by design: it checks out
 // on the issues path ("Early checkout", if: issues) and again on the scheduled
 // path ("Checkout repo", if: mode != ''), and the two steps that run before either
-// checkout only read GitHub context — they never touch repo files. So the real
+// checkout only read GitHub context - they never touch repo files. So the real
 // invariant is not "checkout is unconditional and first" but: the skill-run step
 // (id: run / name "Run") must be preceded by a checkout whose condition COVERS the
-// run step's — i.e. the checkout is unconditional, or carries the exact same if:
-// — so the repo can never be absent while Run executes. analyzeCheckout() is pure
+// run step's - i.e. the checkout is unconditional, or carries the exact same if:
+// - so the repo can never be absent while Run executes. analyzeCheckout() is pure
 // (takes the workflow YAML text) so it can be unit-tested against fixtures.
 // ---------------------------------------------------------------------------
 function parseSteps(text) {
@@ -180,7 +180,7 @@ function analyzeCheckout(text) {
 
   const runIdx = steps.findIndex((s) => s.id === 'run' || (s.name && /^run$/i.test(s.name.trim())));
   if (runIdx === -1) {
-    return { ok: false, line: 'FAIL: could not locate the skill-run step (expected `id: run` or a step named "Run") — checkout-ordering cannot be verified' };
+    return { ok: false, line: 'FAIL: could not locate the skill-run step (expected `id: run` or a step named "Run") - checkout-ordering cannot be verified' };
   }
   const runStep = steps[runIdx];
   const runCond = normCond(runStep.ifCond);
@@ -206,13 +206,13 @@ function analyzeCheckout(text) {
 
   const preceding = checkouts.find((s) => steps.indexOf(s) < runIdx);
   if (!preceding) {
-    return { ok: false, line: 'FAIL: skill-run step (line ' + runStep.lineNum + ') has no checkout step before it — repo would be absent when Run executes' };
+    return { ok: false, line: 'FAIL: skill-run step (line ' + runStep.lineNum + ') has no checkout step before it - repo would be absent when Run executes' };
   }
   return {
     ok: false,
     line: 'FAIL: the checkout before the skill-run step (line ' + preceding.lineNum + ', if: ' + (preceding.ifCond || 'none')
       + ') does not cover the run step condition (if: ' + (runStep.ifCond || 'none')
-      + ') — checkout could be skipped while Run executes',
+      + ') - checkout could be skipped while Run executes',
   };
 }
 
@@ -245,7 +245,7 @@ function* blockLines(lines, header) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 2 — duplicate skill keys (mirrors SKILL.md step 2).
+// Check 2 - duplicate skill keys (mirrors SKILL.md step 2).
 // ---------------------------------------------------------------------------
 function checkDuplicateKeys(lines) {
   const seen = {};
@@ -267,7 +267,7 @@ function checkDuplicateKeys(lines) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 3 — skill-reference integrity (strengthened beyond SKILL.md step 3,
+// Check 3 - skill-reference integrity (strengthened beyond SKILL.md step 3,
 // which only covered enabled inline entries). Validates every reference in the
 // skills: block (any enabled state, inline or multi-line) and every skill wired
 // into a chains: pipeline.
@@ -799,10 +799,10 @@ function main() {
   out.forEach((l) => console.log(l));
   if (failed) {
     console.log('');
-    console.log('config: ISSUES — see FAIL lines above.');
+    console.log('config: ISSUES - see FAIL lines above.');
     process.exit(1);
   }
-  console.log('config: CLEAN — all structural invariants hold.');
+  console.log('config: CLEAN - all structural invariants hold.');
   process.exit(0);
 }
 

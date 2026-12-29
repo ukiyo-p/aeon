@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-deploy.sh — run the Foundry deploy from the pre-staged project without
+# hook-deploy.sh - run the Foundry deploy from the pre-staged project without
 # putting the private key on the analyzed command line (mirrors secretcurl). The
 # key is read INSIDE this script from $HOOK_DEPLOYER_PRIVATE_KEY, so the caller's
 # command line never contains a $SECRET token.
@@ -79,15 +79,15 @@ resolve_rpc() {
   echo "$RPC"  # public fallback
 }
 RPC_URL="$(resolve_rpc)"
-# host-only label for logs — never print the path (Alchemy/Infura keys live there)
+# host-only label for logs - never print the path (Alchemy/Infura keys live there)
 RPC_LABEL="$(printf '%s' "$RPC_URL" | sed -E 's#(https?://[^/]+).*#\1#')"
 
 # defense-in-depth: the skill also double-gates mainnet, but make it loud here too.
 if [ "$MODE" = "broadcast" ] && [ "$TESTNET" != "true" ]; then
-  echo "!! MAINNET broadcast: chain=$CHAIN (chainId=$CHAIN_ID) — real gas. Explorer: $EXPLORER" >&2
+  echo "!! MAINNET broadcast: chain=$CHAIN (chainId=$CHAIN_ID) - real gas. Explorer: $EXPLORER" >&2
 fi
 
-[ -d "$DIR" ] || { echo "staged project not found at $DIR — was stage-deploy-uni-hook.sh run?" >&2; exit 3; }
+[ -d "$DIR" ] || { echo "staged project not found at $DIR - was stage-deploy-uni-hook.sh run?" >&2; exit 3; }
 cd "$DIR"
 
 # --- freeform: derive flags from the generated Hook.sol + audit ------------------
@@ -211,7 +211,7 @@ audit_freeform() {
 
 if [ "$KIND" = "freeform" ]; then
   [ -f hook.env ] && . ./hook.env
-  audit_freeform || { echo "freeform audit failed — refusing to $MODE" >&2; exit 5; }
+  audit_freeform || { echo "freeform audit failed - refusing to $MODE" >&2; exit 5; }
   export HOOK_FLAGS="$(derive_flags)"
   export HOOK_POOL_FEE="${HOOK_POOL_FEE:-3000}"
   # behavioral-test gate: the agent's test/Hook.t.sol must pass on a fork of the
@@ -220,7 +220,7 @@ if [ "$KIND" = "freeform" ]; then
   echo "── behavioral test: forge test (fork $CHAIN) ──"
   POOL_MANAGER="$POOL_MANAGER" HOOK_FLAGS="$HOOK_FLAGS" HOOK_POOL_FEE="$HOOK_POOL_FEE" \
     forge test --fork-url "$RPC_URL" --match-contract HookBehaviorTest -vv \
-    || { echo "freeform behavioral test failed — refusing to $MODE" >&2; exit 6; }
+    || { echo "freeform behavioral test failed - refusing to $MODE" >&2; exit 6; }
 fi
 
 # a burner key is still needed for simulation (sets msg.sender); fall back to a
@@ -244,22 +244,22 @@ if [ "$MODE" = "broadcast" ]; then
     DEPLOYER="$(cast wallet address --private-key "$KEY" 2>/dev/null || true)"
     BAL="$(cast balance "${DEPLOYER:-0x0000000000000000000000000000000000000000}" --rpc-url "$RPC_URL" --ether 2>/dev/null || echo 0)"
     echo "deployer $DEPLOYER  balance ${BAL} (native, $CHAIN)"
-    # funding floor — never broadcast from an empty deployer
+    # funding floor - never broadcast from an empty deployer
     awk -v b="$BAL" 'BEGIN{exit !(b+0>0)}' || {
-      echo "deployer unfunded on $CHAIN — fund $DEPLOYER before arming" >&2; exit 8; }
-    # optional gas-price ceiling — refuse to deploy into a fee spike
+      echo "deployer unfunded on $CHAIN - fund $DEPLOYER before arming" >&2; exit 8; }
+    # optional gas-price ceiling - refuse to deploy into a fee spike
     if [ -n "${MAX_GAS_GWEI:-}" ]; then
       GP="$(cast gas-price --rpc-url "$RPC_URL" 2>/dev/null || echo 0)"
       if awk -v g="$GP" -v c="$MAX_GAS_GWEI" 'BEGIN{exit !(g/1e9 > c+0)}'; then
-        echo "gas price $(awk -v g="$GP" 'BEGIN{printf "%.2f", g/1e9}') gwei > cap ${MAX_GAS_GWEI} gwei — refusing to broadcast" >&2
+        echo "gas price $(awk -v g="$GP" 'BEGIN{printf "%.2f", g/1e9}') gwei > cap ${MAX_GAS_GWEI} gwei - refusing to broadcast" >&2
         exit 9
       fi
     fi
-    # float ceiling — the deployer must hold GAS ONLY, never LP/treasury capital
+    # float ceiling - the deployer must hold GAS ONLY, never LP/treasury capital
     if [ "$TESTNET" != "true" ]; then
       CEIL="${HOOK_MAX_FLOAT_ETH:-0.25}"
       awk -v b="$BAL" -v c="$CEIL" 'BEGIN{exit !(b+0>c+0)}' \
-        && echo "!! WARN deployer holds ${BAL} > float ceiling ${CEIL} — a deploy key must hold gas only, not capital" >&2
+        && echo "!! WARN deployer holds ${BAL} > float ceiling ${CEIL} - a deploy key must hold gas only, not capital" >&2
     fi
   fi
 fi
@@ -302,7 +302,7 @@ if grep -q "SEED_SWAP_SKIPPED" "$LOG"; then
     # succeeds), so warn and carry on through the receipt/verify/record flow below.
     echo "!! WARN SEED_SWAP_SKIPPED during broadcast: the post-deploy probe swap did not go through" >&2
     echo "   the hook, pool and liquidity are already deployed; the probe swap was not recorded" >&2
-    echo "   continuing so the receipt and explorer verification finish — read the trace above" >&2
+    echo "   continuing so the receipt and explorer verification finish - read the trace above" >&2
   elif [ "$REVERT_GATE" = "1" ]; then
     echo "── SEED_SWAP_SKIPPED allowed: HOOK_REVERT_GATE=1 declares an intentional revert-gate hook ──"
     echo "   the probe swap was rejected on purpose; continuing the simulation" >&2
@@ -352,7 +352,7 @@ fi
 # first submit fails with "Compiled contract deployment bytecode does NOT match the
 # transaction deployment bytecode". This is a TIMING issue, not a real mismatch:
 # once indexing catches up (usually a minute or two) the same submit passes. So we
-# RE-SUBMIT with backoff (proven live on 0xAF6f… base mainnet) — `--watch` alone only
+# RE-SUBMIT with backoff (proven live on 0xAF6f… base mainnet) - `--watch` alone only
 # polls the queue for a submission that already failed, it never re-submits.
 if [ "$MODE" = "broadcast" ] && [ -n "$HOOK_ADDR" ] && [ -n "${ETHERSCAN_API_KEY:-}" ]; then
   case "$KIND" in
@@ -374,7 +374,7 @@ if [ "$MODE" = "broadcast" ] && [ -n "$HOOK_ADDR" ] && [ -n "${ETHERSCAN_API_KEY
     echo "  verify: attempt $vi/$VTRIES not confirmed (explorer still indexing the CREATE2 tx)"
     [ "$vi" -lt "$VTRIES" ] && sleep "$VBACKOFF"
   done
-  [ "$vok" -eq 1 ] || echo "  WARN verify not confirmed after $VTRIES attempts — deploy is unaffected; source in output/hooks/, re-run 'forge verify-contract' later (or explorer is non-Etherscan)" >&2
+  [ "$vok" -eq 1 ] || echo "  WARN verify not confirmed after $VTRIES attempts - deploy is unaffected; source in output/hooks/, re-run 'forge verify-contract' later (or explorer is non-Etherscan)" >&2
 fi
 
 rm -f "$LOG"

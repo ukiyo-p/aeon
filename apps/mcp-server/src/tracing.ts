@@ -12,7 +12,7 @@
  * span synchronously on end, so nothing is buffered across the exit.
  *
  * OTLP/HTTP protobuf exporter (`-proto`) reads the standard OTEL_* env vars
- * (endpoint, headers, protocol) and appends /v1/traces — compatible with both
+ * (endpoint, headers, protocol) and appends /v1/traces - compatible with both
  * Langfuse's OTLP endpoint and a generic OTLP collector.
  */
 import { trace, type Tracer } from "@opentelemetry/api";

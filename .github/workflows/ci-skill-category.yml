@@ -1,6 +1,6 @@
 name: ci-skill-category
 
-# Every skill must declare a valid `category:` in its SKILL.md frontmatter —
+# Every skill must declare a valid `category:` in its SKILL.md frontmatter -
 # category is the single source of truth for which pack a skill joins
 # (docs/skill-packs.md). A missing or typo'd category would silently dump the
 # skill into the Lab catch-all instead of its intended pack, so this gate fails

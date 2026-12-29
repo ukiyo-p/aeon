@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# schema-retry.sh — structured output for harnesses without a --json-schema flag
-# (opencode, pi). Prompt-with-schema + pragmatic validation + one retry — the
+# schema-retry.sh - structured output for harnesses without a --json-schema flag
+# (opencode, pi). Prompt-with-schema + pragmatic validation + one retry - the
 # same pattern Diel Cloud's post-run scorer uses.
 #
 # "Pragmatic" validation: full JSON Schema validation in bash is unrealistic;
@@ -14,7 +14,7 @@ schema_prompt_suffix() {
 }
 
 schema_retry_suffix() {
-  printf '\n\nYour previous response was NOT valid against the schema. Respond again with ONLY the JSON value — no explanation, no fences.'
+  printf '\n\nYour previous response was NOT valid against the schema. Respond again with ONLY the JSON value - no explanation, no fences.'
 }
 
 schema_extract_json() {
@@ -24,14 +24,14 @@ schema_extract_json() {
   local text="$1" cand pat
   jq -e . >/dev/null 2>&1 <<<"$text" && { printf '%s' "$text"; return; }
 
-  # 1. markdown fences — ANYWHERE, not just alone on a line. (The previous
+  # 1. markdown fences - ANYWHERE, not just alone on a line. (The previous
   #    version anchored to whole lines with ^...$, so ```json immediately
   #    followed by the object on the same line survived and broke parsing.)
   text=$(sed -e 's/```[a-zA-Z]*//g' <<<"$text")
   jq -e . >/dev/null 2>&1 <<<"$text" && { printf '%s' "$text"; return; }
 
   # 2. Prose around the JSON. Models do this constantly despite being told not
-  #    to — opencode prefaces with "I'll read the skill definition and execute
+  #    to - opencode prefaces with "I'll read the skill definition and execute
   #    it." and only then emits the object. Take the widest {...} / [...] span
   #    and let schema_validate be the judge. Newlines are swapped for \036 so
   #    grep's `.` spans lines, then restored. Same flatten-and-grab Diel Cloud's own
@@ -41,7 +41,7 @@ schema_extract_json() {
     [ -n "$cand" ] && jq -e . >/dev/null 2>&1 <<<"$cand" && { printf '%s' "$cand"; return; }
   done
 
-  printf '%s' "$text"   # nothing extractable — let schema_validate fail loudly
+  printf '%s' "$text"   # nothing extractable - let schema_validate fail loudly
 }
 
 schema_validate() {

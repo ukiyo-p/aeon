@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-grok.sh — STAGE the Grok Build (`grok`) harness: install the pinned CLI and
+# run-grok.sh - STAGE the Grok Build (`grok`) harness: install the pinned CLI and
 # restore/refresh its auth. It does NOT run skills.
 #
 #   usage: run-grok.sh setup
@@ -9,7 +9,7 @@
 #
 #   echo "$PROMPT" | harness-adapter/run-harness grok --mode write
 #
-# This script used to do both — stage grok AND run the skill, emitting a
+# This script used to do both - stage grok AND run the skill, emitting a
 # Claude-shaped {result, usage} envelope on stdout. That second job is gone. It
 # was a duplicate of adapters/grok.sh, and a duplicate that drifts is worse than
 # no duplicate: grok's MCP folder-trust gate was fixed in the adapter, and the
@@ -21,8 +21,8 @@
 # GROK_CREDENTIALS restore + rotating-refresh-token persistence (§2b), which the
 # workflows call as `run-grok.sh setup` before dispatching to run-harness.
 #
-#   stdout  — nothing (diagnostics go to stderr)
-#   exit    — 0 when grok is staged, non-zero if the CLI or auth cannot be set up
+#   stdout  - nothing (diagnostics go to stderr)
+#   exit    - 0 when grok is staged, non-zero if the CLI or auth cannot be set up
 #
 # Inputs from the environment:
 #   XAI_API_KEY           xAI API key auth (CI-friendly; the simple path)
@@ -45,7 +45,7 @@
 #
 # Sandbox note: grok's own network calls (to api.x.ai / auth.x.ai) go out from
 # this step, which the Actions sandbox permits for the CLI itself. Auth material
-# is either an env var (XAI_API_KEY) or restored from a repo secret — never
+# is either an env var (XAI_API_KEY) or restored from a repo secret - never
 # fetched at run time.
 
 set -uo pipefail   # NOT -e: every step below handles its own failure explicitly.
@@ -59,18 +59,18 @@ log() { echo "$@" >&2; }
 # `setup` is the only subcommand. Reject anything else LOUDLY rather than
 # staging grok and exiting 0: a stale caller piping a prompt in (the old run
 # contract) would otherwise get an empty stdout and read it as "the model
-# returned nothing" — the silent-no-op class this whole consolidation removed.
+# returned nothing" - the silent-no-op class this whole consolidation removed.
 case "${1:-setup}" in
   setup) ;;
   *)
-    log "::error::run-grok.sh only stages the grok CLI now — it does not run skills."
+    log "::error::run-grok.sh only stages the grok CLI now - it does not run skills."
     log "::error::Run a skill with: harness-adapter/run-harness grok --mode <write|read-only>"
     exit 2 ;;
 esac
 
 # --- 1. ensure the CLI ------------------------------------------------------
 if ! command -v grok >/dev/null 2>&1; then
-  log "::debug::grok CLI not found — installing @xai-official/grok@${GROK_CLI_VERSION}"
+  log "::debug::grok CLI not found - installing @xai-official/grok@${GROK_CLI_VERSION}"
   # No GitHub credential for the install (lifecycle scripts run third-party
   # code); GH_GLOBAL / GH_SECRETS_PAT stay set for the token rotation below.
   if ! env -u GH_GLOBAL -u GH_SECRETS_PAT -u GH_TOKEN -u GITHUB_TOKEN \
@@ -92,7 +92,7 @@ if [ -n "${GROK_CREDENTIALS:-}" ]; then
   # The dashboard captures the session as a tar rooted at $HOME (robust to the
   # exact cred filename); if it isn't a tar, treat it as a single cred file.
   # The dashboard captures the session as a tar rooted at $HOME (contains
-  # .grok/auth.json — the confirmed credential file); if it isn't a tar, treat
+  # .grok/auth.json - the confirmed credential file); if it isn't a tar, treat
   # it as the raw auth.json.
   if tar tzf "$tmp_creds" >/dev/null 2>&1; then
     tar xzf "$tmp_creds" -C "$HOME" >&2 || { log "::error::failed to extract GROK_CREDENTIALS"; rm -f "$tmp_creds"; exit 1; }
@@ -108,7 +108,7 @@ elif [ -n "${XAI_API_KEY:-}" ]; then
   export XAI_API_KEY
   log "::debug::authenticating grok with XAI_API_KEY"
 elif [ -f "$GROK_HOME/auth.json" ]; then
-  # Already signed in on this machine (local run / mcp-server path) — use it.
+  # Already signed in on this machine (local run / mcp-server path) - use it.
   log "::debug::using existing grok session at $GROK_HOME/auth.json"
 else
   log "::error::grok harness needs auth: set GROK_CREDENTIALS (X-account login via the dashboard) or XAI_API_KEY, or run 'grok login'"

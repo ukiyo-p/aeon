@@ -5,15 +5,15 @@ import { HARNESS_AUTH } from '@/lib/harness-auth'
 import { driveDeviceLogin, captureHarnessCreds, setHarnessApiKey } from '@/lib/harness-auth-server'
 import type { Harness } from '@/lib/types'
 
-// Native per-harness auth for codex/pi/vibe/kimi — the generic parallel to
+// Native per-harness auth for codex/pi/vibe/kimi - the generic parallel to
 // app/api/grok-auth. Because the dashboard runs on the operator's own machine it
 // can drive the CLI directly. POST { harness, key? }:
 //   - key present (or the harness is key-only) → store it under the harness's
 //     provider secret (pi auto-detects the secret from the key prefix). No browser.
 //   - no key + the harness has an OAuth flow → run its device login (the CLI opens
 //     the browser itself), capture the credential file into its secret.
-// The OAuth captures (CODEX_AUTH/KIMI_AUTH) are that-harness-only, so — exactly
-// like connecting the X account for grok — they also switch the repo to that
+// The OAuth captures (CODEX_AUTH/KIMI_AUTH) are that-harness-only, so - exactly
+// like connecting the X account for grok - they also switch the repo to that
 // harness. The api-key paths don't (a provider key isn't an unambiguous signal).
 
 export async function POST(request: Request) {
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     if (!spec) return NextResponse.json({ error: `Unknown harness '${harness}'` }, { status: 400 })
     const key = typeof body.key === 'string' ? body.key.trim() : ''
 
-    // Path 1 — API key (given, or the only option for pi/vibe).
+    // Path 1 - API key (given, or the only option for pi/vibe).
     if (key || !spec.oauth) {
       if (!spec.apiKey)
         return NextResponse.json({ error: `${harness} needs its login flow, not a key` }, { status: 400 })

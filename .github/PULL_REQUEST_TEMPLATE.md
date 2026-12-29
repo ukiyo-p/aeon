@@ -4,7 +4,7 @@
 
 ## Why
 
-<!-- What triggered it — an issue (#123), a gap you hit, a community pack you're listing. Link the issue if there is one. -->
+<!-- What triggered it - an issue (#123), a gap you hit, a community pack you're listing. Link the issue if there is one. -->
 
 ## Type of change
 
@@ -19,7 +19,7 @@
 
 ### New skill
 
-> New skills ship as your own **community skill pack** — use *Community skill pack listing* below. This checklist is only for changes to the **core** catalog (maintainers).
+> New skills ship as your own **community skill pack** - use *Community skill pack listing* below. This checklist is only for changes to the **core** catalog (maintainers).
 
 - [ ] `skills/<name>/SKILL.md` frontmatter has `name:`, `category:`, `description:`, `tags:` (plus `requires:` / `mcp:` if it needs keys or MCP servers)
 - [ ] Body is self-contained and includes a **Network note** with the right path (`./secretcurl` for auth'd APIs / `gh api` for GitHub / `curl` + WebFetch for public)
@@ -30,7 +30,7 @@
 
 - [ ] Wired through the five files (`gateway-registry.ts`, `adapters/claude.sh` gw-meta, `secrets-catalog.ts`, `scripts/llm-gateway.sh`, `.github/workflows/*.yml`) - see [Contributing an LLM gateway](CONTRIBUTING.md#contributing-an-llm-gateway)
 - [ ] Added a row to the gateway table in [`docs/CONFIGURATION.md`](../docs/CONFIGURATION.md#llm-gateways)
-- [ ] Verified end to end — a run logs `gateway=auto resolved to <slug>`
+- [ ] Verified end to end - a run logs `gateway=auto resolved to <slug>`
 
 ### Community skill pack listing
 
@@ -43,7 +43,7 @@
 
 ### Core fix (dashboard / scripts / workflows / docs)
 
-- [ ] Change is focused — one concern, no unrelated refactor
+- [ ] Change is focused - one concern, no unrelated refactor
 - [ ] Touched code follows the existing pattern in the file
 - [ ] Relevant CI gates pass locally (the list is under *Testing & CI* in [CONTRIBUTING.md](CONTRIBUTING.md#testing--ci))
 - [ ] Touched `apps/**`? That app typechecks, tests, and builds (dashboard: `npm run typecheck && npm test && npm run build`)

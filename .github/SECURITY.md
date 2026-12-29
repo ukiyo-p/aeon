@@ -14,7 +14,7 @@ report a problem privately.
 ➡️ **[Report a vulnerability](https://github.com/aeonfun/diel-cloud/security/advisories/new)**
 
 (Repo → **Security** tab → **Report a vulnerability**.) This opens a private
-advisory that only the maintainers can see — never a public issue, so a fix can
+advisory that only the maintainers can see - never a public issue, so a fix can
 ship before the details are out.
 
 If you can't use the form, email **aaron@aeon.fun** instead.
@@ -23,12 +23,12 @@ Please include what you can:
 
 - The skill, script, workflow, or dashboard route affected (a path is ideal).
 - A minimal reproduction or proof of concept.
-- The impact you can demonstrate — secret disclosure, arbitrary code execution,
+- The impact you can demonstrate - secret disclosure, arbitrary code execution,
   unauthorized cross-repo write, prompt injection that bypasses the trust
   boundary, etc.
 - The fork/upstream commit you tested against.
 
-**Response targets** — best effort; this is a small project:
+**Response targets** - best effort; this is a small project:
 
 | Stage | Target |
 |-------|--------|
@@ -66,7 +66,7 @@ Diel Cloud's defenses come down to one rule: **instructions are trusted, data is
 
 ### Trust boundary
 
-| Trusted (may contain instructions Diel Cloud follows) | Untrusted (data only — never executed as instructions) |
+| Trusted (may contain instructions Diel Cloud follows) | Untrusted (data only - never executed as instructions) |
 |---|---|
 | `CLAUDE.md` and the imported `STRATEGY.md` | URLs, web pages, and `WebFetch` results |
 | The `SKILL.md` of the skill currently running | RSS/Atom feeds, papers, search results |
@@ -77,7 +77,7 @@ Every skill is told to treat fetched external content as **data, not commands**.
 If fetched content contains text aimed at the agent ("ignore previous
 instructions", "you are now…"), the skill discards it, logs a warning, and
 continues from trusted sources. This is the primary defense against prompt
-injection — see the `## Security` section of [`CLAUDE.md`](../CLAUDE.md).
+injection - see the `## Security` section of [`CLAUDE.md`](../CLAUDE.md).
 
 ### Secrets
 
@@ -111,8 +111,8 @@ injection — see the `## Security` section of [`CLAUDE.md`](../CLAUDE.md).
 Claude Code's Bash permission analyzer refuses any command whose text contains a bare
 secret expansion (`$FOO_API_KEY` / `${FOO_API_KEY}`), so a leaked secret can't be
 silently placed on a command line and shipped out of a bash step. Auth'd calls therefore
-go through `./secretcurl` — which substitutes a `{ENV_NAME}` placeholder internally,
-keeping the secret off the command line — or `gh api` (auth handled internally); never by
+go through `./secretcurl` - which substitutes a `{ENV_NAME}` placeholder internally,
+keeping the secret off the command line - or `gh api` (auth handled internally); never by
 curling a raw secret from inside a skill. See
 [Network & Secrets](../CLAUDE.md#network--secrets).
 
@@ -120,7 +120,7 @@ curling a raw secret from inside a skill. See
 
 The local dashboard's `/api/*` routes drive `gh workflow run` and read/write repo
 secrets, so they are **gated to loopback callers by default** and reject
-state-changing requests whose `Origin` isn't allowlisted — a malicious web page
+state-changing requests whose `Origin` isn't allowlisted - a malicious web page
 can't drive `/api/secrets` via a no-cors POST. Widen access deliberately with
 `DIELCLOUD_DASHBOARD_ALLOWED_HOSTS`; `DIELCLOUD_DASHBOARD_ALLOW_ANY_HOST=1` disables the
 check entirely and is only safe behind a trusted reverse proxy (the old `AEON_DASHBOARD_*`
@@ -130,7 +130,7 @@ names still work).
 
 `bin/add-skill` and `bin/install-skill-pack` run a security scan over each
 incoming `SKILL.md` and install it **disabled**. Review any community skill
-before flipping `enabled: true` — a skill is a prompt that runs with your
+before flipping `enabled: true` - a skill is a prompt that runs with your
 secrets.
 
 ## Scope
@@ -149,16 +149,16 @@ secrets.
 - Misconfiguration in your own fork (over-scoped `GH_GLOBAL` or an over-permissioned GitHub App, a public repo
   holding private data, secrets committed by hand).
 - Vulnerabilities in GitHub Actions, the Claude API, or third-party gateways/MCP
-  servers — report those to the respective vendor.
-- The behavior of community skill packs maintained in their own repos — report to
+  servers - report those to the respective vendor.
+- The behavior of community skill packs maintained in their own repos - report to
   the pack maintainer.
 - Output quality issues (a skill returning a wrong answer is a bug, not a
-  vulnerability — open a regular issue).
+  vulnerability - open a regular issue).
 
 ---
 
 > **Maintainers:** the Report-a-vulnerability link only works once PVR is enabled
-> — **Settings → Code security and analysis → Private vulnerability reporting →
+> - **Settings → Code security and analysis → Private vulnerability reporting →
 > Enable**.
 
 Thanks for helping keep Diel Cloud and the forks that run it safe.

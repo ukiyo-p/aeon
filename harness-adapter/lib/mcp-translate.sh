@@ -1,16 +1,16 @@
 # shellcheck shell=bash
-# mcp-translate.sh — translate a Claude-style project .mcp.json for harnesses
+# mcp-translate.sh - translate a Claude-style project .mcp.json for harnesses
 # that don't read it natively.
 #
-#   claude   — reads it via --mcp-config (no translation)
-#   grok     — discovers it natively incl. ${VAR} expansion (only needs allow rules)
-#   codex    — no project .mcp.json support (openai/codex#13056): -> -c overrides
+#   claude   - reads it via --mcp-config (no translation)
+#   grok     - discovers it natively incl. ${VAR} expansion (only needs allow rules)
+#   codex    - no project .mcp.json support (openai/codex#13056): -> -c overrides
 #   pi       - built-in MCP (0.99+) reads the same {mcpServers} shape from its
 #              agent dir: mcp_to_pi_json drops what pi rejects, escapes the
 #              values pi would re-expand, and declares tools directly
 
 mcp_expand_vars() {
-  # mcp_expand_vars IN OUT — expand ${VAR} refs from the environment into OUT.
+  # mcp_expand_vars IN OUT - expand ${VAR} refs from the environment into OUT.
   # Unset vars are LEFT AS-IS (unlike envsubst, which silently empties them);
   # their names are printed one per line so callers can warn.
   # Substituted values are JSON-string-escaped (backslash, double quote and
@@ -36,15 +36,15 @@ mcp_to_codex_flags() {
   # one argv token per line (read into an array with a while-read loop).
   # NOTE: codex parses -c values as TOML. JSON strings and arrays are valid TOML;
   # the env OBJECT is emitted as JSON and may need `key = value` inline-table
-  # syntax on some codex versions — verify against your installed codex.
+  # syntax on some codex versions - verify against your installed codex.
   #
   # Scalars and arrays round-trip as JSON because JSON strings/arrays ARE valid
   # TOML. OBJECTS do not: `{"Authorization":"Bearer x"}` is a JSON object, and
   # TOML wants an inline table `{ "Authorization" = "Bearer x" }` (`:` vs `=`).
-  # Passing the JSON form makes codex refuse to load its config at all —
+  # Passing the JSON form makes codex refuse to load its config at all -
   #   Error loading config.toml: invalid type: string "{\"Authorization\":...}",
   #   expected a map in `mcp_servers.probe.http_headers`
-  # — so the whole run dies before the model starts, not just MCP. Measured on
+  # - so the whole run dies before the model starts, not just MCP. Measured on
   # codex-cli 0.144.6 with an http server carrying an auth header (the shape
   # every real remote MCP server uses). Keys are emitted QUOTED so header names
   # like `X-Api-Key`, which are not TOML bare keys, stay valid.

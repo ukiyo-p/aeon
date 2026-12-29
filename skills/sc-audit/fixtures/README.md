@@ -7,8 +7,8 @@ description: Bundled deliberately-vulnerable Foundry fixtures for regression-tes
 # sc-audit fixtures
 
 Self-contained, intentionally-vulnerable Foundry projects used to regression-test the
-`sc-audit` pipeline end to end — Slither, the agentic source pass, and the Echidna/Medusa
-fuzz arm — without needing an external GitHub repo.
+`sc-audit` pipeline end to end - Slither, the agentic source pass, and the Echidna/Medusa
+fuzz arm - without needing an external GitHub repo.
 
 ## How to run
 
@@ -19,7 +19,7 @@ gh workflow run diel-cloud.yml --ref main -f skill=sc-audit -f var=fixture:vault
 ```
 
 `fixture:*` mode (see `SKILL.md` §S1/§S2) copies the fixture into gitignored `.scan/`,
-audits the copy, and **skips dedup and disclosure** — fixtures are re-runnable and never
+audits the copy, and **skips dedup and disclosure** - fixtures are re-runnable and never
 disclosed.
 
 ## Fixtures

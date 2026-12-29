@@ -1,5 +1,5 @@
 ---
-title: "SEO Audit — Fix Reference"
+title: "SEO Audit - Fix Reference"
 description: "Target values and copy-paste markup patterns for every check the SEO auditor runs."
 ---
 
@@ -11,7 +11,7 @@ turn a finding into a specific recommendation.
 ## title
 Target: 30–60 characters, unique per page, primary keyword near the front.
 ```html
-<title>Primary Keyword — Secondary Context | Brand</title>
+<title>Primary Keyword - Secondary Context | Brand</title>
 ```
 
 ## meta_description
@@ -32,13 +32,13 @@ version if duplicates exist). Prevents duplicate-content dilution.
 The most catastrophic on-page issue and the easiest to ship by accident: a
 `noindex` removes the page from Google entirely. It comes from a `<meta name="robots">`
 (or `googlebot`) tag or the `X-Robots-Tag` response header; `none` = `noindex,nofollow`.
-A page in your sitemap that also says `noindex` is a silent, total loss of that page —
+A page in your sitemap that also says `noindex` is a silent, total loss of that page -
 the sitemap advertises it while the tag tells Google to drop it. Fix: remove the
 directive from any page that should rank (it's usually leftover from staging).
 ```html
-<!-- indexable, links followed — the default an ordinary page wants -->
+<!-- indexable, links followed - the default an ordinary page wants -->
 <meta name="robots" content="index, follow">
-<!-- deliberately hidden pages (thank-you, staging) — intentional only -->
+<!-- deliberately hidden pages (thank-you, staging) - intentional only -->
 <meta name="robots" content="noindex, nofollow">
 ```
 
@@ -79,8 +79,8 @@ Controls how the page looks when shared. Set title, description, image, url.
 Add JSON-LD matching the page type (Article, Product, FAQPage, Organization,
 BreadcrumbList). Enables rich results. Validate at search.google.com/test/rich-results.
 The auditor also checks Article-family markup (Article/BlogPosting/NewsArticle/
-TechArticle) for the fields Google needs — `headline`, `author`, `datePublished`
-— and warns when they're missing: present-but-incomplete schema earns no rich
+TechArticle) for the fields Google needs - `headline`, `author`, `datePublished`
+- and warns when they're missing: present-but-incomplete schema earns no rich
 result. Add `dateModified` and `image` too for the best result.
 ```html
 <script type="application/ld+json">
@@ -99,20 +99,20 @@ breaks the padlock. Fix by making the URL protocol-relative or explicitly https.
 
 ## img_dimensions / img_format
 Set explicit `width` and `height` on every `<img>` so the browser reserves space
-before the image loads — the main cause of layout shift (CLS). Serve WebP/AVIF
+before the image loads - the main cause of layout shift (CLS). Serve WebP/AVIF
 instead of JPEG/PNG/GIF for smaller files and faster LCP.
 ```html
 <img src="hero.webp" alt="…" width="1200" height="630">
 ```
 
 ## word_count
-Thin pages (<300 words) often struggle to rank. Depth should match intent —
+Thin pages (<300 words) often struggle to rank. Depth should match intent -
 don't pad; add genuinely useful content.
 
 ## response_time / core_web_vitals
 Targets (75th percentile of real users): LCP < 2.5s, INP < 200ms, CLS < 0.1.
 INP replaced FID in March 2024. The auditor reads **field data** (Chrome UX
-Report p75 — the metric Google's page-experience signal actually uses), preferring
+Report p75 - the metric Google's page-experience signal actually uses), preferring
 page-level, then origin-level; if a URL has too little traffic for field data it
 falls back to the lab Lighthouse score and says so. Common wins: compress and
 lazy-load images, serve modern formats (WebP/AVIF), defer non-critical JS, use a
@@ -149,7 +149,7 @@ title that names *that* page.
 ### canonical_targets
 A canonical pointing at a different URL tells Google to rank that other page
 instead. Legitimate for genuine duplicates (print views, tracked variants);
-a mistake anywhere else, and a silent one — the page simply stops appearing.
+a mistake anywhere else, and a silent one - the page simply stops appearing.
 ```html
 <!-- on /docs -->
 <link rel="canonical" href="https://example.com/docs">
@@ -167,7 +167,7 @@ sitemap is advertising it to crawlers. Fix the page or drop it from the sitemap.
 
 ### sitemap_health
 The sitemap should list only canonical, 200, indexable URLs. This flags sitemap
-entries that **redirect** (they waste crawl budget — list the destination instead)
+entries that **redirect** (they waste crawl budget - list the destination instead)
 or are **`noindex`** (a flat contradiction: the sitemap offers the page for
 indexing while the page tells Google to drop it). Fix the page's directive, or
 remove the URL from the sitemap generator.

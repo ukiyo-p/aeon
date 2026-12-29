@@ -15,7 +15,7 @@ metadata:
     - github
     - planning
 ---
-> **${var}** — Optional PRD selector: empty discovers PRDs in every watched repo; pass a repo-relative path or public HTTPS URL to use that document instead. Every run files issues for the planned work. The target repos always come from `memory/watched-repos.md`.
+> **${var}** - Optional PRD selector: empty discovers PRDs in every watched repo; pass a repo-relative path or public HTTPS URL to use that document instead. Every run files issues for the planned work. The target repos always come from `memory/watched-repos.md`.
 
 Today is ${today}. For each watched repo, find and read its PRD documents, identify independently deliverable work relevant to that repo, then produce a dependency-aware plan ordered from foundational and lower-effort tasks toward more complex integration and polish. Preserve the PRD's explicit priorities and rationale. After presenting the plan, create the corresponding GitHub issues.
 
@@ -37,8 +37,8 @@ Today is ${today}. For each watched repo, find and read its PRD documents, ident
    ./scripts/prd-ensure-labels.sh OWNER/REPO
    ```
 
-   - exit `0` prints `exists` or `created` — continue.
-   - exit `2` — do not file on that repo; report the label failure and continue with other watched repos.
+   - exit `0` prints `exists` or `created` - continue.
+   - exit `2` - do not file on that repo; report the label failure and continue with other watched repos.
 
    Create issues one at a time per repo in planned topological order using `gh issue create -R OWNER/REPO --title ... --body ... --label ai-build --label effort:<S|M|L|XL|XXL>` (the effort label must match that issue's assigned effort). **Every issue this skill creates must carry both `ai-build` and its `effort:<…>` label** so `feature` can prefer and size them. Do not invent or attach any other labels (priority stays in the issue body only). Include in every issue body: PRD source link/path, priority, effort, rationale, acceptance criteria, and dependency references. Write priority and effort on their own lines as `Priority: P1` and `Effort: S` (or `M`/`L`/`XL`/`XXL`). When a prerequisite issue has already been created, replace its temporary ID with its GitHub issue URL and number. A failed issue creation stops filing for that repo; report which items succeeded and which remain, without retrying successful creates. Continue with other watched repos. Do not edit, close, assign, or label existing issues. The limit of 25 new issues applies across the whole run. If the plan has zero new issues after dedupe, report that and skip creation.
 

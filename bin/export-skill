@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# export-skill — Package a single skill for standalone use
+# export-skill - Package a single skill for standalone use
 #
 # Usage:
 #   bin/export-skill <skill-name>                    Package to ./exports/<skill-name>/

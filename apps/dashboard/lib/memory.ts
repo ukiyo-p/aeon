@@ -35,7 +35,7 @@ export async function readMemoryIndex(): Promise<string | null> {
   }
 }
 
-// Shared scaffolding for the topic/log/issue readers and listers below — the
+// Shared scaffolding for the topic/log/issue readers and listers below - the
 // three of each differ only in directory, filename pattern, and result shape.
 
 // Read one memory file's content + mtime; null if absent, unreadable, or the

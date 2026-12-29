@@ -7,7 +7,7 @@ metadata:
   tags:
     - meta
 ---
-> **${var}** — Mode selector, optionally with a focus area, as `mode` or `mode:focus`.
+> **${var}** - Mode selector, optionally with a focus area, as `mode` or `mode:focus`.
 > - **empty** or **`improve`** → improve mode: find and fix the highest-impact issue from recent logs, then propose + apply the fix via PR (default).
 > - **`improve:<area>`** (or a bare area like `notifications`) → improve mode focused on that specific area (e.g. `heartbeat`, `notifications`, `memory`).
 > - **`audit`** → audit mode: review what the agent did, what failed, and what to improve; save a full review and apply safe, obvious fixes directly.
@@ -16,7 +16,7 @@ metadata:
 ## Setup (both modes)
 
 Parse `${var}` into a **mode** and an optional **focus area**:
-- Split on the first `:` — the part before is the mode, the part after is the focus.
+- Split on the first `:` - the part before is the mode, the part after is the focus.
 - If the mode is `audit` → run the **Mode: audit** branch below (focus = optional area to concentrate the review on).
 - If the mode is `improve` or empty → run the **Mode: improve** branch below (focus = optional area to fix).
 - If the token is neither keyword but non-empty (e.g. `notifications`) → treat it as **improve** mode with the whole `${var}` as the focus area (backward compatibility).
@@ -42,7 +42,7 @@ Improve the agent itself based on recent performance. **ONE change per run.**
    It prints OPEN_PRS. If there are already 3+ open improvement PRs, log "self-improve: 3+ open PRs, waiting for review" and exit. Don't create more debt.
 
 2. **Identify what to improve.** If the focus area is empty, scan for issues:
-   - Read `memory/logs/` from last 2 days — look for:
+   - Read `memory/logs/` from last 2 days - look for:
      - Skills that failed or produced low-quality output
      - Errors, timeouts, "zero output", rate limiting
      - Notifications that didn't send or were truncated
@@ -97,7 +97,7 @@ Improve the agent itself based on recent performance. **ONE change per run.**
    ```bash
    gh pr create --title "fix: [short description]" \
      --body "## Problem
-   [What was failing or degraded — cite specific log entries or error messages]
+   [What was failing or degraded - cite specific log entries or error messages]
 
    ## Fix
    [What was changed and why]
@@ -120,7 +120,7 @@ Improve the agent itself based on recent performance. **ONE change per run.**
 - ONE fix per run. Don't bundle unrelated changes.
 - Smallest viable fix. A one-line prompt tweak > a full rewrite.
 - If you can't find anything to improve, that's fine. Log "self-improve: everything looks healthy" and exit.
-- Never modify workflow files (.github/workflows/) — only skill files, CLAUDE.md, and diel-cloud.yml.
+- Never modify workflow files (.github/workflows/) - only skill files, CLAUDE.md, and diel-cloud.yml.
 - Don't create circular improvements (e.g. don't improve self-improve).
 
 ---
@@ -134,9 +134,9 @@ Audit what the agent did, what failed, and what to improve. Produce a full revie
 Read `memory/MEMORY.md` for context and goals. Read ALL `memory/logs/` entries from the last 7 days.
 
 1. **Audit quality of outputs:**
-   - Read recent articles in `output/articles/` — are they substantive or formulaic?
-   - Check recent notifications in logs — were they useful or noisy?
-   - Review any PR comments posted — were they actionable?
+   - Read recent articles in `output/articles/` - are they substantive or formulaic?
+   - Check recent notifications in logs - were they useful or noisy?
+   - Review any PR comments posted - were they actionable?
 2. **Audit reliability:**
    - How many skills ran vs expected?
    - Any repeated errors or patterns of failure?
@@ -194,6 +194,6 @@ For **audit** mode:
 
 ## Network note
 
-Write mode. Both branches touch the repo (improve opens a PR via `git`/`gh`; audit writes `output/articles/self-review-${today}.md` and may prune `MEMORY.md`/`feeds.yml`). For the GitHub API, use the `gh` CLI (`gh pr list`, `gh pr create`) — it handles auth internally, so no `$SECRET` ever touches the command line (a bare secret on the line is what the Bash permission layer refuses; there is no network sandbox). No pre-fetch or post-process side-channel is needed.
+Write mode. Both branches touch the repo (improve opens a PR via `git`/`gh`; audit writes `output/articles/self-review-${today}.md` and may prune `MEMORY.md`/`feeds.yml`). For the GitHub API, use the `gh` CLI (`gh pr list`, `gh pr create`) - it handles auth internally, so no `$SECRET` ever touches the command line (a bare secret on the line is what the Bash permission layer refuses; there is no network sandbox). No pre-fetch or post-process side-channel is needed.
 
 **Shell shape.** Each Bash call is one allowed command (pipes are fine). The run refuses a call that sets a variable (`OPEN_PRS=$(gh pr list ...)`, a `DRYRUN_VERDICT=... ` prefix), starts with `bash`, or joins commands with `;`, `&&` or `||`, and each refusal costs a model turn. So run the PR count as a bare `gh pr list` call and read the number it prints, run the dry-run gate as one `./scripts/dry-run.sh run <SKILL>` call with the skill name written in literally, and run each `git` step as its own call.

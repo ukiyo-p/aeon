@@ -11,7 +11,7 @@ run-name: "scheduler: cron"
 # GitHub drops many schedule ticks, more so at busy minutes (:00/:15/:30/:45),
 # so the cron runs every 30 min at off-peak minutes. An external uptime pinger
 # may POST a `cron-tick` repository_dispatch to catch up missed slots (the debt
-# model below makes that safe — a slot can't double-fire). messages.yml also
+# model below makes that safe - a slot can't double-fire). messages.yml also
 # listens to schedule + cron-tick to drive its poller; the two never overlap
 # because each workflow owns a disjoint step.
 on:
@@ -117,12 +117,12 @@ jobs:
 
           # --- Load cron state ---
           # Issues-as-state (hardening §3) tri-state, matching diel-cloud.yml/chain-runner:
-          #   file (DEFAULT) — self-contained: commit cron-state.json only, no Issue
+          #   file (DEFAULT) - self-contained: commit cron-state.json only, no Issue
           #                    reads/writes. Best for fork-and-forget; the debt model
           #                    self-heals the rare commit race (a lost write re-fires).
-          #   dual           — opt-in: file authoritative, but ALSO mirror each dispatch
+          #   dual           - opt-in: file authoritative, but ALSO mirror each dispatch
           #                    to the pinned Issue so the ledger builds up for a later flip.
-          #   issues         — the Issue is source of truth: fold it into the file before
+          #   issues         - the Issue is source of truth: fold it into the file before
           #                    reading, append dispatches, and skip the file commit.
           STATE_FILE="memory/cron-state.json"
           BACKEND="${STATE_BACKEND:-file}"
@@ -372,7 +372,7 @@ jobs:
               READY+=("$SKILL")
             done
             if [ "${#READY[@]}" -eq 0 ]; then
-              echo "::warning::Dependency cycle blocks ordering for ${BLOCKED[*]} — keeping config order"
+              echo "::warning::Dependency cycle blocks ordering for ${BLOCKED[*]} - keeping config order"
               ORDERED+=("${BLOCKED[@]}")
               break
             fi
@@ -422,7 +422,7 @@ jobs:
                 [ -n "$s" ] && CHAIN_COVERED_SKILLS+=("$s")
               done
             else
-              echo "::warning::chain dispatch failed for $CH — leaving state untouched so the next tick retries"
+              echo "::warning::chain dispatch failed for $CH - leaving state untouched so the next tick retries"
             fi
             sleep 1
           done
@@ -567,13 +567,13 @@ jobs:
 
             # Stamp state ONLY for a dispatch GitHub actually accepted. A rejected
             # one (e.g. secondary rate limit during a burst) leaves state untouched,
-            # so the next tick still sees the slot owed and retries — instead of the
+            # so the next tick still sees the slot owed and retries - instead of the
             # old behaviour that stamped "dispatched" regardless and let the dedup
             # window bury a silent drop.
             if [ "$DISPATCH_OK" = "true" ]; then
               stamp "$SKILL" "${REACTIVE_SOURCE[$SKILL]:-}"
             else
-              echo "::warning::dispatch failed for $SKILL — leaving cron state untouched so the next tick retries"
+              echo "::warning::dispatch failed for $SKILL - leaving cron state untouched so the next tick retries"
             fi
 
             # Spacer against the workflow_dispatch secondary rate limit; kept short
@@ -585,7 +585,7 @@ jobs:
           mkdir -p memory
           if [ "$BACKEND" = "issues" ]; then
             # Issues mode: the pinned Issue is source of truth and the dispatches were
-            # appended above. The file is a dropped projection — discard any working-
+            # appended above. The file is a dropped projection - discard any working-
             # tree change so the churn-free end state isn't committed.
             git checkout -- "$STATE_FILE" 2>/dev/null || rm -f "$STATE_FILE"
             echo "issues mode: dispatches appended to the Issue; not committing cron-state.json"

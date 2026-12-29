@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# notify-deliver.sh — Phase 2 (#912) delivery half of ./notify.
+# notify-deliver.sh - Phase 2 (#912) delivery half of ./notify.
 #
 # Reads ONE structured queue payload (written by scripts/notify.sh, the queue-writer)
 # and delivers it to every configured channel. THIS is the only place channel tokens
 # are consumed: it runs in the post-run "Send pending notifications" workflow step,
 # whose per-step env binds TELEGRAM_*/DISCORD_*/SLACK_*/BUZZ_*/RESEND_*/NOTIFY_EMAIL_*.
 # The skill's own Run-step env no longer carries them (see diel-cloud.yml), so a skill can
-# only ask for a message — never read the credential that sends it.
+# only ask for a message - never read the credential that sends it.
 #
 #   scripts/notify-deliver.sh <payload.json>
 #
@@ -23,7 +23,7 @@
 #
 # NOTIFY_DRY_RUN=1 records the Telegram payload to notify-queue/tg-payload.jsonl, the
 # Slack payloads to slack-payload.jsonl and the Buzz chunks to buzz-payload.txt instead
-# of sending — no network. Used by tests.
+# of sending - no network. Used by tests.
 # Telegram reply-to-previous (default on): a skill's send quotes that skill's last
 # Telegram message via reply_to_message_id + allow_sending_without_reply. Ledger:
 # memory/telegram-threads/<skill>.json ({chat_id, message_id}). Off:
@@ -61,7 +61,7 @@ REPLY_MARKUP=$(jq -c '.reply_markup // null' "$PAYLOAD")
 [ -z "$REPLY_MARKUP" ] && REPLY_MARKUP="null"
 
 SKILL_NAME="${SKILL_FROM_JSON:-${SKILL_NAME:-}}"
-# audit.sh attributes the record to $DIELCLOUD_SKILL/$SKILL — carry the skill through
+# audit.sh attributes the record to $DIELCLOUD_SKILL/$SKILL - carry the skill through
 # (legacy AEON_SKILL too, for readers still on the old name).
 [ -n "$SKILL_NAME" ] && export DIELCLOUD_SKILL="$SKILL_NAME" AEON_SKILL="$SKILL_NAME"
 
@@ -69,7 +69,7 @@ SKILL_NAME="${SKILL_FROM_JSON:-${SKILL_NAME:-}}"
 DELIVERED_HASHES="$PENDING_DIR/notify-delivered-hashes"
 touch "$DELIVERED_HASHES" 2>/dev/null || true
 if [ -n "$HASH" ] && grep -qxF "$HASH" "$DELIVERED_HASHES" 2>/dev/null; then
-  echo "notify-deliver: already delivered (${HASH:0:8}) — skipping $(basename "$PAYLOAD")" >&2
+  echo "notify-deliver: already delivered (${HASH:0:8}) - skipping $(basename "$PAYLOAD")" >&2
   exit 0
 fi
 
@@ -230,7 +230,7 @@ if [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
   [ -n "$TG_LAST_MID" ] && _tg_save_mid "$TG_LAST_MID"
 fi
 
-# --- Discord — rich embeds, one POST per embed ------------------------------
+# --- Discord - rich embeds, one POST per embed ------------------------------
 if [ -n "${DISCORD_WEBHOOK_URL:-}" ]; then
   DISCORD_PAYLOADS=$(printf '%s' "$MSG" | python3 "$FMT" discord --title "$TITLE" --severity "$SEVERITY" || true)
   while IFS= read -r DC_PAYLOAD; do
@@ -241,7 +241,7 @@ if [ -n "${DISCORD_WEBHOOK_URL:-}" ]; then
   done <<< "$DISCORD_PAYLOADS"
 fi
 
-# --- Slack — Block Kit rich text, one POST per message ----------------------
+# --- Slack - Block Kit rich text, one POST per message ----------------------
 if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
   # Add the workflow URL only to the generic skill-run failure notification.
   SLACK_MSG="$MSG"
@@ -263,7 +263,7 @@ if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
   done <<< "$SLACK_PAYLOADS"
 fi
 
-# --- Buzz — signed Nostr publish via the buzz CLI (skips cleanly if absent) --
+# --- Buzz - signed Nostr publish via the buzz CLI (skips cleanly if absent) --
 if { command -v buzz >/dev/null 2>&1 || [ "${NOTIFY_DRY_RUN:-}" = "1" ]; } \
    && [ -n "${BUZZ_PRIVATE_KEY:-}" ] && [ -n "${BUZZ_CHANNEL_ID:-}" ]; then
   BUZZ_CHUNKS_B64=$(printf '%s' "$MSG" | python3 "$FMT" buzz --title "$TITLE" --severity "$SEVERITY" || true)
@@ -324,7 +324,7 @@ fi
 
 # Audit trail (no-op unless DIELCLOUD_AUDIT_LOG or AEON_AUDIT_LOG is set; see scripts/audit.sh). One record
 # per delivered payload listing which channels were configured + whether any send
-# succeeded. Channel token VALUES never reach the record — audit.sh redacts, and we
+# succeeded. Channel token VALUES never reach the record - audit.sh redacts, and we
 # pass NAMES only.
 if [ -n "${DIELCLOUD_AUDIT_LOG:-${AEON_AUDIT_LOG:-}}" ]; then
   _AUDIT=""

@@ -7,7 +7,7 @@ node_modules/
 test/diel-cloud/
 test/aeon/
 
-# local secrets for the container / act runs — NEVER commit
+# local secrets for the container / act runs - NEVER commit
 .secrets
 *.secrets
 test/act/.secrets

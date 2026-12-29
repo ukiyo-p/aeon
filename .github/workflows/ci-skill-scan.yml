@@ -4,7 +4,7 @@ name: ci-skill-scan
 # every SKILL.md and the files a skill ships, and flags operational sinks
 # (reverse shells, rm -rf, curl|sh, exfil), prompt injection, and hidden-Unicode
 # payloads. It is fully tested (scripts/tests/test_skill_scan_*.sh) but until now
-# nothing ran it in CI and its findings never reached a reviewer — the skill
+# nothing ran it in CI and its findings never reached a reviewer - the skill
 # integrity gate uses a third-party action, not this scanner.
 #
 # This workflow runs the scanner in its SARIF mode and uploads the result to the

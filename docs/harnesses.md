@@ -1,9 +1,9 @@
 ---
-title: Harnesses — advanced behavior
+title: Harnesses - advanced behavior
 description: Deep reference for Diel Cloud's harness axis (the twelve agent CLIs behind one run-harness contract) - token accounting, capability-mode mapping, MCP, and per-surface harness selection.
 ---
 
-# Harnesses — advanced behavior
+# Harnesses - advanced behavior
 
 The **harness** is the coding-agent CLI that runs your skills. The README's
 [harnesses](../.github/README.md#support-twelve-harnesses-claude-grok-codex-pi-vibe-kimi-fx-cursor-hermes-droid-qwen-cmd)
@@ -21,7 +21,7 @@ Ten more harnesses are selectable in the dashboard's harness dropdown and the
 [fx.sh](https://fx.sh), a minimal native Zig coding agent), **cursor** (Cursor
 CLI), **hermes** (Nous Research Hermes Agent), **droid** (Factory's Droid
 CLI), **qwen** (Alibaba's Qwen Code CLI on a Qwen Token Plan), and **cmd**
-(Command Code / [commandcode.ai](https://commandcode.ai) — the CLI behind the
+(Command Code / [commandcode.ai](https://commandcode.ai) - the CLI behind the
 Command Go/GOAT/Pro/Max plans). Like `claude` and `grok`,
 they run through [`harness-adapter`](../harness-adapter/)'s `run-harness`, which
 wraps each CLI in the same Claude-Code-shaped `{result, usage, session_id}`
@@ -69,11 +69,11 @@ OpenRouter records as `session_id`, so Diel Cloud's own traffic splits from othe
 attribution: group by `session_id` and keep values starting with `diel-cloud:`. Forks can set
 `OPENROUTER_SESSION_ID`; the value is cut to 256 characters from `[A-Za-z0-9._:-]`.
 
-### Native auth — run on your own provider account
+### Native auth - run on your own provider account
 
 OpenRouter is the shared fallback; each harness can also run on its **own**
 provider, the same way `grok` runs on your X-account session. Two have real
-login flows captured for CI (the exact `GROK_CREDENTIALS` pattern — drive the
+login flows captured for CI (the exact `GROK_CREDENTIALS` pattern - drive the
 login locally, store the session as a repo secret, restore it on the runner):
 
 | harness | native auth | how to set it |
@@ -145,22 +145,22 @@ or the local dashboard, and `./diel-cloud init`, walk you through the same list;
 | `vibe` | 1. `MISTRAL_API_KEY` - Mistral API key (API key; [get](https://console.mistral.ai/api-keys), `./diel-cloud auth --harness vibe --key <key>`)<br>2. `ORCAROUTER_API_KEY` - OrcaRouter key (API key; [get](https://docs.orcarouter.ai/getting-started/get-api-key), `./diel-cloud secrets set ORCAROUTER_API_KEY --stdin`)<br>3. `OPENROUTER_API_KEY` - OpenRouter key (one key covers most harnesses) (API key; [get](https://openrouter.ai/settings/keys), `./diel-cloud secrets set OPENROUTER_API_KEY --stdin`) | `mistralai/mistral-medium-3-5` |
 
 Notes: `GROK_CREDENTIALS` needs `GH_GLOBAL` (or the optional `GH_SECRETS_PAT`) to save its
-rotating refresh token after each run (see Token accounting below) — in App mode `GH_GLOBAL`
+rotating refresh token after each run (see Token accounting below) - in App mode `GH_GLOBAL`
 is not ambient, so the writeback needs `GH_SECRETS_PAT` once the PAT secret is removed. `cursor`, `fx`,
 `droid`, `qwen` and `cmd` have no OpenRouter fallback; with no key `cursor`, `droid`, `qwen` and `cmd`
 report `AUTH_MODE=none` and stop at install.
 
 
-**`fx` breaks the "OpenRouter last" rule above** — it's the one harness with no
+**`fx` breaks the "OpenRouter last" rule above** - it's the one harness with no
 OpenRouter fallback at all (confirmed: fx has no OpenRouter integration
 anywhere in its own docs). `install-harness.sh` fails closed at the *Install
 harness CLI* step with a named error if neither `AI_GATEWAY_API_KEY` nor
 `VERCEL_OIDC_TOKEN` is set, rather than staging a CLI that's guaranteed to fail
 later inside the actual run.
 
-The full deployment runbook — the added/modified workflow steps, per-harness
+The full deployment runbook - the added/modified workflow steps, per-harness
 install and config, runner gotchas (AppArmor, the codex pin), and the measured
-reasons `opencode`/`copilot`/`agy` are excluded — is
+reasons `opencode`/`copilot`/`agy` are excluded - is
 [`harness-adapter/docs/integration.md`](../harness-adapter/docs/integration.md).
 
 ### Command Code (`cmd`) setup
@@ -174,7 +174,7 @@ Go plan and every higher plan use the same CLI and key.
 2. Select it with `harness: cmd` in `diel-cloud.yml`, `harness: "cmd"` on one
    skill entry, or the `harness` input of a manual run.
 3. Optionally pick a model. Use the full Command Code catalog id (provider
-   prefix included) — e.g. `deepseek/deepseek-v4.1-flash` (default),
+   prefix included) - e.g. `deepseek/deepseek-v4.1-flash` (default),
    `deepseek/deepseek-v4-pro`, or `z-ai/glm-5.3-flash`. Do not pin the short name
    after the `/`. Any other id from `command-code --list-models` works through
    `model:` or `vars.HARNESS_MODEL` when your plan includes it. If the CLI does
@@ -188,7 +188,7 @@ that run. Reaching the `--max-turns` limit (100 by default) fails the run.
 ## Verification status
 
 The original six harnesses (`claude`, `grok`, `codex`, `pi`, `vibe`, `kimi`) were verified end-to-end through `run-harness` on **2026-07-22**
-— each dispatched live on GitHub Actions, exercising auth, read-only enforcement,
+- each dispatched live on GitHub Actions, exercising auth, read-only enforcement,
 token accounting, and the post-run health scorer:
 
 | harness | auth as-tested | read-only enforcement | token usage | live result |
@@ -198,15 +198,15 @@ token accounting, and the post-run health scorer:
 | `codex` | OpenRouter (`OPENROUTER_API_KEY`) | wrapper OS sandbox (codex's own sandbox off in read-only to avoid nesting) | real | 5/5 on `gpt-5-mini`, real fetch verified |
 | `pi` | OpenRouter | wrapper OS sandbox | real | 5/5 on `gpt-5-mini` |
 | `vibe` | OpenRouter | wrapper sandbox + `--disabled-tools write_file,edit` | char/4 estimate | 4/5 on `gpt-5-mini` |
-| `kimi` | OpenRouter | wrapper OS sandbox (its only read-only guard) | char/4 estimate | Kimi K3 5/5, K2.5 & K2.7-code 4/5 — slates verified real |
+| `kimi` | OpenRouter | wrapper OS sandbox (its only read-only guard) | char/4 estimate | Kimi K3 5/5, K2.5 & K2.7-code 4/5 - slates verified real |
 
 Notes from the sweep:
 
 - **Model matters for the score.** `pi`/`vibe` scored 2/5 on `gpt-5-nano` (the model
-  punted / truncated) but 5/5 and 4/5 on `gpt-5-mini` — the harness scoring path is
+  punted / truncated) but 5/5 and 4/5 on `gpt-5-mini` - the harness scoring path is
   sound; nano was just too weak for the task.
 - **Auth precedence is a trap.** codex resolves `CODEX_AUTH` → `OPENAI_API_KEY` →
-  OpenRouter and grok resolves `GROK_CREDENTIALS` → `XAI_API_KEY`, **native-first** —
+  OpenRouter and grok resolves `GROK_CREDENTIALS` → `XAI_API_KEY`, **native-first** -
   so a stale or quota-dead native secret keeps failing even when a working fallback
   is present. Delete the native secret to fall through. Deleting `CODEX_AUTH` is also
   how you pin a cheap model: the OpenRouter path forwards `-f model=openai/gpt-5-*`,
@@ -221,7 +221,7 @@ Notes from the sweep:
 Fixes shipped during the sweep: harness unification through `run-harness` (#2),
 codex read-only inline notify (#4), keep-substance-in-stdout guidance (#5),
 kimi/vibe token estimate (#6), grok scorer fallback to `grok-4.5` (#7), and
-codex read-only under the wrapper sandbox so fetches work (#14 — its native
+codex read-only under the wrapper sandbox so fetches work (#14 - its native
 `--sandbox read-only` was also blocking the network).
 
 **`fx` was added later and was not part of the 2026-07-22 sweep above.** It's
@@ -230,7 +230,7 @@ missing-credential path, the `mcpServers` → fx's `mcp.json` shape translation,
 `FX_MODEL`/`FX_MAX_AGENT_STEPS` env resolution, and the full success/failure
 envelope paths (with a stubbed `fx` recording real argv) all pass. What it has
 **not** had is a live dispatch on GitHub Actions with a real
-`AI_GATEWAY_API_KEY` and a real model call — I don't have that credential to
+`AI_GATEWAY_API_KEY` and a real model call - I don't have that credential to
 test with. Treat it as "should work, mechanically verified end-to-end short of
 a real model call" rather than "verified live" like the other six.
 
@@ -241,7 +241,7 @@ verified locally against a stubbed `qwen` binary recording real argv
 override), the JSON-array result parsing, usage/session extraction, the
 schema prompt-shim with one retry, `--yolo` write-mode gating, the scratch-HOME
 isolation and the `settings.json` MCP mirror all pass. What it has **not** had
-is a live run with a real `QWEN_API_KEY` — that credential was not available on
+is a live run with a real `QWEN_API_KEY` - that credential was not available on
 the machine where the adapter was built. Treat it as "should work, mechanically
 verified end-to-end short of a real model call", like `fx`.
 
@@ -258,7 +258,7 @@ exposes differs:
 
 - **claude, grok, codex, pi** report **real** usage. grok's adapter uses
   `--output-format streaming-json`, whose terminal `{"type":"end"}` event carries
-  input/output/cache tokens + cost (`harness-adapter/adapters/grok.sh`) — the older
+  input/output/cache tokens + cost (`harness-adapter/adapters/grok.sh`) - the older
   `scripts/run-grok.sh` plain-`json` path reported 0, but the unified adapter does
   not.
 - **cmd** reports real usage on the final NDJSON `result` line. Its
@@ -268,9 +268,9 @@ exposes differs:
   it, so the adapter makes a second call, `fx session <session_id> --json`, to
   pull `input_tokens`/`output_tokens`/`cache_read_tokens`/`total_cost` once the
   first call succeeds. If that second call fails for any reason, the run still
-  succeeds with its real output — usage just reports as `0/0/0/0` for that run
+  succeeds with its real output - usage just reports as `0/0/0/0` for that run
   rather than failing the whole thing over a usage lookup.
-- **kimi** exposes **no** usage field (its `stream-json` carries none — verified
+- **kimi** exposes **no** usage field (its `stream-json` carries none - verified
   live), so its adapter falls back to a transparent `char/4` **estimate** of the
   assembled input + result rather than a misleading `0/0/0`; real counts always
   win if a future build emits them.
@@ -282,7 +282,7 @@ exposes differs:
   export or a run that failed before any model call (`"usage": null`). Cost is
   forwarded only when vibe actually measured one: a model config that omits
   `input_price`/`output_price` has them defaulted to `0.0`, so aeon's staged
-  OpenRouter config reports `cost_usd: 0.0` — *unpriced*, not *free* — and the
+  OpenRouter config reports `cost_usd: 0.0` - *unpriced*, not *free* - and the
   adapter drops it rather than publish `$0.00` for every run.
 
 The captured OAuth sessions (grok's `GROK_CREDENTIALS`, codex's `CODEX_AUTH`) rotate
@@ -307,7 +307,7 @@ token - so for high parallelism refresh centrally on a schedule so exactly one r
 mints and persists per interval. codex's `CODEX_AUTH` just expires (no auto-persist
 yet) - re-capture via **Connect ChatGPT** or use the OpenAI key.
 
-## Capability mode carries over — but not the way you'd guess
+## Capability mode carries over - but not the way you'd guess
 
 A `mode: read-only` skill is read-only on grok, same as on Claude Code. The
 mechanism is different, and the difference matters if you are reasoning about
@@ -316,20 +316,20 @@ blast radius.
 Grok is the one harness that **cannot** be gated by an allowlist. Headless grok
 aborts the entire turn on a denied tool (`stopReason=Cancelled`, empty or partial
 output) instead of degrading the way Claude does, and skills are authored for
-Claude Code — they reach for tools no allowlist predicted. So
+Claude Code - they reach for tools no allowlist predicted. So
 `harness-adapter/adapters/grok.sh` runs `--permission-mode bypassPermissions`
 with **no** `--allow` and **no** `--deny` rules, deliberately. Grok's own
 `--sandbox read-only` is no help either: on grok 0.2.101 it is silently ignored
 (writes still land) and it nest-conflicts with the wrapper sandbox.
 
 What actually enforces read-only is the dispatcher's OS sandbox
-(`harness-adapter/lib/sandbox.sh`) — `bwrap --ro-bind` write-locks the workspace
-for the whole run, network open — plus the workflow's post-run revert as
+(`harness-adapter/lib/sandbox.sh`) - `bwrap --ro-bind` write-locks the workspace
+for the whole run, network open - plus the workflow's post-run revert as
 defense-in-depth. That is the same enforcement every other harness gets, grok
 included. See [CAPABILITIES.md](CAPABILITIES.md#runtime-enforcement-the-mode-write-tier)
 for the three layers and which one is load-bearing.
 
-Grok Build has no free tier — it needs a SuperGrok / X Premium+ subscription
+Grok Build has no free tier - it needs a SuperGrok / X Premium+ subscription
 (OAuth) or xAI API credits (`XAI_API_KEY`).
 
 ## Standing instructions
@@ -345,23 +345,23 @@ the manual is never double-loaded. Regenerate with
 `node scripts/gen-agents-md.js` after editing `CLAUDE.md` or `STRATEGY.md`
 (`--check` verifies it in CI).
 
-## MCP on grok — and the `--trust` gate
+## MCP on grok - and the `--trust` gate
 
 Grok discovers the project `.mcp.json` natively (walking cwd→git-root) and
-expands `${VAR}` from the environment **itself** — the same secrets the
-workflow's MCP preflight resolves — so no `--mcp-config` flag and no schema
+expands `${VAR}` from the environment **itself** - the same secrets the
+workflow's MCP preflight resolves - so no `--mcp-config` flag and no schema
 translation is needed. (Verified directly: a `Bearer ${TOKEN}` header arrives at
 the server fully expanded.) `harness-adapter/adapters/grok.sh` adds two things:
 
 - one `--allow 'MCPTool(<server>__*)'` per server, so the model can actually call
-  the tools — MCP tools aren't auto-approved under a headless run;
+  the tools - MCP tools aren't auto-approved under a headless run;
 - **`--trust`**, without which none of the above ever happens.
 
 **Folder trust is the whole ballgame on CI.** Grok gates every repo-local
 (project-scoped) MCP server behind its folder-trust store
 (`~/.grok/trusted_folders.toml`, the same gate that governs project hooks and
-LSP). A runner checks the repo out into a path that has never been trusted — on
-every single run — so without `--trust` the server is silently never started and
+LSP). A runner checks the repo out into a path that has never been trusted - on
+every single run - so without `--trust` the server is silently never started and
 no `mcp__<server>__*` tool exists.
 
 The failure gives you almost nothing to go on: the run does **not** fail. The
@@ -377,10 +377,10 @@ glim (http: https://glim.sh/mcp)
 `--trust` is passed only when an MCP config is in play, so a non-MCP run keeps the
 default untrusted posture. The flag is hidden on `grok --help` but accepted.
 (`GROK_FOLDER_TRUST=0` disables the gate wholesale, but it ungates project hooks
-along with MCP — prefer the scoped flag.)
+along with MCP - prefer the scoped flag.)
 
 This is applied by `harness-adapter/adapters/grok.sh`, which every surface now
-goes through — see [one run path](#newer-grok-knobs-opt-in-per-skill) below.
+goes through - see [one run path](#newer-grok-knobs-opt-in-per-skill) below.
 
 Trusting is sound here: the folder is the operator's own checked-out repo, which
 the harness is already executing as the agent's workspace.
@@ -390,7 +390,7 @@ the harness is already executing as the agent's workspace.
 `.mcp.json` applies.)
 
 **Other harnesses.** MCP is not grok-only: `claude`, `codex`, `vibe` and `kimi`
-all call live MCP tools too (codex and kimi needed their own dispatcher fixes —
+all call live MCP tools too (codex and kimi needed their own dispatcher fixes -
 see the [harness-adapter README](../harness-adapter/README.md#the-twelve-harnesses)).
 `pi` joined them with its built-in MCP support (0.99+): the adapter translates
 `.mcp.json` into pi's `mcp.json` inside a temp `PI_CODING_AGENT_DIR` (the user's
@@ -405,7 +405,7 @@ on. See footnote 9 in the
 
 ## Newer grok knobs (opt-in per skill)
 
-A skill's `SKILL.md` frontmatter can shape the grok run — ignored by the Claude
+A skill's `SKILL.md` frontmatter can shape the grok run - ignored by the Claude
 harness:
 
 ```yaml
@@ -434,8 +434,8 @@ now ignores those two keys with a notice and always runs with `--no-subagents`.
 These knobs are read by `harness-adapter/adapters/grok.sh`, ported from
 `run-grok.sh` §3c.
 
-**There is exactly one run path.** Every surface that runs a skill or a reply —
-scheduled and manual runs, the scorer, inbound messages, the local MCP server —
+**There is exactly one run path.** Every surface that runs a skill or a reply -
+scheduled and manual runs, the scorer, inbound messages, the local MCP server -
 goes through `run-harness`. `scripts/run-grok.sh` is now **setup-only**: it
 installs the pinned grok CLI and stages/refreshes `GROK_CREDENTIALS` (§2b), and
 callers invoke it as `run-grok.sh setup`.
@@ -443,7 +443,7 @@ callers invoke it as `run-grok.sh setup`.
 That consolidation is deliberate. `messages.yml` and `apps/mcp-server` used to
 call `run-grok.sh` directly and so bypassed the adapter, which is how grok's MCP
 folder-trust gate stayed broken on those two surfaces after it was fixed for
-skill runs — a fix landed in one path and silently didn't reach the other. With
+skill runs - a fix landed in one path and silently didn't reach the other. With
 one path, an adapter-level fix reaches every surface by construction.
 
 **Structured output** is `run-harness --json-schema`, on every harness (native on
@@ -457,35 +457,35 @@ harnesses.)
 `messages.yml` (inbound messages) share the same two scripts, so a repo answers
 messages on the harness it runs skills on:
 
-- **`scripts/resolve-harness.sh`** — decides `HARNESS` / `AUTH_MODE` /
+- **`scripts/resolve-harness.sh`** - decides `HARNESS` / `AUTH_MODE` /
   `HARNESS_MODEL` / `MODEL_ARG` and prints them as `KEY=VALUE` lines. Pass a
   skill name to pick up per-skill `harness:`/`model:` overrides; omit it (as
   `messages.yml` does) and the repo-global keys decide.
-- **`scripts/install-harness.sh`** — stages that harness's CLI and provider auth.
+- **`scripts/install-harness.sh`** - stages that harness's CLI and provider auth.
 
 Each workflow still declares its own `env:` block, because `secrets.*` only
-resolves inside a workflow — but the logic is shared, which is the half that
+resolves inside a workflow - but the logic is shared, which is the half that
 drifted before. `messages.yml` used to carry a second, weaker copy that knew only
 claude and grok, so a repo on codex/pi/vibe/kimi had its messages answered on
 claude with a `::warning::`. The local MCP server (`apps/mcp-server`) resolves all twelve but expects the CLI to already be installed on your machine.
 
 ## Every entry point runs on either harness
 
-The harness split isn't just the scheduled skill run — it's wired through every
+The harness split isn't just the scheduled skill run - it's wired through every
 surface that launches the agent, so a grok-only fork (no Claude credentials)
 behaves identically everywhere. All of them dispatch through `run-harness`:
 
 | Surface | How grok is selected | Notes |
 |---------|---------------------|-------|
 | Scheduled / manual skill run (`diel-cloud.yml`) | dispatch **Harness** input → per-skill `harness:` → global `harness:` → `claude` | full flags + MCP + scorer |
-| Skill chains (`chain-runner.yml`) | inherits — each step dispatches `diel-cloud.yml`, which resolves per-skill/global | |
+| Skill chains (`chain-runner.yml`) | inherits - each step dispatches `diel-cloud.yml`, which resolves per-skill/global | |
 | Inbound messages (`messages.yml`, Telegram/Discord/Slack) | global `harness:` in `diel-cloud.yml` | conversational reply in write mode; the resolved harness's CLI is staged here (all twelve), same as skill runs |
 | Local MCP server (`apps/mcp-server`) | `DIELCLOUD_HARNESS` env → global `harness:` | `resolveHarness()` in `skill-executor.ts`; resolves all twelve, expects the CLI installed locally |
 | Webhook (`apps/webhook`) | relay only → dispatches `messages.yml` | harness-agnostic |
 | Post-run quality scorer (`diel-cloud.yml`) | scores through the same harness the skill ran on | |
 
 Two surfaces stay Claude-only **by design**: the **AI gateway**
-(`scripts/llm-gateway.sh`) only reshapes the model behind Claude Code — grok has
-its own auth and bypasses it — and the **json-render feed** (`notify-jsonrender`)
+(`scripts/llm-gateway.sh`) only reshapes the model behind Claude Code - grok has
+its own auth and bypasses it - and the **json-render feed** (`notify-jsonrender`)
 renders via `claude -p` and is skipped on grok (the feed is a display nicety;
 skill output, memory, and notifications are unaffected).

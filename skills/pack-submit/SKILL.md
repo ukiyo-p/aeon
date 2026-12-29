@@ -18,16 +18,16 @@ metadata:
     - sends_notifications
 ---
 
-> **${var}** — The local skill to publish as a community pack: a skill **slug** (a directory name under `skills/`), optionally followed by flags. **Required.**
+> **${var}** - The local skill to publish as a community pack: a skill **slug** (a directory name under `skills/`), optionally followed by flags. **Required.**
 > Examples:
-> - `token-movers` — package `skills/token-movers/` into a fresh public repo and submit it to the Diel Cloud registry
-> - `token-movers --repo myorg/diel-cloud-token-movers` — override the pack repo name (default `diel-cloud-skill-pack-<slug>`)
-> - `token-movers --no-register` — create and push the pack repo, but skip the registry PR against `aeonfun/diel-cloud`
-> - `token-movers --dry-run` — build and validate the pack locally, write nothing to GitHub
+> - `token-movers` - package `skills/token-movers/` into a fresh public repo and submit it to the Diel Cloud registry
+> - `token-movers --repo myorg/diel-cloud-token-movers` - override the pack repo name (default `diel-cloud-skill-pack-<slug>`)
+> - `token-movers --no-register` - create and push the pack repo, but skip the registry PR against `aeonfun/diel-cloud`
+> - `token-movers --dry-run` - build and validate the pack locally, write nothing to GitHub
 
 If `${var}` is empty, exit `PACK_SUBMIT_NO_VAR`:
 ```bash
-./notify "pack-submit aborted: var empty — pass a skill slug e.g. \"token-movers\""
+./notify "pack-submit aborted: var empty - pass a skill slug e.g. \"token-movers\""
 ```
 Then stop.
 
@@ -48,11 +48,11 @@ A community pack is a **public GitHub repo** that holds one or more skills plus 
    If validation fails, exit `PACK_SUBMIT_BAD_VAR` with the notify above and stop. Note the boolean flags and the optional `--repo` value (REPO_OVERRIDE) from the rest of `${var}`.
 
 2. **Read the source skill's metadata.** Everything the manifest and registry entry need is already declared in `skills/<SLUG>/SKILL.md`'s frontmatter - read it, don't invent it:
-   - **Display name** — `metadata.title`; fall back to the top-level `name:`.
-   - **Description** — the top-level `description:` (one line).
-   - **Category** — `metadata.category`. Registry categories are an open vocabulary, but first-party-only values (`core`, `evolution`, `basics`) don't describe a third-party pack — if you see one of those, pick the closest community category (`dev`, `crypto`, `productivity`, `research`, `social`) from what the skill actually does. Otherwise pass the category through.
-   - **Secrets** — `metadata.requires`. An entry ending in `?` is **optional** → `secrets_optional`; an entry without `?` is **required** → `secrets_required`. Strip the `?`. Registry `secrets_required` must be UPPER_SNAKE env names.
-   - **Capabilities** — `metadata.capabilities`, copied verbatim (already the locked taxonomy; see `docs/CAPABILITIES.md`). Omit if absent.
+   - **Display name** - `metadata.title`; fall back to the top-level `name:`.
+   - **Description** - the top-level `description:` (one line).
+   - **Category** - `metadata.category`. Registry categories are an open vocabulary, but first-party-only values (`core`, `evolution`, `basics`) don't describe a third-party pack - if you see one of those, pick the closest community category (`dev`, `crypto`, `productivity`, `research`, `social`) from what the skill actually does. Otherwise pass the category through.
+   - **Secrets** - `metadata.requires`. An entry ending in `?` is **optional** → `secrets_optional`; an entry without `?` is **required** → `secrets_required`. Strip the `?`. Registry `secrets_required` must be UPPER_SNAKE env names.
+   - **Capabilities** - `metadata.capabilities`, copied verbatim (already the locked taxonomy; see `docs/CAPABILITIES.md`). Omit if absent.
 
    Read `skills/<SLUG>/SKILL.md` with the Read tool and take the values from its frontmatter (between the first two `---` lines): TITLE = `metadata.title` (else the top-level `name:`), DESC = the top-level `description:`, CATEGORY = `metadata.category`. Collect the `requires:`/`capabilities:` list items (lines under those keys beginning with `    - `); split `requires` into required (no `?`) and optional (trailing `?`, stripped).
 
@@ -148,7 +148,7 @@ A community pack is a **public GitHub repo** that holds one or more skills plus 
         skills:["<SLUG>"] } ]' /tmp/pack-submit-work/diel-cloud/catalog/skill-packs.json \
      | node -e 'require("fs").writeFileSync("/tmp/pack-submit-work/diel-cloud/catalog/skill-packs.json", require("fs").readFileSync(0))'
    ```
-   Add `secrets_required` / `capabilities` keys to that object only when the skill declares them (keep it in sync with the pack manifest). Do **not** use `trust_level: trusted` — that requires the repo to be in `skills/security/trusted-sources.txt`, and the validator rejects an unearned `trusted`.
+   Add `secrets_required` / `capabilities` keys to that object only when the skill declares them (keep it in sync with the pack manifest). Do **not** use `trust_level: trusted` - that requires the repo to be in `skills/security/trusted-sources.txt`, and the validator rejects an unearned `trusted`.
 
    **(b) `docs/community-skill-packs.md`** - add a table row under the `| Pack | Skills | Description |` header in the **Listed packs** section (the last section of the file). The table moved there from `.github/README.md` in #845; do not edit the README. The row format, matching the existing rows exactly:
    ```
@@ -233,19 +233,19 @@ A community pack is a **public GitHub repo** that holds one or more skills plus 
 | `PACK_SUBMIT_NO_VAR` | `${var}` empty | Notify abort reason; stop |
 | `PACK_SUBMIT_BAD_VAR` | Slug malformed or `skills/<slug>/SKILL.md` missing | Notify with the slug; stop |
 | `PACK_SUBMIT_INVALID_PACK` | `validate-pack.sh` reported an ERROR | Notify with the failing line; stop (nothing pushed) |
-| `PACK_SUBMIT_DRY_RUN` | `--dry-run` — built + validated, wrote nothing to GitHub | Notify with the staged path + manifest summary |
+| `PACK_SUBMIT_DRY_RUN` | `--dry-run` - built + validated, wrote nothing to GitHub | Notify with the staged path + manifest summary |
 | `PACK_SUBMIT_REPO_FAILED` | `gh repo create` failed (name taken, permission) | Notify with the gh error; stop |
 | `PACK_SUBMIT_REGISTRY_FAILED` | Fork/clone/validate/PR step failed after the pack repo was pushed | Notify: pack repo is live, registry PR did not open, with the failing step |
 
 ## Network note
 
-There is no network sandbox — `git` and `gh` reach GitHub directly. `gh` is authenticated in Actions (via `GH_GLOBAL` when set; the ambient `GITHUB_TOKEN` otherwise, which **cannot** create repos or cross-repo PRs — surface that as `PACK_SUBMIT_REPO_FAILED` rather than looping). Every irreversible outward write — creating the public pack repo (step 5) and opening the registry PR (step 6) — happens **in-run** and is fail-closed: a failed pre-flight (`validate-pack.sh`) or a failed parity check (`validate-skill-packs.mjs`) stops before any push. Confirm reachability with `gh api repos/aeonfun/diel-cloud --jq .full_name` before deciding a fork/clone failure is real vs transient.
+There is no network sandbox - `git` and `gh` reach GitHub directly. `gh` is authenticated in Actions (via `GH_GLOBAL` when set; the ambient `GITHUB_TOKEN` otherwise, which **cannot** create repos or cross-repo PRs - surface that as `PACK_SUBMIT_REPO_FAILED` rather than looping). Every irreversible outward write - creating the public pack repo (step 5) and opening the registry PR (step 6) - happens **in-run** and is fail-closed: a failed pre-flight (`validate-pack.sh`) or a failed parity check (`validate-skill-packs.mjs`) stops before any push. Confirm reachability with `gh api repos/aeonfun/diel-cloud --jq .full_name` before deciding a fork/clone failure is real vs transient.
 
 ## Constraints
 
 - **Publish only skills that already exist in `skills/`.** This skill packages and distributes; it does not author. To create a new skill, use `create-skill`.
-- **The pack repo must be public** — the installer fetches its tarball; a private pack is uninstallable by others.
-- **Never** register with `trust_level: trusted` — that is earned via `skills/security/trusted-sources.txt`, and the validator rejects a self-declared `trusted`. Community packs use `trust_level: community`.
-- **Never** open the registry PR on a red `validate-skill-packs.mjs` — a broken registry entry takes down `bin/install-skill-pack --list` and the dashboard panel for everyone.
+- **The pack repo must be public** - the installer fetches its tarball; a private pack is uninstallable by others.
+- **Never** register with `trust_level: trusted` - that is earned via `skills/security/trusted-sources.txt`, and the validator rejects a self-declared `trusted`. Community packs use `trust_level: community`.
+- **Never** open the registry PR on a red `validate-skill-packs.mjs` - a broken registry entry takes down `bin/install-skill-pack --list` and the dashboard panel for everyone.
 - **Keep the two registry surfaces in lockstep** - the Listed packs row in `docs/community-skill-packs.md` and the `skill-packs.json` entry ship in one diff, with matching skill counts. That is what the CI gate enforces.
 - **Don't leak secret values.** The manifest lists secret **names** only (from the skill's `requires:`), never values.

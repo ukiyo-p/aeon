@@ -22,7 +22,7 @@ const DOMAINS: Record<string, string> = {
   // Core - Claude-native auth (LLM-gateway domains spread in from the registry)
   CLAUDE_CODE_OAUTH_TOKEN: 'claude.ai',
   ANTHROPIC_API_KEY: 'anthropic.com',
-  // Grok Build (grok CLI) X-account OAuth session — same brand as XAI_API_KEY.
+  // Grok Build (grok CLI) X-account OAuth session - same brand as XAI_API_KEY.
   GROK_CREDENTIALS: 'x.ai',
   // Native harness auth. A captured OAuth session carries the same brand as the
   // provider key it substitutes for, so CODEX_AUTH sits under OpenAI (Codex signs
@@ -105,7 +105,7 @@ function glyphFor(name: string): ServiceGlyph | undefined {
   return undefined
 }
 
-// Same idea, keyed by DOMAIN — applies to group headers (which pass `domain`
+// Same idea, keyed by DOMAIN - applies to group headers (which pass `domain`
 // directly) as well as any credential resolving to that domain. Langfuse's
 // favicon-service icon renders as a generic mark, so we vendor the real logo.
 const DOMAIN_ICON_URLS: Record<string, string> = {

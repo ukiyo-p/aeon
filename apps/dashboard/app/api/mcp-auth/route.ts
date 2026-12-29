@@ -4,14 +4,14 @@ import { discover, registerClient, makePkce, makeState, authorizeUrl, type Token
 import { pendingFlows, storeSecrets, OAUTH_TIMEOUT_MS, type PendingFlow } from '@/lib/mcp-oauth-server'
 import { openBrowser } from '@/lib/open-browser'
 
-// POST /api/mcp-auth — start (and complete) the OAuth Authorization Code + PKCE
+// POST /api/mcp-auth - start (and complete) the OAuth Authorization Code + PKCE
 // flow for an MCP server, mirroring app/api/grok-auth's one-click UX: discover the
 // server's auth endpoints, register a client (or use a provided client_id), open
 // the operator's browser to authorize, wait for the callback to exchange the code,
 // then persist the tokens as repo secrets and wire the server into .mcp.json.
 //
 // Body: { slug, url, name?, scopes?, clientId? }. The request holds open until the
-// browser callback resolves (or OAUTH_TIMEOUT_MS elapses) — same as grok login.
+// browser callback resolves (or OAUTH_TIMEOUT_MS elapses) - same as grok login.
 export async function POST(request: Request) {
   try {
     const notReady = requireGh()

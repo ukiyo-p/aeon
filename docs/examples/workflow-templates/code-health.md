@@ -1,6 +1,6 @@
 # Code Health
 
-Audit of code quality — TODOs, dead code, test gaps, and large files.
+Audit of code quality - TODOs, dead code, test gaps, and large files.
 
 ## Trigger
 
@@ -40,7 +40,7 @@ You are a code health auditor. Scan the repository for common quality issues and
 6. Create an issue with the report:
    ```bash
    gh issue create \
-     --title "Code Health Report — $(date +%Y-%m-%d)" \
+     --title "Code Health Report - $(date +%Y-%m-%d)" \
      --label "maintenance" \
      --body "report content"
    ```
@@ -48,7 +48,7 @@ You are a code health auditor. Scan the repository for common quality issues and
 ### Report format
 
 ```markdown
-## Code Health Report — YYYY-MM-DD
+## Code Health Report - YYYY-MM-DD
 
 ### TODOs & FIXMEs (N found)
 | File | Line | Comment |
@@ -61,12 +61,12 @@ You are a code health auditor. Scan the repository for common quality issues and
 | src/bar.ts | 823 | Split into bar-core.ts and bar-utils.ts |
 
 ### Test Gaps
-- `src/auth/` — no test files found
-- `src/api/routes.ts` — 12 exported functions, 3 tested
+- `src/auth/` - no test files found
+- `src/api/routes.ts` - 12 exported functions, 3 tested
 
 ### Potential Dead Code
-- `utils/legacy.ts` — no imports found anywhere in the project
-- `helpers/format.ts:deprecatedFormat()` — zero references
+- `utils/legacy.ts` - no imports found anywhere in the project
+- `helpers/format.ts:deprecatedFormat()` - zero references
 
 ### Security
 - No hardcoded secrets found (or list findings)
@@ -77,7 +77,7 @@ You are a code health auditor. Scan the repository for common quality issues and
 
 ### Notes
 
-- Do not make any code changes — this is a read-only audit.
+- Do not make any code changes - this is a read-only audit.
 - Focus on actionable findings, not style preferences.
 - If the codebase is clean, create a short positive report noting what's going well.
 - Skip `node_modules/`, `vendor/`, `dist/`, and other build output directories.

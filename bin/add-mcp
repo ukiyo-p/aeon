@@ -138,7 +138,7 @@ fi
 # ── Register with Claude Code ─────────────────────────────────────────────────
 
 if ! command -v claude &>/dev/null; then
-  warn "'claude' CLI not found — skipping Claude Code registration."
+  warn "'claude' CLI not found - skipping Claude Code registration."
   warn "Install it with: npm install -g @anthropic-ai/claude-code"
   warn "Then run: claude mcp add $MCP_NAME node \"$SERVER_PATH\""
 else
@@ -198,7 +198,7 @@ if [[ "$SHOW_DESKTOP" == "true" ]]; then
 }
 EOF
   echo ""
-  echo "Then restart Claude Desktop — Diel Cloud skills will appear as tools."
+  echo "Then restart Claude Desktop - Diel Cloud skills will appear as tools."
 fi
 
 echo "To verify, run: claude mcp list"

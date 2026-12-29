@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# audit.sh — append-only structured audit log of privileged actions.
+# audit.sh - append-only structured audit log of privileged actions.
 #
 #   scripts/audit.sh <action> <target> <exit> [secrets_csv]
 #

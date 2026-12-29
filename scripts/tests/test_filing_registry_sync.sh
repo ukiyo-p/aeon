@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test_filing_registry_sync — end-to-end regression for `filing-registry sync`
+# test_filing_registry_sync - end-to-end regression for `filing-registry sync`
 #
 # Original defect: `sync` persisted a changed registry with
 #   jq '.last_synced = <bare now_str>'

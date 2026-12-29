@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# filing-registry — CLI for github-filing-registry
+# filing-registry - CLI for github-filing-registry
 # Usage: ./filing-registry {add|status|triage|sync|log|check-duplicate} [args]
 set -euo pipefail
 
@@ -198,7 +198,7 @@ cmd_add() {
   atomic_save "$updated"
 
   log_activity "filed" "$id" "Filed: $title"
-  echo "ADDED: $id — $title"
+  echo "ADDED: $id - $title"
 }
 
 cmd_status() {
@@ -325,20 +325,20 @@ cmd_triage() {
   fi
 
   echo "=== TRIAGE: $count items need attention ==="
-  echo "$needs_attn" | jq -r '.[] | "[\(.status)] \(.id) (\(.type)) — \(.title[:60])"' | sort
+  echo "$needs_attn" | jq -r '.[] | "[\(.status)] \(.id) (\(.type)) - \(.title[:60])"' | sort
 
   if [[ "$filter" == "all" ]]; then
     echo ""
     echo "=== STALE (>7d no action) ==="
     echo "$needs_attn" | jq -r --arg threshold "$stale_threshold" \
-      'map(select(.last_action < $threshold)) | .[] | "  \(.id) (\(.last_action)) — \(.title[:60])"'
+      'map(select(.last_action < $threshold)) | .[] | "  \(.id) (\(.last_action)) - \(.title[:60])"'
 
     local crit_count
     crit_count=$(echo "$needs_attn" | jq '[.[] | select(.severity == "critical")] | length')
     if [[ "$crit_count" -gt 0 ]]; then
       echo ""
       echo "=== CRITICAL: $crit_count critical issues ==="
-      echo "$needs_attn" | jq -r 'map(select(.severity == "critical")) | .[] | "  \(.id) — \(.title[:60])"'
+      echo "$needs_attn" | jq -r 'map(select(.severity == "critical")) | .[] | "  \(.id) - \(.title[:60])"'
     fi
   fi
 }

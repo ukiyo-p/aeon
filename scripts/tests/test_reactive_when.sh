@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/reactive_when.sh — single reactive-trigger `when:` evaluation.
+# Tests for scripts/reactive_when.sh - single reactive-trigger `when:` evaluation.
 # Run:  bash scripts/tests/test_reactive_when.sh
 set -uo pipefail
 

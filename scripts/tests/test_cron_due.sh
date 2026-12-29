@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/cron-due.sh — the exact-slot "debt" scheduler decision.
+# Tests for scripts/cron-due.sh - the exact-slot "debt" scheduler decision.
 # Run:  bash scripts/tests/test_cron_due.sh
 set -uo pipefail
 

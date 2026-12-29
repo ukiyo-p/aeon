@@ -20,14 +20,14 @@ metadata:
 
 Today is ${today}.
 
-> **${var}** — optional scope override. Empty (default) → **all** projects the OAuth
+> **${var}** - optional scope override. Empty (default) → **all** projects the OAuth
 > grant covers, **last 7 days**. Accepts:
-> - `Nd` — change the window, e.g. `14d` or `30d` (bare number also read as days).
-> - a comma-list of project name substrings — e.g. `web, api` limits to projects
+> - `Nd` - change the window, e.g. `14d` or `30d` (bare number also read as days).
+> - a comma-list of project name substrings - e.g. `web, api` limits to projects
 >   whose name contains one of those (case-insensitive). Combine with a window:
 >   `web, api, 14d`.
 >
-> This runs unattended — treat `${var}` as final, no confirmation step.
+> This runs unattended - treat `${var}` as final, no confirmation step.
 
 Give the operator a single, scannable overview of the errors across **every** one of
 their PostHog projects for the past week. The heavy lifting is the **PostHog MCP
@@ -41,7 +41,7 @@ across projects, rank by impact, separate new from ongoing, and write the digest
 `mode: read-only` is load-bearing and shapes **how** this skill writes. The read-only
 toolset (`scripts/skill_mode.sh`) drops `Write`, `Edit`, and `python`; it keeps `Read`,
 the MCP tools, `curl`, `jq`, and `Bash` for `node`/`cat`/`echo`/`mkdir`/`date`/`jq`. So
-every file this skill produces — the state snapshot and the full report — is
+every file this skill produces - the state snapshot and the full report - is
 written by **piping into a one-line `node` writer** (a literal `jq -nc` filter for the
 JSON snapshot, a quoted heredoc for the markdown report), never the Write
 tool, never `python`, and never a shell redirect (`cat > f <<EOF` is refused in BOTH
@@ -56,13 +56,13 @@ are committed; only the Step 4 snapshot and Step 4b report are meant to persist)
 The server is wired in `.mcp.json` as `posthog` by the dashboard MCP panel's one-click
 **Connect** (OAuth 2.1 + PKCE against `oauth.posthog.com`; tokens stored as
 `MCP_POSTHOG_TOKEN` + `MCP_POSTHOG_OAUTH`, and a fresh access token minted each run by
-`scripts/mcp-oauth-refresh.sh`). Its tools surface as `mcp__posthog__*` — **discover
+`scripts/mcp-oauth-refresh.sh`). Its tools surface as `mcp__posthog__*` - **discover
 them from the server; the tool descriptions and their parameters are the source of
 truth, don't assume a fixed list or fixed argument names.** The tools you'll reach for
 are the ones for **scope** (list organizations, list projects, switch the active
-organization/project — typically named like `organizations-get`, `projects-get`,
+organization/project - typically named like `organizations-get`, `projects-get`,
 `switch-organization`, `switch-project`) and **error tracking** (list a project's
-errors over a date range and fetch one error's detail — typically `list-errors` /
+errors over a date range and fetch one error's detail - typically `list-errors` /
 `error-details`). Use whatever the server actually exposes.
 
 - **No `mcp__posthog__*` tool callable** → the server isn't connected (or its OAuth
@@ -71,16 +71,16 @@ errors over a date range and fetch one error's detail — typically `list-errors
   operator at the dashboard → MCP → **Connect PostHog**, and exit.
 - **Tools exist but return 401 / "invalid token" / "insufficient scope"** → the OAuth
   access token expired and the refresh failed (typically a rotated refresh token that
-  couldn't be saved back — durable headless refresh needs `GH_SECRETS_PAT`; see
+  couldn't be saved back - durable headless refresh needs `GH_SECRETS_PAT`; see
   `docs/mcp-oauth.md`), or the granted scopes are too narrow. Log `POSTHOG_AUTH_STALE`,
   notify the operator to **re-connect PostHog once** in the dashboard, and exit with
   whatever partial results already came back (clearly marked partial).
 
 **"All my projects" is only as wide as the OAuth grant.** Connect requests read scopes
 (`user:read`, `organization:read`, `project:read`, `error_tracking:read`) across the
-organizations the operator authorizes — `user:read` is required just to open the MCP
+organizations the operator authorizes - `user:read` is required just to open the MCP
 session. If projects are missing from the digest, the grant almost certainly doesn't
-include them — say so once rather than silently under-reporting.
+include them - say so once rather than silently under-reporting.
 
 ## Steps
 
@@ -90,55 +90,55 @@ List the organizations the key can access, then the projects in each (switch the
 active organization first if the server requires it before listing its projects).
 Build the working set of `{org, project id, project name, region host}`. Apply any
 `${var}` name filter here. Region host: prefer whatever the tool returns; otherwise
-`us.posthog.com` for US, `eu.posthog.com` for EU — you need it to build links later.
+`us.posthog.com` for US, `eu.posthog.com` for EU - you need it to build links later.
 
 **Call budget: ≤ 60 MCP tool calls per run.** These calls are read-only and unmetered
-(no per-call spend), so the cap is a runtime guard, not a money limit — but respect
+(no per-call spend), so the cap is a runtime guard, not a money limit - but respect
 it. Enumeration is cheap (a handful of calls); the bulk is one `list-errors` per
 project below. If the operator has more projects than the budget allows after
 enumeration, cover projects **in listed order**, and in the digest name exactly which
 projects were **not** reached this run (a silent cap reads as "all clear" when it
-isn't — see seo-audit's `--max` discipline).
+isn't - see seo-audit's `--max` discipline).
 
 ### 2. Pull each project's errors
 
 For each project in scope: switch the active project to it, then list its errors for
-the window — `dateFrom` = 7 days before ${today} (or the `${var}` window), `dateTo` =
+the window - `dateFrom` = 7 days before ${today} (or the `${var}` window), `dateTo` =
 ${today}. Order by **occurrences** and request the top ~15 issues; filter out test
-accounts if the tool offers it. Capture per issue, **verbatim from the tool result —
+accounts if the tool offers it. Capture per issue, **verbatim from the tool result -
 never invent or round a number**: the error name/message, occurrence count, users
 affected, first-seen and last-seen timestamps, and any status (resolved/suppressed)
 and per-day/sparkline counts the tool returns.
 
 A project that errors or returns nothing: record it (0 errors, or the error) and
-**keep going** — one unreachable project must not abort the rest. Only fetch
+**keep going** - one unreachable project must not abort the rest. Only fetch
 `error-details` for the **top ~5 issues across all projects** (for a one-line "what /
-where" in the digest), and only if the list view didn't already carry it — that keeps
+where" in the digest), and only if the list view didn't already carry it - that keeps
 you well inside budget.
 
 ### 3. Rank and classify
 
 Across all projects, build one impact-ranked list. Impact = occurrences **and** users
-affected (a 50-user error usually outranks a noisy 5-user one at similar volume — say
+affected (a 50-user error usually outranks a noisy 5-user one at similar volume - say
 which you're weighting when it's close). Then classify each issue from the data you
-already have — no stored state required:
+already have - no stored state required:
 
-- **🆕 New this week** — `first_seen` falls inside the window.
-- **⬆️ Spiking** — occurrences concentrated in the back half of the window, or a
+- **🆕 New this week** - `first_seen` falls inside the window.
+- **⬆️ Spiking** - occurrences concentrated in the back half of the window, or a
   rising per-day trend if the tool returns daily counts. Call it spiking only with
   evidence; don't infer a trend from a single number.
-- **Ongoing** — `first_seen` predates the window and volume is roughly flat.
-- **✅ Resolved / quiet** — marked resolved in PostHog, or `last_seen` is early in the
-  window with nothing since. Report these too — a digest that only ever delivers bad
+- **Ongoing** - `first_seen` predates the window and volume is roughly flat.
+- **✅ Resolved / quiet** - marked resolved in PostHog, or `last_seen` is early in the
+  window with nothing since. Report these too - a digest that only ever delivers bad
   news gets muted.
 
 ### 4. Cross-week diff (optional, graceful)
 
-Read the most recent prior snapshot if one exists — `memory/posthog-errors/*.json`,
-named `YYYY-MM-DD.json` — and match issues by id (fall back to project+title). Surface
+Read the most recent prior snapshot if one exists - `memory/posthog-errors/*.json`,
+named `YYYY-MM-DD.json` - and match issues by id (fall back to project+title). Surface
 two extra signals: issues **new since last week's run** (not in the prior snapshot),
 and issues **cleared since** (in the prior snapshot, absent or zero now). First run,
-or no prior file → skip this and say "first run — no week-over-week baseline yet" once.
+or no prior file → skip this and say "first run - no week-over-week baseline yet" once.
 
 Then write **today's** compact snapshot **before** notifying, so next week has a
 baseline even if the notify step fails. `mode: read-only` has no Write tool and a
@@ -161,14 +161,14 @@ jq -nc '{date:"${today}", window_days:7, projects:[
 ```
 
 This snapshot only powers next week's diff; if it can't be written, the digest still
-ships — note the write failure in the log and move on.
+ships - note the write failure in the log and move on.
 
 ### 4b. Write the full report (the digest links to it)
 
 The notification is capped (top ~5 issues + a table); the **full report** is the
-complete picture it links to — **every** issue across **every** project, with full
+complete picture it links to - **every** issue across **every** project, with full
 fields. Write it read-only-safe with a quoted heredoc piped into the same `node`
-writer, to a stable path under `output/` (preserved by the read-only guard). Overwrite it in full each run — it's current-state, not an archive. Copy
+writer, to a stable path under `output/` (preserved by the read-only guard). Overwrite it in full each run - it's current-state, not an archive. Copy
 numbers verbatim from the tool results:
 
 ```bash
@@ -176,10 +176,10 @@ mkdir -p output/posthog-errors
 ```
 ```bash
 node -e 'require("fs").writeFileSync("output/posthog-errors/report.md", require("fs").readFileSync(0))' <<'REPORT'
-# PostHog errors — full report
+# PostHog errors - full report
 _<window> · <M> projects · <N> issues (<new> new) · generated ${today}_
 
-## <project name> — <count> issues · <occurrences> occurrences
+## <project name> - <count> issues · <occurrences> occurrences
 ### <error title / message>
 - <hits> hits · <users> users · <sessions> sessions · <🆕 new | ⬆️ spiking | ongoing | ✅ resolved>
 - Source: <file/frame> · first seen <date> · last seen <date> · status <status>
@@ -193,10 +193,10 @@ Same content discipline as the digest: real fields only, no invented numbers. Th
 file is what the digest's "full report" link opens (built below), so it must be written
 **before** the `./notify` call.
 
-### 5. Notify — one message, the overview they asked for
+### 5. Notify - one message, the overview they asked for
 
 This is a **weekly digest**, so it delivers its overview on every scheduled run (the
-summary is the deliverable, like seo-audit's periodic line — not silent-on-no-signal).
+summary is the deliverable, like seo-audit's periodic line - not silent-on-no-signal).
 The exception: if PostHog was reachable and **zero** errors exist across all projects
 in the window, send a single all-clear line rather than an empty report.
 
@@ -204,12 +204,12 @@ Build the message as ordinary Markdown and **send it on stdin in ONE Bash call:*
 `./notify -f -` with a quoted heredoc, the other `./notify` flags first.
 `mode: read-only` has **no `Write`/`Edit` tool and no `python`**
 (`scripts/skill_mode.sh`), and a `cat > /tmp/... <<EOF` scratch file is refused in both
-tiers — so never `python`, never the Write tool, never a shell redirect, never a long
+tiers - so never `python`, never the Write tool, never a shell redirect, never a long
 inline `./notify "$(…)"` argv:
 
 ```bash
 ./notify --severity "<critical|warn|success|info>" \
-  --title "PostHog errors — last 7 days" \
+  --title "PostHog errors - last 7 days" \
   --mute-key "posthog-errors" \
   -f - <<'NOTIFY'
 <the full digest markdown, built from the shape below>
@@ -217,7 +217,7 @@ NOTIFY
 ```
 
 Pick a heredoc delimiter (`NOTIFY`) that does **not** appear in the body, and **make
-sure the body between the delimiters is the full digest** — a `./notify` with an empty
+sure the body between the delimiters is the full digest** - a `./notify` with an empty
 body ships an empty/`--help` digest (exactly what a blocked `python`/Write attempt
 leaves behind in read-only mode).
 
@@ -228,33 +228,33 @@ ships as junk. Only the Step 4 snapshot (`memory/posthog-errors/*.json`) and the
 
 Shape the body, highest-signal first:
 
-1. **Headline** — window, project count, total issues, new count, e.g.
-   `PostHog errors — last 7 days · 6 projects · 142 issues (11 new)`.
-2. **Top issues to look at** — the 3–5 highest-impact/newest across all projects, one
-   line each: `project — <error> — <hits> hits · <users> users · <🆕/⬆️/ongoing>`,
+1. **Headline** - window, project count, total issues, new count, e.g.
+   `PostHog errors - last 7 days · 6 projects · 142 issues (11 new)`.
+2. **Top issues to look at** - the 3–5 highest-impact/newest across all projects, one
+   line each: `project - <error> - <hits> hits · <users> users · <🆕/⬆️/ongoing>`,
    plus first-seen and a top path/context where useful. Link each to its PostHog issue.
-3. **Per-project overview** — a compact table (this is the cross-project overview):
+3. **Per-project overview** - a compact table (this is the cross-project overview):
    `| Project | Issues | Occurrences | Users | New |`, worst first. Link each project
    name to its error-tracking page.
-4. **Cleared / quiet** — resolved-since-last-week and projects with 0 errors, one line.
+4. **Cleared / quiet** - resolved-since-last-week and projects with 0 errors, one line.
 5. Any projects **not reached** this run (budget), and a partial-run marker if auth
    went stale mid-sweep.
-6. **Full report link** — the last line. A single clickable `[label](url)` link to the
+6. **Full report link** - the last line. A single clickable `[label](url)` link to the
    `output/posthog-errors/report.md` written in Step 4b, e.g.
-   `📋 Full report — all <N> issues across <M> projects: [open](…)`. This is the "more
+   `📋 Full report - all <N> issues across <M> projects: [open](…)`. This is the "more
    details" entry point beyond the capped digest; it must be a Markdown link (renders
    clickable on Telegram), never a bare path.
 
 Set `--severity` from the worst thing found: `critical` if a new high-impact error or
 a real spike, `warn` for notable ongoing volume, `success`/`info` for all-clear. Pass
-`--title "PostHog errors — last 7 days"` and `--mute-key "posthog-errors"` (so the
+`--title "PostHog errors - last 7 days"` and `--mute-key "posthog-errors"` (so the
 operator can mute the weekly digest from the button).
 
 **Every path must be a clickable link, never a bare path.** Telegram delivery runs
 `parse_mode=HTML` and converts `[text](url)` to a link, but a naked URL-less reference
 is dead text on a phone. Build PostHog links from the project's region host and id:
 error-tracking page `https://<host>/project/<id>/error_tracking`, a single issue
-`https://<host>/project/<id>/error_tracking/<issueId>` — prefer any URL the tool
+`https://<host>/project/<id>/error_tracking/<issueId>` - prefer any URL the tool
 returns over hand-building. Build the **full-report** link from the run's own
 environment so it stays correct in any fork (the file lands on `main` via the post-run
 commit):
@@ -269,11 +269,11 @@ path). It resolves once this run's commit lands, seconds after the send.
 **Exactly one `./notify` call per run.** Each call overwrites
 `$DIELCLOUD_PENDING_DIR/.pending-posthog-errors.md` (last-writer-wins), which becomes
 the chain artifact `output/.chains/posthog-errors.md` the feed and any `consume:`
-steps read — a follow-up "headline" ping would replace the digest with a stub.
+steps read - a follow-up "headline" ping would replace the digest with a stub.
 Everything goes in the single `-f` file.
 
 Cap the message: the top-issues section at ~5, the table at one row per project.
-Deep detail lives in PostHog behind the links — a weekly message nobody finishes
+Deep detail lives in PostHog behind the links - a weekly message nobody finishes
 reading is a muted message.
 
 ### 6. Log
@@ -301,8 +301,8 @@ This skill is `read-only`, so the workflow's read-only guard writes its `### pos
   estimate.
 - **Don't leak PII.** Error samples can carry emails, IDs, tokens, or request bodies.
   Summarize the error class; don't paste raw user identifiers or secrets into the
-  notification — redact or reference the PostHog link instead.
-- Respect the call budget even if coverage ends up partial — report the partial
+  notification - redact or reference the PostHog link instead.
+- Respect the call budget even if coverage ends up partial - report the partial
   scope plainly rather than overspending to force completeness.
 - Read-only: this skill reports; it never resolves, mutes, or edits anything in
   PostHog. A human decides what to act on.
@@ -310,7 +310,7 @@ This skill is `read-only`, so the workflow's read-only guard writes its `### pos
 ## Limits
 
 - **Scope is bounded by the OAuth grant.** Projects outside the organizations the
-  operator authorized at **Connect** never appear — that's a grant-scoping gap, not
+  operator authorized at **Connect** never appear - that's a grant-scoping gap, not
   "no errors". Widening it means re-connecting PostHog in the dashboard and
   authorizing the missing organizations; there is no personal API key to edit. Flag
   suspected gaps once.
@@ -320,6 +320,6 @@ This skill is `read-only`, so the workflow's read-only guard writes its `### pos
   clean bill of health.
 - **The window is a snapshot.** Occurrence and user counts are for the last 7 days
   (or the `${var}` window); an error that raged last month and stopped won't show.
-- One `list-errors` sweep per project — deep root-causing (full stacks, sessions,
+- One `list-errors` sweep per project - deep root-causing (full stacks, sessions,
   linked replays) stays in PostHog behind the links. This digest points, it doesn't
   diagnose.
