@@ -1,4 +1,4 @@
-Diel Cloud — how to use me over Telegram
+Diel Cloud - how to use me over Telegram
 
 • Type / to see every skill you have enabled, then tap one to run it.
 • /skillname runs a skill directly (e.g. /digest). Add text after it to
@@ -7,7 +7,7 @@ Diel Cloud — how to use me over Telegram
 • /settings lists the skills currently enabled.
 • /start shows a short intro (and can carry a deep-link payload).
 
-Notifications may include buttons — tap Snooze or Mute to quiet an alert,
+Notifications may include buttons - tap Snooze or Mute to quiet an alert,
 Re-run to run a skill again, or a link button to open something on the web.
 
 If I ask you a question with a reply box, just reply to that message and your

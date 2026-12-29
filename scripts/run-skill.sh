@@ -36,7 +36,7 @@ if [ "$HARNESS" = "grok" ]; then
   case "$MODEL" in claude-*|default|"") MODEL="auto" ;; esac
 fi
 # Banner must name the model that ACTUALLY runs: claude/grok use $MODEL (native id);
-# adapter harnesses use the resolved HARNESS_MODEL — $MODEL there never runs.
+# adapter harnesses use the resolved HARNESS_MODEL - $MODEL there never runs.
 case "$HARNESS" in
   claude|grok) BANNER_MODEL="$MODEL" ;;
   *)           BANNER_MODEL="${RH_HARNESS_MODEL:-$MODEL}" ;;
@@ -54,7 +54,7 @@ echo "HARNESS=$HARNESS" >> "$GITHUB_OUTPUT"   # read by the post-run scorer / fe
 # order, failing over on ANY failure; an explicit provider pins one. Grok has own auth, no gateway.
 BASE_MODEL="$MODEL"
 GW="${GITHUB_WORKSPACE}/scripts/llm-gateway.sh"
-# Optional Langfuse OTEL tracing — sourced after the gateway in each
+# Optional Langfuse OTEL tracing - sourced after the gateway in each
 # claude attempt below. Self-gates on LANGFUSE_* and never fails the run.
 LF="${GITHUB_WORKSPACE}/scripts/langfuse-otel.sh"
 if [ "$HARNESS" != "claude" ]; then
@@ -121,7 +121,7 @@ if [ "$SHADOW_MODE" != "1" ] && [ -f .mcp.json ] && jq -e '.mcpServers' .mcp.jso
     source "${GITHUB_WORKSPACE}/scripts/mcp-oauth-refresh.sh" || true
   fi
   MCP_MISSING=""
-  # ALL_SECRETS is toJSON(secrets). Guard the empty case via a temp var —
+  # ALL_SECRETS is toJSON(secrets). Guard the empty case via a temp var -
   # NOT the inline ${ALL_SECRETS:-{}} form: bash closes ${...} at the first
   # '}', so the default is just '{' and a stray '}' gets appended to the
   # value, corrupting the JSON (jq: parse error "Unmatched '}'").
@@ -132,7 +132,7 @@ if [ "$SHADOW_MODE" != "1" ] && [ -f .mcp.json ] && jq -e '.mcpServers' .mcp.jso
     if [ -n "$val" ]; then export "$v=$val"; else MCP_MISSING="$MCP_MISSING $v"; fi
   done
   if [ -n "$MCP_MISSING" ]; then
-    echo "::warning::.mcp.json references secret(s) not set:${MCP_MISSING} — add them in the dashboard (Settings or the MCP tab); the next run picks them up. Skipping MCP this run."
+    echo "::warning::.mcp.json references secret(s) not set:${MCP_MISSING} - add them in the dashboard (Settings or the MCP tab); the next run picks them up. Skipping MCP this run."
     echo "MCP_STATUS=skipped:${MCP_MISSING}" >> "$GITHUB_OUTPUT"
   else
     for srv in $(jq -r '.mcpServers | keys[]' .mcp.json); do
@@ -153,7 +153,7 @@ INJECTED=""
 if [ "$SHADOW_MODE" != "1" ]; then
   while IFS= read -r key; do
     [ -z "$key" ] && continue
-    [ -n "${!key:-}" ] && continue                     # already in env (infra) — leave it
+    [ -n "${!key:-}" ] && continue                     # already in env (infra) - leave it
     val="$(jq -r --arg k "$key" '.[$k] // empty' <<<"$SECRETS_JSON")"
     [ -n "$val" ] && { export "$key=$val"; INJECTED="$INJECTED $key"; }
   done < <(bash scripts/skill_requires.sh "$SKILL_NAME" 2>/dev/null)
@@ -211,7 +211,7 @@ elif [ -n "$AEON_DISPATCH_ID" ]; then
   echo "::warning::ignoring malformed dispatch correlation ID"
 fi
 # Unified execution through harness-adapter; all harnesses run under the bwrap read-only
-# OS sandbox — vital for grok (bypassPermissions, no allowlist): writes are refused outright.
+# OS sandbox - vital for grok (bypassPermissions, no allowlist): writes are refused outright.
 CLAUDE_OK=0
 RH=$(bash scripts/harness-adapter-snapshot.sh)
 RH_TIMEOUT=3600
@@ -226,7 +226,7 @@ RH_ARGS=(--mode "$SKILL_MODE" --allowed-tools "$ALLOWED" --timeout "$RH_TIMEOUT"
 RUN_NOTES=$(bash scripts/skill_mode.sh run-notes "$SKILL_MODE" "$SKILL_NAME")
 if [ -n "$RUN_NOTES" ]; then RH_ARGS+=(--append-system-prompt "$RUN_NOTES"); fi
 # Pass --mcp-config only when the MCP preflight actually ENABLED MCP (every
-# required ${VAR} resolved) — MCP_FLAGS is set to the flags in that case and
+# required ${VAR} resolved) - MCP_FLAGS is set to the flags in that case and
 # left empty otherwise, so it doubles as the "MCP on" gate. run-harness does
 # its own ${VAR} expansion + per-harness translation from the same file.
 if [ "${#MCP_FLAGS[@]}" -gt 0 ]; then RH_ARGS+=(--mcp-config .mcp.json); fi
@@ -270,11 +270,11 @@ if [ "$HARNESS" = "claude" ]; then
   [ "$USED_GATEWAY" != "${CANDIDATES%% *}" ] && echo "::notice::Skill ran via fallback provider '$USED_GATEWAY'"
   echo "GATEWAY=$USED_GATEWAY" >> "$GITHUB_OUTPUT"
 else
-  # grok / codex / pi / vibe / kimi — one run-harness call each.
+  # grok / codex / pi / vibe / kimi - one run-harness call each.
   RH_MODEL_ARGS=()
   if [ "$HARNESS" = "grok" ]; then
     # Per-skill run-knobs (effort/max_turns/best_of_n/verify) → GROK_* env,
-    # consumed by adapters/grok.sh — the same frontmatter mapping the
+    # consumed by adapters/grok.sh - the same frontmatter mapping the
     # native path used. SKILL_MODEL was already set to grok's model above.
     eval "$(bash "${GITHUB_WORKSPACE}/scripts/skill_mode.sh" grok-run-env "$SKILL_NAME")"
     # Pass only a real grok id (the adapter falls back otherwise). BASE_MODEL, not MODEL:
@@ -348,7 +348,7 @@ echo "SKILL_CACHE_CREATION_TOKENS=$CACHE_CREATION" >> "$GITHUB_OUTPUT"
 echo "SKILL_TOTAL_TOKENS=$TOTAL_TOKENS" >> "$GITHUB_OUTPUT"
 # Session id → lets the post-run "Under the hood" step locate this run's
 # transcript (~/.claude/projects/*/<id>.jsonl) and tally tool actions.
-# Empty on the grok harness (no Claude transcript) — the step then no-ops.
+# Empty on the grok harness (no Claude transcript) - the step then no-ops.
 echo "SESSION_ID=$(echo "$CLAUDE_OUTPUT" | jq -r '.session_id // empty')" >> "$GITHUB_OUTPUT"
 
-echo "::notice::Token usage — model: ${EFFECTIVE_MODEL:-$BANNER_MODEL}, input: $INPUT_TOKENS, output: $OUTPUT_TOKENS, cache_read: $CACHE_READ, cache_creation: $CACHE_CREATION, total: $TOTAL_TOKENS"
+echo "::notice::Token usage - model: ${EFFECTIVE_MODEL:-$BANNER_MODEL}, input: $INPUT_TOKENS, output: $OUTPUT_TOKENS, cache_read: $CACHE_READ, cache_creation: $CACHE_CREATION, total: $TOTAL_TOKENS"

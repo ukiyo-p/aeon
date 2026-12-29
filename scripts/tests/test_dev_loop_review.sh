@@ -16,28 +16,28 @@ write_body() {
 }
 
 write_body \
-  '**Verdict**: approve-ready — no blockers.' \
+  '**Verdict**: approve-ready - no blockers.' \
   '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"0123456789abcdef0123456789abcdef01234567","verdict":"approve-ready","critical":0,"issues":0} -->'
 jq -e '.verdict == "approve-ready" and .actionable == false' \
   <<<"$(bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md")" >/dev/null
 
 write_body \
   '**Verdict**: discussion-needed' \
-  '- [ISSUE] src/cache.ts:19 — stale entries survive invalidation.' \
+  '- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.' \
   '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"0123456789abcdef0123456789abcdef01234567","verdict":"discussion-needed","critical":0,"issues":1} -->'
 jq -e '.verdict == "discussion-needed" and .actionable == true and .issues == 1' \
   <<<"$(bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md")" >/dev/null
 
 write_body \
   '**Verdict**: blocked' \
-  '- [CRITICAL] src/auth.ts:7 — requests bypass authorization.' \
-  '- [ISSUE] src/auth.ts:30 — the error path loses context.' \
+  '- [CRITICAL] src/auth.ts:7 - requests bypass authorization.' \
+  '- [ISSUE] src/auth.ts:30 - the error path loses context.' \
   '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"0123456789abcdef0123456789abcdef01234567","verdict":"blocked","critical":1,"issues":1} -->'
 jq -e '.verdict == "blocked" and .actionable == true and .critical == 1' \
   <<<"$(bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md")" >/dev/null
 
 # Existing prose-only reviews are deliberately not accepted as routing evidence.
-write_body '**Verdict**: discussion-needed' '- [ISSUE] src/a.ts:1 — broken.'
+write_body '**Verdict**: discussion-needed' '- [ISSUE] src/a.ts:1 - broken.'
 if bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md"; then
   echo 'unmarked review unexpectedly verified' >&2
   exit 1
@@ -46,8 +46,8 @@ fi
 # The receipt cannot claim fewer findings than the posted review contains.
 write_body \
   '**Verdict**: discussion-needed' \
-  '- [ISSUE] src/a.ts:1 — first.' \
-  '- [ISSUE] src/b.ts:2 — second.' \
+  '- [ISSUE] src/a.ts:1 - first.' \
+  '- [ISSUE] src/b.ts:2 - second.' \
   '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"0123456789abcdef0123456789abcdef01234567","verdict":"discussion-needed","critical":0,"issues":1} -->'
 if bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md"; then
   echo 'mismatched finding count unexpectedly verified' >&2
@@ -56,7 +56,7 @@ fi
 
 # One valid receipt plus any second malformed marker is still ambiguous.
 write_body \
-  '**Verdict**: approve-ready — no blockers.' \
+  '**Verdict**: approve-ready - no blockers.' \
   '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"0123456789abcdef0123456789abcdef01234567","verdict":"approve-ready","critical":0,"issues":0} -->' \
   '<!-- aeon-review:not-json -->'
 if bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md"; then
@@ -110,7 +110,7 @@ if [ "$1" = api ] && [ "$2" = --paginate ] && [ "$3" = 'repos/acme/demo/pulls/42
   set -- api 'repos/acme/demo/pulls/42/reviews'
 fi
 if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/pulls/42/reviews' ]; then
-  printf '%s\n' '[{"user":{"login":"someone-else"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"<!-- aeon-review:{\"schema\":1,\"target\":\"acme/demo#42\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\",\"verdict\":\"blocked\",\"critical\":1,\"issues\":0} -->"},{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: discussion-needed\n- [ISSUE] src/cache.ts:19 — stale entries survive invalidation.\n<!-- aeon-review:{\"schema\":1,\"target\":\"acme/demo#42\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\",\"verdict\":\"discussion-needed\",\"critical\":0,\"issues\":1} -->"}]'
+  printf '%s\n' '[{"user":{"login":"someone-else"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"<!-- aeon-review:{\"schema\":1,\"target\":\"acme/demo#42\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\",\"verdict\":\"blocked\",\"critical\":1,\"issues\":0} -->"},{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: discussion-needed\n- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.\n<!-- aeon-review:{\"schema\":1,\"target\":\"acme/demo#42\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\",\"verdict\":\"discussion-needed\",\"critical\":0,\"issues\":1} -->"}]'
   exit 0
 fi
 exit 1
@@ -119,7 +119,7 @@ chmod +x "$TMP/bin/gh"
 jq -e '.verdict == "discussion-needed" and .actionable == true' \
   <<<"$(PATH="$TMP/bin:$PATH" bash "$CHECK" verify "$TARGET" "$SHA")" >/dev/null
 PATH="$TMP/bin:$PATH" bash "$CHECK" body "$TARGET" "$SHA" > "$TMP/verified-body.md"
-grep -Fq -- '- [ISSUE] src/cache.ts:19 — stale entries survive invalidation.' "$TMP/verified-body.md"
+grep -Fq -- '- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.' "$TMP/verified-body.md"
 grep -Fq '<!-- aeon-review:{"schema":1,"target":"acme/demo#42"' "$TMP/verified-body.md"
 
 if TEST_HEAD_SHA=ffffffffffffffffffffffffffffffffffffffff \
@@ -220,7 +220,7 @@ set -e
 # The same wrong guess breaks the dev-loop gate from the other side: `verify`
 # reads back the receipt a repair pass is authorized by, finds none, and the
 # review this account submitted cannot authorize its own repair.
-APP_VERIFIED='[{"user":{"login":"ukiyo-runner-bot[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: discussion-needed\n- [ISSUE] src/cache.ts:19 — stale entries survive invalidation.\n<!-- aeon-review:{\"schema\":1,\"target\":\"acme/demo#42\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\",\"verdict\":\"discussion-needed\",\"critical\":0,\"issues\":1} -->"}]'
+APP_VERIFIED='[{"user":{"login":"ukiyo-runner-bot[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: discussion-needed\n- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.\n<!-- aeon-review:{\"schema\":1,\"target\":\"acme/demo#42\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\",\"verdict\":\"discussion-needed\",\"critical\":0,\"issues\":1} -->"}]'
 jq -e '.verdict == "discussion-needed" and .issues == 1' \
   <<<"$(TEST_USER_403=1 TEST_AUTH_STATUS="$APP_STATUS" TEST_REVIEWS="$APP_VERIFIED" \
     PATH="$TMP/bin:$PATH" bash "$CHECK" verify "$TARGET" "$SHA")" >/dev/null ||

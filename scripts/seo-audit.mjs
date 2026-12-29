@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SEO auditor — on-page and technical checks over raw HTML, one page or a whole site.
+// SEO auditor - on-page and technical checks over raw HTML, one page or a whole site.
 //
 // Stdlib only, on purpose: every helper in scripts/ runs with zero third-party
 // deps, and Bash(node:*) is in the read-only capability base (scripts/skill_mode.sh)
@@ -20,7 +20,7 @@
 // descriptions, canonical collisions, links to pages missing from the sitemap).
 //
 // PAGESPEED_API_KEY in the environment adds Core Web Vitals. It is read from the
-// env, never an argv — a secret on the agent's Bash line trips the workflow's
+// env, never an argv - a secret on the agent's Bash line trips the workflow's
 // permission analyzer. In site mode it is applied to the first page only: the
 // PageSpeed API is slow and quota-limited, and one sample per site is the signal.
 //
@@ -41,18 +41,18 @@ export const FAIL = 'fail', WARN = 'warn', PASS = 'pass', INFO = 'info'
 // site never changed. A day-over-day diff is only meaningful when both sides were
 // measured by the same ruler.
 //
-//   1 — initial release
-//   2 — broken_links confirms a failed HEAD with a GET before reporting
-//   3 — site mode: page checks decide exactly as in v2, but a run now covers every
+//   1 - initial release
+//   2 - broken_links confirms a failed HEAD with a GET before reporting
+//   3 - site mode: page checks decide exactly as in v2, but a run now covers every
 //       discovered page and the headline score is a site average, so v2→v3 score
 //       movement is the change in coverage, not the site getting better or worse
-//   4 — adds the `indexable` check (robots `noindex`/`nofollow` via <meta robots>,
+//   4 - adds the `indexable` check (robots `noindex`/`nofollow` via <meta robots>,
 //       <meta googlebot>, or the X-Robots-Tag header). It is a scored finding, so
 //       every page gains one denominator and v3→v4 score movement is the new ruler,
-//       not the site changing — the skill's version-boundary guard handles that.
-//   5 — several changes that all move scores, so they ship under one bump:
+//       not the site changing - the skill's version-boundary guard handles that.
+//   5 - several changes that all move scores, so they ship under one bump:
 //       • core_web_vitals now reads real-user field data (CrUX p75) for LCP/INP/CLS
-//         — INP replaced FID in Mar 2024 — and only falls back to the lab score
+//         - INP replaced FID in Mar 2024 - and only falls back to the lab score
 //       • new checks: mixed_content, img_dimensions, img_format (info)
 //       • structured_data now validates Article-family field completeness
 //       • the score is impact-weighted (WEIGHTS): a missing <title>/noindex costs
@@ -60,15 +60,15 @@ export const FAIL = 'fail', WARN = 'warn', PASS = 'pass', INFO = 'info'
 //       • robots.txt + sitemap.xml are fetched once per site, not once per page,
 //         and reported as site findings (they no longer sit inside each page score)
 //       • new cross-page check: sitemap_health (sitemap URLs that noindex/redirect)
-//   6 — pagespeed() timeout 60s→150s so Core Web Vitals actually resolve for slow
+//   6 - pagespeed() timeout 60s→150s so Core Web Vitals actually resolve for slow
 //       real sites (aeon.fun's Lighthouse run measured ~97s). Combined with a
 //       PAGESPEED_API_KEY now being configured, core_web_vitals moves from
-//       absent/INFO to a scored field-data finding on the entry page — shifting
+//       absent/INFO to a scored field-data finding on the entry page - shifting
 //       that page's and the site's score, so v5→v6 movement is the tool, not the
 //       site. No decision-logic change; the boundary is here to guard the diff.
-//   7 — three false-positive fixes. All of them only ever *removed* warns, so a
+//   7 - three false-positive fixes. All of them only ever *removed* warns, so a
 //       v6→v7 score rise is the ruler getting more accurate, not the site
-//       improving — do not report these as "fixed":
+//       improving - do not report these as "fixed":
 //       • img_alt no longer counts `alt=""` as missing. An empty alt is the
 //         explicit, correct way to mark an image decorative; the common case is
 //         an icon sitting next to its own text label, where real alt text would
@@ -77,14 +77,14 @@ export const FAIL = 'fail', WARN = 'warn', PASS = 'pass', INFO = 'info'
 //       • img_alt / img_dimensions skip images hidden from the page (inline
 //         display:none / visibility:hidden, the `hidden` attribute, or
 //         aria-hidden="true"). They carry no alt semantics and cannot shift
-//         layout, and third-party SDKs inject them — a wallet provider
+//         layout, and third-party SDKs inject them - a wallet provider
 //         preloading its logo produced a site-wide "logo missing alt" finding
 //         that stayed open for 7 runs against markup the operator cannot edit.
 //       • structured_data understands the `{"@context":…,"@graph":[…]}` envelope.
 //         The envelope carries no top-level @type, so reading only the top level
-//         reported pages full of schema as having none — and that shape is what
+//         reported pages full of schema as having none - and that shape is what
 //         Yoast, RankMath and hand-rolled Next.js helpers all emit.
-//   8 — adds the `striking_distance` site finding (Search Console page-2 queries
+//   8 - adds the `striking_distance` site finding (Search Console page-2 queries
 //       the ranking page doesn't cover), present only when
 //       GSC_SERVICE_ACCOUNT_JSON is set. It is INFO, so no page or site score
 //       moves; the bump is only so the diff never reads its first appearance as
@@ -101,7 +101,7 @@ export const finding = (check, status, message, detail = null) =>
 // Not a parser: a tag scanner. The checks below only ever need "every <meta>
 // and its attributes", never a DOM tree, so a scan is enough and keeps this
 // dependency-free. Consequence: it sees the raw HTML response, exactly like
-// the Python original did via bs4 — no JS-rendered content either way.
+// the Python original did via bs4 - no JS-rendered content either way.
 
 const ATTR_RE = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'`=<>]+))/g
 
@@ -119,7 +119,7 @@ export function parseAttrs(raw) {
 // images, which is the case this guard exists for.
 //
 // Two deliberate blind spots, both fine because this is a false-positive guard
-// and not a rendering engine — under-detecting merely leaves today's behaviour:
+// and not a rendering engine - under-detecting merely leaves today's behaviour:
 //   • a bare `hidden` attribute. ATTR_RE only captures attributes that carry a
 //     value, so a valueless one never reaches this function. Teaching the shared
 //     parser about boolean attributes would change what every other check sees,
@@ -231,7 +231,7 @@ export function analyze(html, { url, statusCode, finalUrl, elapsedMs, robotsHead
     ? finding('canonical', PASS, 'Canonical URL declared', { canonical: canonical.href })
     : finding('canonical', WARN, 'No canonical URL declared'))
 
-  // Indexability — the single most catastrophic on-page issue, and the one most
+  // Indexability - the single most catastrophic on-page issue, and the one most
   // often shipped by accident: a `noindex` left over from staging, applied to a
   // shared template, or emitted for the wrong route removes the page from search
   // entirely. Sources are a <meta name="robots">/<meta name="googlebot"> tag or
@@ -245,15 +245,15 @@ export function analyze(html, { url, statusCode, finalUrl, elapsedMs, robotsHead
   const robotsDetail = { robots: robotsMetas.map((m) => m.content), x_robots_tag: robotsHeader }
   if (noindex) {
     findings.push(finding('indexable', FAIL,
-      'Page is set to noindex — search engines will drop it', robotsDetail))
+      'Page is set to noindex - search engines will drop it', robotsDetail))
   } else if (nofollow) {
     findings.push(finding('indexable', WARN,
-      'Page is nofollow — no link equity is passed from here', robotsDetail))
+      'Page is nofollow - no link equity is passed from here', robotsDetail))
   } else {
     findings.push(finding('indexable', PASS, 'Indexable (no robots noindex)'))
   }
 
-  // Mixed content — subresources pulled over http on an https page. Browsers
+  // Mixed content - subresources pulled over http on an https page. Browsers
   // block active mixed content and it undermines the "secure" signal. Only
   // subresources count: `src=` (img/script/iframe/media) and stylesheet-ish
   // <link href>. Plain <a href="http://…"> is navigation, not a subresource, so
@@ -290,12 +290,12 @@ export function analyze(html, { url, statusCode, finalUrl, elapsedMs, robotsHead
     ? finding('heading_order', WARN, 'Heading levels are skipped', { skips })
     : finding('heading_order', PASS, 'Heading hierarchy is sequential'))
 
-  // Images — alt text (accessibility + image search), explicit dimensions
+  // Images - alt text (accessibility + image search), explicit dimensions
   // (reserve space → no layout shift, a CLS win), and modern formats.
   const imgs = tags(html, 'img')
   // Images hidden from the page are excluded from both image checks: they carry
   // no alt semantics and cannot shift layout. This matters because third-party
-  // SDKs inject them — a wallet provider preloading its logo as a display:none
+  // SDKs inject them - a wallet provider preloading its logo as a display:none
   // <img> is markup the operator cannot edit, and counting it produced a
   // "missing alt on every page" finding that stayed open for weeks.
   const shown = imgs.filter((i) => !hiddenImg(i))
@@ -304,7 +304,7 @@ export function analyze(html, { url, statusCode, finalUrl, elapsedMs, robotsHead
       imgs.length ? `No visible <img> tags (${imgs.length} hidden)` : 'No <img> tags found'))
   } else {
     // Only a genuinely ABSENT alt attribute is a finding. `alt=""` is the
-    // explicit, correct way to mark an image decorative — typically an icon
+    // explicit, correct way to mark an image decorative - typically an icon
     // beside its own text label, where real alt text would make a screen reader
     // announce the same name twice.
     const missingAlt = shown.filter((i) => i.alt === undefined).map((i) => i.src || '?')
@@ -326,7 +326,7 @@ export function analyze(html, { url, statusCode, finalUrl, elapsedMs, robotsHead
       .filter((s) => /\.(jpe?g|png|gif)(\?|#|$)/i.test(s)))]
     if (legacy.length) {
       findings.push(finding('img_format', INFO,
-        `${legacy.length} image(s) in legacy formats — WebP/AVIF are smaller`,
+        `${legacy.length} image(s) in legacy formats - WebP/AVIF are smaller`,
         { examples: legacy.slice(0, 5) }))
     }
   }
@@ -354,7 +354,7 @@ export function analyze(html, { url, statusCode, finalUrl, elapsedMs, robotsHead
   findings.push(finding('twitter_card', tw ? PASS : INFO,
     tw ? 'twitter:card set' : 'No twitter:card tag'))
 
-  // Structured data (JSON-LD) — collect the objects, not just their @types, so
+  // Structured data (JSON-LD) - collect the objects, not just their @types, so
   // Article-family markup can be validated for the fields Google needs to grant
   // a rich result (headline, author, datePublished). Present-but-incomplete is a
   // warn: the schema is there but won't earn the rich result it was added for.
@@ -462,7 +462,7 @@ async function get(url, { method = 'GET', timeout = 20000 } = {}) {
 // GET before calling it broken.
 //
 // This second step is not belt-and-braces. A HEAD that 405s, gets throttled, or
-// times out is routine on CDNs — the first live run reported aeon.fun's
+// times out is routine on CDNs - the first live run reported aeon.fun's
 // /transparency as "unreachable" when the page in fact answers HEAD 200. One
 // transient blip became a `fail` finding that cost 6 points and would have sent
 // a wrong alert every morning. False alarms are how a daily skill gets muted, so
@@ -471,7 +471,7 @@ export async function probeLink(link, { fetchImpl = get } = {}) {
   try {
     const head = await fetchImpl(link, { method: 'HEAD', timeout: 10000 })
     if (head.status < 400) return null
-  } catch { /* inconclusive — fall through to the GET */ }
+  } catch { /* inconclusive - fall through to the GET */ }
 
   try {
     const res = await fetchImpl(link, { method: 'GET', timeout: 15000 })
@@ -495,7 +495,7 @@ export async function checkLinks(links, opts = {}) {
 // the same list Google works from, so auditing it is auditing what ranks.
 
 // The `*` group's Disallow prefixes, plus any Sitemap: lines. Deliberately crude
-// — no Allow re-inclusion, no wildcards, no crawl-delay. Consecutive User-Agent
+// - no Allow re-inclusion, no wildcards, no crawl-delay. Consecutive User-Agent
 // lines form one group, which is why the group is collected before rules apply.
 export function parseRobots(txt) {
   const sitemaps = [], disallow = []
@@ -546,7 +546,7 @@ export function normalizeUrl(href, base) {
   return u.href
 }
 
-// Home first, then shallow pages, then alphabetical — so a `--max` cut keeps the
+// Home first, then shallow pages, then alphabetical - so a `--max` cut keeps the
 // pages that matter and drops the long tail of dated posts.
 const byImportance = (a, b) => {
   const depth = (u) => new URL(u).pathname.split('/').filter(Boolean).length
@@ -611,7 +611,7 @@ export async function discoverUrls(origin, { max = 50, fetchImpl = get } = {}) {
   }
 }
 
-// Fixed-size worker pool. Concurrency is politeness as much as speed — a daily
+// Fixed-size worker pool. Concurrency is politeness as much as speed - a daily
 // audit should not look like a burst of load to the site it is auditing.
 export async function pool(items, worker, concurrency = 4) {
   const out = new Array(items.length)
@@ -671,7 +671,7 @@ export function siteFindings(pages, {
     : finding('duplicate_descriptions', PASS, 'Every page has a distinct meta description'))
 
   // A canonical that points somewhere else tells Google to rank that other page
-  // instead — a silent way for a page to disappear from results.
+  // instead - a silent way for a page to disappear from results.
   const elsewhere = []
   for (const p of ok) {
     const href = detailOf(p, 'canonical')?.canonical
@@ -710,7 +710,7 @@ export function siteFindings(pages, {
   // Sitemap self-audit: the pages we fetched in sitemap mode ARE the sitemap's
   // URLs, so we already know which of them are broken. A sitemap should list
   // canonical, 200, indexable pages. One that redirects wastes crawl budget; one
-  // that is `noindex` is a flat contradiction — the sitemap advertises it for
+  // that is `noindex` is a flat contradiction - the sitemap advertises it for
   // indexing while the page tells Google to drop it.
   if (sitemap) {
     const problems = []
@@ -724,7 +724,7 @@ export function siteFindings(pages, {
     }
     findings.push(problems.length
       ? finding('sitemap_health', WARN,
-        `${problems.length} sitemap URL(s) are noindex or redirect — they shouldn't be listed`,
+        `${problems.length} sitemap URL(s) are noindex or redirect - they shouldn't be listed`,
         { problems: problems.slice(0, 20) })
       : finding('sitemap_health', PASS, 'Every sitemap URL is a 200, indexable page'))
   }
@@ -732,8 +732,8 @@ export function siteFindings(pages, {
   return findings
 }
 
-// Turn a PageSpeed Insights v5 response into a core_web_vitals finding. Pure —
-// no network — so the tests can drive it with recorded payloads.
+// Turn a PageSpeed Insights v5 response into a core_web_vitals finding. Pure -
+// no network - so the tests can drive it with recorded payloads.
 //
 // Real-user field data (Chrome UX Report, 75th percentile) is what Google's page
 // experience signal actually uses, so it wins over the lab Lighthouse score.
@@ -790,7 +790,7 @@ async function pagespeed(url, key) {
   api.searchParams.set('strategy', 'mobile')
   api.searchParams.append('category', 'performance')
   // PageSpeed runs a full Lighthouse pass server-side and is genuinely slow for
-  // real sites — aeon.fun's entry page measured ~97s. 60s timed out and dropped
+  // real sites - aeon.fun's entry page measured ~97s. 60s timed out and dropped
   // core_web_vitals to INFO every run, so a set PAGESPEED_API_KEY bought nothing.
   const res = await get(api.href, { timeout: 150000 })
   return cwvFinding(await res.json())
@@ -833,9 +833,9 @@ export function pageOutline(html) {
   return { title, headings, text: visibleText(html) }
 }
 
-// covered   — every query term is in the title or an h1–h3: nothing to add
-// body_only — every term is in the body but no heading names it: give it an H2/FAQ
-// missing   — some terms appear nowhere on the page: the page doesn't answer it
+// covered   - every query term is in the title or an h1–h3: nothing to add
+// body_only - every term is in the body but no heading names it: give it an H2/FAQ
+// missing   - some terms appear nowhere on the page: the page doesn't answer it
 export function coverage(query, outline) {
   const terms = queryTokens(query)
   const head = new Set(queryTokens([outline.title, ...outline.headings].join(' ')))
@@ -1063,7 +1063,7 @@ export async function auditSite(origin, {
     // Title + headings + body text, only when Search Console data will be
     // matched against it; dropped from the stored report below like links.
     collectOutline: !!gscCredentials,
-    // robots.txt + sitemap.xml are origin-level — fetched once below, not per page.
+    // robots.txt + sitemap.xml are origin-level - fetched once below, not per page.
     originChecks: false,
     // PageSpeed is slow and quota-limited, and per-page Lighthouse runs would
     // dominate the runtime; one sample on the entry page is the site's signal.
@@ -1146,7 +1146,7 @@ function printText(report) {
   }
   const icon = { [FAIL]: '✗', [WARN]: '!', [PASS]: '✓', [INFO]: '·' }
   const order = { [FAIL]: 0, [WARN]: 1, [INFO]: 2, [PASS]: 3 }
-  console.log(`\nSEO audit — ${report.url}`)
+  console.log(`\nSEO audit - ${report.url}`)
   console.log(`Health score: ${report.score}/100   (${report.summary[FAIL]} fail, ` +
     `${report.summary[WARN]} warn, ${report.summary[PASS]} pass)\n`)
   for (const f of [...report.findings].sort((a, b) => order[a.status] - order[b.status])) {
@@ -1158,7 +1158,7 @@ function printText(report) {
 function printSiteText(report) {
   const icon = { [FAIL]: '✗', [WARN]: '!', [PASS]: '✓', [INFO]: '·' }
   const d = report.discovery
-  console.log(`\nSEO audit — ${report.site}`)
+  console.log(`\nSEO audit - ${report.site}`)
   console.log(`Site score: ${report.score}/100   ${d.audited}/${d.discovered} pages ` +
     `(via ${d.source}${d.truncated ? ', truncated' : ''})\n`)
   for (const f of report.site_findings) {

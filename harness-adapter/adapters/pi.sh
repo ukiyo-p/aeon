@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# pi adapter — Pi (@earendil-works/pi-coding-agent) behind the Claude Code contract.
+# pi adapter - Pi (@earendil-works/pi-coding-agent) behind the Claude Code contract.
 #
 # Pi quirks this adapter absorbs:
 #   * `pi -p --mode json` emits a JSONL EVENT STREAM (session header, message_end,
 #     agent_end, ...) -> result is the last assistant message_end text.
-#   * usage (tokens + cache + usage.cost.total) rides on assistant messages —
+#   * usage (tokens + cache + usage.cost.total) rides on assistant messages -
 #     the only harness besides Claude with native dollar cost. Field names are
 #     probed defensively (input/input_tokens, cacheRead/cache_read, ...).
 #   * NO permission system by design ("YOLO mode") -> read-only maps to
 #     --exclude-tools write,edit; the dispatcher's wrapper OS sandbox is the real
 #     guard. pi has read/bash/edit/write and NO web tool, so bash is its only
-#     route to the network — never allow-list it away on read-only runs.
+#     route to the network - never allow-list it away on read-only runs.
 #   * MCP: built-in since 0.99 (stdio + streamable HTTP), read from mcp.json in
 #     pi's agent dir. The run's config is translated (lib/mcp-translate.sh
 #     mcp_to_pi_json) into a temp PI_CODING_AGENT_DIR whose other entries link
@@ -63,7 +63,7 @@ command -v pi >/dev/null 2>&1 || {
 
 ARGS=(--mode json --no-session --approve)
 
-# model: pi is multi-provider — pass anything through (its registry matches
+# model: pi is multi-provider - pass anything through (its registry matches
 # patterns like "claude-sonnet-5", "openai/gpt-5-mini", or bare "sonnet")
 [ -n "${RH_MODEL:-}" ] && [ "${RH_MODEL}" != "default" ] && ARGS+=(--model "$RH_MODEL")
 
@@ -187,7 +187,7 @@ fi
 if [ -n "${RH_JSON_SCHEMA:-}" ]; then
   TEXT="$(schema_extract_json "$TEXT")"
   if ! schema_validate "$RH_JSON_SCHEMA" "$TEXT"; then
-    echo "structured output failed validation — retrying once" >&2
+    echo "structured output failed validation - retrying once" >&2
     # The retry is a second billed pi run: add its usage to the first one's.
     P_TIN=$TIN P_TOUT=$TOUT P_TCR=$TCR P_TCC=$TCC P_COST=$COST
     run_once "${PROMPT}$(schema_retry_suffix)" || true

@@ -8,15 +8,15 @@ metadata:
   tags:
     - crypto
 ---
-> **${var}** — Optional. Pass one or more `target_price` levels (comma-separated USD numbers, scientific notation allowed) to fire a one-time alert when the price crosses any of them. Empty = only ATH and sharp-move gates run. Pass `dry-run` to skip notify (state still updates). Pass `set-target:<price>` — the shape the Telegram force-reply sends (step 7) — to register a target and get a one-line confirmation.
+> **${var}** - Optional. Pass one or more `target_price` levels (comma-separated USD numbers, scientific notation allowed) to fire a one-time alert when the price crosses any of them. Empty = only ATH and sharp-move gates run. Pass `dry-run` to skip notify (state still updates). Pass `set-target:<price>` - the shape the Telegram force-reply sends (step 7) - to register a target and get a one-line confirmation.
 
-Today is ${today}. The scheduled digests (`digest`, `token-movers`, ...) run at fixed hours. None of them tell the operator "the price just hit a new high" or "the token moved 28% in the last hour" — both are events that warrant attention the moment they happen, not 14 hours later in a daily digest. This skill closes that window.
+Today is ${today}. The scheduled digests (`digest`, `token-movers`, ...) run at fixed hours. None of them tell the operator "the price just hit a new high" or "the token moved 28% in the last hour" - both are events that warrant attention the moment they happen, not 14 hours later in a daily digest. This skill closes that window.
 
 ## Why this exists
 
 Scheduled daily digests are calm summaries. Real moves need real-time signal. Three classes of move are worth a same-day ping:
 - **New all-time high.** The single most narrative-shaping price event a token can have. Worth marking on the timeline regardless of size.
-- **Sharp 1h moves (±20%).** Either a buyer wave or a liquidation cascade — both change what the operator does next (post about it, watch for follow-through, check the chart).
+- **Sharp 1h moves (±20%).** Either a buyer wave or a liquidation cascade - both change what the operator does next (post about it, watch for follow-through, check the chart).
 - **Operator-set target crossings.** The operator may want to know when price clears $X (often a personal stretch goal or a level tied to a tweet/launch). One alert per target per direction.
 
 Everything else is noise not worth a same-day ping.
@@ -24,13 +24,13 @@ Everything else is noise not worth a same-day ping.
 ## Config
 
 Reads:
-- `memory/MEMORY.md` "Tracked Token" section — the tracked token's contract/chain. If absent, exit silently.
-- `memory/topics/price-alert-state.json` — last-known ATH, last-alert timestamps per event type, target-crossing history. Created with defaults on first run.
+- `memory/MEMORY.md` "Tracked Token" section - the tracked token's contract/chain. If absent, exit silently.
+- `memory/topics/price-alert-state.json` - last-known ATH, last-alert timestamps per event type, target-crossing history. Created with defaults on first run.
 
 Writes:
-- `memory/topics/price-alert-state.json` — updated state every run.
-- `memory/logs/${today}.md` — one log block per run, even on `OK`.
-- Notification via `./notify` — only when a gate fires.
+- `memory/topics/price-alert-state.json` - updated state every run.
+- `memory/logs/${today}.md` - one log block per run, even on `OK`.
+- Notification via `./notify` - only when a gate fires.
 
 No new secrets. Uses keyless DexScreener; falls back to WebFetch when a public `curl` GET is flaky (there is no network sandbox).
 
@@ -65,7 +65,7 @@ Key invariants:
 - `ath.price_usd` only ever monotonically increases. If a run sees a lower price than the stored ATH, leave the ATH alone.
 - `last_alerts.*` powers the 4h dedup window. Each gate has its own clock.
 - `targets.${price}.side` is `above` if `current_price < target` when the target was first observed (operator is waiting for the price to climb to it), and `below` otherwise. Set once, never flipped.
-- `targets.${price}.hit_at` is set the run the cross happens. `announced_at` is set the run the notification fires. They differ only if the run lands inside a dedup window — but target alerts never re-fire, so `hit_at == announced_at` in practice.
+- `targets.${price}.hit_at` is set the run the cross happens. `announced_at` is set the run the notification fires. They differ only if the run lands inside a dedup window - but target alerts never re-fire, so `hit_at == announced_at` in practice.
 
 ## Steps
 
@@ -75,9 +75,9 @@ Key invariants:
 - Else if `${var}` matches `^dry-run` → `MODE=dry-run`. Strip the prefix; remainder (if any) is treated as targets.
 - Otherwise `MODE=execute`.
 - Split the remainder on `,` (commas) and strip whitespace.
-- For each token: if it parses as a positive float (scientific notation OK, e.g. `5e-6`), include it. Reject zero / negative / non-numeric tokens and log `PRICE_ALERT_BAD_TARGET: ${token}` — continue with the surviving targets.
-- If after filtering the remainder was non-empty but yielded zero valid targets → log `PRICE_ALERT_BAD_VAR: ${var}` and exit. Normally no notify — **but if `FROM_REPLY=1`**, first close the loop with `./notify "Couldn't read \"${var#set-target:}\" as a price. Reply with a number like 0.000005."` (a force-reply always deserves an acknowledgement).
-- If the remainder was empty, `TARGETS=()` is fine — ATH and sharp-move gates still run.
+- For each token: if it parses as a positive float (scientific notation OK, e.g. `5e-6`), include it. Reject zero / negative / non-numeric tokens and log `PRICE_ALERT_BAD_TARGET: ${token}` - continue with the surviving targets.
+- If after filtering the remainder was non-empty but yielded zero valid targets → log `PRICE_ALERT_BAD_VAR: ${var}` and exit. Normally no notify - **but if `FROM_REPLY=1`**, first close the loop with `./notify "Couldn't read \"${var#set-target:}\" as a price. Reply with a number like 0.000005."` (a force-reply always deserves an acknowledgement).
+- If the remainder was empty, `TARGETS=()` is fine - ATH and sharp-move gates still run.
 
 ### 2. Resolve tracked token
 
@@ -109,7 +109,7 @@ Then parse it with `jq` as its own call (e.g. `jq '.pairs | length' /tmp/price-a
 
 From the parsed JSON:
 - Filter `.pairs[]` to entries where `.chainId == "${CHAIN}"`.
-- Of those, pick the entry with the **highest `.liquidity.usd`** — call this the deepest pool. If no pair matches the chain, fall back to the highest-liquidity pair across all chains and mark `chain=fallback` in the log.
+- Of those, pick the entry with the **highest `.liquidity.usd`** - call this the deepest pool. If no pair matches the chain, fall back to the highest-liquidity pair across all chains and mark `chain=fallback` in the log.
 - Extract: `CURRENT_PRICE=.priceUsd` (float), `H1_CHANGE_PCT=.priceChange.h1` (float, may be missing → treat as 0), `H24_CHANGE_PCT=.priceChange.h24` (float, may be missing → treat as 0), `POOL_URL=.url`.
 
 If `CURRENT_PRICE` is missing, zero, or non-numeric → log `PRICE_ALERT_BAD_PRICE` and exit `ERROR`.
@@ -123,7 +123,7 @@ new_ath   = (prior_ath is null) OR (CURRENT_PRICE > prior_ath)
 
 If `new_ath`:
 - Always update `state.ath.price_usd = CURRENT_PRICE`, `state.ath.observed_at = NOW`.
-- Notify only if the last `ath` alert was >4h ago (or never). On the first run after token initialisation, suppress the notification (we don't know if this is genuinely an ATH or just the starting baseline) — set `state.ath.announced_at = NOW` so subsequent strict-higher prices alert correctly.
+- Notify only if the last `ath` alert was >4h ago (or never). On the first run after token initialisation, suppress the notification (we don't know if this is genuinely an ATH or just the starting baseline) - set `state.ath.announced_at = NOW` so subsequent strict-higher prices alert correctly.
 - If suppressed because `prior_ath is null` (first run), record verdict `ATH_BASELINE` for the log; no notify.
 - Otherwise verdict for this gate is `ATH`.
 
@@ -154,12 +154,12 @@ Targets that crossed in prior runs stay in the state file with `hit_at` set so t
 ### 7. Combine verdicts and notify
 
 Run-level verdict precedence (used for the log status line and the notification ordering):
-1. `ATH` — strict new high after baseline.
-2. `TARGET_HIT` — operator-set level crossed.
-3. `SHARP_MOVE` — ±20% in 1h.
-4. `OK` — no gate fired.
+1. `ATH` - strict new high after baseline.
+2. `TARGET_HIT` - operator-set level crossed.
+3. `SHARP_MOVE` - ±20% in 1h.
+4. `OK` - no gate fired.
 
-If multiple gates fired in the same run, send one notification per gate. Each gate independently respects its own dedup clock — an ATH and a TARGET_HIT in the same run produce two messages; an ATH and a SHARP_MOVE_DEDUPED produce one.
+If multiple gates fired in the same run, send one notification per gate. Each gate independently respects its own dedup clock - an ATH and a TARGET_HIT in the same run produce two messages; an ATH and a SHARP_MOVE_DEDUPED produce one.
 
 #### Notification templates
 
@@ -224,7 +224,7 @@ the next level:
 ```
 
 The reply routes back as `var=set-target:<price>` (handled in step 1). On that run, once the target
-is registered (step 6, first-observation — no cross alert), close the loop with a one-line
+is registered (step 6, first-observation - no cross alert), close the loop with a one-line
 confirmation: `./notify "Target set: \$<price> for <SYMBOL> - I'll alert you when it crosses."` (symbol written in literally)
 (Send it only when a *new* target was actually registered this run.)
 
@@ -279,17 +279,17 @@ The status field carries the *highest-priority* gate fired this run, or the most
 
 ## Network note
 
-DexScreener is keyless and public — `curl` works; there is no network sandbox. If a public `curl` GET is flaky, the **WebFetch fallback** kicks in (built-in Claude tool, prompt: `"Return the raw JSON body verbatim."`). There's no auth header, and the URL doesn't change between runs. Notify goes through `./notify`, which stages to `.pending-notify/`; the workflow re-delivers any messages that failed to send after the run — no extra script needed.
+DexScreener is keyless and public - `curl` works; there is no network sandbox. If a public `curl` GET is flaky, the **WebFetch fallback** kicks in (built-in Claude tool, prompt: `"Return the raw JSON body verbatim."`). There's no auth header, and the URL doesn't change between runs. Notify goes through `./notify`, which stages to `.pending-notify/`; the workflow re-delivers any messages that failed to send after the run - no extra script needed.
 
 **Shell shape.** Each Bash call is one allowed command (pipes are fine). The run refuses a call that sets a variable (`X=$(...)`), uses `if` / `[ -f ... ] ||` tests, `mktemp` or `mv`, or joins commands with `;`, `&&` or `||`, and each refusal costs a model turn. So the state-file check is a Glob, the DexScreener fetch is one `curl` to a file with the contract written in literally, timestamps come from a bare `date` call, and the state file is written with Write (never a shell redirect).
 
 ## Constraints
 
 - **One alert per event per 4h window.** The state file's `last_alerts.*` map is the only authority on whether to suppress.
-- **Target alerts are one-shot per side.** Once `hit_at` is set, the target never re-fires — even if the price wobbles back through the level. Operators add new targets if they want continued signal.
-- **No baseline alert.** The first run after a fresh state file or token change must NOT send an ATH notification — the stored price is the baseline, not a "new high." Subsequent strict-higher prices alert.
+- **Target alerts are one-shot per side.** Once `hit_at` is set, the target never re-fires - even if the price wobbles back through the level. Operators add new targets if they want continued signal.
+- **No baseline alert.** The first run after a fresh state file or token change must NOT send an ATH notification - the stored price is the baseline, not a "new high." Subsequent strict-higher prices alert.
 - **No freelance interpretation.** The sharp-move direction phrase is hard-coded by sign. Do not embellish with TA opinions ("looks like distribution", "could test support"). The verdict tells the operator *what* happened; the operator decides *what it means*.
-- **Liquid-pool selection only.** The deepest-liquidity pair on the configured chain wins. Don't compute prices from blended pool averages — the deepest pool's `priceUsd` is the canonical mark.
+- **Liquid-pool selection only.** The deepest-liquidity pair on the configured chain wins. Don't compute prices from blended pool averages - the deepest pool's `priceUsd` is the canonical mark.
 - **State writes are whole-file + validated.** Every state write is one full Write followed by a `jq empty` validation step. Corrupt writes restore from `.bak`.
 - **Read-only across `memory/logs/`.** This skill never modifies past log files. It only appends to today's.
 - **Targets are absolute USD, not percentages.** This avoids ambiguity ("20% from where?"). If operators want move-from-now alerts they have the sharp-move gate.

@@ -11,11 +11,11 @@ metadata:
     - contents:write
 ---
 
-<!-- autoresearch: variation B — sharper output via Absorption Ratio (unlock $ / avg daily volume), Cliff vs Linear classification, and a one-line market-read verdict per unlock. Replaces qualitative HIGH/MED/LOW tiers with quantitative liquidity-strain thresholds backed by Keyrock's 16k-unlock study. Folds in source-status observability (from C) and CoinGecko volume enrichment (from A) as cheap wins. -->
+<!-- autoresearch: variation B - sharper output via Absorption Ratio (unlock $ / avg daily volume), Cliff vs Linear classification, and a one-line market-read verdict per unlock. Replaces qualitative HIGH/MED/LOW tiers with quantitative liquidity-strain thresholds backed by Keyrock's 16k-unlock study. Folds in source-status observability (from C) and CoinGecko volume enrichment (from A) as cheap wins. -->
 
 Read memory/MEMORY.md for context on market positions and active narratives.
 Read the last 7 days of memory/logs/ to dedup against any unlock already covered.
-Read `memory/state/unlock-monitor-seen.json` if present — a list of `${ticker}:${unlock_date}` keys already shipped. Skip exact matches; if file is absent, treat as empty.
+Read `memory/state/unlock-monitor-seen.json` if present - a list of `${ticker}:${unlock_date}` keys already shipped. Skip exact matches; if file is absent, treat as empty.
 
 ## Core thesis
 
@@ -35,11 +35,11 @@ Run these WebSearches in parallel:
 
 Also fetch (WebFetch fallback if any URL fails):
 
-- `https://tokenomist.ai` — primary, source-verified across 500+ tokens with cliff/linear labeling
-- `https://defillama.com/unlocks` — DeFi protocols, with $ values
-- `https://cryptorank.io/token-unlock` — broad coverage, recipient-category labeled
-- `https://dropstab.com/vesting` — alternative cross-source verification
-- `https://www.coingecko.com/en/highlights/incoming-token-unlocks` — Tokenomist-powered
+- `https://tokenomist.ai` - primary, source-verified across 500+ tokens with cliff/linear labeling
+- `https://defillama.com/unlocks` - DeFi protocols, with $ values
+- `https://cryptorank.io/token-unlock` - broad coverage, recipient-category labeled
+- `https://dropstab.com/vesting` - alternative cross-source verification
+- `https://www.coingecko.com/en/highlights/incoming-token-unlocks` - Tokenomist-powered
 
 Record which sources returned data → emit a `sources:` line in the log (see step 7).
 
@@ -47,13 +47,13 @@ Record which sources returned data → emit a `sources:` line in the log (see st
 
 For each candidate unlock, fetch from CoinGecko search results or WebFetch on `https://www.coingecko.com/en/coins/${slug}`:
 
-- **7-day average daily volume** (USD) — denominator for the absorption ratio
+- **7-day average daily volume** (USD) - denominator for the absorption ratio
 - **Spot price** at fetch time
-- **30-day price change %** — input to the market-read verdict
-- **Vesting structure**: `cliff` (lump-sum unlock) vs `linear` (gradual) vs `mixed` — usually labeled by tokenomist / cryptorank
+- **30-day price change %** - input to the market-read verdict
+- **Vesting structure**: `cliff` (lump-sum unlock) vs `linear` (gradual) vs `mixed` - usually labeled by tokenomist / cryptorank
 - **Recipient category**: `team`, `investor`, `ecosystem`, `community`, `creditor`
 
-If volume data is unavailable, mark the unlock `vol=unknown` and tier it conservatively — do not skip it, but flag the gap in the output.
+If volume data is unavailable, mark the unlock `vol=unknown` and tier it conservatively - do not skip it, but flag the gap in the output.
 
 ### 3. Compute Absorption Ratio and tier
 
@@ -74,17 +74,17 @@ Tier the events:
 
 **Recipient override**: a `team` or `investor` unlock with absorption ratio one tier lower than CRISIS gets bumped up one tier (cost-basis-zero sellers act differently than airdrop recipients). A `community` or `staking-reward` unlock with ratio one tier higher gets bumped *down* one tier.
 
-**Court-ordered distributions** (FTX, Mt. Gox, Celsius) bypass the tier system — always include, label `forced`, note the legal timeline.
+**Court-ordered distributions** (FTX, Mt. Gox, Celsius) bypass the tier system - always include, label `forced`, note the legal timeline.
 
 ### 4. Classify pre-unlock market read
 
 For each event, set a one-line `market_read` based on 30d price change and vesting type:
 
-- **`priced in`** — token is down >20% over 30d AND ratio ≤ STRAIN. Selling has already happened; unlock day may mark a bottom.
-- **`market asleep`** — token is flat or up over 30d AND tier is STRAIN or CRISIS. Asymmetric downside; the move hasn't started.
-- **`fade pump`** — token is up >15% over 30d AND tier is CRISIS. Classic pre-cliff bid-then-dump pattern.
-- **`forced sellers`** — court-ordered. Different beast — legal timeline, not market-driven.
-- **`absorbable`** — TRIVIAL or DIGESTIBLE with no recipient flag. Nothing to see here.
+- **`priced in`** - token is down >20% over 30d AND ratio ≤ STRAIN. Selling has already happened; unlock day may mark a bottom.
+- **`market asleep`** - token is flat or up over 30d AND tier is STRAIN or CRISIS. Asymmetric downside; the move hasn't started.
+- **`fade pump`** - token is up >15% over 30d AND tier is CRISIS. Classic pre-cliff bid-then-dump pattern.
+- **`forced sellers`** - court-ordered. Different beast - legal timeline, not market-driven.
+- **`absorbable`** - TRIVIAL or DIGESTIBLE with no recipient flag. Nothing to see here.
 
 For cliff unlocks: weakness usually starts ~30 days before; vol peaks at unlock; recovery 10–14 days later. Note this pattern explicitly when relevant.
 
@@ -94,11 +94,11 @@ Sort by absorption ratio descending, then by recipient flag (team/investor first
 
 Deduplicate against `memory/state/unlock-monitor-seen.json` and the last 7 days of logs.
 
-If the resulting list is empty, that's a real signal — output `UNLOCK_MONITOR_QUIET` and a one-line note explaining why (e.g. "No unlocks above 0.3× absorption ratio this week — supply side is calm").
+If the resulting list is empty, that's a real signal - output `UNLOCK_MONITOR_QUIET` and a one-line note explaining why (e.g. "No unlocks above 0.3× absorption ratio this week - supply side is calm").
 
 ### 6. Send via `./notify` (under 4000 chars)
 
-Lead with the headline — the single most-leveraged unlock — then tiered groups, then the read.
+Lead with the headline - the single most-leveraged unlock - then tiered groups, then the read.
 
 ```
 **Unlock Monitor - week of ${date}**
@@ -142,19 +142,19 @@ Log to `memory/logs/${today}.md`:
 
 ## Guidelines
 
-- The Absorption Ratio is the headline metric. % of circulating supply is secondary — useful for context but not for ranking.
+- The Absorption Ratio is the headline metric. % of circulating supply is secondary - useful for context but not for ranking.
 - Team and investor unlocks at low cost basis are the strongest sell signals. Bias the recipient override toward overstating their impact, not understating.
-- Linear unlocks rarely produce single-day shocks — say so explicitly when one shows up high in the list. The danger from linear is cumulative, not pointwise.
+- Linear unlocks rarely produce single-day shocks - say so explicitly when one shows up high in the list. The danger from linear is cumulative, not pointwise.
 - Cliff unlocks have a recognizable pattern: weakness ~30 days prior, peak vol on the date, recovery 10–14 days later. Reference this pattern when timing matters.
 - Pre-unlock price action is the cheapest signal of whether the market has done its work already. A token bleeding for 30 days into a known unlock is *priced in*. A token ripping into a known cliff is a *fade pump*.
-- Court-ordered distributions are unique — forced liquidation under legal timelines, no strategic discretion. Tier them separately.
-- Be direct. "this one's priced in", "market's asleep on this", "fade the pump" — say it plainly. No hedging.
+- Court-ordered distributions are unique - forced liquidation under legal timelines, no strategic discretion. Tier them separately.
+- Be direct. "this one's priced in", "market's asleep on this", "fade the pump" - say it plainly. No hedging.
 - A quiet week on supply is a signal too. Ship `UNLOCK_MONITOR_QUIET` with one sentence, don't pad.
-- Cross-reference active narratives in MEMORY.md — unlocks during a fading narrative hit harder; unlocks into a hot narrative get absorbed.
+- Cross-reference active narratives in MEMORY.md - unlocks during a fading narrative hit harder; unlocks into a hot narrative get absorbed.
 
 ## Network note
 
-`curl` works — there is no network sandbox. Use **WebFetch** as a fallback for a flaky public GET — all data sources here are public, no auth required. If WebFetch on a specific source also fails, mark it `fail` in the source-status line and proceed with whatever sources returned data. Only emit `UNLOCK_MONITOR_ERROR` if *all* sources failed.
+`curl` works - there is no network sandbox. Use **WebFetch** as a fallback for a flaky public GET - all data sources here are public, no auth required. If WebFetch on a specific source also fails, mark it `fail` in the source-status line and proceed with whatever sources returned data. Only emit `UNLOCK_MONITOR_ERROR` if *all* sources failed.
 
 ## Environment Variables Required
 

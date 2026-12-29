@@ -1,6 +1,6 @@
 ---
 title: Configuration & advanced reference
-description: Runtime and configuration reference for Diel Cloud — scheduling, chaining, reactive triggers, capability modes, MCP, LLM gateways, strategy and soul, and the security/access controls. Moved out of the README to keep it readable.
+description: Runtime and configuration reference for Diel Cloud - scheduling, chaining, reactive triggers, capability modes, MCP, LLM gateways, strategy and soul, and the security/access controls. Moved out of the README to keep it readable.
 ---
 
 # Configuration & advanced reference
@@ -121,7 +121,7 @@ The decision logic lives in `scripts/breaker.sh` (unit-tested in `scripts/tests/
 A skill declares its write blast-radius in SKILL.md frontmatter:
 
 ```yaml
-mode: read-only   # may read the repo, fetch the web, and ./notify — but cannot mutate the repo
+mode: read-only   # may read the repo, fetch the web, and ./notify - but cannot mutate the repo
 mode: write       # full access (the default): adds Write / Edit / git / gh / python3
 ```
 
@@ -136,7 +136,7 @@ A skill run has push credentials, so the steps after it treat what it left behin
 - **Concurrent pushes retry ref races.** The push helper retries GitHub's inline `cannot lock ref ... is at ... but expected ...` rejection when another run moved the branch. Authentication failures, hook failures and unrelated remote rejections still stop immediately. (#1270)
 - **`./secretcurl` fills only declared secrets.** A placeholder is substituted only when the skill lists that name in `requires:` (`GH_TOKEN` and `GITHUB_TOKEN` are always allowed); curl runs with a stripped environment and options that make it read env vars or `/proc` are refused. A refused call leaves an audit record with names only. (#1215, #1216)
 
-These are backstops, not a hard boundary: a write-mode run still has its GitHub credential in its env — `GH_GLOBAL` (classic mode) or a 1-hour GitHub App installation token (app mode, see [GitHub App mode](#github-app-mode-recommended)).
+These are backstops, not a hard boundary: a write-mode run still has its GitHub credential in its env - `GH_GLOBAL` (classic mode) or a 1-hour GitHub App installation token (app mode, see [GitHub App mode](#github-app-mode-recommended)).
 
 ## Dry-run gate for self-authored skills
 
@@ -160,7 +160,7 @@ This is about skills calling *other* MCP servers. To drive Diel Cloud itself fro
 cp docs/examples/mcp/.mcp.json.example .mcp.json   # then edit, commit, push
 ```
 
-The example ships two working servers — `github` (uses the runner's built-in `GITHUB_TOKEN`) and `sequential-thinking` (no-auth stdio). On the next run the runner loads `.mcp.json` and auto-allows every server's tools, so a skill can just say *"use the github MCP server to …"*. Reference a server's secret with `${VAR}` (never commit the value) and set it in the dashboard — the runner resolves it from the repo's secrets with zero workflow editing, and skips a server (with a warning) when its secret is missing rather than breaking the skill.
+The example ships two working servers - `github` (uses the runner's built-in `GITHUB_TOKEN`) and `sequential-thinking` (no-auth stdio). On the next run the runner loads `.mcp.json` and auto-allows every server's tools, so a skill can just say *"use the github MCP server to …"*. Reference a server's secret with `${VAR}` (never commit the value) and set it in the dashboard - the runner resolves it from the repo's secrets with zero workflow editing, and skips a server (with a warning) when its secret is missing rather than breaking the skill.
 
 Or skip the file entirely: the dashboard's **MCP** tab writes `.mcp.json` for you, lists **Featured** servers ([Base](https://mcp.base.org), [Robinhood Trading](https://agent.robinhood.com), [glim.sh](https://glim.sh), [Executor](https://executor.sh), [Finance District](https://wallet-mcp.fd.xyz), [PostHog](https://posthog.com)) for one-click install, and tells you which secret each server needs. The featured servers are OAuth-gated: **Connect** opens your browser to authorize, then keeps the tokens fresh across headless runs - including saving rotated refresh tokens, which needs a secrets-write token (`GH_GLOBAL`, or the optional `GH_SECRETS_PAT`). Flow, PAT setup, and limits: [`docs/mcp-oauth.md`](mcp-oauth.md). Each featured server has a matching skill (`base-mcp`, `robinhood-mcp`, `glim-mcp`, `executor-mcp`, `finance-district-mcp`, and the scheduled `posthog-errors` digest) - dispatch it with a `var` to use the server from a run. Saving or connecting a server in the dashboard also splices any secret name its config references into the run workflows' allowlist automatically ([`apps/dashboard/lib/workflow-secrets.ts`](../apps/dashboard/lib/workflow-secrets.ts)), so a freshly connected server works on the very next headless run with no hand-editing of `diel-cloud.yml`. (Editing the workflow file needs the `workflow` scope on the dashboard's GitHub token; without it the server still connects and the dashboard flags that the allowlist push did not land.)
 
@@ -190,19 +190,19 @@ To turn it on:
 3. Generate a private key (.pem) on the App's settings page.
 4. Store both, stdin-only (never argv, never chat): `./aeon secrets set GH_APP_ID --stdin` (the App ID) and `./aeon secrets set GH_APP_PRIVATE_KEY --stdin` (the full PEM block including the BEGIN/END lines).
 
-The run workflow then mints a token per run and routes checkout, git pushes, `gh` calls and the notification step through it. Scheduled and chained runs dispatch `.github/workflows/diel-cloud.yml`; a kept full `.github/workflows/aeon.yml` mints the same token. Keep `GH_GLOBAL` **set** during rollout and afterwards if you use the skills below — the Run step keeps a classic-PAT escape hatch: a skill that declares `requires: GH_GLOBAL` (advisories / PVR) gets the PAT back as its ambient `GITHUB_TOKEN`/`GH_TOKEN` for that run. A malformed PEM fails the job closed (no silent fallback to the PAT).
+The run workflow then mints a token per run and routes checkout, git pushes, `gh` calls and the notification step through it. Scheduled and chained runs dispatch `.github/workflows/diel-cloud.yml`; a kept full `.github/workflows/aeon.yml` mints the same token. Keep `GH_GLOBAL` **set** during rollout and afterwards if you use the skills below - the Run step keeps a classic-PAT escape hatch: a skill that declares `requires: GH_GLOBAL` (advisories / PVR) gets the PAT back as its ambient `GITHUB_TOKEN`/`GH_TOKEN` for that run. A malformed PEM fails the job closed (no silent fallback to the PAT).
 
 Known constraints of app mode:
 
-1. **Single-repo scope.** Cross-repo skills (`github-monitor`, `pr-review`, `feature` external mode, `changelog` push-to, fleet private reads) degrade unless the App is installed on those repos too and the mint step gains a `repositories:` input — or the skill keeps `requires: GH_GLOBAL?` and runs in classic mode. `feature` declares no `GH_GLOBAL`, so in App mode it reaches only repos the App is installed on.
+1. **Single-repo scope.** Cross-repo skills (`github-monitor`, `pr-review`, `feature` external mode, `changelog` push-to, fleet private reads) degrade unless the App is installed on those repos too and the mint step gains a `repositories:` input - or the skill keeps `requires: GH_GLOBAL?` and runs in classic mode. `feature` declares no `GH_GLOBAL`, so in App mode it reaches only repos the App is installed on.
 2. **App tokens cannot write repository secrets.** The Grok / MCP-OAuth refresh writeback needs a secrets-write PAT: `GH_SECRETS_PAT` is **effectively required** if you ever remove `GH_GLOBAL` (it is tried before `GH_GLOBAL` already).
-3. **Advisories / PVR identity.** The disclosure skills' escape hatch works only while the `GH_GLOBAL` secret exists — and vuln-tracker needs the PAT's *reporter identity* for advisory attribution.
+3. **Advisories / PVR identity.** The disclosure skills' escape hatch works only while the `GH_GLOBAL` secret exists - and vuln-tracker needs the PAT's *reporter identity* for advisory attribution.
 4. **Branch protection.** The App bot gets no admin bypass. If `main` is protected, add the App to the bypass list (cron write-skills push directly to main) or expect PR-only pushes.
 5. **Rollback** is one command: `gh secret delete GH_APP_ID`.
 
 ## Durable state without the churn
 
-Per-skill execution state (`memory/cron-state.json` — status, success rate, quality) is committed as a file by default. The repo variable **`STATE_BACKEND`** switches this: `file` (default) · `issues` (each run appends an immutable event to a closed, append-only GitHub Issue `aeon:cron-state`, so concurrent runs never race — no rewrite, force-push, or rebase-retry; zero file churn) · `dual` (both, for migrating to `issues` without a cutover). Chains record to the same ledger.
+Per-skill execution state (`memory/cron-state.json` - status, success rate, quality) is committed as a file by default. The repo variable **`STATE_BACKEND`** switches this: `file` (default) · `issues` (each run appends an immutable event to a closed, append-only GitHub Issue `aeon:cron-state`, so concurrent runs never race - no rewrite, force-push, or rebase-retry; zero file churn) · `dual` (both, for migrating to `issues` without a cutover). Chains record to the same ledger.
 
 ## LLM Gateways
 
@@ -241,7 +241,7 @@ Override the order with the repo variable **`GATEWAY_ORDER`** (space-separated n
 
 #### Adding a gateway
 
-Wiring a new provider through the dashboard registry, resolver, and workflow `env:` is a contributor task — the step-by-step (native vs sidecar tiers, the five files, how to verify the loop) lives in [`CONTRIBUTING.md`](../.github/CONTRIBUTING.md#contributing-an-llm-gateway).
+Wiring a new provider through the dashboard registry, resolver, and workflow `env:` is a contributor task - the step-by-step (native vs sidecar tiers, the five files, how to verify the loop) lives in [`CONTRIBUTING.md`](../.github/CONTRIBUTING.md#contributing-an-llm-gateway).
 
 ## Strategy
 
@@ -268,7 +268,7 @@ Prefer files? Fork [soul.md](https://github.com/aeonfun/soul.md), fill in `SOUL.
 
 ## Fleet Watcher (authorization layer)
 
-Optional inline ALLOW/BLOCK authorization in front of every skill run: each workflow asks a self-hosted **Fleet Watcher** control plane *"is this allowed?"* before Claude starts (BLOCK = the run exits non-zero and Claude never runs, with an audit ref recorded). It's already wired into `diel-cloud.yml` as two opt-in steps that no-op unless `FLEET_ENDPOINT` + `FLEET_TOKEN` are set — and fail **closed** (skill doesn't run) if Fleet is unreachable when they are. Define your red lines (per-skill caps, counterparty allowlists, dangerous-string patterns) in its dashboard; the postflight always runs so blocked skills are still recorded.
+Optional inline ALLOW/BLOCK authorization in front of every skill run: each workflow asks a self-hosted **Fleet Watcher** control plane *"is this allowed?"* before Claude starts (BLOCK = the run exits non-zero and Claude never runs, with an audit ref recorded). It's already wired into `diel-cloud.yml` as two opt-in steps that no-op unless `FLEET_ENDPOINT` + `FLEET_TOKEN` are set - and fail **closed** (skill doesn't run) if Fleet is unreachable when they are. Define your red lines (per-skill caps, counterparty allowlists, dangerous-string patterns) in its dashboard; the postflight always runs so blocked skills are still recorded.
 
 ## Remote dashboard access
 

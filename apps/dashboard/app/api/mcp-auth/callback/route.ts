@@ -1,7 +1,7 @@
 import { exchangeCode } from '@/lib/mcp-oauth'
 import { pendingFlows } from '@/lib/mcp-oauth-server'
 
-// GET /api/mcp-auth/callback — the OAuth redirect target. Matches the ?state to a
+// GET /api/mcp-auth/callback - the OAuth redirect target. Matches the ?state to a
 // pending flow (started by POST /api/mcp-auth), exchanges the ?code for tokens
 // with the stored PKCE verifier, and resolves the waiting POST. Renders a tiny
 // self-contained page for the browser tab; the actual secret-storage + .mcp.json

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Diel Cloud Telegram router — the single source of truth for turning an inbound
+# Diel Cloud Telegram router - the single source of truth for turning an inbound
 # Telegram update into an action, WITHOUT an LLM in the loop.
 #
 # Used by two callers that both pre-classify the update and then delegate here:
 #   • the 5-min poller in .github/workflows/messages.yml (webhook inactive), and
-#   • the lightweight `route` job in the same workflow (webhook active — the
+#   • the lightweight `route` job in the same workflow (webhook active - the
 #     Cloudflare Worker relays classified updates via repository_dispatch).
 #
 # Modes (argv[1]):
@@ -20,7 +20,7 @@
 # CALLER commits all of these); and sends canned replies via the Telegram Bot API. Never mutates the repo history.
 #
 # Security: every inbound is already owner-gated (TELEGRAM_CHAT_ID) by the caller.
-# Defence in depth lives here too — a skill name must match ^[a-z0-9-]+$ AND resolve
+# Defence in depth lives here too - a skill name must match ^[a-z0-9-]+$ AND resolve
 # to an existing skills/<name>/ directory before it can be dispatched, callback
 # actions are allowlisted, and snooze durations must be numeric. Values only ever
 # reach `gh` as `-f var=` data, never interpolated into a shell command.
@@ -173,7 +173,7 @@ PY
   local rc=$?
   if [ "$rc" -ne 0 ]; then
     log "schedule: could not edit $CONFIG_FILE for '$skill' (rc=$rc)"
-    send_tg "Couldn't schedule /${skill//-/_} automatically — set its schedule from the dashboard."
+    send_tg "Couldn't schedule /${skill//-/_} automatically - set its schedule from the dashboard."
     return 1
   fi
   log "scheduled $skill $cadence ($cron)"
@@ -199,7 +199,7 @@ PY
 route_command() {
   local text="$1"
   if ! [[ "$text" =~ ^/([a-zA-Z0-9_]+)(@[A-Za-z0-9_]+)?([[:space:]]+(.*))?$ ]]; then
-    return 2   # not a command — caller should treat as plain text
+    return 2   # not a command - caller should treat as plain text
   fi
   local cmd="${BASH_REMATCH[1]}" args="${BASH_REMATCH[4]:-}"
   cmd=$(printf '%s' "$cmd" | tr '[:upper:]' '[:lower:]')
@@ -316,7 +316,7 @@ route_reply() {
     dispatch_skill "$skill" "${intent}:${user_input}"
     return $?
   fi
-  return 2   # not one of our prompts — caller treats as plain text
+  return 2   # not one of our prompts - caller treats as plain text
 }
 
 # --- dispatch --------------------------------------------------------------

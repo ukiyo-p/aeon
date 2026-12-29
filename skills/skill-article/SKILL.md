@@ -10,7 +10,7 @@ metadata:
     - meta
 ---
 
-> **${var}** — Selector: `<skill-name> [--brand <handle>] [--banner]`.
+> **${var}** - Selector: `<skill-name> [--brand <handle>] [--banner]`.
 >
 > - **`<skill-name>`** → announce that skill (must exist under `skills/<skill-name>/`).
 > - **empty** → pick the most article-worthy skill from the last 14 days of `memory/logs/`: prefer a skill that shipped recently, produced verified output, or hit a milestone. If nothing qualifies, log `SKILL_ARTICLE_NO_TARGET`, send no notification, and exit clean.
@@ -27,7 +27,7 @@ Today is ${today}. Write a launch article for one skill, modeled on the security
 2. If a `soul/` directory exists, read `soul/SOUL.md` and `soul/STYLE.md` for voice. Default voice: terse, declarative, builder-wrote-this-fast.
 3. Read the target's full `skills/<name>/SKILL.md`. Every claim in the article must trace to a line in it.
 
-## Step 1 — Mine the track record (real numbers only)
+## Step 1 - Mine the track record (real numbers only)
 
 Hunt for countable proof before writing a word:
 
@@ -37,19 +37,19 @@ Hunt for countable proof before writing a word:
 
 A real stat ("84 verified findings", "31 runs, 0 false alarms") becomes the headline. **If no real count exists, the headline uses the mechanism instead.** Never invent a number - a fabricated stat is the one thing that kills this format.
 
-## Step 2 — Find the thesis
+## Step 2 - Find the thesis
 
 Answer: **what does this skill see that the default workflow throws away?** That gap is the thesis.
 
 Write 3 candidate contrast pairs (two-sided sentences like "production code shows what the system does; tests show what its developers thought it did") and keep the sharpest. Everything in the article hangs on this one insight.
 
-## Step 3 — Collect war stories
+## Step 3 - Collect war stories
 
 1-3 concrete moments where the skill caught or produced something a naive approach would miss - pulled from `memory/logs/` and `output/`, anonymized where needed, mechanism kept visible.
 
 If the skill has no run history yet, write "how it plays out" scenarios and **label them as scenarios**. Never dress a hypothetical as a case study.
 
-## Step 4 — Write the article
+## Step 4 - Write the article
 
 Structure, in order:
 
@@ -72,7 +72,7 @@ Structure, in order:
 - Verify the repo/link in the CTA exists this run before naming it.
 - Never reference private forks or internal accounts - describe this instance generically and point at the upstream/public repo.
 
-## Step 5 — Title banner (only with `--banner`)
+## Step 5 - Title banner (only with `--banner`)
 
 Skip this step entirely unless `--banner` was passed. When it was:
 
@@ -87,7 +87,7 @@ Embed the result at the top of the article file, next to the alts block:
 <!-- banner: <asset-url> · model: <model> · job: <id> -->
 ```
 
-## Step 6 — Deliver
+## Step 6 - Deliver
 
 1. Write the article to `output/skill-articles/${today}-<skill-name>.md` (Write tool; shell redirects into files are refused). Include an `<!-- alts -->` comment block at the top with 2 alternative headline + thesis-heading pairs so the operator can iterate without a rewrite.
 2. Notify with `./notify -f /tmp/skill-article-notify.md` (write the body under `/tmp/`): the headline, the thesis in one line, whether the stats are real or the headline fell back to mechanism, the banner URL when one was generated (with a save-it note if the URL is signed/expiring), and a **clickable** link built from the run's environment:

@@ -1,7 +1,7 @@
 # sns-digest
 
-Digests Internet Computer governance — new/open **NNS** proposals and **SNS DAO**
-proposals — so the operator sees what is up for a vote and what is closing soon.
+Digests Internet Computer governance - new/open **NNS** proposals and **SNS DAO**
+proposals - so the operator sees what is up for a vote and what is closing soon.
 
 **Fully public, no secret** (verified 2026-11-07):
 - NNS: `https://ic-api.internetcomputer.org/api/v3/proposals`

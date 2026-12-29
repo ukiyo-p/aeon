@@ -56,7 +56,7 @@ jobs:
           bin/generate-packs-json
           norm catalog/packs.json > /tmp/packs.regenerated.json
           if ! diff -u /tmp/packs.committed.json /tmp/packs.regenerated.json; then
-            echo "::error::packs.json is stale — run bin/generate-packs-json and commit the result (the 'generated' timestamp is ignored by this check)."
+            echo "::error::packs.json is stale - run bin/generate-packs-json and commit the result (the 'generated' timestamp is ignored by this check)."
             exit 1
           fi
-          echo "packs-json: OK — committed manifest matches a fresh regen (timestamp aside)."
+          echo "packs-json: OK - committed manifest matches a fresh regen (timestamp aside)."

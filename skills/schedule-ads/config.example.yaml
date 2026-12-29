@@ -1,16 +1,16 @@
 # skills/schedule-ads/config.yaml
 #
 # Copy this file to `config.yaml` (same dir) and fill it in.
-# The skill does NOT read this `.example.yaml` file — it only reads `config.yaml`.
+# The skill does NOT read this `.example.yaml` file - it only reads `config.yaml`.
 #
-# This config drives the schedule-ads skill. Every entry must be intentional —
+# This config drives the schedule-ads skill. Every entry must be intentional -
 # this spends real money on ad platforms. Safety defaults are paranoid on purpose.
 #
 # Populate `defaults` from:
-#   - `GET /v1/adaccounts`           — adAccountId
-#   - `GET /v1/workspaces`           — workspaceId
-#   - `GET /v1/profiles?businessId=` — page (Facebook) + insta (Instagram)
-#   - `GET /v1/adsets?adAccountId=`  — adSets[].value + .label
+#   - `GET /v1/adaccounts`           - adAccountId
+#   - `GET /v1/workspaces`           - workspaceId
+#   - `GET /v1/profiles?businessId=` - page (Facebook) + insta (Instagram)
+#   - `GET /v1/adsets?adAccountId=`  - adSets[].value + .label
 #
 # One-time bootstrap command you can run outside the sandbox:
 #
@@ -42,7 +42,7 @@ schedules:
     adSets:
       - { value: "120XXXXXXXXXXXXXXX", label: "US Broad 25-55" }
     ads:
-      - adName: "Weekly promo — {date}"
+      - adName: "Weekly promo - {date}"
         title: "Headline copy here"
         description: "Supporting copy in a sentence or two."
         cta: LEARN_MORE
@@ -57,7 +57,7 @@ schedules:
   #   adSets:
   #     - { value: "120YYYYYYYYYYYYYYY", label: "Builders / Devs US+EU" }
   #   ads:
-  #     - adName: "Launch — {date}"
+  #     - adName: "Launch - {date}"
   #       title: "Launch day headline"
   #       description: "One-line pitch."
   #       link: https://example.com/launch
@@ -72,14 +72,14 @@ schedules:
   #   adSets:
   #     - { value: "18XXXXXXXXXXXXXXX", label: "US Smart+ Sales" }
   #   ads:
-  #     - adName: "TT UGC V1 — {date}"
+  #     - adName: "TT UGC V1 - {date}"
   #       title: "Try it today"
   #       description: "Short pitch."
   #       cta: LEARN_MORE
   #       link: https://example.com
   #       media:
   #         - url: https://media.admanage.ai/your-account/ugc-v1.mp4
-  #     - adName: "TT UGC V2 — {date}"
+  #     - adName: "TT UGC V2 - {date}"
   #       title: "Alternate hook"
   #       description: "Different angle."
   #       link: https://example.com

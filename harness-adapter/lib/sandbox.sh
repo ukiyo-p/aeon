@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# sandbox.sh — wrapper-level OS sandbox for uniform read-only enforcement.
+# sandbox.sh - wrapper-level OS sandbox for uniform read-only enforcement.
 #
 # No harness enforces read-only usefully on its own. codex's native sandbox works
 # but also kills the network; grok's --sandbox read-only is silently ignored on
@@ -8,16 +8,16 @@
 # So for read-only runs the DISPATCHER applies its own sandbox around whatever
 # harness runs: the workspace (cwd) becomes unwritable, everything else stays
 # usable (harnesses need to write their own state under $HOME and $TMPDIR, and
-# the network stays open — read-only is about the repo, not egress).
+# the network stays open - read-only is about the repo, not egress).
 # This mirrors Diel Cloud's semantic: "a read-only skill physically cannot mutate the
-# repo" — and makes it mean the same thing on all seven harnesses.
+# repo" - and makes it mean the same thing on all seven harnesses.
 # On Linux the whole host filesystem is mounted READ-ONLY by default and only the
 # paths that must be writable are added back rw. This is deliberate: a --ro-bind
 # only pins the exact path it names, so with a writable root (the old
 # --dev-bind / /) a run could rename the PARENT of a protected path, moving the ro
 # mount aside, then recreate the original path with attacker content that a LATER,
 # unsandboxed workflow step (same shared fs, different mount namespace, holding
-# GH_GLOBAL) would read or execute — a planted ~/.local/bin on PATH, a fake
+# GH_GLOBAL) would read or execute - a planted ~/.local/bin on PATH, a fake
 # workspace the "Commit results" step operates on, a poisoned config snapshot. A
 # read-only root closes that: every parent sits on the ro root (rename -> EROFS)
 # and a bind's own mount point cannot be renamed (EBUSY). What a later step
@@ -34,7 +34,7 @@ sandbox_prefix() {
   # When the workspace also carries a literal `.mcp.json`, that file is overlaid
   # with the expanded copy for the duration of the run. Reason: several harnesses
   # AUTO-DISCOVER `<cwd>/.mcp.json` and that discovery WINS over the config the
-  # adapter stages. kimi is the measured case — with a project .mcp.json present
+  # adapter stages. kimi is the measured case - with a project .mcp.json present
   # it sent `Authorization: Bearer ${MCP_GLIM_TOKEN}` verbatim (the literal, not
   # the value) and silently ignored the expanded copy in $KIMI_CODE_HOME; against
   # a real server that is a 401, so the agent falls back to raw curl and reports
@@ -106,8 +106,8 @@ EOF
       # ~/.codex; grok ~/.grok; kimi ~/.kimi-code; vibe ~/.vibe; pi ~/.pi; all of
       # them ~/.cache + ~/.npm. (fx/cursor/hermes/droid/qwen/cmd run under a scratch HOME inside
       # RH_TMPDIR, already rw above, so they need nothing here.) Everything else
-      # under $HOME — ~/.gitconfig, ~/.config/{git,gh}, ~/.ssh, ~/.npmrc,
-      # ~/.local/{bin,lib}, pipx venvs, other PATH dirs — stays read-only from the
+      # under $HOME - ~/.gitconfig, ~/.config/{git,gh}, ~/.ssh, ~/.npmrc,
+      # ~/.local/{bin,lib}, pipx venvs, other PATH dirs - stays read-only from the
       # ro root, which is what kept a later unsandboxed step from being poisoned.
       if [ -n "${HOME:-}" ] && [ -d "$HOME" ]; then
         for p in "$HOME/.claude" "$HOME/.codex" "$HOME/.grok" "$HOME/.kimi-code" \

@@ -80,7 +80,7 @@ banner() {  # banner HARNESS MODEL RH_HARNESS_MODEL
 # --- 3. live config: feature on grok + auto, pr-review on cmd + GLM, pr-rework on vibe + DeepSeek 1214 ---
 # Unquoted harness:/model: is silently ignored (skill_entry.sh requires quotes).
 # cmd forwards catalog ids as MODEL_ARG. vibe stages OpenRouter provider ids
-# (anything with a `/`) as the or-cheap alias name and leaves MODEL_ARG empty —
+# (anything with a `/`) as the or-cheap alias name and leaves MODEL_ARG empty -
 # flash-1214 takes that path, same as deepseek/deepseek-v4.1-flash.
 # grok `auto` omits --model; rewrite-aeon-model-markers.sh replaces the `auto`
 # receipt with the effective model after the run.

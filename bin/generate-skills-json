@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-# generate-skills-json — Build skills.json manifest from all skills/*/SKILL.md files
+# generate-skills-json - Build skills.json manifest from all skills/*/SKILL.md files
 #
 # Usage:
 #   bin/generate-skills-json              Generate the catalog at catalog/skills.json
@@ -12,8 +12,8 @@ set -eo pipefail
 # required secrets, and install command.
 #
 # The catalog describes the *skill* (from skills/<slug>/SKILL.md + git), never
-# per-deployment operator config. Schedules live in diel-cloud.yml — the source of
-# truth the dashboard reads live — and are deliberately NOT mirrored here, so
+# per-deployment operator config. Schedules live in diel-cloud.yml - the source of
+# truth the dashboard reads live - and are deliberately NOT mirrored here, so
 # editing a schedule (or an upstream sync) can't make this manifest go stale.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -92,7 +92,7 @@ fm() {
 
 # Read one key nested under the `metadata:` block (Agent Skills spec extension
 # point). Returns empty if there is no metadata block or no such key, so callers
-# fall back to the legacy top-level scalar — migrated and unmigrated skills
+# fall back to the legacy top-level scalar - migrated and unmigrated skills
 # coexist.
 fmeta() {
   awk -v k="$2" '
@@ -136,7 +136,7 @@ for skill_dir in "$SKILLS_DIR"/*/; do
   var=$(fmeta "$skill_file" var)
   [[ -z "$var" ]] && var=$(fm "$skill_file" var strip)
 
-  # Category is declared in each SKILL.md frontmatter — the single source of
+  # Category is declared in each SKILL.md frontmatter - the single source of
   # truth. A skill with no category falls back to "other"; the packs generator
   # parks those in the Lab catch-all rather than failing.
   category=$(fmeta "$skill_file" category)

@@ -336,7 +336,7 @@ jobs:
               # chain reusing this var can't fall back to feature's broad selector.
               if ! bash scripts/dev-loop-pr.sh validate-target "$CHAIN_TARGET" >/dev/null; then
                 echo "::error::\$chain_target requires target=external:owner/repo or external:owner/repo#issue"
-                # Same caller-error case as the top-level dev-loop guard above —
+                # Same caller-error case as the top-level dev-loop guard above -
                 # see that comment. Don't let a rejected dispatch masquerade as a
                 # real chain failure in cron-state.
                 echo "CHAIN_STATUS=invalid-dispatch" >> "$GITHUB_ENV"
@@ -690,18 +690,18 @@ jobs:
           # skill-health reads.
           if [ "$STATUS" = "invalid-dispatch" ] || [ "$STATUS" = "no-action" ] || [ "$STATUS" = "proof-missing" ]; then
             if [ "$STATUS" = "invalid-dispatch" ]; then
-              echo "Chain '$CHAIN' was rejected before any skill ran (missing/invalid target) — not recording as a functional failure"
+              echo "Chain '$CHAIN' was rejected before any skill ran (missing/invalid target) - not recording as a functional failure"
             elif [ "$STATUS" = "no-action" ]; then
-              echo "Chain '$CHAIN' completed with no verified PR — not recording as a functional success or failure"
+              echo "Chain '$CHAIN' completed with no verified PR - not recording as a functional success or failure"
             else
-              echo "Chain '$CHAIN' completed review but create-prove declined an out-of-scope target — not recording as a functional failure"
+              echo "Chain '$CHAIN' completed review but create-prove declined an out-of-scope target - not recording as a functional failure"
             fi
             exit 0
           fi
 
           STATE_FILE="memory/cron-state.json"
 
-          # Issues backend (hardening §3) — STATE_BACKEND tri-state, matching diel-cloud.yml:
+          # Issues backend (hardening §3) - STATE_BACKEND tri-state, matching diel-cloud.yml:
           # file (DEFAULT) commits the file only, no Issue writes (best for
           # fork-and-forget); dual also appends the chain event to the shared state
           # Issue (opt-in transition); issues appends + skips the file/rebase path.

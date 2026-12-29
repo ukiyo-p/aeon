@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-state_reduce — fold append-only run events into the cron-state schema (hardening §3).
+state_reduce - fold append-only run events into the cron-state schema (hardening §3).
 
 Today `memory/cron-state.json` is a shared file rewritten on every skill run, which
 forces the rebase-retry + auto-conflict-resolver loop in diel-cloud.yml (git used as a
 concurrent DB). The fix: each run *appends* an immutable event (a GitHub Issue
-comment — no commit, no conflict), and the canonical state is *derived* by folding
+comment - no commit, no conflict), and the canonical state is *derived* by folding
 the events. This module is that fold, kept pure so it's unit-testable.
 
 Event (one JSON object per line on stdin):
@@ -98,7 +98,7 @@ def reduce_events(events, now=None):
         s = state.setdefault(e["skill"], _blank())
         status = e["status"]
         # A "dispatched" event is the scheduler recording that it kicked off a run.
-        # It advances the dispatch watermark + last_status only — it is NOT a run
+        # It advances the dispatch watermark + last_status only - it is NOT a run
         # outcome, so it must not touch run counters or consecutive_failures (else
         # every dispatch would fold as a failure and spike reactive triggers).
         if status == "dispatched":

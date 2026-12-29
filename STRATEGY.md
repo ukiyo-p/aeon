@@ -6,14 +6,14 @@ Build in the open: public, reproducible progress on the operator's projects. Eve
 
 ## Priorities
 
-1. Code clarity over cleverness — readable, minimal, well-named.
+1. Code clarity over cleverness - readable, minimal, well-named.
 2. Testing is not optional: every behavior change ships with tests.
 3. Architecture must be validated and explicitly approved by a human before implementation.
 4. Critical components (e.g. auth) carry formal mathematical proof of their correctness/security properties.
 
 ## Audience
 
-The operator — assume technical and time-constrained.
+The operator - assume technical and time-constrained.
 
 ## Hard constraints
 

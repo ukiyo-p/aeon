@@ -52,7 +52,7 @@ class TestPrioritize(unittest.TestCase):
         self.assertNotIn("clean", [i["skill"] for i in out])
 
     def test_votes_dominate_severity(self):
-        # a heavily-upvoted medium beats a zero-vote high — humans set priority
+        # a heavily-upvoted medium beats a zero-vote high - humans set priority
         records = [
             {"skill": "a", "score": 1, "votes": 0},   # high sev
             {"skill": "b", "score": 2, "votes": 5},   # med sev, more votes

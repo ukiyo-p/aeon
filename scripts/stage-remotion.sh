@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# stage-remotion.sh — stage the Remotion toolchain for the `remotion` skill in the
+# stage-remotion.sh - stage the Remotion toolchain for the `remotion` skill in the
 # WORKFLOW step (full capability), BEFORE `claude -p` starts. Mirrors
 # scripts/stage-deploy-uni-hook.sh and scripts/stage-vuln-scanner.sh.
 #
 # Why this must be a workflow step, not in-run:
 #   1. Headless Chrome needs system shared libraries (libnss3, libgbm, …) that
-#      only `apt-get` (root) can install — the `claude -p` sandbox can't.
+#      only `apt-get` (root) can install - the `claude -p` sandbox can't.
 #   2. `npm install` + a ~90 MB chrome-headless-shell download every run is slow;
 #      the workflow wraps this in actions/cache (see diel-cloud.yml) so it's near-instant
 #      on a hit. The agent only writes a storyboard JSON and runs `npx remotion
@@ -27,15 +27,15 @@ PROJ="$ROOT/skills/remotion/project"
 
 log() { echo "stage-remotion: $*"; }
 
-[ -d "$PROJ" ] || { log "WARN project dir missing at $PROJ — nothing to stage"; exit 0; }
+[ -d "$PROJ" ] || { log "WARN project dir missing at $PROJ - nothing to stage"; exit 0; }
 
 # 1) Headless-Chrome system libraries (Ubuntu 22.04/24.04). Only on Linux with apt;
-#    a no-op elsewhere. Best-effort — the render fails loudly later if a lib is missing.
+#    a no-op elsewhere. Best-effort - the render fails loudly later if a lib is missing.
 if command -v apt-get >/dev/null 2>&1; then
   log "installing headless-chrome system libraries"
   SUDO=""; [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1 && SUDO="sudo"
   $SUDO apt-get update -y >/tmp/remotion-apt.log 2>&1 || log "WARN apt-get update failed (see /tmp/remotion-apt.log)"
-  # libasound2t64 on 24.04, libasound2 on older — try the new name, fall back.
+  # libasound2t64 on 24.04, libasound2 on older - try the new name, fall back.
   $SUDO apt-get install -y --no-install-recommends \
     libnss3 libdbus-1-3 libatk1.0-0 libxrandr2 libxkbcommon0 libxfixes3 \
     libxcomposite1 libxdamage1 libgbm1 libcups2 libcairo2 libpango-1.0-0 \
@@ -66,7 +66,7 @@ npx --no-install remotion browser ensure >/tmp/remotion-browser.log 2>&1 \
   || log "WARN 'remotion browser ensure' failed (see /tmp/remotion-browser.log)"
 
 if [ -d node_modules/remotion ] && node -e "require('esbuild')" >/dev/null 2>&1; then
-  log "OK — remotion project staged at $PROJ"
+  log "OK - remotion project staged at $PROJ"
 else
   log "WARN staging incomplete; the skill will degrade and notify"
 fi

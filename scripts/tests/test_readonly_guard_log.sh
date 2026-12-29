@@ -3,7 +3,7 @@
 # successful read-only skill's run-log entry must carry its real captured
 # output under a "### <skill>" heading (the shape every read-only SKILL.md's
 # own instructions look for on the next run's dedup/diff), not a
-# content-free stub — while a failed or output-less run must still fall back
+# content-free stub - while a failed or output-less run must still fall back
 # to the stub so nothing stale gets logged as this run's result.
 set -uo pipefail
 
@@ -14,8 +14,8 @@ trap 'rm -rf "$TMP"' EXIT
 
 # Extract the guard verbatim from the "Read-only capability guard" step: from
 # its first `SKILL=` assignment (there are several elsewhere in the workflow
-# for other steps — anchor on the step name first, then take the first match
-# after that) up to (excluding) the CODE_PATHS revert logic — same anchored
+# for other steps - anchor on the step name first, then take the first match
+# after that) up to (excluding) the CODE_PATHS revert logic - same anchored
 # extraction pattern as test_chain_runner_invalid_dispatch.sh, deliberately
 # NOT keyed to comment wording (which is expected to keep changing).
 awk '
@@ -25,7 +25,7 @@ awk '
   on { print }
 ' "$WORKFLOW" | sed 's/^          //' > "$TMP/guard.sh"
 grep -q 'CAPTURED="output/.chains' "$TMP/guard.sh" && grep -q 'RUN_OUTCOME' "$TMP/guard.sh" \
-  || { echo "FAIL: extraction anchor drifted — expected content missing from extracted guard" >&2; cat "$TMP/guard.sh" >&2; exit 1; }
+  || { echo "FAIL: extraction anchor drifted - expected content missing from extracted guard" >&2; cat "$TMP/guard.sh" >&2; exit 1; }
 
 fail=0
 pass() { echo "ok   - $1"; }
@@ -58,10 +58,10 @@ run_guard() {
 }
 
 # Successful run with real captured output → the log entry carries the real
-# content under a "### <skill>" heading (3-hash — what narrative-tracker,
+# content under a "### <skill>" heading (3-hash - what narrative-tracker,
 # github-trending, token-pick, etc.'s own SKILL.md all instruct diffing
 # against), not the old content-free "## <skill> (read-only)" stub.
-out=$(run_guard narrative-tracker success '*Narrative Tracker — 2026-09-08*
+out=$(run_guard narrative-tracker success '*Narrative Tracker - 2026-09-08*
 TRANSITIONS
 • NEW: ZCAT/privacy')
 echo "$out" | grep -q '^### narrative-tracker$' && pass "success: writes a 3-hash '### <skill>' heading" \
@@ -71,7 +71,7 @@ echo "$out" | grep -q 'NEW: ZCAT/privacy' && pass "success: real captured output
 
 # Failed run → falls back to the stub, but STILL under the same "### <skill>"
 # heading level (CLAUDE.md's Log contract + aeon-doctor's own health check both
-# expect every skill's entry at this level, regardless of outcome) — no
+# expect every skill's entry at this level, regardless of outcome) - no
 # stale/wrong content masquerading as this run's real output either.
 out=$(run_guard narrative-tracker failure '')
 echo "$out" | grep -q '^### narrative-tracker$' && pass "failure: still uses the '### <skill>' heading" \
@@ -87,7 +87,7 @@ echo "$out" | grep -q '^### narrative-tracker$' && echo "$out" | grep -q 'no out
   || bad "success-but-empty: should fall back to the stub, not log an empty '### ' heading"
 
 # Successful run, but "Capture skill output" only wrote its own placeholder
-# ("_No output captured._" — the literal string it emits when there was
+# ("_No output captured._" - the literal string it emits when there was
 # neither a pending notification nor a non-empty /tmp/skill-result.txt) →
 # must NOT be treated as real content (it's non-empty, so a bare -s check
 # would wrongly accept it and pollute the skill's own dedup baseline).

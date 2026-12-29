@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// taskmarket.js — TaskMarket (api.taskmarket.dev) delegation client for the
+// taskmarket.js - TaskMarket (api.taskmarket.dev) delegation client for the
 // taskmarket-delegate Diel Cloud skill. Zero-dependency, standalone.
 //
 // Usage:

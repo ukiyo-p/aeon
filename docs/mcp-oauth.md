@@ -1,5 +1,5 @@
 ---
-title: MCP OAuth — durable headless auth for OAuth-gated MCP servers
+title: MCP OAuth - durable headless auth for OAuth-gated MCP servers
 description: How the dashboard captures an OAuth-gated MCP server's tokens and keeps them fresh for headless runs, the parallel to the grok X-account flow, and the known limits.
 ---
 
@@ -9,7 +9,7 @@ Most MCP servers Diel Cloud can wire with a static bearer token (a repo secret i
 as `Authorization: Bearer ${VAR}`). **OAuth-gated** servers are different: their
 access tokens are short-lived and minted through a browser flow a headless GitHub
 Actions run can't perform. This is the same problem the grok harness solves for the
-X-account login — and the solution here mirrors it: capture once in the dashboard,
+X-account login - and the solution here mirrors it: capture once in the dashboard,
 store as repo secrets, refresh before every run.
 
 This page is about MCP servers your skills call. Signing in to Diel Cloud's own hosted MCP server ([www.aeon.fun/connect/mcp](https://www.aeon.fun/connect/mcp)) from ChatGPT, Claude or Cursor is a different flow, handled by the hosted Diel Cloud dashboard.
@@ -18,18 +18,18 @@ This page is about MCP servers your skills call. Signing in to Diel Cloud's own 
 
 1. **Connect (dashboard).** In the MCP panel, an OAuth-flagged featured server shows
    **Connect** instead of Install. Clicking it calls `POST /api/mcp-auth`, which:
-   - discovers the server's auth endpoints — Protected Resource Metadata (RFC 9728)
+   - discovers the server's auth endpoints - Protected Resource Metadata (RFC 9728)
      → Authorization Server Metadata (RFC 8414 / OIDC). A **self-issuing** server that
      skips PRM (e.g. Base, whose issuer *is* `mcp.base.org`) is handled by falling back
-     to AS metadata at the MCP origin's well-known — what compliant clients do,
+     to AS metadata at the MCP origin's well-known - what compliant clients do,
    - registers a client via Dynamic Client Registration (RFC 7591), or uses a
      pinned `oauthClientId`,
    - opens your browser to authorize (Authorization Code + PKCE, RFC 7636),
    - on the `/api/mcp-auth/callback` redirect, exchanges the code for tokens.
 2. **Store.** The dashboard writes two repo secrets (the tokens never reach the
    browser):
-   - `MCP_<SLUG>_TOKEN` — the (short-lived) access token, referenced by the header.
-   - `MCP_<SLUG>_OAUTH` — the refresh material (`token_endpoint`, `client_id`,
+   - `MCP_<SLUG>_TOKEN` - the (short-lived) access token, referenced by the header.
+   - `MCP_<SLUG>_OAUTH` - the refresh material (`token_endpoint`, `client_id`,
      optional `client_secret`, `refresh_token`, `scope`) the runtime refresh needs.
    The server is added to `.mcp.json` with `Authorization: Bearer ${MCP_<SLUG>_TOKEN}`.
 3. **Refresh (every run).** Before resolving `.mcp.json`'s `${VAR}`s, both workflows
@@ -47,11 +47,11 @@ discovery notes) and their companion skills:
 | Server (slug) | MCP URL | Scopes requested | Rotates refresh token? | Skill |
 |---|---|---|---|---|
 | Base (`base`) | `mcp.base.org` | `agent_wallet:transact` | yes | `base-mcp` |
-| Robinhood Trading (`robinhood-trading`) | `agent.robinhood.com/mcp/trading` | *(default — no `offline_access`; it only advertises `internal`)* | unverified — assume yes | `robinhood-mcp` |
-| glim.sh (`glim`) | `glim.sh/mcp` | `openid offline_access` | yes — **verified live 2026-07-16** | `glim-mcp` |
-| Executor (`executor`) | `executor.sh/mcp` | `openid offline_access` | yes — **verified live 2026-07-16** | `executor-mcp` |
+| Robinhood Trading (`robinhood-trading`) | `agent.robinhood.com/mcp/trading` | *(default - no `offline_access`; it only advertises `internal`)* | unverified - assume yes | `robinhood-mcp` |
+| glim.sh (`glim`) | `glim.sh/mcp` | `openid offline_access` | yes - **verified live 2026-07-16** | `glim-mcp` |
+| Executor (`executor`) | `executor.sh/mcp` | `openid offline_access` | yes - **verified live 2026-07-16** | `executor-mcp` |
 | Finance District Agent Wallet (`finance-district`) | `wallet-mcp.fd.xyz` | `openid offline_access api://fd-agent-wallet-mcp/mcp:tools` (resource scope gates tool access) | yes | `finance-district-mcp` |
-| PostHog (`posthog`) | `mcp.posthog.com/mcp` | `openid user:read organization:read project:read error_tracking:read` (read scopes only; `user:read` is required or the session 403s on init) | unverified — assume yes (no `offline_access`; refresh via the `refresh_token` grant) | `posthog-errors` |
+| PostHog (`posthog`) | `mcp.posthog.com/mcp` | `openid user:read organization:read project:read error_tracking:read` (read scopes only; `user:read` is required or the session 403s on init) | unverified - assume yes (no `offline_access`; refresh via the `refresh_token` grant) | `posthog-errors` |
 | Higgsfield (`higgsfield`) | `mcp.higgsfield.ai/mcp` | `openid email offline_access` | yes | `higgsfield` |
 | Internet Computer (`icp`) | `mcp.internetcomputer.org/mcp` | *(none - the server advertises no scopes; access level is chosen on the Internet Identity consent screen)* | no refresh token by design - a fixed session of up to 30 days, then reconnect (see below) | `icp-mcp` |
 
@@ -85,7 +85,7 @@ token (`GH_GLOBAL`, or the optional `GH_SECRETS_PAT`) as **required** in practic
 
 | Piece | File |
 |---|---|
-| OAuth core (PKCE, discovery, DCR, exchange/refresh — pure, unit-tested) | `apps/dashboard/lib/mcp-oauth.ts` |
+| OAuth core (PKCE, discovery, DCR, exchange/refresh - pure, unit-tested) | `apps/dashboard/lib/mcp-oauth.ts` |
 | Server glue (pending-flow store, browser open, secret storage) | `apps/dashboard/lib/mcp-oauth-server.ts` |
 | Start + callback routes | `apps/dashboard/app/api/mcp-auth/{route,callback/route}.ts` |
 | Panel Connect button | `apps/dashboard/components/McpPanel.tsx` |
@@ -112,15 +112,15 @@ token (`GH_GLOBAL`, or the optional `GH_SECRETS_PAT`) as **required** in practic
   keeping secrets-write on its own token;
   `scripts/mcp-oauth-refresh.sh` then saves each rotated refresh token back to its
   `MCP_<SLUG>_OAUTH` secret and warns loudly when it can't. **After adding the PAT,
-  re-connect the affected server once** to seed a valid refresh token — a refresh
+  re-connect the affected server once** to seed a valid refresh token - a refresh
   token already consumed by a prior run can't be revived by the PAT alone. Providers
   with stable refresh tokens (the common case) work indefinitely without a PAT.
-  (Note: concurrent runs that each refresh the same rotating token still race — for
+  (Note: concurrent runs that each refresh the same rotating token still race - for
   many-server / high-parallelism setups, refresh centrally on a schedule so exactly
   one run mints and persists per interval.)
 - **No offline scope, no refresh.** If the provider doesn't return a refresh token
   (e.g. it needs an explicit offline-access scope), only the access token is stored
-  and it will expire — the panel warns when this happens. Providers that issue no
+  and it will expire - the panel warns when this happens. Providers that issue no
   refresh token on purpose (a fixed-length session, e.g. Internet Computer) set
   `oauthSession` on the catalog entry so the panel says how long the session lasts
   instead of warning.

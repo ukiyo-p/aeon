@@ -12,24 +12,24 @@ metadata:
     - content
     - social
 ---
-> **${var}** — Optional, space-separated flags:
-> - `since:YYYY-MM-DD` — override the window start (default: when this skill last ran).
-> - `days:N` — window = last N days.
-> - `dry-run` — render to stdout; write no article, no state, no notify.
-> - `owner/repo` — narrow GitHub coverage to that one repo.
-> - any other word — focus/theme filter (a product name or keyword).
+> **${var}** - Optional, space-separated flags:
+> - `since:YYYY-MM-DD` - override the window start (default: when this skill last ran).
+> - `days:N` - window = last N days.
+> - `dry-run` - render to stdout; write no article, no state, no notify.
+> - `owner/repo` - narrow GitHub coverage to that one repo.
+> - any other word - focus/theme filter (a product name or keyword).
 >
 > Empty = everything shipped since the last run, across all configured repos.
 
 Produce two artifacts:
-1. **Digest** — a themed, human-readable recap of everything that shipped + traction (the article).
-2. **Shiplog post** — a tight, bulleted, ready-to-post version in the operator's voice, every project @-tagged (the notification).
+1. **Digest** - a themed, human-readable recap of everything that shipped + traction (the article).
+2. **Shiplog post** - a tight, bulleted, ready-to-post version in the operator's voice, every project @-tagged (the notification).
 
 This is **cadence-agnostic**: the window is always "since the last run" (`memory/state/shiplog-last.json`), so the `diel-cloud.yml` schedule alone decides whether this is a daily, weekly, or on-demand recap. One skill, any frequency.
 
-Read `STRATEGY.md`, `memory/MEMORY.md`, and the last 7 days of `memory/logs/` for context. Read `soul/SOUL.md` + `soul/STYLE.md` before writing any output — the shiplog post must sound like the operator, not a changelog bot. **If `soul/` is empty, use a clear, direct, neutral voice** (drop the signature flourishes below).
+Read `STRATEGY.md`, `memory/MEMORY.md`, and the last 7 days of `memory/logs/` for context. Read `soul/SOUL.md` + `soul/STYLE.md` before writing any output - the shiplog post must sound like the operator, not a changelog bot. **If `soul/` is empty, use a clear, direct, neutral voice** (drop the signature flourishes below).
 
-## Config — all derived, nothing hardcoded
+## Config - all derived, nothing hardcoded
 
 ```
 operator        = gh api user --jq .login            # the authenticated operator (PR-author search)
@@ -44,7 +44,7 @@ If neither `watched-repos.md` nor `products.md` yields a repo, exit `SHIPLOG_NO_
 
 ## Steps
 
-### 1. Compute the window — "since last run"
+### 1. Compute the window - "since last run"
 
 Each `date` / `jq` below is its own Bash call (see **Shell shape** under Fetching & sources):
 
@@ -68,7 +68,7 @@ It prints SINCE. `SINCE_DATE` = the part of SINCE before the `T`. Every later co
 
 - `since:YYYY-MM-DD` in `${var}` → `SINCE` = that date at `T00:00:00Z`; `days:N` → N days ago (`date -u -d '<N> days ago' +%Y-%m-%dT%H:%M:%SZ` as its own call). These override the state file.
 - Use `SINCE` for ALL time filtering - never substitute "since Monday" or other drift-prone shortcuts. The window is `[SINCE, NOW)`; state the span (`SINCE_DATE → TODAY`) in the output.
-- **Idempotency is the state file** (step 8 advances it each run, so windows never overlap). No once-per-day lock — a back-to-back re-run just yields an empty window → `SHIPLOG_NOTHING_NEW`. Write the digest to `output/articles/shiplog-${TODAY}.md`; if that name exists and there's genuinely new activity since the last run, use `output/articles/shiplog-${TODAY}-2.md` rather than clobbering.
+- **Idempotency is the state file** (step 8 advances it each run, so windows never overlap). No once-per-day lock - a back-to-back re-run just yields an empty window → `SHIPLOG_NOTHING_NEW`. Write the digest to `output/articles/shiplog-${TODAY}.md`; if that name exists and there's genuinely new activity since the last run, use `output/articles/shiplog-${TODAY}-2.md` rather than clobbering.
 
 ### 2. GitHub activity (the bytes)
 
@@ -80,7 +80,7 @@ gh api user --jq .login
 ```
 It prints OPERATOR.
 
-Track success/failure per source in a `sources` map; on a single endpoint failure log `fail` and continue — never abort the whole skill.
+Track success/failure per source in a `sources` map; on a single endpoint failure log `fail` and continue - never abort the whole skill.
 
 **a) Operator PRs across all repos in the window** (grouped by repo + totals):
 ```bash
@@ -102,9 +102,9 @@ gh api "repos/<REPO>/pulls" -X GET -f state=closed -f sort=updated -f direction=
 ```
 If a call fails, log `fail` for that repo and move on.
 
-**c) The security flex** — PRs the operator landed in repos they do NOT own (the "a project merged a fix from us" candidates). Filter the Step-2a result to external repos whose title matches a security keyword (`security|ssrf|cve|credential|sandbox|escape|injection|vuln|redos|xss|toctou|path traversal|prototype pollution|deserial`). Merged ones are the marquee story — if it's a named org (not a random fork), that's a headline bullet.
+**c) The security flex** - PRs the operator landed in repos they do NOT own (the "a project merged a fix from us" candidates). Filter the Step-2a result to external repos whose title matches a security keyword (`security|ssrf|cve|credential|sandbox|escape|injection|vuln|redos|xss|toctou|path traversal|prototype pollution|deserial`). Merged ones are the marquee story - if it's a named org (not a random fork), that's a headline bullet.
 
-**d) Star delta** (north-star metric — flagships only, they're public):
+**d) Star delta** (north-star metric - flagships only, they're public):
 ```bash
 mkdir -p memory/state
 ```
@@ -144,13 +144,13 @@ For each source, on `HTTP=200` with a non-empty body, parse that source's file w
 ```bash
 jq -r '.output[] | select(.type == "message") | .content[] | select(.type == "output_text") | .text' /tmp/xai-shiplog-<SRC>.json
 ```
-Keep only posts Grok actually returned with a real `https://x.com/<handle>/status/<id>` permalink - never invent a post, date or count. From the **operator** text, separate **original posts** from **RTs** (RT text starts with `RT @`) — RTs are amplification, not ships. From the **projects** text, note the bangers (sort by likes/views) — one or two feed the digest's narrative section.
+Keep only posts Grok actually returned with a real `https://x.com/<handle>/status/<id>` permalink - never invent a post, date or count. From the **operator** text, separate **original posts** from **RTs** (RT text starts with `RT @`) - RTs are amplification, not ships. From the **projects** text, note the bangers (sort by likes/views) - one or two feed the digest's narrative section.
 
-**On a real failure, skip that source — never fabricate posts.** If a source's curl returns non-200, an empty/unparseable body, or times out, record the **true reason** for that source and continue with whatever other sources succeeded. Reason codes: `key-unset` (only if the key check above gave `KEY_UNSET`), `http-<code>` (non-2xx), `empty` (200 but no posts parsed), `timeout` (exceeded `--max-time`; `./secretcurl` does not retry it, so do not resend it either). A timeout on one source says nothing about the next: after an operator timeout still send the `projects` call and the Step 4 `ecosystem` call. Never write "XAI_API_KEY unavailable" when the key was set.
+**On a real failure, skip that source - never fabricate posts.** If a source's curl returns non-200, an empty/unparseable body, or times out, record the **true reason** for that source and continue with whatever other sources succeeded. Reason codes: `key-unset` (only if the key check above gave `KEY_UNSET`), `http-<code>` (non-2xx), `empty` (200 but no posts parsed), `timeout` (exceeded `--max-time`; `./secretcurl` does not retry it, so do not resend it either). A timeout on one source says nothing about the next: after an operator timeout still send the `projects` call and the Step 4 `ecosystem` call. Never write "XAI_API_KEY unavailable" when the key was set.
 
 **Path B - WebFetch (last resort, per source).** Only if a source failed Path A for one of the real reasons above: WebFetch that source's public `https://x.com/<handle>` profile(s), no auth, and mark that source `x_source=webfetch` (lower quality; prefer posts inside the window). If every X source fails all paths, set `x_source=none` and write the GitHub-only shiplog (note the gap) - **never abort**.
 
-### 4. Ecosystem + traction sweep (best-effort — skip gracefully)
+### 4. Ecosystem + traction sweep (best-effort - skip gracefully)
 
 - **Ecosystem mentions** - only if `ecosystem_scouts` (`scouts:`) is configured. **Path A: xAI Grok `x_search`** across the scout handles, scoped to product terms and the window (`SRC=ecosystem`), the same curl shape as Step 3 Path A, into its own tmp file:
   ```bash
@@ -159,23 +159,23 @@ Keep only posts Grok actually returned with a real `https://x.com/<handle>/statu
     -H "Content-Type: application/json" -H "Authorization: Bearer {XAI_API_KEY}" --data-binary @-
   ```
   On `HTTP=200` + non-empty, parse `/tmp/xai-shiplog-ecosystem.json` with the standard extractor and mark `x_source=xai`. If it fails for a real reason (`http-<code>` / `empty` / `timeout`, or `key-unset`), skip this source with the true reason - **never fabricate a mention**. Confirm any handle is real before @-mentioning (a wrong tag in a public post is worse than none). Skip entirely if no `scouts:` configured.
-- **Product traction** (OpenRouter / x402 / analytics) — only if a source is configured for the product. If you have an app/server id, WebFetch its page; otherwise say "no product-traction sources wired yet" and move on. Keep any number exactly as measured — don't round 79 → ~80.
+- **Product traction** (OpenRouter / x402 / analytics) - only if a source is configured for the product. If you have an app/server id, WebFetch its page; otherwise say "no product-traction sources wired yet" and move on. Keep any number exactly as measured - don't round 79 → ~80.
 
 ### 5. Classify the window
 
 | Condition | Status | Action |
 |-----------|--------|--------|
-| 0 PRs AND 0 flagship commits AND no notable X | `SHIPLOG_NOTHING_NEW` | Notify-optional — no article. Skip to Step 8, **still advance state.** |
+| 0 PRs AND 0 flagship commits AND no notable X | `SHIPLOG_NOTHING_NEW` | Notify-optional - no article. Skip to Step 8, **still advance state.** |
 | < 3 substantive ships total | `SHIPLOG_LIGHT` | Short post (3-bullet form). |
 | Otherwise | `SHIPLOG_OK` | Full digest + post. |
 
-If `${var}` narrows to one repo/project and nothing matched, status `SHIPLOG_NO_MATCH` — notify and exit (still advance state).
+If `${var}` narrows to one repo/project and nothing matched, status `SHIPLOG_NO_MATCH` - notify and exit (still advance state).
 
 ### 6. Synthesize + write the article
 
-**Output handling — no PR.** This is a content skill: write the article straight to `output/articles/` and let the workflow's commit step push it to `main` (same as the `article` skill). Do **not** create a branch or open a pull request — `CLAUDE.md`'s "branch + PR, never push to main" rule is for source-code changes, not generated articles.
+**Output handling - no PR.** This is a content skill: write the article straight to `output/articles/` and let the workflow's commit step push it to `main` (same as the `article` skill). Do **not** create a branch or open a pull request - `CLAUDE.md`'s "branch + PR, never push to main" rule is for source-code changes, not generated articles.
 
-Write the **digest** to `output/articles/shiplog-${TODAY}.md`: themed "what shipped" sections, a **By-the-numbers** line (PRs · commits · star deltas), traction/ecosystem, and the gaps you hit. Then append the **ready-to-post shiplog** using this template — load `soul/STYLE.md` first so the register matches (if `soul/` is empty, write a plain, direct post and drop the `⭐` sign-off):
+Write the **digest** to `output/articles/shiplog-${TODAY}.md`: themed "what shipped" sections, a **By-the-numbers** line (PRs · commits · star deltas), traction/ecosystem, and the gaps you hit. Then append the **ready-to-post shiplog** using this template - load `soul/STYLE.md` first so the register matches (if `soul/` is empty, write a plain, direct post and drop the `⭐` sign-off):
 
 ```
 <product(s)> shiplog ⭐ <span: month day → day>
@@ -213,7 +213,7 @@ It prints HEAD_SHA (if it fails, HEAD_SHA is empty). Write `memory/state/shiplog
 ```json
 {"last_run_at":"<NOW>","last_commit_sha":"<HEAD_SHA>","window_start":"<SINCE>"}
 ```
-Advance on **every** completed run — including `SHIPLOG_NOTHING_NEW` / `SHIPLOG_LIGHT` / `SHIPLOG_NO_MATCH` — so the window always moves forward. The workflow auto-commits it (no `git` here). On `dry-run`, do NOT write it.
+Advance on **every** completed run - including `SHIPLOG_NOTHING_NEW` / `SHIPLOG_LIGHT` / `SHIPLOG_NO_MATCH` - so the window always moves forward. The workflow auto-commits it (no `git` here). On `dry-run`, do NOT write it.
 
 ### 9. Notify
 
@@ -241,17 +241,17 @@ Append to `memory/logs/${TODAY}.md`:
 
 ## Fetching & sources
 
-- **GitHub**: every call uses `gh` (auth handled internally) — never curl the GitHub API. For cross-repo reach set `GH_GLOBAL` (the workflow exports it as `GH_TOKEN`; never pass it inline); with only the built-in token you'll see this repo plus public repos, which still covers public flagships.
+- **GitHub**: every call uses `gh` (auth handled internally) - never curl the GitHub API. For cross-repo reach set `GH_GLOBAL` (the workflow exports it as `GH_TOKEN`; never pass it inline); with only the built-in token you'll see this repo plus public repos, which still covers public flagships.
 - **X**: the only API path for every X source is Grok `x_search` (`XAI_API_KEY` via `./secretcurl`, `https://api.x.ai/v1/responses`, `--max-time 150`, Bash tool `timeout` >=180000, Step 3). Keep only posts Grok actually returned with real permalinks. On a real failure (`key-unset` / `http-<code>` / `empty` / `timeout`) fall back to WebFetch of the public `x.com/<handle>` profile as a last resort.
-- **Never abort on a single source failure** — note the gap in the digest and still write + notify.
+- **Never abort on a single source failure** - note the gap in the digest and still write + notify.
 - **Shell shape.** Each Bash call is one allowed command (pipes are fine). The run refuses a call that sets a variable (`X=$(...)`), uses `if` / `for` / `[ ... ] &&` tests, or joins commands with `;`, `&&` or `||`, and each refusal costs a model turn. So each `date`, `jq`, `gh` and `./secretcurl` is its own call: read the value it prints and write it in literally where a later command shows `<NAME>`; loop over repos as one call per repo; build the `from:` queries yourself instead of with `printf | tr | sed | paste`; check the key on the run notes' "Keys set for this run" line, never with a shell test; build each X body with a `jq -n` filter that has every value written in (no `--arg` or `$name`: refused) and pipe it straight into `./secretcurl ... --data-binary @-`; and write state files with Write, not a shell redirect (a `>` into /tmp is refused too).
 
 ## Constraints
 
-- The window is **always** "since last run" (state file) unless `${var}` overrides it — never hardcode 7 days except as the first-run default. Always advance `memory/state/shiplog-last.json` on a real run, even a quiet one.
+- The window is **always** "since last run" (state file) unless `${var}` overrides it - never hardcode 7 days except as the first-run default. Always advance `memory/state/shiplog-last.json` on a real run, even a quiet one.
 - Content, not code: write the article to `output/articles/` and let the workflow commit it to `main`. Never open a per-run PR for the shiplog.
-- Every concrete claim traces to real data — a PR `(#N)`, a commit, a measured number, or a fetched tweet (with its permalink). No invented activity, no fabricated star deltas.
-- RTs are amplification, not ships — narrative/ecosystem only, never "the bytes".
+- Every concrete claim traces to real data - a PR `(#N)`, a commit, a measured number, or a fetched tweet (with its permalink). No invented activity, no fabricated star deltas.
+- RTs are amplification, not ships - narrative/ecosystem only, never "the bytes".
 - Verify a handle before @-mentioning it; an unverified tag stays untagged.
 - Voice from `soul/`; neutral and direct if `soul/` is empty. No hype adjectives, no hashtags.
 - The notify URL is the GitHub web URL via `gh repo view --json url`, not the SSH remote.

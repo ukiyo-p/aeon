@@ -11,7 +11,7 @@ import type { Harness, GatewayProvider } from '../../../dashboard/lib/types.ts'
 import { emit, c, fail, configFile } from '../output.ts'
 import { applyConfig, reportConfig } from '../mutate.ts'
 
-const USAGE = `diel-cloud config — top-level Diel Cloud settings in diel-cloud.yml
+const USAGE = `diel-cloud config - top-level Diel Cloud settings in diel-cloud.yml
 
   diel-cloud config show                    Model, harness, gateway, channels, repo
   diel-cloud config set model <id>          Set the default model

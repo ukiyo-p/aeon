@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# claude adapter — the identity adapter. Claude Code already speaks the contract;
+# claude adapter - the identity adapter. Claude Code already speaks the contract;
 # this just maps RH_* env to flags and folds structured output into .result.
 #
 # rh-meta-start - capability manifest source of truth (bin/generate-harnesses-json)
@@ -121,7 +121,7 @@ fi
 
 OUT="$RH_TMPDIR/claude-out.json"
 # stderr is live, but on a wrapper timeout the raw output file is the only
-# evidence — register it for run-harness's failure dump BEFORE the invocation.
+# evidence - register it for run-harness's failure dump BEFORE the invocation.
 printf '%s\n' "$OUT" >> "$RH_TMPDIR/rh-debug-files"
 claude "${ARGS[@]}" < "$RH_PROMPT_FILE" > "$OUT"
 rc=$?
@@ -163,7 +163,7 @@ if [ $rc -ne 0 ]; then
 fi
 
 # With --json-schema Claude puts the object in .structured_output and may leave
-# .result empty; the contract says .result carries the payload — normalize that.
+# .result empty; the contract says .result carries the payload - normalize that.
 if jq -e 'type == "object"' "$OUT" >/dev/null 2>&1; then
   jq -c '
     if (.structured_output // null) != null and ((.result // "") == "")

@@ -7,7 +7,7 @@ import { envName } from './names'
 // up from cwd. Other consumers of this lib (e.g. the apps/cli command-line tool)
 // can't rely on that cwd, so an explicit `DIELCLOUD_REPO_ROOT` (or the legacy
 // `AEON_REPO_ROOT`) overrides the guess.
-// Unset — the dashboard's case — keeps the original cwd-relative behaviour.
+// Unset - the dashboard's case - keeps the original cwd-relative behaviour.
 const REPO_ROOT_ENV = envName('REPO_ROOT')
 export const REPO_ROOT = REPO_ROOT_ENV ? resolve(REPO_ROOT_ENV) : resolve(process.cwd(), '..', '..')
 
@@ -124,7 +124,7 @@ export function ghSecretSet(name: string, value: string): void {
 
 // Dispatch the "Setup Telegram Commands" workflow (.github/workflows/setup-commands.yml).
 // It reads TELEGRAM_BOT_TOKEN server-side (where secrets are readable) and pushes the
-// bot's `/` command menu via setMyCommands + setChatMenuButton — no token pasting. Used
+// bot's `/` command menu via setMyCommands + setChatMenuButton - no token pasting. Used
 // both by the manual "Re-register" button and automatically right after the bot token is
 // saved. Throws on failure so the API route can surface it; wrap in try/catch for the
 // best-effort auto-register path.

@@ -1,7 +1,7 @@
 import { dispatchCommandsWorkflow } from '../../../dashboard/lib/gh.ts'
 import { emit, c, fail, isDryRun, requireGh } from '../output.ts'
 
-const USAGE = `diel-cloud telegram — Telegram bot integration
+const USAGE = `diel-cloud telegram - Telegram bot integration
 
   diel-cloud telegram register   Re-register the bot's / command menu (setup-commands.yml)
 
@@ -32,6 +32,6 @@ export function telegramCommand(argv: string[]) {
     fail(e instanceof Error ? e.message : 'failed to dispatch')
   }
   emit({ ok: true }, () =>
-    console.log(c.green('✓ ') + 'dispatched setup-commands.yml — the / menu will refresh shortly'),
+    console.log(c.green('✓ ') + 'dispatched setup-commands.yml - the / menu will refresh shortly'),
   )
 }

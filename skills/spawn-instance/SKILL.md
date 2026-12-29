@@ -8,9 +8,9 @@ metadata:
   tags:
     - dev
 ---
-<!-- autoresearch: variation C — robust: skill-existence validation, exit taxonomy, idempotent recovery, dynamic SETUP.md, pre/post-flight verification -->
+<!-- autoresearch: variation C - robust: skill-existence validation, exit taxonomy, idempotent recovery, dynamic SETUP.md, pre/post-flight verification -->
 
-> **${var}** — Name and purpose of the new instance. Format `name: purpose`, e.g. `crypto-tracker: monitor DeFi protocols and token movements`. If empty, notify the owner and **stop** with exit `SPAWN_INVALID_VAR`.
+> **${var}** - Name and purpose of the new instance. Format `name: purpose`, e.g. `crypto-tracker: monitor DeFi protocols and token movements`. If empty, notify the owner and **stop** with exit `SPAWN_INVALID_VAR`.
 
 Today is ${today}. Create a new Diel Cloud instance by forking this repo, configuring it for a specific purpose, validating the configuration, and registering it in the fleet.
 
@@ -30,20 +30,20 @@ Every run ends with one of these status codes, written to the log and (where rel
 |------|---------|
 | `SPAWN_OK` | Fork created, configured, pushed, Actions enabled, registered. |
 | `SPAWN_FORK_EXISTS_RECOVERED` | Fork already existed but wasn't registered → configured + registered now. |
-| `SPAWN_FORK_EXISTS_REGISTERED` | Fork exists AND is already registered and not archived — refused, no change. |
+| `SPAWN_FORK_EXISTS_REGISTERED` | Fork exists AND is already registered and not archived - refused, no change. |
 | `SPAWN_INVALID_VAR` | var was empty or couldn't be parsed into `name: purpose`. |
-| `SPAWN_NO_SKILLS` | After validation, the skill plan was empty — refused. |
+| `SPAWN_NO_SKILLS` | After validation, the skill plan was empty - refused. |
 | `SPAWN_FORK_FAILED` | `gh repo fork` and the fallback `forks` API both failed. |
-| `SPAWN_PUSH_FAILED` | Fork created but push failed — fork left in place, recovery instructions emitted. |
-| `SPAWN_ACTIONS_FAILED` | Configuration pushed but enabling Actions failed — recovery instructions emitted. |
+| `SPAWN_PUSH_FAILED` | Fork created but push failed - fork left in place, recovery instructions emitted. |
+| `SPAWN_ACTIONS_FAILED` | Configuration pushed but enabling Actions failed - recovery instructions emitted. |
 | `SPAWN_API_ERROR` | Any other GitHub API failure not covered above. |
 
 ## Steps
 
 ### 1. Parse and validate the var
 
-- If `${var}` is empty, log `SPAWN_INVALID_VAR: empty var` to `memory/logs/${today}.md`, notify: `spawn-instance: empty var — re-run with "name: purpose"`, and **stop**.
-- Split on the first `:` — left is `NAME_RAW`, right is `PURPOSE` (trim whitespace). If either is empty, exit `SPAWN_INVALID_VAR`.
+- If `${var}` is empty, log `SPAWN_INVALID_VAR: empty var` to `memory/logs/${today}.md`, notify: `spawn-instance: empty var - re-run with "name: purpose"`, and **stop**.
+- Split on the first `:` - left is `NAME_RAW`, right is `PURPOSE` (trim whitespace). If either is empty, exit `SPAWN_INVALID_VAR`.
 - Derive `NAME`: lowercase `NAME_RAW`, replace non-alphanumeric runs with `-`, strip leading/trailing `-`, truncate to 40 chars. If empty after sanitization, exit `SPAWN_INVALID_VAR`.
 - Set `REPO_NAME="diel-cloud-${NAME}"`.
 
@@ -95,11 +95,11 @@ Read `memory/instances.json`. If it doesn't exist, create it with `{"instances":
 ```
 
 - If an entry with `name == NAME` exists and `status != "archived"`, exit `SPAWN_FORK_EXISTS_REGISTERED`, notify, and **stop**.
-- If an entry exists and is archived, remove it — the new run replaces it.
+- If an entry exists and is archived, remove it - the new run replaces it.
 
 ### 4. Build the skill plan from the live catalog
 
-**Do not use a hardcoded skill list.** The catalog in earlier revisions contained broken names (`wallet-digest`, `trending-coins`, `tweet-digest`, `hn-digest` — none of which exist in `skills/`). Always enumerate live.
+**Do not use a hardcoded skill list.** The catalog in earlier revisions contained broken names (`wallet-digest`, `trending-coins`, `tweet-digest`, `hn-digest` - none of which exist in `skills/`). Always enumerate live.
 
 Build the live catalog of available skills and their tags/description in one call (a shell `for` loop is refused; the loop lives inside `node -e`). It prints each skill's name and the frontmatter between its first two `---` lines, skipping directories with no `SKILL.md`:
 ```bash
@@ -122,7 +122,7 @@ Rules:
 - **Cap at 8** content skills. Rank by keyword density in description against purpose; tie-break by name.
 - **Always include `heartbeat`** if the file `skills/heartbeat/SKILL.md` exists (health monitoring).
 - If the purpose doesn't match any theme, fall back to `[reflect, heartbeat]` (filtered against existence).
-- **Validate every candidate** — drop any skill where `skills/${skill}/SKILL.md` doesn't exist; log each drop as `SPAWN_DROPPED_SKILL: ${skill}`.
+- **Validate every candidate** - drop any skill where `skills/${skill}/SKILL.md` doesn't exist; log each drop as `SPAWN_DROPPED_SKILL: ${skill}`.
 - If the final list is empty (no content skills survive), exit `SPAWN_NO_SKILLS`, notify, and **stop**.
 
 Save the final list as `SKILLS_ENABLED`.
@@ -172,8 +172,8 @@ Every path in 6a-6e (`diel-cloud.yml`, `SETUP.md`, `CLAUDE.md`, `memory/...`, `s
 
 - Read the parent config as a base (`diel-cloud.yml`, or legacy `aeon.yml` while the parent still has it; write the child's as `diel-cloud.yml` and remove a copied `aeon.yml` so only one config exists) (preserves comments, ordering, and the full skill list).
 - Set `enabled: true` only on skills in `SKILLS_ENABLED`. All others must have `enabled: false`.
-- Do not drop any skills — keep the full inventory so the child can enable more later.
-- **Validate the result**: every skill name with `enabled: true` must correspond to an existing `skills/${skill}/SKILL.md` in the fork's tree. If any enabled skill is missing, abort before pushing (this is a sanity check — step 4 already validated, but the child's repo tree must match).
+- Do not drop any skills - keep the full inventory so the child can enable more later.
+- **Validate the result**: every skill name with `enabled: true` must correspond to an existing `skills/${skill}/SKILL.md` in the fork's tree. If any enabled skill is missing, abort before pushing (this is a sanity check - step 4 already validated, but the child's repo tree must match).
 
 #### 6b. Write `SETUP.md` dynamically
 
@@ -276,7 +276,7 @@ git -C /tmp/spawn-instance-work/repo push origin HEAD:main
 ```
 If that fails too, log `SPAWN_PUSH_FAILED` and stop.
 
-If push fails, **do not delete the fork** — leave it for manual inspection and notify with:
+If push fails, **do not delete the fork** - leave it for manual inspection and notify with:
 ```
 spawn-instance: fork created but push failed for ${OWNER}/${REPO_NAME}.
 Recover with: gh repo clone ${OWNER}/${REPO_NAME} && push manually, then re-register.
@@ -378,7 +378,7 @@ This skill runs entirely through `gh` CLI, which handles auth internally, so no 
 - **No secret propagation.** Never read or write `ANTHROPIC_API_KEY`, `TELEGRAM_*`, `DISCORD_*`, `SLACK_*`, or any API key into the child repo. The whole security model depends on this.
 - **No hardcoded skill list.** Always enumerate `skills/*/SKILL.md` at runtime to avoid referencing renamed or removed skills.
 - **Idempotent.** Re-running with the same `${var}` must never produce duplicate registry entries, duplicate CLAUDE.md lines, or a second fork.
-- **Never delete a fork.** If anything fails partway through, leave the fork in place and emit recovery guidance — the operator is the only party authorized to delete it.
+- **Never delete a fork.** If anything fails partway through, leave the fork in place and emit recovery guidance - the operator is the only party authorized to delete it.
 - **Never push to the parent without committing `memory/instances.json` via the normal Diel Cloud workflow.** The parent commit happens through the same path as any other skill output.
 
 Write complete, working code. No TODOs or placeholders.

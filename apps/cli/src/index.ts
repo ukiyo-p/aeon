@@ -1,4 +1,4 @@
-// Diel Cloud CLI — non-interactive control of a Diel Cloud repo. Reuses apps/dashboard/lib
+// Diel Cloud CLI - non-interactive control of a Diel Cloud repo. Reuses apps/dashboard/lib
 // so every command returns/does exactly what the dashboard's /api/* routes do.
 import { setJsonMode, setDryRun, c, fail } from './output.ts'
 import { skillsCommand } from './commands/skills.ts'
@@ -15,7 +15,7 @@ import { mcpCommand } from './commands/mcp.ts'
 import { telegramCommand } from './commands/telegram.ts'
 import { initCommand } from './commands/init.ts'
 
-const USAGE = `${c.bold('diel-cloud')} — command-line control of this Diel Cloud repo
+const USAGE = `${c.bold('diel-cloud')} - command-line control of this Diel Cloud repo
 
 Usage: diel-cloud <command> [subcommand] [options]
 
@@ -46,7 +46,7 @@ Global options:
   --dry-run    Preview a mutating command without writing / dispatching / pushing
   -h, --help   Help (works per-command too, e.g. \`diel-cloud skills --help\`)`
 
-// Partial: `cmd` is argv, so the miss is real — without it the `if (!handler)`
+// Partial: `cmd` is argv, so the miss is real - without it the `if (!handler)`
 // guard below is dead code the compiler believes can never fire.
 const COMMANDS: Partial<Record<string, (argv: string[]) => void | Promise<void>>> = {
   skills: skillsCommand,

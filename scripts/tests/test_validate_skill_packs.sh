@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit test for scripts/validate-skill-packs.mjs — registry shape, README parity,
+# Unit test for scripts/validate-skill-packs.mjs - registry shape, README parity,
 # and the trust/capability checks. No network, no GitHub auth required. Every
 # case runs against throwaway fixtures under /tmp; the last case runs the real
 # committed registry so a drifted main is caught here too.
@@ -88,7 +88,7 @@ run() {
 # expect_ok <fixture> <label>
 expect_ok() {
   local out; out="$(run "$1")"
-  if [[ $? -eq 0 ]]; then pass "$2"; else bad "$2 — expected exit 0, got:"; echo "$out" | sed 's/^/       /'; fi
+  if [[ $? -eq 0 ]]; then pass "$2"; else bad "$2 - expected exit 0, got:"; echo "$out" | sed 's/^/       /'; fi
 }
 
 # expect_fail <fixture> <expected-substring> <label>
@@ -96,9 +96,9 @@ expect_fail() {
   local out rc
   out="$(run "$1")"; rc=$?
   if [[ $rc -eq 0 ]]; then
-    bad "$3 — expected a failure, got exit 0"
+    bad "$3 - expected a failure, got exit 0"
   elif [[ "$out" != *"$2"* ]]; then
-    bad "$3 — failed as expected but message missing \"$2\":"; echo "$out" | sed 's/^/       /'
+    bad "$3 - failed as expected but message missing \"$2\":"; echo "$out" | sed 's/^/       /'
   else
     pass "$3"
   fi
@@ -210,7 +210,7 @@ write_registry "$d" '[{"repo":"goodowner/good-pack","name":"Good Pack","descript
 write_readme "$d" '| [Good Pack](https://github.com/goodowner/good-pack) (`--path other-dir`) | 2 | A pack. |'
 expect_fail "$d" "registry \`path\` is" "a \`--path\` that disagrees with the registry is rejected"
 
-# A monorepo may publish two packs from different subdirectories — two registry
+# A monorepo may publish two packs from different subdirectories - two registry
 # entries, two rows, matched on repo+path rather than repo alone.
 d=$(new_fixture monorepo)
 write_registry "$d" '[

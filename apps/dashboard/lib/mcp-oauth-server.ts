@@ -32,7 +32,7 @@ export const pendingFlows = new Map<string, PendingFlow>()
 export const OAUTH_TIMEOUT_MS = 240_000
 
 // Persist the captured tokens as repo secrets and return the .mcp.json server
-// descriptor for the caller (the panel) to add via its normal save path — keeping
+// descriptor for the caller (the panel) to add via its normal save path - keeping
 // .mcp.json single-writer and the panel state in sync without a reload:
 //   - MCP_<SLUG>_TOKEN  = the (short-lived) access token, referenced by the header.
 //   - MCP_<SLUG>_OAUTH  = the refresh material scripts/mcp-oauth-refresh.sh needs.
@@ -42,7 +42,7 @@ export function storeSecrets(flow: PendingFlow, tokens: TokenSet): { durable: bo
   ghSecretSet(tokenVar(flow.slug), tokens.access_token)
 
   const durable = Boolean(tokens.refresh_token)
-  // Narrow on the value, not on `durable` — the boolean doesn't carry the
+  // Narrow on the value, not on `durable` - the boolean doesn't carry the
   // refresh token's non-undefined-ness into the block.
   if (tokens.refresh_token) {
     ghSecretSet(

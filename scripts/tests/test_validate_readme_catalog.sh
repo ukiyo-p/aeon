@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit test for scripts/validate-readme-catalog.mjs — first-party catalog ↔ README
+# Unit test for scripts/validate-readme-catalog.mjs - first-party catalog ↔ README
 # table parity. No network, no GitHub auth. Each case runs against throwaway
 # fixtures under /tmp; the last case runs the real committed catalog + README + docs so a
 # drifted main is caught here too.
@@ -66,15 +66,15 @@ run() { node "$V" --packs "$1/packs.json" --readme "$1/README.md" 2>&1; }
 
 expect_ok() {
   local out; out="$(run "$1")"
-  if [[ $? -eq 0 ]]; then pass "$2"; else bad "$2 — expected exit 0, got:"; echo "$out" | sed 's/^/       /'; fi
+  if [[ $? -eq 0 ]]; then pass "$2"; else bad "$2 - expected exit 0, got:"; echo "$out" | sed 's/^/       /'; fi
 }
 expect_fail() {
   local out rc
   out="$(run "$1")"; rc=$?
   if [[ $rc -eq 0 ]]; then
-    bad "$3 — expected a failure, got exit 0"
+    bad "$3 - expected a failure, got exit 0"
   elif [[ "$out" != *"$2"* ]]; then
-    bad "$3 — failed as expected but message missing \"$2\":"; echo "$out" | sed 's/^/       /'
+    bad "$3 - failed as expected but message missing \"$2\":"; echo "$out" | sed 's/^/       /'
   else
     pass "$3"
   fi

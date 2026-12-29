@@ -18,7 +18,7 @@ export const GATEWAY_REGISTRY = {
     domain: 'orcarouter.ai',
   },
   // UsePod and Venice have no distinctive key/token prefix, so they can't be
-  // detected from the key alone — they must be pinned explicitly (`diel-cloud config
+  // detected from the key alone - they must be pinned explicitly (`diel-cloud config
   // set gateway <provider>`). (UsePod's token is embedded in the base URL by the
   // workflow, not sent as a header.)
   usepod: { label: 'UsePod', secretName: 'USEPOD_TOKEN', prefixes: [], domain: 'usepod.ai' },
@@ -32,7 +32,7 @@ export const GATEWAY_REGISTRY = {
   // Grok (xAI) as a GATEWAY: Claude Code routed at xAI's Anthropic-compatible
   // api.x.ai. Reuses the XAI_API_KEY secret (xAI keys are prefixed `xai-`). This
   // is separate from the grok CLI *harness* (harness: grok), which runs the grok
-  // binary itself — see lib/config.ts Harness + scripts/run-grok.sh.
+  // binary itself - see lib/config.ts Harness + scripts/run-grok.sh.
   grok: { label: 'Grok (xAI)', secretName: 'XAI_API_KEY', prefixes: ['xai-'], domain: 'x.ai' },
   // GLM Coding Plan as a GATEWAY: Claude Code routed at Z.AI's Anthropic
   // endpoint. No distinctive key prefix (dropdown-only, like UsePod/Venice).

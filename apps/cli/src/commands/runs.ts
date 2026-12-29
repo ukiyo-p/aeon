@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util'
 import { listRuns, getRunLogs } from '../../../dashboard/lib/runs.ts'
 import { emit, table, c, fail, requireGh, truncate } from '../output.ts'
 
-const USAGE = `diel-cloud runs — recent workflow runs Diel Cloud launched
+const USAGE = `diel-cloud runs - recent workflow runs Diel Cloud launched
 
   diel-cloud runs ls [--limit <n>]     List recent runs (default 30)
   diel-cloud runs logs <id>            Show a run's Run-step output + Summary
@@ -77,7 +77,7 @@ function statusCell(status: string, conclusion: string | null) {
   return c.dim(conclusion || status)
 }
 
-// Compact relative time. Avoids Date.now() concerns — this runs live in the CLI,
+// Compact relative time. Avoids Date.now() concerns - this runs live in the CLI,
 // not in a resumable workflow, so wall-clock is fine here.
 function rel(iso: string) {
   const then = new Date(iso).getTime()

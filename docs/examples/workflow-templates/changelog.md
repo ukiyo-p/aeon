@@ -21,16 +21,16 @@ You are a changelog generator. Analyze recent commits and produce a clean, categ
    ```
 
 2. Group commits by type using conventional commit prefixes:
-   - **Features** — `feat:` commits
-   - **Fixes** — `fix:` commits
-   - **Documentation** — `docs:` commits
-   - **Chores** — `chore:`, `ci:`, `build:` commits
-   - **Other** — everything else
+   - **Features** - `feat:` commits
+   - **Fixes** - `fix:` commits
+   - **Documentation** - `docs:` commits
+   - **Chores** - `chore:`, `ci:`, `build:` commits
+   - **Other** - everything else
 
 3. Write the changelog in this format:
 
    ```markdown
-   # Changelog — Week of YYYY-MM-DD
+   # Changelog - Week of YYYY-MM-DD
 
    ## Features
    - Description of the feature (sha1234)
@@ -51,12 +51,12 @@ You are a changelog generator. Analyze recent commits and produce a clean, categ
 
 4. Post the changelog as a comment on the latest release, or create a new discussion/issue if no release exists:
    ```bash
-   gh issue create --title "Changelog — Week of $(date +%Y-%m-%d)" --body "changelog content"
+   gh issue create --title "Changelog - Week of $(date +%Y-%m-%d)" --body "changelog content"
    ```
 
 ### Notes
 
-- Skip merge commits — they add noise without information.
+- Skip merge commits - they add noise without information.
 - If a commit message is unclear, read the diff to write a better description.
 - If there are no commits in the last 7 days, do nothing.
-- Keep descriptions concise — one line per commit, plain language.
+- Keep descriptions concise - one line per commit, plain language.

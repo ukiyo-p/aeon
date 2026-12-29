@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# kimi adapter — Kimi Code (kimi) behind the Claude Code contract.
+# kimi adapter - Kimi Code (kimi) behind the Claude Code contract.
 #
 # kimi quirks this adapter absorbs:
 #   * `kimi -p <text> --output-format stream-json` emits a JSONL stream of
@@ -14,7 +14,7 @@
 #     tools with no permission-layer gate) -> read-only relies entirely on the
 #     dispatcher's wrapper OS sandbox.
 #   * -p (one-shot) mode refuses -y/--yolo and --auto ("Cannot combine --prompt
-#     with …") — it drives permissions itself, so no approval flag is passed.
+#     with …") - it drives permissions itself, so no approval flag is passed.
 #   * no --json-schema flag -> prompt-with-schema + validate + one retry.
 #   * MCP: kimi's mcp.json is the SAME {mcpServers:...} shape as ours; injected
 #     via a temp KIMI_CODE_HOME so nothing touches the user's config or workspace.
@@ -119,7 +119,7 @@ fi
 if [ -n "${RH_JSON_SCHEMA:-}" ]; then
   RESULT="$(schema_extract_json "$RESULT")"
   if ! schema_validate "$RH_JSON_SCHEMA" "$RESULT"; then
-    echo "structured output failed validation — retrying once" >&2
+    echo "structured output failed validation - retrying once" >&2
     run_once "${PROMPT}$(schema_retry_suffix)" || true
     RESULT="$(schema_extract_json "$RESULT")"
     if ! schema_validate "$RH_JSON_SCHEMA" "$RESULT"; then
@@ -129,7 +129,7 @@ if [ -n "${RH_JSON_SCHEMA:-}" ]; then
   fi
 fi
 
-# TOKEN USAGE: kimi's stream-json carries NONE — verified against kimi-code on a
+# TOKEN USAGE: kimi's stream-json carries NONE - verified against kimi-code on a
 # live run, the stream emits only assistant message(s) and a final
 # {role:"meta",type:"session.resume_hint"} event; no usage/token field appears
 # anywhere, and the CLI exposes no usage flag (--output-format is text|stream-json
@@ -141,6 +141,6 @@ KIN=$(jq -rs '[.[] | (.usage.input_tokens // .usage.prompt_tokens // .input_toke
 KOUT=$(jq -rs '[.[] | (.usage.output_tokens // .usage.completion_tokens // .output_tokens // empty)] | add // 0' "$RH_TMPDIR/kimi-events.clean.jsonl" 2>/dev/null || echo 0)
 if [ "${KIN:-0}" = "0" ] && [ "${KOUT:-0}" = "0" ]; then
   KIN=$(( ${#BASE} / 4 )); KOUT=$(( ${#RESULT} / 4 ))
-  echo "note: kimi exposes no token usage — reporting a char/4 estimate (in~$KIN out~$KOUT)" >&2
+  echo "note: kimi exposes no token usage - reporting a char/4 estimate (in~$KIN out~$KOUT)" >&2
 fi
 emit_envelope "$RESULT" "$KIN" "$KOUT" 0 0 "" "$SID"

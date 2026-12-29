@@ -81,7 +81,7 @@ emit() {
     local n="${name//\"/\\\"}" d="${detail//\"/\\\"}" f="${fix//\"/\\\"}"
     JSON_ROWS+=("{\"status\":\"$status\",\"check\":\"$n\",\"detail\":\"$d\",\"fix\":\"$f\"}")
   elif [[ "$QUIET" != "true" ]]; then
-    printf "  %s %s${C_DIM} — %s${C_RESET}\n" "$icon" "$name" "$detail"
+    printf "  %s %s${C_DIM} - %s${C_RESET}\n" "$icon" "$name" "$detail"
     if [[ "$status" != "pass" && -n "$fix" ]]; then
       printf "      ${C_BLUE}fix:${C_RESET} %s\n" "$fix"
     fi
@@ -129,7 +129,7 @@ has_secret() {
 if [[ "$JSON" != "true" && "$QUIET" != "true" ]]; then
   printf "\n${C_BOLD}Diel Cloud onboarding check${C_RESET}"
   if [[ -n "$REPO_SLUG" ]]; then
-    printf " ${C_DIM}— %s${C_RESET}" "$REPO_SLUG"
+    printf " ${C_DIM}- %s${C_RESET}" "$REPO_SLUG"
   fi
   printf "\n\n"
 fi
@@ -193,7 +193,7 @@ fi
 if [[ -f STRATEGY.md ]]; then
   if grep -q '^> \*\*Status:\*\* unconfigured defaults' STRATEGY.md; then
     emit warn "STRATEGY.md" "present but still using template defaults" \
-      "Edit STRATEGY.md — set your north-star metric, priorities, audience, and constraints. Every skill reads it (it's imported into CLAUDE.md), so tailoring it steers all output."
+      "Edit STRATEGY.md - set your north-star metric, priorities, audience, and constraints. Every skill reads it (it's imported into CLAUDE.md), so tailoring it steers all output."
   else
     emit pass "STRATEGY.md" "customized" ""
   fi
@@ -335,7 +335,7 @@ fi
 # --- 6b. Actions may open & auto-merge PRs --------------------------------
 # install-skill ships each install as an auto-merged PR, which the in-Actions
 # GITHUB_TOKEN can only do when this repo setting is on. It defaults off on a
-# fresh fork and does not inherit — so a fork that never clicked the dashboard
+# fresh fork and does not inherit - so a fork that never clicked the dashboard
 # "Install" button (which sets it automatically) would strand installs on a
 # branch. Surface it here for the CLI/cron path.
 
@@ -344,7 +344,7 @@ if [[ -n "$REPO_SLUG" && "$GH_READY" == "true" ]]; then
   if [[ "$pr_perm" == "true" ]]; then
     emit pass "Actions can open PRs" "create-and-approve-PRs enabled" ""
   elif [[ "$pr_perm" == "false" ]]; then
-    emit warn "Actions can open PRs" "disabled — install-skill can't open/merge its PR, so installs strand on a branch" \
+    emit warn "Actions can open PRs" "disabled - install-skill can't open/merge its PR, so installs strand on a branch" \
       "./diel-cloud init turns it on (keeping your default token permission), or tick Settings -> Actions -> General -> Allow GitHub Actions to create and approve pull requests."
   else
     emit warn "Actions can open PRs" "could not query the setting" \
@@ -367,15 +367,15 @@ fi
 if has_secret GH_GLOBAL; then
   emit pass "GH_GLOBAL (cross-repo PAT)" "configured" ""
 elif has_secret GH_APP_ID; then
-  emit pass "GitHub App mode (GH_APP_ID)" "configured — runs authenticate with short-lived App installation tokens (cross-repo skills still want GH_GLOBAL)" ""
+  emit pass "GitHub App mode (GH_APP_ID)" "configured - runs authenticate with short-lived App installation tokens (cross-repo skills still want GH_GLOBAL)" ""
 else
   case "$?" in
     1)
       emit warn "GH_GLOBAL (cross-repo PAT)" "not configured (optional)" \
-        "Needed for skills that reach other repos (github-monitor, pr-review, feature) and to save refreshed logins (grok, MCP OAuth). ./diel-cloud auth --github copies your gh token (needs scopes repo + workflow), or add a classic PAT with repo + workflow: ./diel-cloud secrets set GH_GLOBAL --stdin. Alternative (recommended): GitHub App mode — create an App with Contents/PRs/Issues R+W, Workflows W, Metadata R, install it on this repo, then ./diel-cloud secrets set GH_APP_ID --stdin and ./diel-cloud secrets set GH_APP_PRIVATE_KEY --stdin"
+        "Needed for skills that reach other repos (github-monitor, pr-review, feature) and to save refreshed logins (grok, MCP OAuth). ./diel-cloud auth --github copies your gh token (needs scopes repo + workflow), or add a classic PAT with repo + workflow: ./diel-cloud secrets set GH_GLOBAL --stdin. Alternative (recommended): GitHub App mode - create an App with Contents/PRs/Issues R+W, Workflows W, Metadata R, install it on this repo, then ./diel-cloud secrets set GH_APP_ID --stdin and ./diel-cloud secrets set GH_APP_PRIVATE_KEY --stdin"
       ;;
     *)
-      :  # gh unavailable — skip silently to avoid noise
+      :  # gh unavailable - skip silently to avoid noise
       ;;
   esac
 fi
@@ -406,11 +406,11 @@ fi
 
 if [[ "$REMOTE" == "true" ]]; then
   if [[ -z "$REPO_SLUG" ]]; then
-    echo "Cannot dispatch remote check — no GitHub remote configured." >&2
+    echo "Cannot dispatch remote check - no GitHub remote configured." >&2
     exit 1
   fi
   if ! command -v gh >/dev/null 2>&1; then
-    echo "Cannot dispatch remote check — gh CLI not installed." >&2
+    echo "Cannot dispatch remote check - gh CLI not installed." >&2
     exit 1
   fi
   case "$(printf '%s' "$REPO_SLUG" | tr '[:upper:]' '[:lower:]')" in

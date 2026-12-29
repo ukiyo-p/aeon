@@ -8,7 +8,7 @@ import { HARNESS_AUTH, DEVICE_URL_RE } from './harness-auth'
 // Server-side (Node) half of native harness auth. Shared by `diel-cloud auth` and
 // POST /api/harness-auth. The pure registry it drives is in ./harness-auth.
 // Every one of these mirrors an existing grok/claude flow (lib/auth.ts,
-// app/api/grok-auth) — same tar+base64 capture, same `gh secret set`.
+// app/api/grok-auth) - same tar+base64 capture, same `gh secret set`.
 
 // Store an API key for a harness under the right secret name and return it.
 // pi may resolve a different secret from the key's prefix (see detectPiSecret).
@@ -93,7 +93,7 @@ export function driveDeviceLogin(harness: string, timeoutMs = 240_000): Promise<
     }, timeoutMs)
     child.on('error', (e: NodeJS.ErrnoException) => {
       clearTimeout(timer)
-      reject(e.code === 'ENOENT' ? new Error(`${cli} CLI not found — install it first.`) : e)
+      reject(e.code === 'ENOENT' ? new Error(`${cli} CLI not found - install it first.`) : e)
     })
     child.on('close', code => {
       clearTimeout(timer)

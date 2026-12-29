@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# skill_mode — capability tier resolution for a skill run (hardening §6).
+# skill_mode - capability tier resolution for a skill run (hardening §6).
 #
 # Two axes of capability: network (egress:, future proxy) and *write* (this).
 # A skill declares its write tier in SKILL.md frontmatter:
@@ -9,12 +9,12 @@
 # Default is `write` for backward compatibility: most skills legitimately write
 # (create-skill, article, reflect…), so read-only is opt-in per SKILL.md.
 #
-# This script decides the TIER. It is not, by itself, the enforcement — see
+# This script decides the TIER. It is not, by itself, the enforcement - see
 # docs/CAPABILITIES.md for the full picture. The allowedTools string below is one
 # of three layers: the tier also reaches `run-harness --mode`, which write-locks
 # the workspace with an OS sandbox (harness-adapter/lib/sandbox.sh) on every
 # harness, and a post-run guard in the workflow reverts anything that still
-# landed. The allowlist alone was never sufficient — a shell redirection routes
+# landed. The allowlist alone was never sufficient - a shell redirection routes
 # around it, and only claude and pi consume it at all.
 #
 # Usage:
@@ -28,7 +28,7 @@ set -euo pipefail
 # Tools every tier gets: read, search, notify, and read-only/local shell helpers.
 # curl stays (network is the *other* axis, governed by egress:, not by mode).
 #
-# NOTE: `gh` is intentionally NOT in the read-only base — even `gh api` GET reads are
+# NOTE: `gh` is intentionally NOT in the read-only base - even `gh api` GET reads are
 # excluded, because `gh` is also a write vector (issue/PR/commit/dispatch) and the tool
 # grammar is coarse (Bash(gh:*) is all-or-nothing). A read-only skill that needs GitHub
 # data should fetch it with WebFetch/curl against api.github.com, or stay `mode: write`.
@@ -38,18 +38,18 @@ BASE_TOOLS="Read,Glob,Grep,WebFetch,WebSearch"
 BASE_TOOLS="$BASE_TOOLS,Bash(curl:*),Bash(jq:*)"
 BASE_TOOLS="$BASE_TOOLS,Bash(./notify:*),Bash(./notify-jsonrender:*),Bash(./secretcurl:*)"
 BASE_TOOLS="$BASE_TOOLS,Bash(mkdir:*),Bash(ls:*),Bash(cat:*),Bash(chmod:*)"
-# `cd` — several skills' own docs (skills/feature/SKILL.md, skills/changelog/
+# `cd` - several skills' own docs (skills/feature/SKILL.md, skills/changelog/
 # SKILL.md) explicitly instruct agents to run `cd <dir>` as its OWN standalone
-# Bash call, then each subsequent command as a separate call — the documented
+# Bash call, then each subsequent command as a separate call - the documented
 # workaround for the sandbox's unconditional denial of `&&`/`||`/`;`/`|`
 # command-chaining. With no grant here, that officially-recommended pattern
 # itself fails: a standalone `cd` call has no more permission than a
 # multi-line call that happens to start with one. A multi-line/compound Bash
 # call is denied unless every sub-command in it is allowlisted, so `cd <dir>\n<real work>`
 # denies the whole call, real work included, even when every command after
-# the cd is itself allowlisted — live-observed on defi-overview/
+# the cd is itself allowlisted - live-observed on defi-overview/
 # narrative-tracker (permission_denials on a cd-prefixed multi-line call).
-# cd only changes the invoking shell's own cwd — no file/network effect of
+# cd only changes the invoking shell's own cwd - no file/network effect of
 # its own, the same risk class as ls/cat/mkdir already granted above.
 BASE_TOOLS="$BASE_TOOLS,Bash(cd:*)"
 BASE_TOOLS="$BASE_TOOLS,Bash(date:*),Bash(echo:*),Bash(node:*),Bash(npm:*),Bash(npx:*)"
@@ -83,19 +83,19 @@ WRITE_TOOLS="Write,Edit,Bash(gh:*),Bash(git:*),Bash(python3:*),Bash(python:*)"
 # Security-scanner bare-names for vuln-scanner (Arm A). The skill stages these in-run
 # (`python3 -m pip install` for semgrep/slither, `curl -o … && chmod +x` for the Go
 # binaries) and invokes them by bare name. Without this grant `claude -p` denies the
-# invocation ("requires approval") and the scan arm silently degrades to manual review —
+# invocation ("requires approval") and the scan arm silently degrades to manual review -
 # a live-test showed the run logging that denial as "Blocked by sandbox". These are
 # read-only static-analysis tools (no repo/network mutation of their own).
 WRITE_TOOLS="$WRITE_TOOLS,Bash(semgrep:*),Bash(osv-scanner:*),Bash(trufflehog:*),Bash(slither:*)"
 # Bounded scanner calls start with the wrapper, not the scanner's bare name.
 # These can execute arbitrary commands, so grant them only in the write tier.
 WRITE_TOOLS="$WRITE_TOOLS,Bash(timeout:*),Bash(gtimeout:*)"
-# cargo (vuln-scanner Arm A, step A3.5 — dynamic testing). Staged by
+# cargo (vuln-scanner Arm A, step A3.5 - dynamic testing). Staged by
 # scripts/stage-vuln-scanner.sh (nightly toolchain + cargo-fuzz, workflow step,
-# same reason as Foundry below — the sandbox denies toolchain installs in-run).
+# same reason as Foundry below - the sandbox denies toolchain installs in-run).
 # Unlike the scanners above, this is not narrow: `cargo fuzz run` compiles and
 # executes the cloned repo's own code, and `cargo` itself is a much wider surface
-# than a single-purpose analyzer. Accepted deliberately — see A3.5 in
+# than a single-purpose analyzer. Accepted deliberately - see A3.5 in
 # skills/vuln-scanner/SKILL.md for the trust-boundary reasoning. The skill only
 # reaches for it when the clone already ships fuzz/fuzz_targets; the guard lives
 # in the skill, not here.
@@ -257,7 +257,7 @@ NOTES
 # There used to be a `grok-args` subcommand that emitted grok's own permission
 # grammar (`--allow 'Bash(git *)'` rules plus `--sandbox read-only`) as this
 # script's grok-side mirror of allowedTools. It is DELETED, not merely unused,
-# and it should not come back in that shape — both halves of it were wrong:
+# and it should not come back in that shape - both halves of it were wrong:
 #
 #   * The `--allow` rules never gated anything. grok aborts its ENTIRE turn on a
 #     denied tool (stopReason=Cancelled) rather than degrading, and skills are

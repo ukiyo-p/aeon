@@ -1,17 +1,17 @@
 name: ci-apps
 
-# apps/** was the largest untested surface in the repo: four shipped apps — the
-# Next.js dashboard, the CLI, the MCP server, and the Telegram Worker — with no
+# apps/** was the largest untested surface in the repo: four shipped apps - the
+# Next.js dashboard, the CLI, the MCP server, and the Telegram Worker - with no
 # gate of any kind. The dashboard alone carries a committed unit-test suite
 # (apps/dashboard/lib/**/*.test.{ts,mjs}) that nothing ran, plus a strict-mode
 # TypeScript config nothing typechecked.
 #
 # That gap is not theoretical. Dependabot opens grouped monthly npm PRs against
-# apps/dashboard, apps/mcp-server, and apps/webhook (.github/dependabot.yml) —
+# apps/dashboard, apps/mcp-server, and apps/webhook (.github/dependabot.yml) -
 # every one of them landed with zero automated verification that the app still
 # compiles. The TypeScript-7 pin comment in dependabot.yml records a breakage
 # caught by hand: `next build` crashed while `tsc --noEmit` passed. That is why
-# the dashboard job runs BOTH — a typecheck alone would have missed it.
+# the dashboard job runs BOTH - a typecheck alone would have missed it.
 #
 # One job per app (the CLI rides in the dashboard job, which it borrows its
 # toolchain from) so a red X names the broken surface, and so a slow dashboard
@@ -70,7 +70,7 @@ jobs:
 
   dashboard:
     timeout-minutes: 3
-    name: dashboard — typecheck, test, build
+    name: dashboard - typecheck, test, build
     runs-on: ${{ vars.DIELCLOUD_RUNNER || vars.AEON_RUNNER || 'ubuntu-24.04' }}
     defaults:
       run:
@@ -105,7 +105,7 @@ jobs:
         run: npm test
         env:
           NODE_OPTIONS: --test-randomize
-      # Kept separate from the typecheck on purpose — see the TS7 note above.
+      # Kept separate from the typecheck on purpose - see the TS7 note above.
       - name: Production build
         run: npm run build
       # The CLI steps live here, not in their own job: the CLI shares one source
@@ -131,7 +131,7 @@ jobs:
 
   mcp-server:
     timeout-minutes: 2
-    name: mcp-server — build
+    name: mcp-server - build
     # A ~10s check: GitHub's runner on purpose, not DIELCLOUD_RUNNER (free on public
     # repos, starts faster, a bigger runner does not help).
     runs-on: ubuntu-24.04
@@ -165,7 +165,7 @@ jobs:
 
   webhook:
     timeout-minutes: 2
-    name: webhook — worker bundle
+    name: webhook - worker bundle
     # A ~10s check: GitHub's runner on purpose, not DIELCLOUD_RUNNER (free on public
     # repos, starts faster, a bigger runner does not help).
     runs-on: ubuntu-24.04
@@ -202,7 +202,7 @@ jobs:
 
   slack-webhook:
     timeout-minutes: 3
-    name: slack-webhook — Octokit bundle and tests
+    name: slack-webhook - Octokit bundle and tests
     # This Worker keeps a production-derived source file; its dedicated checks
     # validate syntax, pure auth-config helpers, and Wrangler's npm bundle.
     runs-on: ubuntu-24.04

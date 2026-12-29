@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# new-from-template — Bootstrap a new skill from a local template under docs/examples/skill-templates/.
+# new-from-template - Bootstrap a new skill from a local template under docs/examples/skill-templates/.
 #
 # Usage:
 #   bin/new-from-template --list                          List available templates
@@ -92,12 +92,12 @@ list_tokens() {
   local tokens
   tokens=$(grep -oE '\[REPLACE: [A-Z0-9_]+\]' "$skill_md" | sort -u | sed 's/^\[REPLACE: //;s/\]$//')
   if [[ -z "$tokens" ]]; then
-    echo "  (none — template has no replacement tokens)"
+    echo "  (none - template has no replacement tokens)"
   else
     while IFS= read -r tok; do
       [[ -z "$tok" ]] && continue
       if [[ "$tok" == "SKILL_NAME" ]]; then
-        printf "  %-22s (auto — set to <skill-name> argument)\n" "$tok"
+        printf "  %-22s (auto - set to <skill-name> argument)\n" "$tok"
       else
         printf "  %s\n" "$tok"
       fi
@@ -154,11 +154,11 @@ DEST_DIR="$SKILLS_DIR/$SKILL_NAME"
 DEST_FILE="$DEST_DIR/SKILL.md"
 
 if [[ -e "$DEST_DIR" ]]; then
-  echo "skills/$SKILL_NAME already exists — refusing to overwrite. Choose a different name or rm -rf the existing directory first." >&2
+  echo "skills/$SKILL_NAME already exists - refusing to overwrite. Choose a different name or rm -rf the existing directory first." >&2
   exit 1
 fi
 
-# Collect --var assignments using parallel arrays (bash 3.2 compatible — stock
+# Collect --var assignments using parallel arrays (bash 3.2 compatible - stock
 # macOS /bin/bash does not support `declare -A`). Always include SKILL_NAME.
 VAR_KEYS=()
 VAR_VALS=()
@@ -199,14 +199,14 @@ while [[ $# -gt 0 ]]; do
       key="${pair%%=*}"
       val="${pair#*=}"
       if [[ -z "$key" ]] || [[ "$key" == "$pair" ]]; then
-        echo "Invalid --var '$pair' — expected KEY=VALUE." >&2
+        echo "Invalid --var '$pair' - expected KEY=VALUE." >&2
         exit 1
       fi
-      # KEY must be a [REPLACE: ...] token name — uppercase, digits, underscore,
+      # KEY must be a [REPLACE: ...] token name - uppercase, digits, underscore,
       # leading letter/underscore. Rejecting anything else closes a sed-injection
       # path through the s|\[REPLACE:…KEY…\]|val|g pipeline below.
       if [[ ! "$key" =~ ^[A-Z_][A-Z0-9_]*$ ]]; then
-        echo "Invalid --var KEY '$key' — must match ^[A-Z_][A-Z0-9_]*$." >&2
+        echo "Invalid --var KEY '$key' - must match ^[A-Z_][A-Z0-9_]*$." >&2
         exit 1
       fi
       set_var "$key" "$val"
@@ -293,12 +293,12 @@ fi
 if [[ "$registered" == "true" ]]; then
   echo "✓ Registered in $CONFIG_NAME (disabled, schedule: 0 12 * * *)."
 else
-  echo "  (Skipped $CONFIG_NAME registration — entry already exists or no fallback marker found.)"
+  echo "  (Skipped $CONFIG_NAME registration - entry already exists or no fallback marker found.)"
 fi
 
 if [[ -n "$remaining" ]]; then
   echo ""
-  echo "⚠ Unreplaced tokens — edit skills/$SKILL_NAME/SKILL.md before enabling:"
+  echo "⚠ Unreplaced tokens - edit skills/$SKILL_NAME/SKILL.md before enabling:"
   while IFS= read -r tok; do
     [[ -z "$tok" ]] && continue
     echo "    $tok"

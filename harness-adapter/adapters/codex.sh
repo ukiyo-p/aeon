@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# codex adapter — OpenAI Codex CLI behind the Claude Code contract.
+# codex adapter - OpenAI Codex CLI behind the Claude Code contract.
 #
 # Codex quirks this adapter absorbs:
 #   * `codex exec --json` emits a JSONL EVENT STREAM, not a final result object
@@ -73,11 +73,11 @@ esac
 # cannot do the job it is for. (Measured on real runners 2026-07-22:
 # gpt-5.1-codex-mini under `--sandbox read-only` hit `curl: (6) Could not resolve
 # host: github.com` on every attempt including proxies; an earlier gpt-5-mini run
-# that appeared to fetch had FABRICATED the result — the page is server-rendered.)
+# that appeared to fetch had FABRICATED the result - the page is server-rendered.)
 #
 #   * read-only: run-harness wraps us in its bwrap/sandbox-exec OS sandbox, which
 #     binds the workspace read-only but leaves the NETWORK OPEN (lib/sandbox.sh).
-#     We turn codex's OWN sandbox OFF (danger-full-access) so the two don't nest —
+#     We turn codex's OWN sandbox OFF (danger-full-access) so the two don't nest -
 #     an earlier attempt left codex's landlock ON inside bwrap and the two fought,
 #     breaking codex's file access (it couldn't read its own SKILL.md). With the
 #     self-sandbox off, that wrapper is the SOLE read-only enforcer, exactly how
@@ -104,8 +104,8 @@ ARGS+=(-c 'approval_policy="never"')
 ARGS+=(-c 'project_doc_fallback_filenames=["CLAUDE.md"]')
 
 # MCP translation (codex reads only its own config; see openai/codex#13056).
-# CAVEAT (codex 0.144.5): this wires the server correctly — codex spawns it,
-# completes the `initialize` handshake, and exposes mcp__<srv>__<tool> — but each
+# CAVEAT (codex 0.144.5): this wires the server correctly - codex spawns it,
+# completes the `initialize` handshake, and exposes mcp__<srv>__<tool> - but each
 # MCP tool call raises an approval elicitation that, in `codex exec` (stdin
 # closed), reads EOF and resolves as *cancel*, so the tool never runs headlessly.
 # This is upstream openai/codex#24135 (OPEN): no config key suppresses it
@@ -118,10 +118,10 @@ if [ -n "${RH_MCP_CONFIG:-}" ] && [ -f "${RH_MCP_CONFIG:-}" ]; then
   while IFS= read -r tok; do MCP_ARGS+=("$tok"); done < <(mcp_to_codex_flags "$RH_MCP_CONFIG")
 fi
 
-# structured output (native) — OpenAI's response_format runs in STRICT mode and
+# structured output (native) - OpenAI's response_format runs in STRICT mode and
 # 400s unless every object schema carries additionalProperties:false (verified
 # live against codex 0.144.5). Claude-style schemas don't carry it; patch it in
-# recursively. (Strict mode also wants all properties required — not auto-patched
+# recursively. (Strict mode also wants all properties required - not auto-patched
 # since that changes semantics; the API error is explicit if a schema hits it.)
 if [ -n "${RH_JSON_SCHEMA:-}" ]; then
   jq -c 'walk(if type == "object" and (.type? == "object")
@@ -139,7 +139,7 @@ LAST_MSG="$RH_TMPDIR/codex-last-message.txt"
 ARGS+=(--output-last-message "$LAST_MSG")
 
 # Compat preamble + operator append go into the PROMPT: codex's instruction-file
-# knob (model_instructions_file) REPLACES its built-in instructions — too blunt.
+# knob (model_instructions_file) REPLACES its built-in instructions - too blunt.
 PROMPT="$(cat "$RH_PROMPT_FILE")"
 [ -n "${RH_APPEND_SYSTEM_PROMPT:-}" ] && PROMPT="${RH_APPEND_SYSTEM_PROMPT}
 
@@ -150,7 +150,7 @@ ${PROMPT}"
 
 EVENTS="$RH_TMPDIR/codex-events.jsonl"
 # stderr is live, but on a wrapper timeout the events file is the only evidence
-# — register it for run-harness's failure dump BEFORE the invocation.
+# - register it for run-harness's failure dump BEFORE the invocation.
 printf '%s\n' "$EVENTS" >> "$RH_TMPDIR/rh-debug-files"
 run_codex() {
   printf '%s' "$PROMPT" | codex "${ARGS[@]}" ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} ${MCP_ARGS[@]+"${MCP_ARGS[@]}"} - > "$EVENTS"
@@ -193,7 +193,7 @@ if [ "${FAILED:-0}" -gt 0 ] && [ -z "$RESULT" ]; then
   echo "codex run failed ($FAILED turn.failed/error event(s)) with no output" >&2
   exit 3
 fi
-[ "${FAILED:-0}" -gt 0 ] && echo "warning: codex reported $FAILED failed-turn/error event(s) — retaining output" >&2
+[ "${FAILED:-0}" -gt 0 ] && echo "warning: codex reported $FAILED failed-turn/error event(s) - retaining output" >&2
 
 # usage: map cached_input_tokens -> cache_read and cache_write_input_tokens ->
 # cache_creation (codex has no cost field).

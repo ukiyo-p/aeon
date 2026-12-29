@@ -10,10 +10,10 @@ metadata:
     - meta
   mode: write
 ---
-> **${var}** — mode selector; space-separated tokens, order-independent, all optional:
-> - **mode** (`sync` | `report`, default `sync`) — `sync` opens a PR with the framework changes; `report` computes the delta and notifies, mutating nothing (dry run).
-> - **`repo=owner/name`** — override the upstream source repo (else auto-resolved from this instance's `parent`, falling back to `aeonfun/diel-cloud`).
-> - **`reset=<sha|fork-point>`** — force the stored baseline to `<sha>` (or the merge-base with upstream) before running. Recovery / backfill lever.
+> **${var}** - mode selector; space-separated tokens, order-independent, all optional:
+> - **mode** (`sync` | `report`, default `sync`) - `sync` opens a PR with the framework changes; `report` computes the delta and notifies, mutating nothing (dry run).
+> - **`repo=owner/name`** - override the upstream source repo (else auto-resolved from this instance's `parent`, falling back to `aeonfun/diel-cloud`).
+> - **`reset=<sha|fork-point>`** - force the stored baseline to `<sha>` (or the merge-base with upstream) before running. Recovery / backfill lever.
 >
 > Empty ⇒ **sync** from the auto-resolved upstream. Examples: `` · `report` · `repo=aeonfun/diel-cloud` · `reset=fork-point`.
 

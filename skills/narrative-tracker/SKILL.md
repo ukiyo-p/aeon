@@ -14,10 +14,10 @@ metadata:
   requires:
     - XAI_API_KEY
 ---
-<!-- autoresearch: variation B — sharper output (quantitative mindshare + velocity + explicit positioning calls, with multi-angle inputs from A, dedup/empty-state handling from C, and transition detection from D) -->
+<!-- autoresearch: variation B - sharper output (quantitative mindshare + velocity + explicit positioning calls, with multi-angle inputs from A, dedup/empty-state handling from C, and transition detection from D) -->
 
 Read `memory/MEMORY.md` for context on prior narrative observations.
-Read the last 3 days of `memory/logs/` — specifically any prior `### narrative-tracker` entries — to (a) avoid re-reporting the same narratives without new info, and (b) detect phase transitions vs the last run.
+Read the last 3 days of `memory/logs/` - specifically any prior `### narrative-tracker` entries - to (a) avoid re-reporting the same narratives without new info, and (b) detect phase transitions vs the last run.
 
 ## Goal
 
@@ -54,13 +54,13 @@ Run that block **verbatim** apart from the placeholders (do not hand-reassemble 
 
 **b. WebSearch / WebFetch fallback (last-resort only).** You may reach for this **only after** you have shown a `secretcurl xai ... http=<code>` line proving Path A actually ran and returned a non-2xx code (or an empty body, or timed out). If you have no `xai ... http=` line, you did not run the call - go back and run it. Reach for the fallback **only** when Path A genuinely fails - `KEY_UNSET`, a non-2xx HTTP code, an empty parse, or a timeout. It is lower quality (WebSearch favours old high-engagement posts) and is **never co-equal** with Path A. Record the fetch failure in your final output with the **true reason** - `key-unset` | `http-<code>` | `empty` | `timeout` - never "XAI_API_KEY unavailable" when the key was set (a slow curl is a `timeout`, not a missing key). Then compile narratives via WebSearch (`crypto narrative ${TO_DATE}`, `AI agent crypto trend this week`) and WebFetch on individual tweet URLs; discard anything older than the 3-day window.
 
-**c. Quantitative reference points (supplement).** Independently of the fetch path, cross-check mindshare against external quantitative benchmarks with one WebSearch: `DefiLlama narrative tracker` OR `Kaito mindshare leaderboard`. Pull 1-2 concrete numbers (project name, metric, link) to calibrate the mindshare scores in step 2. This is a calibration cross-check, **not** a narrative source. Do not paraphrase — extract facts.
+**c. Quantitative reference points (supplement).** Independently of the fetch path, cross-check mindshare against external quantitative benchmarks with one WebSearch: `DefiLlama narrative tracker` OR `Kaito mindshare leaderboard`. Pull 1-2 concrete numbers (project name, metric, link) to calibrate the mindshare scores in step 2. This is a calibration cross-check, **not** a narrative source. Do not paraphrase - extract facts.
 
 **d. Memory diff.** Extract narrative labels mentioned in the last 3 days of `### narrative-tracker` log entries. You'll compare against them in step 4.
 
 ### 2. Score each narrative
 
-For each distinct narrative (merge near-duplicates aggressively — "AI agents" and "agentic crypto" are the same), assign:
+For each distinct narrative (merge near-duplicates aggressively - "AI agents" and "agentic crypto" are the same), assign:
 
 | Field | Scale | How to decide |
 |---|---|---|
@@ -72,17 +72,17 @@ For each distinct narrative (merge near-duplicates aggressively — "AI agents" 
 | **Bear case** | 1 line | The sharpest argument against. If the consensus is obviously right, say so and mark "no contrarian edge". |
 | **Position** | FRONT-RUN / RIDE / FADE / WATCH / IGNORE | FRONT-RUN = emerging + contrarian edge. RIDE = rising, not yet peaked. FADE = peak with weak fundamentals or reflexivity flip. WATCH = unclear. IGNORE = mindshare 1-2 with no catalyst. |
 
-Drop any narrative that ends up IGNORE unless it's structurally important — noise reduction is the goal.
+Drop any narrative that ends up IGNORE unless it's structurally important - noise reduction is the goal.
 
 ### 3. Detect transitions
 
 Compare today's narratives to the last 3 days of logs:
-- **NEW** — narrative wasn't in prior logs at all
-- **PROMOTED** — phase moved up (e.g. Emerging → Rising)
-- **DEMOTED** — phase moved down
-- **DEAD** — was in prior logs, now absent from all signals
+- **NEW** - narrative wasn't in prior logs at all
+- **PROMOTED** - phase moved up (e.g. Emerging → Rising)
+- **DEMOTED** - phase moved down
+- **DEAD** - was in prior logs, now absent from all signals
 
-Transitions are the highest-value output — the point of a daily tracker is to catch inflection points, not re-report the zeitgeist.
+Transitions are the highest-value output - the point of a daily tracker is to catch inflection points, not re-report the zeitgeist.
 
 ### 4. Flag reflexivity
 
@@ -96,7 +96,7 @@ Only flag explicit cases with a concrete example. "Reflexivity" without evidence
 
 ### 5. Format the notification
 
-Keep under 4000 chars. Lead with transitions and reflexivity — those are the decisions. Classification goes below.
+Keep under 4000 chars. Lead with transitions and reflexivity - those are the decisions. Classification goes below.
 
 ```
 **Narrative Tracker - ${today}**
@@ -122,7 +122,7 @@ Peak: <labels>
 Fading: <labels>
 ```
 
-If absolutely nothing new or notable (no transitions, no reflexivity, no FRONT-RUN/FADE calls): send a one-line update instead of the full template — `**Narrative Tracker — ${today}**: no phase transitions, map unchanged from <last_date>.`
+If absolutely nothing new or notable (no transitions, no reflexivity, no FRONT-RUN/FADE calls): send a one-line update instead of the full template - `**Narrative Tracker - ${today}**: no phase transitions, map unchanged from <last_date>.`
 
 ### 6. Send via `./notify`
 
@@ -132,10 +132,10 @@ This skill is `read-only`, so the workflow's read-only guard writes its `### nar
 
 ## Guidelines
 
-- Quantitative over vibes. Every narrative gets mindshare 1-5 and a velocity arrow — no exceptions. If you can't score it, drop it.
+- Quantitative over vibes. Every narrative gets mindshare 1-5 and a velocity arrow - no exceptions. If you can't score it, drop it.
 - Transitions > classification. A daily tracker's value is catching moves, not listing the weather.
 - Named drivers only. "Crypto Twitter is excited about X" is not a driver. "@handle + @handle + @fund" is.
-- Position calls are mandatory for Emerging/Rising/Peak narratives. If signals are genuinely ambiguous or contradictory, **WATCH** is an acceptable call — but never omit a position entirely and never invent conviction you don't have.
+- Position calls are mandatory for Emerging/Rising/Peak narratives. If signals are genuinely ambiguous or contradictory, **WATCH** is an acceptable call - but never omit a position entirely and never invent conviction you don't have.
 - Ruthless dedup. Same narrative under two labels = one narrative. Merge, don't split.
 - Call out cope. Manufactured narratives, coordinated shilling, and dead-cat bounces get tagged explicitly.
 - Prioritize topics tracked in MEMORY.md over generic market chatter.
@@ -146,13 +146,13 @@ This skill is `read-only`, so the workflow's read-only guard writes its `### nar
 
 Rules:
 1. **Check, don't assume.** Read the "Keys set for this run" line in your run notes, never a shell test (those are refused and cost a turn): `XAI_API_KEY` on that line = `KEY_PRESENT`, not on it = `KEY_UNSET`. If `KEY_PRESENT` (it will be), Path A (the curl in step 1a) is required before any fallback.
-2. **Allow enough time.** The `x_search` call typically takes 30-120s. When you invoke the Bash tool for the curl, **set the tool's `timeout` to at least 180000 (180s)** and keep **`--max-time 150`** on the curl so it fails cleanly rather than hanging. A slow curl is **not** a missing key — never treat a timeout as key-unavailable.
+2. **Allow enough time.** The `x_search` call typically takes 30-120s. When you invoke the Bash tool for the curl, **set the tool's `timeout` to at least 180000 (180s)** and keep **`--max-time 150`** on the curl so it fails cleanly rather than hanging. A slow curl is **not** a missing key - never treat a timeout as key-unavailable.
 3. **Capture the HTTP status** so the fallback decision is fact-based (see the skeleton in step 1a). `HTTP=200` with a non-empty parsed body → use it.
-4. **Fall back only on a real failure**, recording the true reason — `key-unset` (only if the key check gave `KEY_UNSET`), `http-<code>` (non-2xx), `empty` (200 but nothing parsed), or `timeout`. Never write "XAI_API_KEY unavailable" when the key was set.
+4. **Fall back only on a real failure**, recording the true reason - `key-unset` (only if the key check gave `KEY_UNSET`), `http-<code>` (non-2xx), `empty` (200 but nothing parsed), or `timeout`. Never write "XAI_API_KEY unavailable" when the key was set.
 
-**WebSearch / WebFetch are last-resort fallbacks only** — lower quality, never primary or co-equal. Do not reach for them while the key works.
+**WebSearch / WebFetch are last-resort fallbacks only** - lower quality, never primary or co-equal. Do not reach for them while the key works.
 
 ## Environment Variables Required
 
-- `XAI_API_KEY` — X.AI API key for Grok's `x_search` tool. Declared in `requires:`, so it is **injected into this skill's environment** and is the **primary fetch path** for the narrative signal (step 1a). If it is ever unset, the skill degrades to WebSearch/WebFetch at lower quality.
+- `XAI_API_KEY` - X.AI API key for Grok's `x_search` tool. Declared in `requires:`, so it is **injected into this skill's environment** and is the **primary fetch path** for the narrative signal (step 1a). If it is ever unset, the skill degrades to WebSearch/WebFetch at lower quality.
 - Notification channels configured via repo secrets (see CLAUDE.md).

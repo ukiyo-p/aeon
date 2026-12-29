@@ -1,5 +1,5 @@
 /**
- * Diel Cloud skill executor — shared core for loading the skill catalog and running a
+ * Diel Cloud skill executor - shared core for loading the skill catalog and running a
  * skill through the configured harness via harness-adapter's `run-harness`,
  * identical to how GitHub Actions invokes it.
  *
@@ -122,7 +122,7 @@ export function loadSkills(repoRoot: string, logPrefix = "[diel-cloud]"): Skill[
 }
 
 /**
- * Build the prompt the CLI receives — mirrors the GitHub Actions invocation so a
+ * Build the prompt the CLI receives - mirrors the GitHub Actions invocation so a
  * local run is identical to a scheduled one.
  */
 export function buildSkillPrompt(slug: string, varValue: string): string {
@@ -266,7 +266,7 @@ function resolveModelArgs(repoRoot: string, slug: string, harness: Harness, logP
 
 /**
  * The skill's capability tier and toolset, from the same scripts/skill_mode.sh
- * that diel-cloud.yml calls — NOT re-derived here. `--mode read-only` is what makes
+ * that diel-cloud.yml calls - NOT re-derived here. `--mode read-only` is what makes
  * run-harness apply its OS sandbox (harness-adapter/run-harness gates
  * sandbox_prefix on it), so getting this wrong silently drops the write boundary
  * for the skills that declare `mode: read-only`.
@@ -545,8 +545,8 @@ async function runSkillInner(
     `${logPrefix} Running skill: ${slug}${cleanVar ? ` (var=${cleanVar})` : ""} [harness: ${harness}, model: ${modelLabel}, mode: ${capability.mode}]\n`,
   );
 
-  // Every harness goes through harness-adapter's run-harness — the same dispatcher
-  // diel-cloud.yml uses — so a local MCP run behaves like a scheduled one and adapter-level
+  // Every harness goes through harness-adapter's run-harness - the same dispatcher
+  // diel-cloud.yml uses - so a local MCP run behaves like a scheduled one and adapter-level
   // fixes (grok's MCP folder --trust, codex's TOML config translation, kimi's
   // config overlay) apply here too. This path used to call `claude -p -` and
   // scripts/run-grok.sh directly, which is how it missed those fixes.
@@ -590,7 +590,7 @@ async function runSkillInner(
   if (result.error) {
     const enoent = result.error.code === "ENOENT";
     const msg = enoent
-      ? `'bash' or harness-adapter/run-harness not found — run from inside a Diel Cloud repo clone.`
+      ? `'bash' or harness-adapter/run-harness not found - run from inside a Diel Cloud repo clone.`
       : `Failed to spawn run-harness: ${result.error.message}`;
     return fail(`Error: ${msg}`);
   }

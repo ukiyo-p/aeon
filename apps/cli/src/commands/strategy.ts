@@ -5,7 +5,7 @@ import { buildStrategy } from '../../../dashboard/lib/builders.ts'
 import { emit, c, fail, isDryRun, requireGh } from '../output.ts'
 import { printSync } from '../mutate.ts'
 
-const USAGE = `diel-cloud strategy — the operator's north-star (STRATEGY.md)
+const USAGE = `diel-cloud strategy - the operator's north-star (STRATEGY.md)
 
   diel-cloud strategy show                       Print STRATEGY.md
   diel-cloud strategy set --stdin | --file <f>   Overwrite it, commit + push
@@ -90,6 +90,6 @@ function build(args: string[]) {
   requireGh()
   buildStrategy(input, { dispatch: true })
   emit({ ok: true, brief: result.brief }, () =>
-    console.log(c.green('✓ ') + 'dispatched strategy-builder — watch `diel-cloud runs ls`'),
+    console.log(c.green('✓ ') + 'dispatched strategy-builder - watch `diel-cloud runs ls`'),
   )
 }

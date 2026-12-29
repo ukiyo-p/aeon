@@ -6,7 +6,7 @@
 #
 # These assertions were previously carried by test_run_grok.sh against the
 # script's own run path. That path is gone, so the coverage moved here rather than
-# being deleted with it — the MCP cases in particular guard the exact regression
+# being deleted with it - the MCP cases in particular guard the exact regression
 # that made MCP silently dead on grok for two releases (a repo-local server is
 # never started in an untrusted checkout, so no mcp__<srv>__* tool exists, and the
 # run still goes green).
@@ -66,7 +66,7 @@ OUT=$(cd "$WS" && echo p | GROK_FAKE_OUT='{"type":"thought","data":"SECRET REASO
 # --- 2. MCP: --trust + per-server allow rules -------------------------------
 # grok gates repo-local (project-scoped) MCP servers behind its folder-trust store.
 # A CI runner checks the repo out into a never-trusted path on EVERY run, so without
-# --trust the server is never started and no mcp__<srv>__* tool exists — while the
+# --trust the server is never started and no mcp__<srv>__* tool exists - while the
 # run still exits 0 and the agent quietly falls back to plain HTTP.
 MCPDIR="$(mktemp -d)"
 cat > "$MCPDIR/.mcp.json" <<'JSON'

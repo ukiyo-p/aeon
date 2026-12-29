@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# secretcurl — generic authenticated curl for Diel Cloud skills.
+# secretcurl - generic authenticated curl for Diel Cloud skills.
 #
 # Copied to ./secretcurl at runtime (like ./notify) and allow-listed as
 # Bash(./secretcurl:*). Call it exactly like `curl`, except any {ENV_NAME}
-# placeholder token in the arguments is replaced — INSIDE this script — with the
+# placeholder token in the arguments is replaced - INSIDE this script - with the
 # value of that environment variable. Example:
 #
 #   ./secretcurl -s -X POST https://api.x.ai/v1/responses \

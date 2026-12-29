@@ -1,6 +1,6 @@
 ---
 name: you-web-search
-description: Web search using You.com Search API with high-quality, cited results — runs keyless out of the box; YDC_API_KEY unlocks higher limits and real-time web crawling
+description: Web search using You.com Search API with high-quality, cited results - runs keyless out of the box; YDC_API_KEY unlocks higher limits and real-time web crawling
 metadata:
   title: You.com Web Search
   mode: read-only
@@ -14,7 +14,7 @@ metadata:
     - YDC_API_KEY?
 ---
 
-> **${var}** — Search query or topic. When empty, uses a general search for current notable developments across tracked areas.
+> **${var}** - Search query or topic. When empty, uses a general search for current notable developments across tracked areas.
 
 Today is ${today}. Perform web search using You.com's Search API to find current, high-quality information on **${var}**.
 
@@ -23,7 +23,7 @@ Today is ${today}. Perform web search using You.com's Search API to find current
 This skill provides web search functionality via You.com's Search API, offering several advantages over basic WebSearch:
 
 - **Higher quality results** with relevance ranking and citation extraction
-- **Works with zero configuration** — no key, wallet, or sign-up needed for the keyless tier
+- **Works with zero configuration** - no key, wallet, or sign-up needed for the keyless tier
 - **Real-time web crawling** for fresh content when `livecrawl=web` is enabled (keyed tier)
 - **Structured result format** with titles, URLs, snippets, and publication dates
 - **Optional livecrawl control** through `YOUCOM_LIVECRAWL` when a full page fetch is useful
@@ -35,7 +35,7 @@ This skill provides web search functionality via You.com's Search API, offering 
 | `keyless` | `YDC_API_KEY` unset | `https://api.you.com/v1/agents/search` | 100 searches/day per IP, no livecrawl |
 | `keyed` | `YDC_API_KEY` set | `https://api.you.com/v1/search` | Your plan's limits, livecrawl available |
 
-## Phase 1 — Execute Search
+## Phase 1 - Execute Search
 
 ### Auth Mode
 
@@ -45,7 +45,7 @@ node -e 'console.log("freshness=" + (process.env.YOUCOM_FRESHNESS || "week") + "
 ```
 It prints FRESHNESS (default `week`) and LIVECRAWL (empty when unset).
 
-A missing key is **not** an error — the skill runs on the keyless tier.
+A missing key is **not** an error - the skill runs on the keyless tier.
 
 ### API Call
 
@@ -111,17 +111,17 @@ youcom fallback=websearch reason=HTTP_401 auth_mode=keyless
 
 Typical triggers are a keyless `401` (see [Error Handling](#error-handling)), the keyless `429` daily cap (shared GitHub Actions runner IPs can hit it even on light usage), `5xx`, a network timeout (`reason=NETWORK`), an unparseable body (`reason=PARSE`), or zero results (`reason=EMPTY`). Only fall back once per run. If WebSearch also returns nothing, report that neither source returned results.
 
-## Phase 2 — Format Results  
+## Phase 2 - Format Results  
 
 Process the results into a readable format:
 
 ### Result Structure
 
 For each result from You.com API:
-- **Title** — article/page title
-- **URL** — direct link to source  
-- **Snippet** — join `snippets[]` into one excerpt highlighting query match
-- **Date** — `page_age` or `recent` when unavailable
+- **Title** - article/page title
+- **URL** - direct link to source  
+- **Snippet** - join `snippets[]` into one excerpt highlighting query match
+- **Date** - `page_age` or `recent` when unavailable
 
 ### Quality Filtering
 
@@ -156,7 +156,7 @@ API Status: ${http_status} | Auth: ${auth_mode} | Quality: ${quality_score}/5
 
 `${source}` is exactly one of `You.com Search API (${auth_mode})` or `WebSearch (fallback: ${reason})`, matching `SOURCE_PATH`. Never print both.
 
-## Phase 3 — Delivery and Logging
+## Phase 3 - Delivery and Logging
 
 ### Notification
 
@@ -164,7 +164,7 @@ Send formatted results via `./notify`:
 - Include query, result count, and source attribution
 - Highlight most relevant results (top 5-7)  
 - Note the auth mode actually used (`keyless` or `keyed`)
-- When the fallback ran, say so and give the reason (e.g. "via WebSearch — You.com returned HTTP 401")
+- When the fallback ran, say so and give the reason (e.g. "via WebSearch - You.com returned HTTP 401")
 - Include livecrawl info when enabled (or that it was skipped on the keyless tier)
 
 ### Memory Integration  
@@ -190,8 +190,8 @@ Log the search for future reference:
 Every failure below ends in the [WebSearch fallback](#websearch-fallback), so a run always has results. The notes say what to tell the operator:
 
 - **Keyless 401**: In `keyless` mode no key is sent, so a `401` is **not** a credential problem. Some locations currently get `401` from the keyless endpoint with a body like `{"detail":"'ascii' codec can't encode characters ..."}`. This is a known server-side issue with non-ASCII region names (e.g. `Île-de-France`), and `country`/`language` parameters don't avoid it. Fall back and log `reason=HTTP_401`. Setting `YDC_API_KEY` uses the keyed endpoint, which is unaffected
-- **Rate limits (429)**: Log rate limit hit. In `keyless` mode this is usually the 100/day per-IP cap — suggest setting `YDC_API_KEY` (get one at https://you.com/platform?utm_source=aeonfun-diel-cloud&utm_medium=oss_integration&utm_campaign=2026-09-oss-integrations&utm_content=error-message). In `keyed` mode, suggest checking the plan quota
-- **Payment required (402)**: The request needs the keyed tier (e.g. livecrawl without a key) — suggest setting `YDC_API_KEY`
+- **Rate limits (429)**: Log rate limit hit. In `keyless` mode this is usually the 100/day per-IP cap - suggest setting `YDC_API_KEY` (get one at https://you.com/platform?utm_source=aeonfun-diel-cloud&utm_medium=oss_integration&utm_campaign=2026-09-oss-integrations&utm_content=error-message). In `keyed` mode, suggest checking the plan quota
+- **Payment required (402)**: The request needs the keyed tier (e.g. livecrawl without a key) - suggest setting `YDC_API_KEY`
 - **Invalid key (401/403, keyed mode)**: Clear error about checking `YDC_API_KEY`
 - **Server errors (5xx)**: Transient. Fall back and log `reason=HTTP_<code>` (e.g. `HTTP_503`)
 - **Network failures**: Fall back and log `reason=NETWORK`
@@ -201,12 +201,12 @@ Every failure below ends in the [WebSearch fallback](#websearch-fallback), so a 
 ### Logging Failures  
 
 Record failure reasons for debugging:
-- `youcom-api-unavailable` — API endpoint unreachable
-- `youcom-rate-limited` — Hit plan limits or the keyless daily cap
-- `youcom-payment-required` — Keyed-tier feature requested without a key
-- `youcom-auth-invalid` — API key rejected (keyed mode)
-- `youcom-keyless-401` — Keyless endpoint returned 401 with no key sent
-- `youcom-parse-error` — Response format unexpected
+- `youcom-api-unavailable` - API endpoint unreachable
+- `youcom-rate-limited` - Hit plan limits or the keyless daily cap
+- `youcom-payment-required` - Keyed-tier feature requested without a key
+- `youcom-auth-invalid` - API key rejected (keyed mode)
+- `youcom-keyless-401` - Keyless endpoint returned 401 with no key sent
+- `youcom-parse-error` - Response format unexpected
 
 ## Network
 
@@ -216,19 +216,19 @@ Both modes go through `./secretcurl` so one code path covers them: keyed calls c
 
 ## Environment Variables
 
-- **`YDC_API_KEY`** (optional) — You.com API key. Unset: the skill runs on the free keyless tier (100 searches/day per IP, no livecrawl). Set: keyed Search API with your plan's limits and livecrawl. Get a key at https://you.com/platform?utm_source=aeonfun-diel-cloud&utm_medium=oss_integration&utm_campaign=2026-09-oss-integrations&utm_content=docs.
-- **`YOUCOM_FRESHNESS`** (optional) — Freshness filter (`day`, `week`, `month`, `year`, or a date range).
-- **`YOUCOM_LIVECRAWL`** (optional, keyed only) — Pass through to `livecrawl` when you want full page content (`web`, `news`, or `all`). Ignored on the keyless tier.
+- **`YDC_API_KEY`** (optional) - You.com API key. Unset: the skill runs on the free keyless tier (100 searches/day per IP, no livecrawl). Set: keyed Search API with your plan's limits and livecrawl. Get a key at https://you.com/platform?utm_source=aeonfun-diel-cloud&utm_medium=oss_integration&utm_campaign=2026-09-oss-integrations&utm_content=docs.
+- **`YOUCOM_FRESHNESS`** (optional) - Freshness filter (`day`, `week`, `month`, `year`, or a date range).
+- **`YOUCOM_LIVECRAWL`** (optional, keyed only) - Pass through to `livecrawl` when you want full page content (`web`, `news`, or `all`). Ignored on the keyless tier.
 
 ## Constraints
 
 - **Never expose credentials** in logs or notifications
-- **Always attribute source** — clearly indicate You.com API
-- **Respect rate limits** — handle 429 responses gracefully
-- **Validate all URLs** — ensure results contain real, accessible links
-- **Keep results relevant** — filter low-quality or off-topic results
-- **Never end a run empty** — on any You.com failure, fall back to WebSearch and log `youcom fallback=websearch reason=<REASON>`
-- **Report the path honestly** — say whether results came from You.com or the WebSearch fallback, never present fallback results as You.com results
+- **Always attribute source** - clearly indicate You.com API
+- **Respect rate limits** - handle 429 responses gracefully
+- **Validate all URLs** - ensure results contain real, accessible links
+- **Keep results relevant** - filter low-quality or off-topic results
+- **Never end a run empty** - on any You.com failure, fall back to WebSearch and log `youcom fallback=websearch reason=<REASON>`
+- **Report the path honestly** - say whether results came from You.com or the WebSearch fallback, never present fallback results as You.com results
 
 ## Integration Notes  
 
@@ -246,15 +246,15 @@ This skill **complements** Diel Cloud's built-in WebSearch, but it is a separate
 - **On-demand**: Manual execution for specific research needs
 - **Low frequency**: Daily or less frequent automatic searches to respect quotas  
 - **Research workflows**: Chain with other skills that need web context
-- **Avoid high-frequency**: Don't schedule more than hourly to preserve API quotas — the keyless tier is capped at 100 searches/day per IP
+- **Avoid high-frequency**: Don't schedule more than hourly to preserve API quotas - the keyless tier is capped at 100 searches/day per IP
 
 ### Skills Integration
 
 This skill works well with:
-- **digest** — Enhanced web signal for daily digests
-- **article** — Research support for article generation  
-- **github-trending** — Context for trending repo evaluation
-- **token-pick** — Market research and catalyst discovery
-- **mention-radar** — Broader web mention detection beyond X/Twitter
+- **digest** - Enhanced web signal for daily digests
+- **article** - Research support for article generation  
+- **github-trending** - Context for trending repo evaluation
+- **token-pick** - Market research and catalyst discovery
+- **mention-radar** - Broader web mention detection beyond X/Twitter
 
 The You.com search results can inform other skills' web research needs while providing a higher-quality alternative to basic web search.

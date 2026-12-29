@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// competitor-monitor.mjs — scrape competitor pages, extract stable signals, diff two snapshots.
+// competitor-monitor.mjs - scrape competitor pages, extract stable signals, diff two snapshots.
 //
 // Dependency-free stdlib Node (matches every helper in scripts/). No install step.
 // Kept Node (not Python) on purpose: `Bash(node:*)` is in the read-only capability
@@ -14,11 +14,11 @@
 //
 // The `--out FILE` form exists because this skill runs `mode: read-only`, where the
 // Bash permission layer blocks shell output redirection (`> file`) as defense-in-depth
-// but allows `Bash(node:*)`. So the script writes its own file — the skill never needs
+// but allows `Bash(node:*)`. So the script writes its own file - the skill never needs
 // a redirection it isn't allowed to run.
 //
 // A snapshot is machine-readable *signals* per page (title, meta, headings, prices,
-// CTAs, internal links, a content hash) — never raw HTML. Raw-HTML diffing is all
+// CTAs, internal links, a content hash) - never raw HTML. Raw-HTML diffing is all
 // noise (build hashes, nonces, timestamps); signal diffing is what a human would
 // actually notice on the competitor's site.
 //
@@ -39,7 +39,7 @@ const TIMEOUT_MS = 20000
 
 const ENTITIES = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
-  mdash: '—', ndash: '–', hellip: '…', copy: '©',
+  mdash: '-', ndash: '–', hellip: '…', copy: '©',
   reg: '®', trade: '™', rsquo: '’', lsquo: '‘',
   ldquo: '“', rdquo: '”', euro: '€', pound: '£',
 }

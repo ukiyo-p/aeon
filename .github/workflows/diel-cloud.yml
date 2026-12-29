@@ -161,7 +161,7 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   NODE_OPTIONS: '--no-deprecation'
-  # Fleet Watcher opt-in secrets — hoisted to workflow-level so that
+  # Fleet Watcher opt-in secrets - hoisted to workflow-level so that
   # `if: env.FLEET_ENDPOINT != ''` in the preflight/postflight steps can
   # actually see them. (Step-level env is NOT available in step `if:` clauses.)
   FLEET_ENDPOINT: ${{ secrets.FLEET_ENDPOINT }}
@@ -209,7 +209,7 @@ jobs:
       # degrades to GH_GLOBAL/GITHUB_TOKEN. The gate goes through "Check app mode"
       # because the secrets context is unavailable in step-level if: expressions.
       # No continue-on-error: a bad PEM fails the job closed. "Install harness CLI"
-      # stays on GH_GLOBAL — App tokens cannot write repo secrets.
+      # stays on GH_GLOBAL - App tokens cannot write repo secrets.
       - name: Check app mode
         id: app-check
         env:
@@ -399,7 +399,7 @@ jobs:
 
       - name: Cache Claude Code (npm)
         if: steps.work.outputs.mode != ''
-        # ~/.npm is npm's content-addressable download cache — reusing it lets the
+        # ~/.npm is npm's content-addressable download cache - reusing it lets the
         # pinned install run fully offline. Version is baked into the key (immutable,
         # ~100% hit after the first run of a version, shared with messages.yml). Keep
         # the version in the key in sync with the pin below. No restore-keys: an older
@@ -412,7 +412,7 @@ jobs:
 
       - name: Install Claude Code
         if: steps.work.outputs.mode != ''
-        # Pinned for supply-chain safety — a freshly-published (or compromised)
+        # Pinned for supply-chain safety - a freshly-published (or compromised)
         # version is never pulled automatically. Bump deliberately after reviewing
         # the release notes: https://github.com/anthropics/claude-code/releases
         # (--prefer-offline uses the cached tarball above; keep the pin and the
@@ -432,8 +432,8 @@ jobs:
       # `harness: codex` in diel-cloud.yml would install nothing and fail inside Run.
       # Resolution therefore moves up here and "Run" consumes this output.
       #
-      # The resolution logic itself is upstream's, moved verbatim — same 3-tier
-      # precedence, same greps — so behaviour for claude/grok is unchanged.
+      # The resolution logic itself is upstream's, moved verbatim - same 3-tier
+      # precedence, same greps - so behaviour for claude/grok is unchanged.
       # ──────────────────────────────────────────────────────────────────────
       - name: Resolve harness
         id: harness
@@ -443,7 +443,7 @@ jobs:
           INPUT_MODEL: ${{ inputs.model }}
           SKILL_NAME: ${{ steps.skilldir.outputs.config_key || steps.skill.outputs.name }}
           HARNESS_MODEL: ${{ vars.HARNESS_MODEL }}
-          # Native-auth secrets — used ONLY to detect which provider each harness
+          # Native-auth secrets - used ONLY to detect which provider each harness
           # should run on (native login/key > OpenRouter). Never echoed.
           CODEX_AUTH: ${{ secrets.CODEX_AUTH }}
           KIMI_AUTH: ${{ secrets.KIMI_AUTH }}
@@ -483,12 +483,12 @@ jobs:
       # installed above and needs no per-provider auth). grok is included now:
       # the run itself goes through `run-harness grok`, so grok's CLI + auth must
       # be staged here just like the other adapter harnesses. It reuses
-      # `run-grok.sh setup` — the single source of truth for grok's pin and the
-      # GROK_CREDENTIALS/XAI_API_KEY restore — so nothing is duplicated.
+      # `run-grok.sh setup` - the single source of truth for grok's pin and the
+      # GROK_CREDENTIALS/XAI_API_KEY restore - so nothing is duplicated.
       # bubblewrap is what harness-adapter/lib/sandbox.sh uses to make read-only
       # mean "the workspace physically cannot be written" on Linux. This used to
       # live inside "Install harness CLI", which skips claude entirely and skipped
-      # grok by name — so those two had no sandbox available even when asked for
+      # grok by name - so those two had no sandbox available even when asked for
       # one, and run-harness would have degraded to "read-only is advisory" with
       # only a stderr notice. Now every harness gets it, so --mode read-only means
       # the same thing on all seven.
@@ -553,7 +553,7 @@ jobs:
           set -euo pipefail
           # The install recipes live in scripts/install-harness.sh so messages.yml
           # can stage the same six. Each workflow keeps its own `env:` block above,
-          # because `secrets.*` only resolves inside a workflow — but the logic,
+          # because `secrets.*` only resolves inside a workflow - but the logic,
           # which is the part that drifted last time, is shared.
           bash scripts/install-harness.sh "$H"
           # Stage otel-cli for Tier-2 harness spans (no-op unless telemetry is on).
@@ -606,7 +606,7 @@ jobs:
           done <<< "$SECRETS"
 
           [ ${#OPTIONAL[@]} -gt 0 ] && echo "::debug::Optional secrets not set: ${OPTIONAL[*]} (skill will use fallbacks)"
-          [ ${#MISSING[@]} -gt 0 ] && echo "::warning::Secrets not set: ${MISSING[*]} — skill may fail or produce incomplete results"
+          [ ${#MISSING[@]} -gt 0 ] && echo "::warning::Secrets not set: ${MISSING[*]} - skill may fail or produce incomplete results"
           exit 0
 
       # ──────────────────────────────────────────────────────────────────────
@@ -617,7 +617,7 @@ jobs:
       # before it runs. BLOCK = workflow exits non-zero, Claude never starts,
       # no side-effects. ALLOW = audit ref is captured and passed to postflight.
       #
-      # If the secrets are not set, this step no-ops — backward compatible
+      # If the secrets are not set, this step no-ops - backward compatible
       # with every existing Diel Cloud fork.
       # ──────────────────────────────────────────────────────────────────────
       - name: Fleet Watcher preflight
@@ -642,7 +642,7 @@ jobs:
           HTTP=$(echo "$RESP" | tail -1)
           BODY=$(echo "$RESP" | sed '$d')
           if [ "$HTTP" != "200" ]; then
-            echo "::error::Fleet Watcher unreachable or returned $HTTP — failing closed."
+            echo "::error::Fleet Watcher unreachable or returned $HTTP - failing closed."
             echo "$BODY"
             exit 1
           fi
@@ -653,15 +653,15 @@ jobs:
           echo "audit_ref=$AUDIT_REF" >> "$GITHUB_OUTPUT"
           echo "action_ref=$REF"     >> "$GITHUB_OUTPUT"
           if [ "$ALLOW" != "true" ]; then
-            echo "::error::Fleet Watcher BLOCKED skill '$SKILL' — $REASON  (audit: $AUDIT_REF)"
+            echo "::error::Fleet Watcher BLOCKED skill '$SKILL' - $REASON  (audit: $AUDIT_REF)"
             exit 1
           fi
           echo "::notice::Fleet Watcher ALLOWED skill '$SKILL' (audit: $AUDIT_REF, ref: $REF)"
 
-      # Materialize cron state (Issues backend, opt-in) — hardening §3 reader cutover.
+      # Materialize cron state (Issues backend, opt-in) - hardening §3 reader cutover.
       # With STATE_BACKEND=issues, runs APPEND immutable events to a pinned Issue
       # (conflict-free, no commit/rebase). But readers (heartbeat, skill-health
-      # …) still read memory/cron-state.json — so before the skill runs,
+      # …) still read memory/cron-state.json - so before the skill runs,
       # fold the Issue's events back into that file: readers work UNCHANGED and see a
       # fresh projection, not stale committed state. Commit results drops the projection
       # afterward so it isn't committed. No-op when STATE_BACKEND is unset.
@@ -687,13 +687,13 @@ jobs:
           version: stable
 
       - name: Stage vuln-scanner tools
-        # Purpose-built binary staging for vuln-scanner's scan arm — NOT a network
+        # Purpose-built binary staging for vuln-scanner's scan arm - NOT a network
         # workaround (there is no network sandbox). Installs semgrep/trufflehog/
         # osv-scanner/slither and appends /tmp/bin to the PATH file so the scanner
         # bare-names resolve in the later claude -p step and its per-call fresh shells
         # (an in-run `export PATH` doesn't survive between Claude's Bash calls). Also
         # installs a nightly Rust toolchain + cargo-fuzz for step A3.5 (dynamic
-        # testing) — unconditionally, like slither, since the scan target isn't known
+        # testing) - unconditionally, like slither, since the scan target isn't known
         # until Arm A runs; the skill's own command -v guard makes it a no-op when
         # the picked repo doesn't ship its own fuzz/fuzz_targets.
         # Execution is separately gated by the write-tier grant in scripts/skill_mode.sh.
@@ -824,7 +824,7 @@ jobs:
       - name: Stage remotion toolchain
         # Installs the headless-chrome system libs (apt), the project's node deps
         # (from the ~/.npm + node_modules caches), and ensures chrome-headless-shell
-        # is present — all BEFORE claude -p, because apt needs root and the sandbox
+        # is present - all BEFORE claude -p, because apt needs root and the sandbox
         # can't install system libraries in-run. The agent then only writes a
         # storyboard props.json and runs `npx remotion render`. Best-effort:
         # self-guards to the skill, never fails the run.
@@ -846,11 +846,11 @@ jobs:
 
       # Single-source standing instructions. AGENTS.md is the full, self-contained
       # mirror of CLAUDE.md (operating manual + @STRATEGY.md inlined) that the
-      # non-claude harnesses read — they load instruction files verbatim and don't
+      # non-claude harnesses read - they load instruction files verbatim and don't
       # expand Claude Code @imports. A run must load EXACTLY ONE of the two: claude
       # reads CLAUDE.md natively, every other harness reads AGENTS.md. Some harnesses
       # (grok) natively discover BOTH files in the checkout, and codex's native doc
-      # IS AGENTS.md — so hide the file this run must not use. The move goes to
+      # IS AGENTS.md - so hide the file this run must not use. The move goes to
       # $RUNNER_TEMP (outside the tree, so git never sees it) and is undone by
       # "Restore standing instructions" before any later step commits.
       - name: Single-source standing instructions
@@ -859,7 +859,7 @@ jobs:
         env:
           HARNESS: ${{ steps.harness.outputs.HARNESS }}
         run: |
-          [ -n "$HARNESS" ] || { echo "no harness resolved — leaving both files"; exit 0; }
+          [ -n "$HARNESS" ] || { echo "no harness resolved - leaving both files"; exit 0; }
           if [ "$HARNESS" = "claude" ]; then HIDE="AGENTS.md"; KEPT="CLAUDE.md"; else HIDE="CLAUDE.md"; KEPT="AGENTS.md"; fi
           # AGENTS.md is generated, and nothing regenerated it when the dashboard or
           # strategy-builder rewrote STRATEGY.md (only ci-agents-md checks it, on PRs).
@@ -954,7 +954,7 @@ jobs:
           BANKR_LLM_KEY: ${{ secrets.BANKR_LLM_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
-          # Native harness-provider keys — read at run time by the api-key auth
+          # Native harness-provider keys - read at run time by the api-key auth
           # paths (codex→OpenAI, pi→Anthropic/OpenAI, vibe→Mistral). The OAuth
           # captures need nothing here: their creds are already on disk from install.
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -993,7 +993,7 @@ jobs:
           GROK_MODEL: ${{ vars.GROK_MODEL }}
           GLM_REASONING_EFFORT: ${{ vars.GLM_REASONING_EFFORT }}
           CCR_LOG: ${{ vars.CCR_LOG }}
-          # Optional Langfuse observability — set both keys to stream Claude Code's
+          # Optional Langfuse observability - set both keys to stream Claude Code's
           # run to Langfuse as a trace (scripts/langfuse-otel.sh; no-op when unset).
           LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
@@ -1002,7 +1002,7 @@ jobs:
           LANGFUSE_LOG_CONTENT: ${{ vars.LANGFUSE_LOG_CONTENT }}
           # Optional raw OTLP target for the non-claude harnesses (Tier-2 gen_ai
           # spans, harness-adapter/lib/otel-span.sh). When Langfuse keys are set
-          # instead, langfuse-otel.sh derives the endpoint — leave these unset.
+          # instead, langfuse-otel.sh derives the endpoint - leave these unset.
           OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
           OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
           OTEL_SERVICE_NAME: ${{ vars.OTEL_SERVICE_NAME }}
@@ -1039,7 +1039,7 @@ jobs:
           DISCLOSURE_EMAIL_COOLDOWN_DAYS: ${{ vars.DISCLOSURE_EMAIL_COOLDOWN_DAYS }}
           # Per-skill least privilege: skill-facing API keys are NO LONGER injected
           # statically for every skill. Each skill now receives ONLY the keys it
-          # declares in its `requires:` frontmatter — resolved from ALL_SECRETS in the
+          # declares in its `requires:` frontmatter - resolved from ALL_SECRETS in the
           # Run step below (see the "Injected declared secrets" loop). Removed from the
           # shared env: COINGECKO_API_KEY, ALCHEMY_API_KEY, BANKR_API_KEY,
           # VERCEL_TOKEN. XAI_API_KEY stays: grok harness auth and the grok gateway
@@ -1108,7 +1108,7 @@ jobs:
           fi
           # Banner must name the model that ACTUALLY runs. For claude/grok that is
           # $MODEL (their native id). For the adapter harnesses (codex/pi/vibe/kimi)
-          # $MODEL still carries the config-default claude id, which never runs —
+          # $MODEL still carries the config-default claude id, which never runs -
           # the real model is the resolved harness model (HARNESS_MODEL from
           # "Resolve harness"). Fall back to $MODEL if that output is somehow empty.
           case "$HARNESS" in
@@ -1129,13 +1129,13 @@ jobs:
           # The Grok Build harness has its own auth and does NOT use the gateway.
           BASE_MODEL="$MODEL"
           GW="${GITHUB_WORKSPACE}/scripts/llm-gateway.sh"
-          # Optional Langfuse OTEL tracing — sourced after the gateway in each
+          # Optional Langfuse OTEL tracing - sourced after the gateway in each
           # claude attempt below. Self-gates on LANGFUSE_* and never fails the run.
           LF="${GITHUB_WORKSPACE}/scripts/langfuse-otel.sh"
           if [ "$HARNESS" != "claude" ]; then
             # The run-harness harnesses carry their own auth (staged in "Install
             # harness CLI") and never touch the gateway. The scorer routes through
-            # run-harness too, so there is no `claude -p` call left to hint at —
+            # run-harness too, so there is no `claude -p` call left to hint at -
             # emit the output only so it is always defined. Both readers of
             # steps.run.outputs.GATEWAY are gated on HARNESS == 'claude'.
             echo "GATEWAY=$HARNESS" >> "$GITHUB_OUTPUT"
@@ -1185,7 +1185,7 @@ jobs:
           chmod +x ./secretcurl
 
           # Capability tier (hardening §6): the toolset is resolved per-skill from
-          # scripts/skill_mode.sh. Default is `write` (backward compatible — a superset
+          # scripts/skill_mode.sh. Default is `write` (backward compatible - a superset
           # of the previous static list, additionally granting Bash(python3/python:*)
           # the helper scripts need). A skill with `mode: read-only` frontmatter gets a
           # toolset with no Write/Edit/git/gh, so it physically cannot mutate the repo;
@@ -1209,7 +1209,7 @@ jobs:
               source "${GITHUB_WORKSPACE}/scripts/mcp-oauth-refresh.sh" || true
             fi
             MCP_MISSING=""
-            # ALL_SECRETS is toJSON(secrets). Guard the empty case via a temp var —
+            # ALL_SECRETS is toJSON(secrets). Guard the empty case via a temp var -
             # NOT the inline ${ALL_SECRETS:-{}} form: bash closes ${...} at the first
             # '}', so the default is just '{' and a stray '}' gets appended to the
             # value, corrupting the JSON (jq: parse error "Unmatched '}'").
@@ -1220,7 +1220,7 @@ jobs:
               if [ -n "$val" ]; then export "$v=$val"; else MCP_MISSING="$MCP_MISSING $v"; fi
             done
             if [ -n "$MCP_MISSING" ]; then
-              echo "::warning::.mcp.json references secret(s) not set:${MCP_MISSING} — add them in the dashboard (Settings or the MCP tab); the next run picks them up. Skipping MCP this run."
+              echo "::warning::.mcp.json references secret(s) not set:${MCP_MISSING} - add them in the dashboard (Settings or the MCP tab); the next run picks them up. Skipping MCP this run."
               echo "MCP_STATUS=skipped:${MCP_MISSING}" >> "$GITHUB_OUTPUT"
             else
               for srv in $(jq -r '.mcpServers | keys[]' .mcp.json); do
@@ -1241,7 +1241,7 @@ jobs:
           if [ "$SHADOW_MODE" != "1" ]; then
             while IFS= read -r key; do
               [ -z "$key" ] && continue
-              [ -n "${!key:-}" ] && continue                     # already in env (infra) — leave it
+              [ -n "${!key:-}" ] && continue                     # already in env (infra) - leave it
               val="$(jq -r --arg k "$key" '.[$k] // empty' <<<"$SECRETS_JSON")"
               [ -n "$val" ] && { export "$key=$val"; INJECTED="$INJECTED $key"; }
             done < <(bash scripts/skill_requires.sh "$SKILL_NAME" 2>/dev/null)
@@ -1298,16 +1298,16 @@ jobs:
             echo "::warning::ignoring malformed dispatch correlation ID"
           fi
           # Unified execution through harness-adapter; harness-specific behavior:
-          #   * claude  — wrapped in the multi-provider gateway cascade below, so it
+          #   * claude  - wrapped in the multi-provider gateway cascade below, so it
           #               keeps 9-provider failover + Langfuse tracing.
-          #   * grok    — GROK_* run-knobs from frontmatter (adapters/grok.sh maps them).
+          #   * grok    - GROK_* run-knobs from frontmatter (adapters/grok.sh maps them).
           # ALL seven now run read-only under the wrapper OS sandbox (bwrap). claude and
           # grok used to pass --no-sandbox because ./notify needed to write its queue
           # inside the workspace; that queue moved to $DIELCLOUD_PENDING_DIR, so the reason
           # is gone. It mattered most on grok, whose adapter runs
           # --permission-mode bypassPermissions and never applied an allowlist: with
           # the sandbox off, a read-only grok skill had NO runtime enforcement at all
-          # and could write anywhere in the repo (measured — it created a file on
+          # and could write anywhere in the repo (measured - it created a file on
           # request). The post-run guard reverted it after the fact; now the write is
           # refused outright.
           CLAUDE_OK=0
@@ -1321,7 +1321,7 @@ jobs:
           RUN_NOTES=$(bash scripts/skill_mode.sh run-notes "$SKILL_MODE" "$SKILL_NAME")
           if [ -n "$RUN_NOTES" ]; then RH_ARGS+=(--append-system-prompt "$RUN_NOTES"); fi
           # Pass --mcp-config only when the MCP preflight actually ENABLED MCP (every
-          # required ${VAR} resolved) — MCP_FLAGS is set to the flags in that case and
+          # required ${VAR} resolved) - MCP_FLAGS is set to the flags in that case and
           # left empty otherwise, so it doubles as the "MCP on" gate. run-harness does
           # its own ${VAR} expansion + per-harness translation from the same file.
           if [ "${#MCP_FLAGS[@]}" -gt 0 ]; then RH_ARGS+=(--mcp-config .mcp.json); fi
@@ -1369,15 +1369,15 @@ jobs:
             [ "$USED_GATEWAY" != "${CANDIDATES%% *}" ] && echo "::notice::Skill ran via fallback provider '$USED_GATEWAY'"
             echo "GATEWAY=$USED_GATEWAY" >> "$GITHUB_OUTPUT"
           else
-            # grok / codex / pi / vibe / kimi — one run-harness call each.
+            # grok / codex / pi / vibe / kimi - one run-harness call each.
             RH_MODEL_ARGS=()
             if [ "$HARNESS" = "grok" ]; then
               # Per-skill run-knobs (effort/max_turns/best_of_n/verify) → GROK_* env,
-              # consumed by adapters/grok.sh — the same frontmatter mapping the
+              # consumed by adapters/grok.sh - the same frontmatter mapping the
               # native path used. SKILL_MODEL was already set to grok's model above.
               eval "$(bash "${GITHUB_WORKSPACE}/scripts/skill_mode.sh" grok-run-env "$SKILL_NAME")"
               # BASE_MODEL is auto (CLI default) or an explicit grok id (forced
-              # above); pass only a real grok id — auto/non-grok omit --model so
+              # above); pass only a real grok id - auto/non-grok omit --model so
               # the adapter falls back to grok's default. (BASE_MODEL, not MODEL:
               # identical here, but MODEL is the var the claude cascade rewrites
               # in a subshell, so referencing it here would trip SC2031.)
@@ -1538,7 +1538,7 @@ jobs:
       # Fleet Watcher postflight (opt-in, always-runs)
       #
       # Reports skill completion to the user's Fleet Watcher ledger. Runs even
-      # if the skill failed — failure is itself a signal Fleet wants to record
+      # if the skill failed - failure is itself a signal Fleet wants to record
       # for taint chain detection.
       # ──────────────────────────────────────────────────────────────────────
       - name: Fleet Watcher postflight
@@ -1576,7 +1576,7 @@ jobs:
             CHAINS=$(echo "$RESP" | sed '$d' | jq -r '.chainsDetected | length')
             echo "::notice::Fleet Watcher recorded skill '$SKILL' (event $EVENT_ID, chains detected: $CHAINS)"
             if [ "$CHAINS" -gt 0 ]; then
-              echo "::warning::Fleet Watcher detected $CHAINS new taint chain(s) — review at ${FLEET_ENDPOINT}/fleet"
+              echo "::warning::Fleet Watcher detected $CHAINS new taint chain(s) - review at ${FLEET_ENDPOINT}/fleet"
             fi
           else
             echo "::warning::Fleet Watcher postflight returned $HTTP (non-fatal)"
@@ -1616,7 +1616,7 @@ jobs:
           CTX=$(HARNESS="$RUN_HARNESS" bash scripts/run-context-summary.sh --line || true)
           [ -n "$CTX" ] && echo "::notice::$CTX"
 
-      # "Under the hood" — tally the tool actions Claude actually took this run
+      # "Under the hood" - tally the tool actions Claude actually took this run
       # (Read/Edit/Grep/Bash + network/exec breakdown), from its session transcript.
       # Renders a table into the Actions run summary and appends a one-line footer to
       # today's memory log so the record lives in git. Never fails the run.
@@ -1624,7 +1624,7 @@ jobs:
         # The HARNESS gate is load-bearing, not defensive. run-actions-summary.sh
         # falls back to the NEWEST transcript under ~/.claude/projects when the
         # session id does not resolve, and the run-harness harnesses emit a session
-        # id of their own — so without this gate a codex/pi/vibe/kimi run gets
+        # id of their own - so without this gate a codex/pi/vibe/kimi run gets
         # ANOTHER run's tool calls attributed to it and committed to memory/logs/.
         # Verified on a real runner: the run logged `session_id present=YES
         # harness=pi` while this step correctly skipped.
@@ -1640,7 +1640,7 @@ jobs:
           if [ -n "$LINE" ]; then
             echo "::notice::$LINE"
             TODAY=$(date -u +%Y-%m-%d); mkdir -p memory/logs
-            printf '\n### %s — under the hood\n- %s\n' "$SKILL_NAME" "$LINE" >> "memory/logs/${TODAY}.md"
+            printf '\n### %s - under the hood\n- %s\n' "$SKILL_NAME" "$LINE" >> "memory/logs/${TODAY}.md"
           fi
 
       - name: Track token costs
@@ -1682,7 +1682,7 @@ jobs:
           set -euo pipefail
           ATTEST=false
 
-          # Tier 0 — global kill switch (repo var, default OFF so forks opt in).
+          # Tier 0 - global kill switch (repo var, default OFF so forks opt in).
           if [ "${ATTEST_ENABLED}" = "true" ]; then
             SKILL="${SKILL_NAME}"
 
@@ -1693,7 +1693,7 @@ jobs:
             SKILL_ATTEST=$(bash scripts/skill_entry.sh "$SKILL_CONFIG_KEY" "$CONFIG_FILE" \
               | sed -nE 's/.*attest:[[:space:]]*(true|false).*/\1/p' | head -1 || true)
 
-            # Tier 2 — SKILL.md frontmatter (author intent, travels with the skill).
+            # Tier 2 - SKILL.md frontmatter (author intent, travels with the skill).
             # Accepts legacy top-level `attest:` or the Agent Skills spec form
             # nested under `metadata:` (indented). Reads like scripts/skill_mode.sh:
             # a trailing CR is stripped, a comment line does not end metadata:,
@@ -1707,7 +1707,7 @@ jobs:
                 gsub(/^[ \t"]+|[ \t"]+$/,"",v); print tolower(v); exit
               }' "skills/${SKILL}/SKILL.md" 2>/dev/null || true)
 
-            # Tier 3 — default policy: attest runs whose output is PUBLISHED to the
+            # Tier 3 - default policy: attest runs whose output is PUBLISHED to the
             # json-render feed (the trust boundary that actually benefits).
             PUBLISHED=false
             if [ "${JSONRENDER_ENABLED}" = "true" ] \
@@ -1724,11 +1724,11 @@ jobs:
           fi
 
           echo "attest=$ATTEST" >> "$GITHUB_OUTPUT"
-          # Only surface the gate when it's actually ON — attest=false is the quiet
+          # Only surface the gate when it's actually ON - attest=false is the quiet
           # default and doesn't need a per-run notice. (if-block, not `[ ] &&`, so a
           # false condition can't fail this step as its final command under set -e.)
           if [ "$ATTEST" = "true" ]; then
-            echo "::notice::attestation gate active for ${SKILL_NAME} — signing run provenance"
+            echo "::notice::attestation gate active for ${SKILL_NAME} - signing run provenance"
           fi
 
       - name: Build run manifest
@@ -1742,7 +1742,7 @@ jobs:
           SKILL_GATEWAY: ${{ steps.run.outputs.GATEWAY }}
         run: |
           set -euo pipefail
-          # Attest an IMMUTABLE, run-scoped snapshot — never the shared
+          # Attest an IMMUTABLE, run-scoped snapshot - never the shared
           # output/.chains/${SKILL}.md. That shared path is rewritten by concurrent
           # runs and the commit step's conflict resolver marker-strips output/* on a
           # rebase conflict, so its committed bytes can differ from what we attest
@@ -1822,7 +1822,7 @@ jobs:
           BANKR_LLM_KEY: ${{ secrets.BANKR_LLM_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
-          # Native harness-provider keys — read at run time by the api-key auth
+          # Native harness-provider keys - read at run time by the api-key auth
           # paths (codex→OpenAI, pi→Anthropic/OpenAI, vibe→Mistral). The OAuth
           # captures need nothing here: their creds are already on disk from install.
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -1891,7 +1891,7 @@ jobs:
           HARNESS="${{ steps.run.outputs.HARNESS }}"
           # Route the scorer's claude call through the gateway (claude harness only).
           # Every other harness scores through ITSELF below and doesn't touch the
-          # gateway, so skip the source entirely — otherwise it prints "Using
+          # gateway, so skip the source entirely - otherwise it prints "Using
           # direct Anthropic API" noise on a repo with no Anthropic creds.
           # (Was `!= grok`; with only claude/grok upstream the two are identical,
           # so this is a no-op there and correct for the added harnesses.)
@@ -2015,11 +2015,11 @@ jobs:
 
           SCORE_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-claude-haiku-5-5}"
           # Score through the SAME harness the skill ran on, ALWAYS via the
-          # harness-adapter — no native `claude -p` / `run-grok.sh` path remains.
+          # harness-adapter - no native `claude -p` / `run-grok.sh` path remains.
           # A repo authed for only one harness has no Claude creds, so a direct
           # `claude -p` here would print "Not logged in" and every run would go
           # unscored (skill-health / skill-analytics / cron-state quality signals
-          # silently empty while the workflow stays green — the silent-no-op class).
+          # silently empty while the workflow stays green - the silent-no-op class).
           # read-only + --no-sandbox: scoring is a single text call needing no tools
           # or workspace, so the wrapper sandbox would only add a failure mode; any
           # stray write is reverted by the "Read-only capability guard" step.
@@ -2052,26 +2052,26 @@ jobs:
               [ -n "${RH_MODEL_ARG:-}" ] && SCORE_ARGS+=(--model "$RH_MODEL_ARG") ;;
           esac
           if ! RAW=$(cd "$SCORE_CWD" && echo "$ANALYSIS_PROMPT" | bash "$RH" "$HARNESS" "${SCORE_ARGS[@]}" 2>/dev/null); then
-            echo "::notice::Skill scoring skipped — $HARNESS scorer unavailable (non-fatal)"
+            echo "::notice::Skill scoring skipped - $HARNESS scorer unavailable (non-fatal)"
             exit 0
           fi
 
           ANALYSIS_TEXT=$(echo "$RAW" | jq -r '.result // empty')
           # Some gateway model slots return a successful-but-empty result for
           # this call (seen twice on OpenRouter's haiku slug, while its opus
-          # slug always returns text). Retry once on the run's main model —
+          # slug always returns text). Retry once on the run's main model -
           # llm-gateway.sh only sets MODEL here when the gateway remaps it.
           # (claude harness only; every other harness already used its own model.)
           if [ "$HARNESS" = "claude" ] && [ -z "$ANALYSIS_TEXT" ] && [ -n "${MODEL:-}" ] && [ "$MODEL" != "$SCORE_MODEL" ]; then
-            echo "::warning::Empty analysis result from ${SCORE_MODEL} — retrying with ${MODEL}. Raw: $(printf '%s' "$RAW" | head -c 800 | tr '\n' ' ')"
+            echo "::warning::Empty analysis result from ${SCORE_MODEL} - retrying with ${MODEL}. Raw: $(printf '%s' "$RAW" | head -c 800 | tr '\n' ' ')"
             if RAW=$(echo "$ANALYSIS_PROMPT" | bash "$RH" claude --model "$MODEL" --mode read-only --no-sandbox --timeout 300 2>/dev/null); then
               ANALYSIS_TEXT=$(echo "$RAW" | jq -r '.result // empty')
             fi
           fi
-          if [ -z "$ANALYSIS_TEXT" ]; then echo "::notice::Empty analysis result — skipping score (non-fatal)."; exit 0; fi
+          if [ -z "$ANALYSIS_TEXT" ]; then echo "::notice::Empty analysis result - skipping score (non-fatal)."; exit 0; fi
 
           # Parse score: accept raw JSON, else strip code fences, flatten newlines,
-          # and grab the outermost {…} object — handles fenced / multi-line output
+          # and grab the outermost {…} object - handles fenced / multi-line output
           # from gateways like Bankr that the old line-based grep missed.
           if echo "$ANALYSIS_TEXT" | jq empty 2>/dev/null; then
             PARSED="$ANALYSIS_TEXT"
@@ -2144,7 +2144,7 @@ jobs:
             '{skill: $sk, last_analyzed: $ts, quality_score: $sc, assessment: $as, flags: $fl, avg_score: $avg, history: $hi} + (if ($ed | length) > 0 then {egress_denied_hosts: $ed} else {} end)' \
             > "$HEALTH_FILE"
 
-          echo "::notice::Skill quality — $SKILL: score=$SCORE, avg=$AVG — $ASSESSMENT"
+          echo "::notice::Skill quality - $SKILL: score=$SCORE, avg=$AVG - $ASSESSMENT"
 
       - name: Convert feed outputs
         # Claude harness only: notify-jsonrender renders via `claude -p`, so on a
@@ -2163,7 +2163,7 @@ jobs:
           BANKR_LLM_KEY: ${{ secrets.BANKR_LLM_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
-          # Native harness-provider keys — read at run time by the api-key auth
+          # Native harness-provider keys - read at run time by the api-key auth
           # paths (codex→OpenAI, pi→Anthropic/OpenAI, vibe→Mistral). The OAuth
           # captures need nothing here: their creds are already on disk from install.
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -2209,7 +2209,7 @@ jobs:
           LANGFUSE_TRACING: ${{ vars.LANGFUSE_TRACING }}
           LANGFUSE_LOG_CONTENT: ${{ vars.LANGFUSE_LOG_CONTENT }}
         run: |
-          # GATEWAY may be empty when the Run step failed early — the script
+          # GATEWAY may be empty when the Run step failed early - the script
           # treats that as `direct`, matching the old inline behavior.
           GATEWAY="${{ steps.run.outputs.GATEWAY }}"
           DIELCLOUD_GATEWAY_QUIET=1 source "${GITHUB_WORKSPACE}/scripts/llm-gateway.sh"
@@ -2223,7 +2223,7 @@ jobs:
             ./notify-jsonrender "$SKILL" "$(cat "$pending")" && rm -f "$pending" || echo "json-render: $SKILL conversion failed (non-fatal)"
           done
 
-      # Sidecar gateway logs die with the VM — surface them in the job log on
+      # Sidecar gateway logs die with the VM - surface them in the job log on
       # failure (set the CCR_LOG=true repo variable for request-level detail).
       # Secrets in the output are auto-masked by the Actions runner. The ccr
       # config.json is deliberately NOT printed (it embeds the provider key).
@@ -2392,7 +2392,7 @@ jobs:
 
       - name: Read-only capability guard
         # !cancelled() (same idiom "Send pending notifications" already uses for
-        # #912 R1, not always() — a manually-cancelled job should still skip
+        # #912 R1, not always() - a manually-cancelled job should still skip
         # this, only a genuine failure shouldn't): a bare `mode != ''` implies
         # success() and skips this step entirely on a failed Run, so the "no
         # output captured" branch below was previously unreachable in practice.
@@ -2403,11 +2403,11 @@ jobs:
           # behalf (they couldn't), (2) reuse the output "Capture skill output"
           # already staged so that entry carries the skill's real structured output
           # under the "### <skill>" heading CLAUDE.md's Log contract (and every
-          # read-only skill's own SKILL.md) expects — a content-free/wrong-level
+          # read-only skill's own SKILL.md) expects - a content-free/wrong-level
           # stub here silently breaks each skill's own dedup/diff baseline, AND
           # trips diel-cloud-doctor's own "wrong heading level" health check, (3) revert
           # any code/config that slipped through a shell redirection. State/memory
-          # and output/ (incl. .chains/) are preserved for the commit step below —
+          # and output/ (incl. .chains/) are preserved for the commit step below -
           # on a failed run specifically, "Commit read-only failure log" (next
           # step) commits just the memory/logs/ entry, since "Commit results"
           # still requires success() and stays that way (see that step's note).
@@ -2457,7 +2457,7 @@ jobs:
         # state on a genuine failure. Read-only skills can't Write/Edit at all,
         # so the ONLY thing a failed read-only run could ever need committed is
         # the memory/logs/ entry "Read-only capability guard" (previous step)
-        # just staged — this step stages that path and nothing else, so by
+        # just staged - this step stages that path and nothing else, so by
         # construction it can't ship code, and it never fires for write-mode
         # skills regardless (SKILL_MODE == 'read-only' gate). It is also skipped
         # for proof runs (dispatch_id prefix 'prove-'): a proof re-runs a skill on
@@ -2483,7 +2483,7 @@ jobs:
 
       - name: Commit results
         # (Read-only failures are handled above, in "Commit read-only failure
-        # log" — deliberately not by widening this step to always(), since
+        # log" - deliberately not by widening this step to always(), since
         # this step's `git add -A` covers write-mode skills too and running it
         # unconditionally would risk committing a partial/broken mid-edit state
         # from a genuinely failed write-mode run.)
@@ -2497,7 +2497,7 @@ jobs:
           rm -f ./notify ./notify-jsonrender ./secretcurl  # Remove generated notify/secretcurl scripts before committing
 
           # Issues-as-state (hardening §3): cron-state.json was materialized from the
-          # pinned Issue for this run's readers — it's a projection, not source of truth.
+          # pinned Issue for this run's readers - it's a projection, not source of truth.
           # Drop the working-tree change so it isn't committed (that churn is exactly
           # what the Issues backend exists to avoid). No-op when STATE_BACKEND is unset.
           if [ "${STATE_BACKEND:-}" = "issues" ]; then
@@ -2554,14 +2554,14 @@ jobs:
           fi
 
           # Issues-as-state (hardening §3). STATE_BACKEND tri-state:
-          #   file   (DEFAULT) — self-contained: commit cron-state.json only, no Issue
+          #   file   (DEFAULT) - self-contained: commit cron-state.json only, no Issue
           #                      writes. Best for fork-and-forget; the debt-model scheduler
           #                      self-heals the occasional commit race (a lost write just
           #                      re-fires next tick), so there is no silent-drop risk.
-          #   dual             — opt-in dual-write transition: append the run event to the
+          #   dual             - opt-in dual-write transition: append the run event to the
           #                      pinned state Issue AND keep committing the file, building
           #                      the Issue ledger up so a later `issues` flip is seamless.
-          #   issues           — append + SKIP the file-commit/rebase loop (churn-free).
+          #   issues           - append + SKIP the file-commit/rebase loop (churn-free).
           #                      Needs the pre-run materialize; for high-volume operators
           #                      who also run a ledger-compaction pass.
           # Append failures never lose data: in dual/issues the file path still records
@@ -2638,7 +2638,7 @@ jobs:
           # leaves unmerged files that break the commit below (exit 128). This step
           # is non-fatal by design, so skip cleanly when main isn't here.
           if ! git show-ref --verify --quiet refs/heads/main; then
-            echo "main not present locally (non-main dispatch) — skipping cron-state commit"
+            echo "main not present locally (non-main dispatch) - skipping cron-state commit"
             exit 0
           fi
           git checkout main 2>/dev/null || true
@@ -2701,7 +2701,7 @@ jobs:
           done
           echo "::warning::Failed to commit cron state (non-fatal)"
 
-      # Votable health Issues (hardening §7) — ON by default; opt out with HEALTH_ISSUES=0.
+      # Votable health Issues (hardening §7) - ON by default; opt out with HEALTH_ISSUES=0.
       # On a regression (low score / failure flag / failed run) post to the skill's
       # per-skill health Issue; humans 👍/👎 it to set repair priority. Silent on clean
       # runs (no Issue spam), so a healthy fleet creates zero issues.
@@ -2728,7 +2728,7 @@ jobs:
           # §7 is default-ON; disable only with repo var HEALTH_ISSUES=0. The toggle is
           # checked HERE in bash, NOT in the step `if:`. A GitHub Actions `if:` comparison
           # like `vars.HEALTH_ISSUES != '0'` does numeric coercion, and an UNSET var (null)
-          # coerces to 0 — so `!= '0'` is FALSE when unset, silently skipping the step by
+          # coerces to 0 - so `!= '0'` is FALSE when unset, silently skipping the step by
           # default (the opposite of "default-on"). Bash string comparison has no such trap.
           if [ "$HEALTH_ISSUES" = "0" ]; then echo "votable health disabled (HEALTH_ISSUES=0)"; exit 0; fi
           SCORE="$SCORE_IN"; [[ "$SCORE" =~ ^[0-9]+$ ]] || SCORE=0

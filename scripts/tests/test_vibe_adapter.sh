@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for harness-adapter/adapters/vibe.sh — the Mistral Vibe adapter.
+# Tests for harness-adapter/adapters/vibe.sh - the Mistral Vibe adapter.
 #
 # A fake `vibe` on PATH records its argv, snapshots the --prompt-file it was
 # handed, replays a canned `--output json` message array, and writes a canned
@@ -28,7 +28,7 @@ bad() { echo "FAIL - $1"; fail=1; }
 # that the adapter writes it before invoking, not after), counts invocations,
 # replays $VIBE_FIXTURE (or $VIBE_FIXTURE_RETRY from the second call on), and
 # copies $VIBE_EXPORT_FIXTURE into the --output-dir it was passed. An empty
-# $VIBE_EXPORT_FIXTURE writes no export at all — a build that stopped emitting
+# $VIBE_EXPORT_FIXTURE writes no export at all - a build that stopped emitting
 # one, which the adapter must survive on its char/4 fallback.
 cat > "$TMP/bin/vibe" <<'SH'
 #!/usr/bin/env bash
@@ -65,7 +65,7 @@ chmod +x "$TMP/bin/vibe"
 printf 'inspect this workspace' > "$TMP/prompt"   # 22 chars -> char/4 estimate 5
 
 # The 3.x `--output json` shape: an array of history entries, assistant content
-# being an array of {type:"text"} parts. It carries no usage — that is exactly
+# being an array of {type:"text"} parts. It carries no usage - that is exactly
 # why the adapter reads export.json.
 vibe_session() {  # vibe_session TEXT -> a one-reply message array (TEXT json-escaped)
   jq -cn --arg t "$1" '
@@ -88,7 +88,7 @@ JSON
 sed 's/"cost_usd":0.0000128/"cost_usd":null/' "$TMP/export.json" > "$TMP/export-nocost.json"
 # aeon's actual path, measured on 3.2.3: the staged OpenRouter config omits
 # input_price/output_price and vibe DEFAULTS them to 0.0, so cost_usd comes back
-# as the float 0.0 — not null. That 0 means "unpriced", not "free".
+# as the float 0.0 - not null. That 0 means "unpriced", not "free".
 sed 's/"cost_usd":0.0000128/"cost_usd":0.0/' "$TMP/export.json" > "$TMP/export-zerocost.json"
 # A run that failed before any model call still writes the export, with nulls.
 cat > "$TMP/export-nousage.json" <<'JSON'

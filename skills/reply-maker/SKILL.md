@@ -12,9 +12,9 @@ metadata:
   requires:
     - XAI_API_KEY
 ---
-<!-- autoresearch: variation B — sharper output via specificity gates, anti-sycophancy lint, post-write self-edit, and skip-gate for low-leverage tweets -->
+<!-- autoresearch: variation B - sharper output via specificity gates, anti-sycophancy lint, post-write self-edit, and skip-gate for low-leverage tweets -->
 
-> **${var}** — selects the mode and scope:
+> **${var}** - selects the mode and scope:
 > - **empty** → **Mode A (Reply Drafting):** auto-discover reply-worthy tweets across your areas of interest (from recent logs + memory) and draft two reply options for each.
 > - **`@handle` / numeric X list ID / topic** → **Mode A (Reply Drafting)** scoped to that handle, list, or topic.
 > - **`from-logs`** (or **`--from-logs`**, optionally followed by an `@handle` or project name to narrow the scan) → **Mode B (From-Logs Engagement):** scan recent logs for flagged engagement opportunities and turn them into copy-paste-ready responses.
@@ -24,13 +24,13 @@ metadata:
 
 Read `memory/MEMORY.md` for context on active projects and open engagement follow-ups.
 
-Then read `memory/logs/` — the window depends on the mode:
+Then read `memory/logs/` - the window depends on the mode:
 - **Mode A:** the last 2 days of `memory/logs/` for recent `fetch-tweets`, `narrative-tracker`, and prior `reply-maker` outputs (used as a candidate pool and for reply de-duplication).
 - **Mode B:** the last 7 days of `memory/logs/` for engagement opportunities flagged by other skills (`mention-radar`, `fetch-tweets`, `reply-maker`) or noted in MEMORY.md "Known Follow-ups".
 
 **Parse `${var}` to pick the branch** (trim whitespace, compare case-insensitively):
-- If `${var}` starts with `revise:` — run the **Revise branch** (below) and stop. This is the shape `scripts/telegram-route.sh` sends when the operator replies to a "refine these replies?" force-reply prompt; catch it before mode parsing.
-- If `${var}` is `from-logs` or `--from-logs` — optionally followed by a whitespace-separated `@handle` or project name — run **Mode B (From-Logs Engagement)**. Treat any trailing token as an optional filter that narrows the opportunity scan to that handle/project.
+- If `${var}` starts with `revise:` - run the **Revise branch** (below) and stop. This is the shape `scripts/telegram-route.sh` sends when the operator replies to a "refine these replies?" force-reply prompt; catch it before mode parsing.
+- If `${var}` is `from-logs` or `--from-logs` - optionally followed by a whitespace-separated `@handle` or project name - run **Mode B (From-Logs Engagement)**. Treat any trailing token as an optional filter that narrows the opportunity scan to that handle/project.
 - Otherwise run **Mode A (Reply Drafting)**, treating `${var}` as the scope: empty, `@handle`, numeric X list ID, or a topic string.
 
 ## Voice
@@ -38,41 +38,41 @@ Then read `memory/logs/` — the window depends on the mode:
 If soul files exist (`soul/SOUL.md`, `soul/STYLE.md`, `soul/examples/`), read them and **mirror that voice in every reply**. Match sentence length, vocabulary choices, punctuation habits, and the kinds of things the operator would never say.
 
 If no soul files exist (or the bodies are empty placeholders), write replies that are:
-- Direct and substantive — no fluff, no sycophancy
-- Under 280 characters each (X replies; DMs and GitHub comments may run longer — see Mode B)
+- Direct and substantive - no fluff, no sycophancy
+- Under 280 characters each (X replies; DMs and GitHub comments may run longer - see Mode B)
 - Opinionated but grounded in specifics
 - The kind of reply that adds to the conversation, not noise
 
-Either way, when responding to someone who cosigned/mentioned/attributed the operator (Mode B): **acknowledge without groveling** — no "thanks so much for the kind words!", just the actual response.
+Either way, when responding to someone who cosigned/mentioned/attributed the operator (Mode B): **acknowledge without groveling** - no "thanks so much for the kind words!", just the actual response.
 
 ---
 
-# Revise branch (`revise:…` — Telegram force-reply)
+# Revise branch (`revise:…` - Telegram force-reply)
 
 The operator tapped the "refine these replies?" prompt and sent a free-text revision instruction. Handle it before Mode A/B:
 
-1. **Strip the prefix.** The instruction is `${var#revise:}` (keep any inner colons). Trim whitespace — e.g. `make them shorter`, `less formal`, `drop reply B on #2`.
-2. **Load the last draft.** Read `memory/drafts/reply-maker-latest.md` — the stable path every normal run saves to (see the save steps in A4 / B6). If it's missing or empty, there's nothing to refine: send `./notify "Nothing to revise yet — run reply-maker first, then reply here to refine the drafts."` and **end the run**.
-3. **Apply the instruction.** Read `soul/` for voice, then regenerate the saved replies applying the operator's instruction. Keep the same set of target tweets and the same **A/B two-option** structure (Mode A) or ready-to-post list (Mode B) — you're refining wording, not re-discovering candidates. Re-enforce the hard reply rules: ≤280 chars for X replies, no sycophancy (see **Banned sycophancy phrases**), specifics not gestures.
+1. **Strip the prefix.** The instruction is `${var#revise:}` (keep any inner colons). Trim whitespace - e.g. `make them shorter`, `less formal`, `drop reply B on #2`.
+2. **Load the last draft.** Read `memory/drafts/reply-maker-latest.md` - the stable path every normal run saves to (see the save steps in A4 / B6). If it's missing or empty, there's nothing to refine: send `./notify "Nothing to revise yet - run reply-maker first, then reply here to refine the drafts."` and **end the run**.
+3. **Apply the instruction.** Read `soul/` for voice, then regenerate the saved replies applying the operator's instruction. Keep the same set of target tweets and the same **A/B two-option** structure (Mode A) or ready-to-post list (Mode B) - you're refining wording, not re-discovering candidates. Re-enforce the hard reply rules: ≤280 chars for X replies, no sycophancy (see **Banned sycophancy phrases**), specifics not gestures.
 4. **Re-save** the revised drafts to `memory/drafts/reply-maker-latest.md` (overwrite), so a further `revise:` refines the newest version.
 5. **Re-send** via `./notify` in the same format the originating mode uses, with a first line flagging it as a revision, e.g. `revised (${var#revise:}):`. Use `./notify -f <file>` for multi-line output.
-6. **Re-offer** a further revision (the operator is actively iterating, so this is expected, not a nag — skip the daily dedup guard here):
+6. **Re-offer** a further revision (the operator is actively iterating, so this is expected, not a nag - skip the daily dedup guard here):
    ```bash
    ./notify "Want another pass? Reply with a change and I'll revise again." \
      --force-reply --placeholder "e.g. make them shorter" \
      --context "reply-maker::revise"
    ```
-7. **Log** under `### reply-maker` with `- **Mode:** revise` and the instruction (see **Log**), then **end the run** — do NOT run Mode A or B.
+7. **Log** under `### reply-maker` with `- **Mode:** revise` and the instruction (see **Log**), then **end the run** - do NOT run Mode A or B.
 
 ---
 
-# Mode A — Reply Drafting
+# Mode A - Reply Drafting
 
 Generate **two reply options** for **5 reply-worthy tweets** from tracked X accounts, a list, or a topic.
 
 ### A1. Gather candidate tweets
 
-Goal: assemble **10–15 candidates** posted in the **last 6 hours** (the high-leverage reply window — the algorithm rewards early replies, and the OP is still likely to engage back). **Recency fallback:** if the 6h window yields fewer than 3 candidates after the skip gate, widen to **12h** and retry before failing the run.
+Goal: assemble **10–15 candidates** posted in the **last 6 hours** (the high-leverage reply window - the algorithm rewards early replies, and the OP is still likely to engage back). **Recency fallback:** if the 6h window yields fewer than 3 candidates after the skip gate, widen to **12h** and retry before failing the run.
 
 For every candidate, capture: `@handle`, full tweet text, tweet URL, `posted_at` (ISO), engagement counts (likes, replies, retweets if available), and a one-line **why-this-tweet** note.
 
@@ -104,37 +104,37 @@ In each shape the list ID, handle or topic and both dates are written into the j
 ```bash
 jq -n '{
   model: "grok-4.7",
-  input: [{role: "user", content: "Look at X list https://x.com/i/lists/<LIST_ID>. Return the 12 most reply-worthy original posts (not retweets, not replies) by members of this list between <FROM_DATE> and <TO_DATE>. Reply-worthy = has a take, claim, question, or framing worth engaging — NOT pure self-promo, breaking news without analysis, or threads already past 500 replies. For each: @handle, full tweet text, tweet URL, posted_at ISO timestamp, like/reply/retweet counts."}],
+  input: [{role: "user", content: "Look at X list https://x.com/i/lists/<LIST_ID>. Return the 12 most reply-worthy original posts (not retweets, not replies) by members of this list between <FROM_DATE> and <TO_DATE>. Reply-worthy = has a take, claim, question, or framing worth engaging - NOT pure self-promo, breaking news without analysis, or threads already past 500 replies. For each: @handle, full tweet text, tweet URL, posted_at ISO timestamp, like/reply/retweet counts."}],
   tools: [{type: "x_search", from_date: "<FROM_DATE>", to_date: "<TO_DATE>"}]
 }' | ./secretcurl -s -o /tmp/xai-rm.json -w '%{http_code}' --max-time 150 -X POST "https://api.x.ai/v1/responses" \
   -H "Content-Type: application/json" -H "Authorization: Bearer {XAI_API_KEY}" --data-binary @-
 ```
 
-**If `${var}` looks like a `@handle`** — same query intent, scoped to that handle's recent original posts:
+**If `${var}` looks like a `@handle`** - same query intent, scoped to that handle's recent original posts:
 Here `<HANDLE>` is `${var}` as given, with its `@`:
 ```bash
 jq -n '{
   model: "grok-4.7",
-  input: [{role: "user", content: "Look at recent original posts (not retweets, not replies) by <HANDLE> on X between <FROM_DATE> and <TO_DATE>. Return the 12 most reply-worthy. Reply-worthy = has a take, claim, question, or framing worth engaging — NOT pure self-promo, breaking news without analysis, or threads already past 500 replies. For each: @handle, full tweet text, tweet URL, posted_at ISO timestamp, like/reply/retweet counts."}],
+  input: [{role: "user", content: "Look at recent original posts (not retweets, not replies) by <HANDLE> on X between <FROM_DATE> and <TO_DATE>. Return the 12 most reply-worthy. Reply-worthy = has a take, claim, question, or framing worth engaging - NOT pure self-promo, breaking news without analysis, or threads already past 500 replies. For each: @handle, full tweet text, tweet URL, posted_at ISO timestamp, like/reply/retweet counts."}],
   tools: [{type: "x_search", from_date: "<FROM_DATE>", to_date: "<TO_DATE>"}]
 }' | ./secretcurl -s -o /tmp/xai-rm.json -w '%{http_code}' --max-time 150 -X POST "https://api.x.ai/v1/responses" \
   -H "Content-Type: application/json" -H "Authorization: Bearer {XAI_API_KEY}" --data-binary @-
 ```
 
-**If `${var}` is a topic** (or empty) — same query intent with `${var}` (or the top 2–3 topics from `memory/MEMORY.md` when empty) as the search query. When empty, also pull tweet candidates surfaced in the last 2 days of `fetch-tweets` logs as a backup pool.
+**If `${var}` is a topic** (or empty) - same query intent with `${var}` (or the top 2–3 topics from `memory/MEMORY.md` when empty) as the search query. When empty, also pull tweet candidates surfaced in the last 2 days of `fetch-tweets` logs as a backup pool.
 When `${var}` is empty, write the top 2-3 topics from memory/MEMORY.md in as `<TOPIC>`:
 ```bash
 jq -n '{
   model: "grok-4.7",
-  input: [{role: "user", content: "Search X for the 12 most reply-worthy original posts (not retweets, not replies) about <TOPIC> between <FROM_DATE> and <TO_DATE>. Reply-worthy = has a take, claim, question, or framing worth engaging — NOT pure self-promo, breaking news without analysis, or threads already past 500 replies. For each: @handle, full tweet text, tweet URL, posted_at ISO timestamp, like/reply/retweet counts."}],
+  input: [{role: "user", content: "Search X for the 12 most reply-worthy original posts (not retweets, not replies) about <TOPIC> between <FROM_DATE> and <TO_DATE>. Reply-worthy = has a take, claim, question, or framing worth engaging - NOT pure self-promo, breaking news without analysis, or threads already past 500 replies. For each: @handle, full tweet text, tweet URL, posted_at ISO timestamp, like/reply/retweet counts."}],
   tools: [{type: "x_search", from_date: "<FROM_DATE>", to_date: "<TO_DATE>"}]
 }' | ./secretcurl -s -o /tmp/xai-rm.json -w '%{http_code}' --max-time 150 -X POST "https://api.x.ai/v1/responses" \
   -H "Content-Type: application/json" -H "Authorization: Bearer {XAI_API_KEY}" --data-binary @-
 ```
 
 **Path B - memory logs + WebSearch (last-resort fallback only).** Reach here **only** on a real failure of Path A, and record the **true reason** - `key-unset` | `http-<code>` | `empty` | `timeout` - never "XAI_API_KEY unavailable" when the key was set. Use in order until you have ≥3 candidates:
-1. Recent `fetch-tweets` outputs in `memory/logs/` — already have URLs and handles.
-2. WebSearch for very recent posts on memory topics (filter: posted within last 6h, original post not reply). Lower quality — WebSearch favours older high-engagement tweets, so prioritise results dated within the last 6h.
+1. Recent `fetch-tweets` outputs in `memory/logs/` - already have URLs and handles.
+2. WebSearch for very recent posts on memory topics (filter: posted within last 6h, original post not reply). Lower quality - WebSearch favours older high-engagement tweets, so prioritise results dated within the last 6h.
 
 ### A2. Filter and select 5 tweets
 
@@ -149,7 +149,7 @@ From the survivors, **rank by leverage** = `recency × take-strength × room-to-
 - **Recency**: minutes-ago > hours-ago. Tweets <60min old are top priority.
 - **Take-strength**: a clear claim/question/framing you can either reinforce with evidence or challenge with a flipped premise.
 - **Room-to-add**: not already swarmed; thread isn't full of stronger replies; you have actual context to contribute.
-- Bias toward authors whose audience overlaps your interests (from `memory/MEMORY.md`) — replies on those accounts get seen by people who care about the same things.
+- Bias toward authors whose audience overlaps your interests (from `memory/MEMORY.md`) - replies on those accounts get seen by people who care about the same things.
 
 Pick the **top 5**. If fewer than 5 survive the gate, output what you have and add `REPLY_MAKER_DEGRADED` to the notification subject line.
 
@@ -157,23 +157,23 @@ Pick the **top 5**. If fewer than 5 survive the gate, output what you have and a
 
 For each of the 5 selected tweets, draft **two reply options** with distinct angles:
 
-**Option A — "Evidence add"**
+**Option A - "Evidence add"**
 - Builds on their point with a **specific** datum, named project, named person, concrete number, link, or counterexample they didn't include
 - Tone: collaborative, substantive, calmly confident
-- Must contain at least one named entity, number, or specific reference — vague "great insight, here's another angle" is banned
+- Must contain at least one named entity, number, or specific reference - vague "great insight, here's another angle" is banned
 
-**Option B — "Frame challenge"**
+**Option B - "Frame challenge"**
 - States the premise you're pushing back on **explicitly** (one short clause), then offers the contrarian angle, flipped framing, or sharper read
 - Tone: direct, opinionated, not contrarian-for-its-own-sake
-- Must contain the actual disagreement, not a hedge — vague "interesting, but have you considered..." is banned
+- Must contain the actual disagreement, not a hedge - vague "interesting, but have you considered..." is banned
 
 #### Hard reply rules (apply to both A and B)
 
 - **≤ 280 characters** including any handle prefix
-- **No sycophancy** — see the `## Banned sycophancy phrases` section below. Any draft containing a banned phrase must be rewritten.
-- **No hedging stacks** — "It could be argued that…", "Just my two cents but…", "Maybe I'm wrong but…" — pick a position
-- **Specifics, not gestures** — names, projects, numbers, links. If you can't cite one, don't write the reply
-- **Stand alone** — readers may not see the original tweet; reply must make sense on its own
+- **No sycophancy** - see the `## Banned sycophancy phrases` section below. Any draft containing a banned phrase must be rewritten.
+- **No hedging stacks** - "It could be argued that…", "Just my two cents but…", "Maybe I'm wrong but…" - pick a position
+- **Specifics, not gestures** - names, projects, numbers, links. If you can't cite one, don't write the reply
+- **Stand alone** - readers may not see the original tweet; reply must make sense on its own
 - **Match soul voice** if soul files are populated
 
 #### Self-edit pass (do this for every reply before finalizing)
@@ -205,7 +205,7 @@ B: [frame-challenge reply]
 source-status: xai=ok|fail|skip, memory=N, websearch=ok|fail|skip
 ```
 
-If zero candidates survive the skip gate from any source, send a single `REPLY_MAKER_EMPTY — [one-line reason]` notification and stop.
+If zero candidates survive the skip gate from any source, send a single `REPLY_MAKER_EMPTY - [one-line reason]` notification and stop.
 
 Otherwise, after notifying, **save the drafts and offer a revision** (see *Save drafts + offer revision*).
 
@@ -215,16 +215,16 @@ Append to `memory/logs/${today}.md` under the shared `### reply-maker` heading (
 
 ---
 
-# Mode B — From-Logs Engagement
+# Mode B - From-Logs Engagement
 
-Turn flagged engagement opportunities from recent logs into ready-to-post replies — read the last 7 days of logs, draft specific responses, send as copy-paste-ready output. **This mode makes no outbound API calls** — no X.AI curl, no WebSearch — it works purely from local `memory/` files.
+Turn flagged engagement opportunities from recent logs into ready-to-post replies - read the last 7 days of logs, draft specific responses, send as copy-paste-ready output. **This mode makes no outbound API calls** - no X.AI curl, no WebSearch - it works purely from local `memory/` files.
 
 **Projects-of-interest list:** if `memory/topics/projects-of-interest.md` exists, treat the project names listed there as the things to watch for mentions, cosigns, attributions, and fork moments. If the file is missing or empty, fall back to any project names that appear in recent logs or in MEMORY.md. If a filter token was passed (`from-logs @handle` or `from-logs <project>`), narrow the scan to opportunities involving that handle/project.
 
 ### B1. Collect unactioned engagement opportunities
 
 Read `memory/logs/` for the last 7 days. Look for:
-- Log entries flagging engagement opps (e.g. "Engagement opps: N flagged" with N > 0) — extract the named handles/accounts
+- Log entries flagging engagement opps (e.g. "Engagement opps: N flagged" with N > 0) - extract the named handles/accounts
 - Any person who cosigned, mentioned, or attributed one of the operator's projects-of-interest
 - GitHub attribution or fork moments not yet acknowledged
 - Entries in MEMORY.md "Known Follow-ups" explicitly flagging engagement opps
@@ -235,7 +235,7 @@ Build a list: `{ person/account, context, what_they_did, link_if_known, days_ago
 ### B2. Filter and prioritize
 
 Apply these rules:
-- Drop any opp older than 14 days — window is likely closed
+- Drop any opp older than 14 days - window is likely closed
 - De-dupe: skip opps where recent logs already show "replied to @X" or "acknowledged" for that handle
 - Rank by: recency (fresher first) × leverage (high-follower or influential account first)
 - Cap at 5 opportunities
@@ -247,7 +247,7 @@ For each opportunity:
 - **Target**: @handle or URL
 - **Draft text**: exact text, ready to copy-paste
 - Keep under 280 chars for X replies; longer is fine for DMs or GitHub comments
-- Voice: if `soul/SOUL.md` and `soul/STYLE.md` are populated, match that voice; otherwise use a clear, direct, neutral tone. Either way: acknowledge without groveling, no "thanks so much for the kind words!" — just the actual response.
+- Voice: if `soul/SOUL.md` and `soul/STYLE.md` are populated, match that voice; otherwise use a clear, direct, neutral tone. Either way: acknowledge without groveling, no "thanks so much for the kind words!" - just the actual response.
 
 ### B4. Check for staleness
 
@@ -291,8 +291,8 @@ After a normal run (Mode A or B) has drafted and notified replies, do two things
    ```bash
    mkdir -p memory/drafts
    ```
-   Write the full draft body you just sent — all selected tweets with their A/B options (Mode A), or the ready-to-post list (Mode B) — to `memory/drafts/reply-maker-latest.md`, overwriting any previous file. Only the newest draft is revisable.
-2. **Offer a revision** — a **separate** `./notify` (force_reply can't share a message with inline buttons):
+   Write the full draft body you just sent - all selected tweets with their A/B options (Mode A), or the ready-to-post list (Mode B) - to `memory/drafts/reply-maker-latest.md`, overwriting any previous file. Only the newest draft is revisable.
+2. **Offer a revision** - a **separate** `./notify` (force_reply can't share a message with inline buttons):
    ```bash
    ./notify "Want to refine these replies? Reply with a change and I'll revise them." \
      --force-reply --placeholder "e.g. make them shorter" \
@@ -300,14 +300,14 @@ After a normal run (Mode A or B) has drafted and notified replies, do two things
    ```
    The reply routes back as `var="revise:<instruction>"` and re-dispatches this skill into the **Revise branch**.
 
-   **Dedup — once per produced draft.** Before offering, scan the last ~2 days of `memory/logs/` for a `FORCE_REPLY_OFFERED: revise` line dated `${today}`; if present, skip the offer. When you send it, append the marker under the run's `### reply-maker` entry:
+   **Dedup - once per produced draft.** Before offering, scan the last ~2 days of `memory/logs/` for a `FORCE_REPLY_OFFERED: revise` line dated `${today}`; if present, skip the offer. When you send it, append the marker under the run's `### reply-maker` entry:
    ```
    - FORCE_REPLY_OFFERED: revise
    ```
 
 ## Banned sycophancy phrases
 
-Edit this list as tastes change — any draft reply (either mode) containing one of these (openings or closings) must be rewritten:
+Edit this list as tastes change - any draft reply (either mode) containing one of these (openings or closings) must be rewritten:
 
 - Openings: "Great point", "Love this", "100%", "This 👆", "Couldn't agree more", "So well said", "💯"
 - Closings: "Curious to hear your thoughts!" (engagement-hook noise)
@@ -329,7 +329,7 @@ Append one entry to `memory/logs/${today}.md` under a single `### reply-maker` h
 - **Notification:** sent | degraded | empty
 - **Tweet URLs:** [list, for future-day dedup]
 ```
-The `Tweet URLs` line is what tomorrow's run reads to avoid duplicate replies — keep it consistent.
+The `Tweet URLs` line is what tomorrow's run reads to avoid duplicate replies - keep it consistent.
 
 **Mode B (from-logs engagement):**
 ```

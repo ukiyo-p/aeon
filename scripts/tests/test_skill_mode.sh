@@ -67,7 +67,7 @@ echo "$RT" | grep -q "Read" && echo "$RT" | grep -q "WebFetch" \
 
 # allowed-tools: cd is granted in both tiers (a cd-prefixed multi-step Bash
 # call was silently denied in full otherwise, even when every real command
-# after the cd was itself allowlisted — see the comment in skill_mode.sh).
+# after the cd was itself allowlisted - see the comment in skill_mode.sh).
 echo "$WT" | grep -q "Bash(cd:\*)" && pass "write tier includes cd" || bad "write tier includes cd"
 echo "$RT" | grep -q "Bash(cd:\*)" && pass "read-only tier includes cd" || bad "read-only tier includes cd"
 echo "$RT" | grep -q "Bash(arc-studio:\*)" && pass "read-only tier includes arc-studio" || bad "read-only tier includes arc-studio"
@@ -95,7 +95,7 @@ echo "$WT" | grep -q "Bash(./scripts/dev-loop-review.sh:\*)" \
 # the dispatcher's OS sandbox. A resurrected subcommand would re-document a guard
 # that does not exist, so an unknown subcommand must fail loudly, not print flags.
 if bash "$M" grok-args read-only >/dev/null 2>&1; then
-  bad "grok-args should be gone — read-only on grok is the wrapper OS sandbox, not an allowlist"
+  bad "grok-args should be gone - read-only on grok is the wrapper OS sandbox, not an allowlist"
 else
   pass "grok-args rejected (removed with the run-grok.sh run path)"
 fi

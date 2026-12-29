@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/chain_when.sh — chain-step `when:` routing evaluation.
+# Tests for scripts/chain_when.sh - chain-step `when:` routing evaluation.
 # Run:  bash scripts/tests/test_chain_when.sh
 set -uo pipefail
 

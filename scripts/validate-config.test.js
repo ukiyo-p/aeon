@@ -6,7 +6,7 @@
 // The run workflow deliberately has no unconditional checkout (it checks out on
 // the issues path and again on the scheduled path). These fixtures pin the real
 // invariant: the skill-run step must be preceded by a checkout whose condition
-// covers it — and guard against a regression to the old "unconditional & first"
+// covers it - and guard against a regression to the old "unconditional & first"
 // rule, which false-failed on the live workflow.
 
 const test = require('node:test');

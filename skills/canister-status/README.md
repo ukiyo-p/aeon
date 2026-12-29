@@ -1,11 +1,11 @@
 # canister-status
 
-Monitors Internet Computer canisters for **control-plane changes** — a new/removed
+Monitors Internet Computer canisters for **control-plane changes** - a new/removed
 controller, a module-hash change (upgrade), or a canister dropping out of the public
-index — and alerts the moment one happens.
+index - and alerts the moment one happens.
 
 - **Public path (no secret):** the IC dashboard API
-  `GET https://ic-api.internetcomputer.org/api/v3/canisters/<id>` — `controllers`,
+  `GET https://ic-api.internetcomputer.org/api/v3/canisters/<id>` - `controllers`,
   `module_hash`, `canister_type`, `subnet_id`, `upgrades[]`.
 
 The skill is limited to verified public fields and does not claim running state or

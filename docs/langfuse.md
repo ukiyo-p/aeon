@@ -6,7 +6,7 @@ title: Langfuse Observability
 # Langfuse Observability (optional)
 
 Diel Cloud can stream every Claude Code run to a [Langfuse](https://langfuse.com) project
-as a **trace** — the LLM requests (model, tokens, cost, latency), the tool calls,
+as a **trace** - the LLM requests (model, tokens, cost, latency), the tool calls,
 and, when content logging is on, the prompts and each run's final reply. It is
 **opt-in and no-op**: set two secrets and traces start appearing; leave them unset
 and nothing changes.
@@ -19,8 +19,8 @@ and nothing changes.
 Code's span exporter at Langfuse's OTLP endpoint (`<host>/api/public/otel`).
 
 - **Traces only.** Langfuse's OTLP endpoint ingests spans, not OTEL metrics/logs.
-  Claude Code's span tree — `claude_code.interaction → claude_code.llm_request →
-  claude_code.tool` — carries `gen_ai.*` attributes that map directly onto
+  Claude Code's span tree - `claude_code.interaction → claude_code.llm_request →
+  claude_code.tool` - carries `gen_ai.*` attributes that map directly onto
   Langfuse's LLM data model. The shim leaves the metrics/logs signals disabled so
   nothing is sent to an endpoint that would reject it.
 - **HTTP, not gRPC.** Langfuse only accepts OTLP over HTTP, so the shim pins
@@ -32,7 +32,7 @@ Code's span exporter at Langfuse's OTLP endpoint (`<host>/api/public/otel`).
   OTLP data can lag roughly 10-15 minutes in the Langfuse UI. (Langfuse Cloud is
   v4-only after its Nov 2026 cutover; existing `pk-lf-…`/`sk-lf-…` keys keep
   working across it.)
-- **Out of band.** Telemetry export is decoupled from the model call — if Langfuse
+- **Out of band.** Telemetry export is decoupled from the model call - if Langfuse
   is slow or down, the skill run is unaffected. The shim never `exit`s or fails
   the run.
 - **Span export is a Claude Code beta** (`CLAUDE_CODE_ENHANCED_TELEMETRY_BETA`).
@@ -154,7 +154,7 @@ the root span carries the run's real class.
 
 Those CLIs have no native OTEL export, so their *internal* spans (per-tool, per
 LLM-request) can't be captured. Instead run-harness emits **one coarse `gen_ai`
-span per run** from the harness envelope — `gen_ai.system`, `gen_ai.request.model`,
+span per run** from the harness envelope - `gen_ai.system`, `gen_ai.request.model`,
 token counts, and cost (`aeon.component=harness`). Only numeric usage is recorded;
 the prompt and result text are never put on the span. This is opt-in on the same
 Langfuse keys, plus a small `otel-cli` binary staged in CI
@@ -164,7 +164,7 @@ See `harness-adapter/lib/otel-span.sh`.
 ### The Node entry points (dashboard / mcp-server / webhook)
 
 These surfaces (the operator control plane, the MCP server, and the Telegram
-webhook Worker) can export their own OTLP traces — the request/routing layer, not
+webhook Worker) can export their own OTLP traces - the request/routing layer, not
 the inference, which already flows through the harness traces above. They are
 opt-in on the standard `OTEL_EXPORTER_OTLP_ENDPOINT` env (point it at Langfuse's
 `/api/public/otel` or any OTLP collector) and no-op when it is unset. The webhook
@@ -174,7 +174,7 @@ additionally requires the `nodejs_compat` flag, already set in its `wrangler.tom
 
 1. Create a Langfuse project and copy its API keys (Langfuse → **Settings → API
    Keys**).
-2. Add two **repo secrets** — in the dashboard (Secrets → *Observability*) or with
+2. Add two **repo secrets** - in the dashboard (Secrets → *Observability*) or with
    the `gh` CLI:
 
    ```bash
@@ -184,7 +184,7 @@ additionally requires the `nodejs_compat` flag, already set in its `wrangler.tom
 
 3. Pick your region. In the dashboard, the **Observability** group has an
    **EU / US** dropdown (🌍 Langfuse region) that writes the `LANGFUSE_HOST`
-   variable for you — **default is EU**. Or set it by hand:
+   variable for you - **default is EU**. Or set it by hand:
 
    ```bash
    # US cloud:
@@ -193,7 +193,7 @@ additionally requires the `nodejs_compat` flag, already set in its `wrangler.tom
    gh variable set LANGFUSE_HOST --body 'https://langfuse.internal.example.com'
    ```
 
-That's it — the next run appears in Langfuse. Every `claude -p` in one Diel Cloud run
+That's it - the next run appears in Langfuse. Every `claude -p` in one Diel Cloud run
 (the skill-run, the post-run scorer, the feed convert) is grouped into a single
 Langfuse **session** keyed by the GitHub run id (`langfuse.session.id`), so you
 see the whole run in one place rather than one session per process.
@@ -202,8 +202,8 @@ see the whole run in one place rather than one session per process.
 
 | Name | Kind | Default | Purpose |
 |---|---|---|---|
-| `LANGFUSE_PUBLIC_KEY` | secret | — | Langfuse public key (`pk-lf-…`). **Required** to activate. |
-| `LANGFUSE_SECRET_KEY` | secret | — | Langfuse secret key (`sk-lf-…`). **Required** to activate. |
+| `LANGFUSE_PUBLIC_KEY` | secret | - | Langfuse public key (`pk-lf-…`). **Required** to activate. |
+| `LANGFUSE_SECRET_KEY` | secret | - | Langfuse secret key (`sk-lf-…`). **Required** to activate. |
 | `LANGFUSE_HOST` | variable | `https://cloud.langfuse.com` | Langfuse base URL / region. `LANGFUSE_BASE_URL` is accepted as an alias. |
 | `LANGFUSE_TRACING` | variable | `1` | Set to `0`/`false`/`off` to force-disable even with keys set. |
 | `LANGFUSE_TRACING_ENVIRONMENT` | env | branch-based | Force the Langfuse environment (lowercase letters, digits, `-`, `_`). |
@@ -213,10 +213,10 @@ see the whole run in one place rather than one session per process.
 
 By default (`LANGFUSE_LOG_CONTENT=1`) prompts, tool **parameters**, and each
 run's final reply (first 4,000 characters, credential values and token shapes
-masked, see above) are sent to your Langfuse project — that's the point of tracing the inference.
+masked, see above) are sent to your Langfuse project - that's the point of tracing the inference.
 Tool input/output **bodies** (which can include command output) stay off unless
 you set `LANGFUSE_LOG_CONTENT=all`. Set `LANGFUSE_LOG_CONTENT=0` for
-metadata-only traces (tokens, cost, latency, structure — no text). All data goes
+metadata-only traces (tokens, cost, latency, structure - no text). All data goes
 only to the Langfuse instance you configure; nothing is sent to Anthropic beyond
 the normal model call.
 
@@ -265,7 +265,7 @@ process (the same process that already reaches the model API / gateways), not
 through Claude Code's Bash tool, so its egress to Langfuse never touches a command
 line and is unaffected by the Bash permission layer's secret-expansion block
 described in the README (there is no network sandbox). Export is inline and out of
-band — no `.pending-*/` postprocess hook involved.
+band - no `.pending-*/` postprocess hook involved.
 
 ## Verifying
 

@@ -4,14 +4,14 @@
 //
 //   - codex / kimi have real OAuth device flows (codex → ChatGPT, kimi → Moonshot).
 //     We drive the login locally, then tar+base64 the credential file into a repo
-//     secret and restore it in CI — the exact pattern Diel Cloud already uses for grok's
+//     secret and restore it in CI - the exact pattern Diel Cloud already uses for grok's
 //     X-account session (GROK_CREDENTIALS). See lib/harness-auth-server.ts.
 //   - pi / vibe take a native provider API key (pi reads standard provider env
 //     vars; vibe a Mistral key).
 //
 // This module is PURE DATA (no node imports) so it's safe to import from client
 // components AND from the CLI/route server code. The provider a harness runs on
-// is decided by which of `authSecrets` is set — native first, OpenRouter last —
+// is decided by which of `authSecrets` is set - native first, OpenRouter last -
 // and the workflow's "Resolve harness" / "Install harness CLI" steps branch on
 // exactly that order (.github/workflows/diel-cloud.yml).
 
@@ -50,7 +50,7 @@ export interface HarnessAuthSpec {
 }
 
 // Detect the right Anthropic/OpenAI/OpenRouter secret for a pasted pi key by its
-// prefix — pi auto-selects its provider from whichever of these env vars is set.
+// prefix - pi auto-selects its provider from whichever of these env vars is set.
 function detectPiSecret(key: string): string {
   const k = key.trim()
   if (k.startsWith('sk-ant-oat')) return 'ANTHROPIC_OAUTH_TOKEN'
@@ -70,7 +70,7 @@ const HARNESS_AUTH_SPECS = {
     oauth: {
       cli: 'codex',
       // Plain `codex login` (NOT --device-auth): it runs a localhost callback
-      // server and auto-completes on browser approval — right for a local
+      // server and auto-completes on browser approval - right for a local
       // dashboard. --device-auth prints a code the user must type by hand.
       ttyArgs: ['login'],
       deviceArgs: ['login'],
@@ -106,14 +106,14 @@ const HARNESS_AUTH_SPECS = {
     authSecrets: ['MISTRAL_API_KEY', 'ORCAROUTER_API_KEY', 'OPENROUTER_API_KEY'],
     apiKey: { secret: 'MISTRAL_API_KEY', placeholder: 'Mistral API key' },
   },
-  // fx has no OpenRouter fallback — unlike every entry above, it's not appended
+  // fx has no OpenRouter fallback - unlike every entry above, it's not appended
   // here. fx's only CI-viable credentials are a Vercel AI Gateway key or an
   // OIDC token (auto-provisioned in some CI environments, not something an
-  // operator pastes — included in authSecrets for the run-gate check, but the
+  // operator pastes - included in authSecrets for the run-gate check, but the
   // apiKey input below targets AI_GATEWAY_API_KEY specifically). No native
   // OAuth entry: `fx login` is a plain browser redirect, not the device-code
   // shape `HarnessOAuth` above models for codex/kimi, and this file has no way
-  // to verify that flow without a live dashboard — left out rather than
+  // to verify that flow without a live dashboard - left out rather than
   // guessed at.
   fx: {
     authSecrets: ['AI_GATEWAY_API_KEY', 'VERCEL_OIDC_TOKEN'],
@@ -153,7 +153,7 @@ const HARNESS_AUTH_SPECS = {
 } satisfies Record<string, HarnessAuthSpec>
 
 // Every caller indexes this with a harness name that came off the wire, out of
-// diel-cloud.yml, or off an argv flag — so the value type carries the miss. Under the
+// diel-cloud.yml, or off an argv flag - so the value type carries the miss. Under the
 // old `Record<string, HarnessAuthSpec>` the `if (!spec)` guards at all six call
 // sites were dead code the compiler believed could never fire.
 export const HARNESS_AUTH: Record<string, HarnessAuthSpec | undefined> = HARNESS_AUTH_SPECS
@@ -166,6 +166,6 @@ export const OAUTH_SECRET_HARNESS: Readonly<Record<string, string>> = Object.fro
 )
 
 // The URL a device-auth flow prints for the operator to approve in the browser.
-// Permissive on purpose — codex (ChatGPT) and kimi (Moonshot) print different
+// Permissive on purpose - codex (ChatGPT) and kimi (Moonshot) print different
 // hosts, and we only need the first https URL to hand to openBrowser.
 export const DEVICE_URL_RE = /https?:\/\/[^\s'"]+/

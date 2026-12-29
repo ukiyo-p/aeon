@@ -214,7 +214,7 @@ export function addSkillToConfig(raw: string, name: string, config: Partial<Skil
     // regex that REQUIRES the quotes:
     //   [[ "$INLINE" =~ schedule:\ *\"([^\"]+)\" ]]   (.github/workflows/scheduler.yml)
     // An unquoted cron leaves SKILL_SCHEDULE empty, and the empty-schedule
-    // guard then skips the skill — so it silently never fires. Every
+    // guard then skips the skill - so it silently never fires. Every
     // hand-written entry is quoted; generated ones must match.
     const sched = entry.get('schedule', true)
     if (isScalar(sched)) sched.type = 'QUOTE_DOUBLE'
@@ -241,7 +241,7 @@ export function addSkillToConfig(raw: string, name: string, config: Partial<Skil
  * `raw` unchanged), which is right for a blind edit but wrong for the
  * enable/schedule/set path: skills are enumerated from disk, so a freshly
  * created `skills/<name>/SKILL.md` has no config entry yet and every attempt
- * to turn it on silently did nothing — while the read path reported it as
+ * to turn it on silently did nothing - while the read path reported it as
  * merely "disabled", because a missing entry defaults to `enabled: false`.
  *
  * Callers must confirm the skill exists on disk first; this will happily
