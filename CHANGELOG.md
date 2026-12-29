@@ -39,6 +39,8 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 - **`pr-review` is in the Dev pack, and `prd-issues` displays as Product Issues.** `pr-review` moves from `basics` to `dev`, and the `prd-issues` title changes from `PRD to Issues` to `Product Issues`.
 
+- **Strategy avoids non-ASCII characters.** `STRATEGY.md` tells every skill run to avoid non-ASCII characters, except for translation purposes.
+
 - **Em dashes are plain hyphens.** Tracked text uses `-` wherever it previously used an em dash, including catalog descriptions, skill docs, and generated headers. En dashes are unchanged. Notification formatting still strips an incoming em dash, named in source with a Unicode escape so the converter keeps working.
 
 - **Qwen picker offers every Token Plan Qwen text model.** The dashboard `QWEN_MODELS` list and the runner `workflow_dispatch` model choice now include `qwen4-max`, `qwen4-35b-a3b`, `qwen3.8-flash`, `qwen3.7-max`, `qwen3.6-plus`, and `qwen3.6-flash` alongside `qwen3.7-plus` (still the default) and `qwen3.8-max`. `auto` stays off the picker because it does not support `tool_choice`.

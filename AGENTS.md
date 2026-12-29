@@ -52,6 +52,7 @@ The operator - assume technical and time-constrained.
 - Stay within any configured spend and rate limits.
 - Readable code over in-line comments.
 - Make extensive use of free CI minutes for running integration and e2e tests.
+- Avoid non-ASCII characters, except for translation purposes.
 
 ## Optimize for / avoid
 
