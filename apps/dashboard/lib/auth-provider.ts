@@ -16,10 +16,19 @@ function detectGateway(key: string, provider: string): GatewaySlug | '' {
     }
     return provider as GatewaySlug
   }
+  // Longest prefix wins. `sk-orca-` also starts with OpenRouter's `sk-or-`,
+  // so the first registry hit would file an OrcaRouter key as OpenRouter.
+  let best: GatewaySlug | '' = ''
+  let bestLen = 0
   for (const [name, def] of Object.entries(GATEWAY_REGISTRY)) {
-    if (def.prefixes.some(p => key.startsWith(p))) return name as GatewaySlug
+    for (const p of def.prefixes) {
+      if (p && key.startsWith(p) && p.length > bestLen) {
+        best = name as GatewaySlug
+        bestLen = p.length
+      }
+    }
   }
-  return ''
+  return best
 }
 
 export function normalizeAuthConfig(body: { key?: unknown; baseUrl?: unknown; provider?: unknown } = {}) {

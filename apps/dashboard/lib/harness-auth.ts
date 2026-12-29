@@ -55,6 +55,10 @@ function detectPiSecret(key: string): string {
   const k = key.trim()
   if (k.startsWith('sk-ant-oat')) return 'ANTHROPIC_OAUTH_TOKEN'
   if (k.startsWith('sk-ant')) return 'ANTHROPIC_API_KEY'
+  // `sk-orca-` is an OrcaRouter key, not OpenRouter (`sk-or-`) or OpenAI (`sk-`).
+  // pi cannot run on OrcaRouter; leave it on the Anthropic default rather than
+  // filing it under a harness secret it will never use.
+  if (k.startsWith('sk-orca-')) return 'ANTHROPIC_API_KEY'
   if (k.startsWith('sk-or')) return 'OPENROUTER_API_KEY'
   if (k.startsWith('sk-')) return 'OPENAI_API_KEY'
   return 'ANTHROPIC_API_KEY'

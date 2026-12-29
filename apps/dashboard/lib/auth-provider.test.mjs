@@ -79,6 +79,16 @@ test('routes OpenRouter keys to OPENROUTER_API_KEY by prefix', () => {
   assert.equal(config.baseUrl, '')
 })
 
+test('routes OrcaRouter keys to ORCAROUTER_API_KEY, not OpenRouter', () => {
+  // sk-orca- starts with OpenRouter's sk-or-; the longer prefix must win.
+  const config = normalizeAuthConfig({ key: 'sk-orca-abc123' })
+
+  assert.equal(config.secretName, 'ORCAROUTER_API_KEY')
+  assert.equal(config.method, 'orcarouter')
+  assert.equal(config.gateway, 'orcarouter')
+  assert.equal(config.baseUrl, '')
+})
+
 test('routes Surplus keys to SURPLUS_API_KEY by prefix', () => {
   const config = normalizeAuthConfig({ key: 'inf_abc123' })
 

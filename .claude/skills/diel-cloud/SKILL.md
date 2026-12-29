@@ -70,7 +70,7 @@ Goal: one real notification in their phone, fast. Do not configure a schedule fi
    gh repo view --json nameWithOwner -q .nameWithOwner   # must print THEIR repo
    ```
 
-2. **Auth a model** (if `init` skipped it). At least one is required. The choices per harness, in the order the workflow uses them, are in `harness-adapter/harnesses.json` (`credentials`) and the table in `docs/harnesses.md`. Fastest is `./diel-cloud auth --harness claude-code` (Claude Pro/Max, opens a browser), or `./diel-cloud auth --key <key>`, which detects the provider **from the key prefix**: `sk-ant-oat` (OAuth), `sk-or-` (OpenRouter), `bk_` (Bankr), `inf_` (Surplus), `xai-` (Grok); anything else lands in `ANTHROPIC_API_KEY`.
+2. **Auth a model** (if `init` skipped it). At least one is required. The choices per harness, in the order the workflow uses them, are in `harness-adapter/harnesses.json` (`credentials`) and the table in `docs/harnesses.md`. Fastest is `./diel-cloud auth --harness claude-code` (Claude Pro/Max, opens a browser), or `./diel-cloud auth --key <key>`, which detects the provider **from the key prefix**: `sk-ant-oat` (OAuth), `sk-orca-` (OrcaRouter), `sk-or-` (OpenRouter), `bk_` (Bankr), `inf_` (Surplus), `xai-` (Grok); anything else lands in `ANTHROPIC_API_KEY`.
 
    **UsePod, Venice, GLM and HivemindOS keys have no prefix** and are undetectable, so a bare `--key` files them as a plain Anthropic key and the run fails later with a confusing auth error. They must be named:
 
@@ -80,7 +80,7 @@ Goal: one real notification in their phone, fast. Do not configure a schedule fi
 
    `--dry-run` prints the resolved `method=... -> secret ...` without calling `gh` or `claude`; run it whenever the provider is in doubt.
 
-   **Don't assume they have a Claude subscription:** ten providers work, including OpenRouter, Grok, GLM, and crypto-settled gateways. See "Providers and harnesses".
+   **Don't assume they have a Claude subscription:** eleven providers work, including OpenRouter, OrcaRouter, Grok, GLM, and crypto-settled gateways. See "Providers and harnesses".
 3. **Wire one channel** (if `init` skipped it). Telegram is the fastest: `./diel-cloud init` asks for the @BotFather token and links the chat for them; by hand it is `./diel-cloud secrets set TELEGRAM_BOT_TOKEN --stdin` and `TELEGRAM_CHAT_ID`. Skip Discord/Slack/email for now; one channel is enough to prove it works.
 4. **Run one skill now.** Pick it with Mode 6 - ask what they want handled, propose one - then `./diel-cloud skills run <name>`. Wait for it, then `./diel-cloud runs logs <id>`. They should get a Telegram message.
 5. **Only then, schedule it.** `./diel-cloud skills enable <name>` and set a time (see Mode 2).
@@ -371,16 +371,17 @@ Two independent axes. Don't confuse them: the **gateway** decides which model an
 Set a secret and it's live. `diel-cloud.yml` ships `gateway: { provider: auto }`, which resolves at run time from whichever keys exist, in this priority order:
 
 ```
-claude → anthropic → openrouter → bankr → usepod → venice → surplus → grok → glm → hivemindos
+claude → anthropic → openrouter → orcarouter → bankr → usepod → venice → surplus → grok → glm → hivemindos
 ```
 
-`direct` is **not** a hop in that chain - it's the placeholder when *none* of the ten secrets is set. It requires nothing and configures nothing, so the run proceeds on whatever `ANTHROPIC_*` env happens to exist and otherwise fails at the first model call. "Resolved to `direct`" in a log means **no key was found**, not that a fallback worked.
+`direct` is **not** a hop in that chain - it's the placeholder when *none* of the eleven secrets is set. It requires nothing and configures nothing, so the run proceeds on whatever `ANTHROPIC_*` env happens to exist and otherwise fails at the first model call. "Resolved to `direct`" in a log means **no key was found**, not that a fallback worked.
 
 | Provider | Secret | Notes |
 |---|---|---|
 | Claude subscription | `CLAUDE_CODE_OAUTH_TOKEN` | One-click OAuth, included in Pro/Max |
 | Anthropic API | `ANTHROPIC_API_KEY` | Pay-as-you-go |
 | OpenRouter | `OPENROUTER_API_KEY` | `sk-or-…` · Anthropic-native passthrough, lowest-risk |
+| OrcaRouter | `ORCAROUTER_API_KEY` | `sk-orca-…` · Anthropic-native passthrough to `api.orcarouter.ai`. Create the key in the OrcaRouter console. Model overrides: `ORCAROUTER_MODEL`, or per tier `ORCAROUTER_MODEL_OPUS` / `ORCAROUTER_MODEL_SONNET` / `ORCAROUTER_MODEL_HAIKU` |
 | Bankr | `BANKR_LLM_KEY` | `bk_…` · discounted Opus |
 | UsePod | `USEPOD_TOKEN` | No prefix - pass `--provider usepod`. Token sits in the base URL, keep it secret |
 | Venice | `VENICE_API_KEY` | No prefix - pass `--provider venice`. Privacy-first, bridged via a sidecar |

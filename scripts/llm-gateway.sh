@@ -6,7 +6,7 @@
 # call in the same shell. Place at: scripts/llm-gateway.sh
 #
 # Inputs already present in the step environment:
-#   $GATEWAY                    auto | direct | bankr | openrouter | usepod | surplus | venice | grok | glm | hivemindos
+#   $GATEWAY                    auto | direct | bankr | openrouter | orcarouter | usepod | surplus | venice | grok | glm | hivemindos
 #                               (auto = resolve at run time from which secrets are set)
 #   $MODEL                      Diel Cloud's resolved model id (may be rewritten here)
 #   <PROVIDER> secret           the secret for the selected gateway (see below)
@@ -17,7 +17,7 @@
 #                               credit-billed endpoint holds against what a call asks for
 #
 # Two routing tiers:
-#   NATIVE (no proxy): bankr, openrouter, usepod, grok, glm  -> set base URL + auth, done.
+#   NATIVE (no proxy): bankr, openrouter, orcarouter, usepod, grok, glm  -> set base URL + auth, done.
 #   SIDECAR (wrapper): surplus, venice, hivemindos -> start claude-code-router on
 #                                                    127.0.0.1 to translate
 #                                                    Anthropic <-> OpenAI.
@@ -192,7 +192,7 @@ start_ccr_sidecar() {
 #
 #   claude     Claude Code subscription    (CLAUDE_CODE_OAUTH_TOKEN)
 #   anthropic  pay-as-you-go Anthropic API (ANTHROPIC_API_KEY)
-#   openrouter bankr usepod venice surplus  — gateway keys
+#   openrouter orcarouter bankr usepod venice surplus  — gateway keys
 #   hivemindos HivemindOS Models             (HIVEMINDOS_CREDIT_TOKEN)
 #
 # `claude` and `anthropic` are NATIVE direct-API tiers (handled by the case
@@ -202,6 +202,7 @@ dielcloud_present() {  # is the secret for provider $1 set?
     claude)     [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] ;;
     anthropic)  [ -n "${ANTHROPIC_API_KEY:-}" ] ;;
     openrouter) [ -n "${OPENROUTER_API_KEY:-}" ] ;;
+    orcarouter) [ -n "${ORCAROUTER_API_KEY:-}" ] ;;
     bankr)      [ -n "${BANKR_LLM_KEY:-}" ] ;;
     usepod)     [ -n "${USEPOD_TOKEN:-}" ] ;;
     venice)     [ -n "${VENICE_API_KEY:-}" ] ;;
@@ -215,7 +216,7 @@ dielcloud_present() {  # is the secret for provider $1 set?
 if [ -z "${GATEWAY:-}" ] || [ "${GATEWAY}" = "auto" ]; then
   # Ordered list of every provider whose secret is set (priority via GATEWAY_ORDER).
   DIELCLOUD_CANDIDATES=""
-  for provider in ${GATEWAY_ORDER:-claude anthropic openrouter bankr usepod venice surplus grok glm hivemindos}; do
+  for provider in ${GATEWAY_ORDER:-claude anthropic openrouter orcarouter bankr usepod venice surplus grok glm hivemindos}; do
     if dielcloud_present "$provider"; then DIELCLOUD_CANDIDATES="${DIELCLOUD_CANDIDATES:+$DIELCLOUD_CANDIDATES }$provider"; fi
   done
   [ -z "$DIELCLOUD_CANDIDATES" ] && DIELCLOUD_CANDIDATES="direct"
@@ -282,6 +283,29 @@ case "${GATEWAY:-direct}" in
     ANTHROPIC_CUSTOM_HEADERS="$(or_attr_lines)"
     export ANTHROPIC_CUSTOM_HEADERS
     gw_notice "Routing through OpenRouter (Anthropic-native) as ${MODEL}"
+    ;;
+
+  orcarouter)  # NATIVE — OrcaRouter's Anthropic surface (Claude Code → api.orcarouter.ai)
+    require_secret ORCAROUTER_API_KEY
+    # Claude Code appends /v1/messages, so the base URL is the bare host.
+    # The Anthropic SDK sends the key as x-api-key; OrcaRouter accepts that
+    # header on Anthropic-shape paths. Bearer (ANTHROPIC_AUTH_TOKEN) also works,
+    # but a leftover token from another arm would win over the API key.
+    export ANTHROPIC_BASE_URL="https://api.orcarouter.ai"
+    export ANTHROPIC_API_KEY="$ORCAROUTER_API_KEY"
+    unset ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_CUSTOM_HEADERS
+    # Catalog ids are vendor/model. Confirmed on GET /v1/models: opus and sonnet
+    # 5.5 are served; the newest haiku is 4.5 (there is no claude-haiku-5.5).
+    # Per-tier vars win over ORCAROUTER_MODEL, which pins every tier when set alone.
+    export ANTHROPIC_DEFAULT_OPUS_MODEL="${ORCAROUTER_MODEL_OPUS:-${ORCAROUTER_MODEL:-anthropic/claude-opus-5.5}}"
+    export ANTHROPIC_DEFAULT_SONNET_MODEL="${ORCAROUTER_MODEL_SONNET:-${ORCAROUTER_MODEL:-anthropic/claude-sonnet-5.5}}"
+    export ANTHROPIC_DEFAULT_HAIKU_MODEL="${ORCAROUTER_MODEL_HAIKU:-${ORCAROUTER_MODEL:-anthropic/claude-haiku-4.5}}"
+    case "${MODEL:-}" in
+      *opus*)  MODEL="$ANTHROPIC_DEFAULT_OPUS_MODEL" ;;
+      *haiku*) MODEL="$ANTHROPIC_DEFAULT_HAIKU_MODEL" ;;
+      *)       MODEL="$ANTHROPIC_DEFAULT_SONNET_MODEL" ;;
+    esac
+    gw_notice "Routing through OrcaRouter (Anthropic-native) as ${MODEL}"
     ;;
 
   usepod)  # NATIVE — token lives in the URL path; base URL IS a secret

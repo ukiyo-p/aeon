@@ -76,7 +76,8 @@ export async function exchangeCode(code: string, verifier: string, fetchImpl: ty
       `OpenRouter refused the code (HTTP ${res.status})${msg ? `: ${msg}` : ''}. Codes expire after 10 minutes; start again.`,
     )
   }
-  if (typeof body.key !== 'string' || !body.key.startsWith('sk-or-')) throw new Error('OpenRouter returned no key')
+  if (typeof body.key !== 'string' || !body.key.startsWith('sk-or-') || body.key.startsWith('sk-orca-'))
+    throw new Error('OpenRouter returned no key')
   return body.key
 }
 
