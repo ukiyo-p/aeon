@@ -131,12 +131,22 @@ export const DROID_MODELS = [{ id: 'default', label: 'Droid default' }]
 // qwen runs on a Qwen Token Plan key, so its ids are the bare Token Plan model
 // ids adapters/qwen.sh passes to `qwen -m` (resolve-harness.sh forwards the pick
 // on native-key). qwen3.7-plus first = the default (the model Qwen Code's own
-// Token Plan docs use); both ids are listed by the Token Plan /models endpoint.
-// Every id must also appear in the runner workflow's workflow_dispatch `model`
-// choice (scripts/tests/test_dashboard_model_choices.sh enforces it).
+// Token Plan docs use). The rest are the Qwen text/reasoning ids on the Token
+// Plan Personal and Team lists (qwen3.6-plus is Team only), which Qwen Code's
+// Token Plan modelProviders also prefill. `auto` stays off this picker: it does
+// not support tool_choice, and skills need tools. Image and audio ids are not
+// coding models. Every id must also appear in the runner workflow's
+// workflow_dispatch `model` choice (scripts/tests/test_dashboard_model_choices.sh
+// enforces it).
 export const QWEN_MODELS = [
   { id: 'qwen3.7-plus', label: 'Qwen3.7 Plus' },
+  { id: 'qwen4-max', label: 'Qwen4 Max' },
+  { id: 'qwen4-35b-a3b', label: 'Qwen4 35B A3B' },
   { id: 'qwen3.8-max', label: 'Qwen3.8 Max' },
+  { id: 'qwen3.8-flash', label: 'Qwen3.8 Flash' },
+  { id: 'qwen3.7-max', label: 'Qwen3.7 Max' },
+  { id: 'qwen3.6-plus', label: 'Qwen3.6 Plus' },
+  { id: 'qwen3.6-flash', label: 'Qwen3.6 Flash' },
 ]
 
 // cmd (Command Code) runs on a Command Code Studio API key, so its ids are the
