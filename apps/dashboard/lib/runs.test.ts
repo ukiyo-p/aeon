@@ -18,7 +18,7 @@ function run(id: number, event: string, name: string): GhRunListItem {
 
 function historyFetcher(history: GhRunListItem[]): { fetchPage: RunPageFetcher; asked: number[] } {
   const asked: number[] = [];
-  const fetchPage: RunPageFetcher = (limit) => {
+  const fetchPage: RunPageFetcher = limit => {
     asked.push(limit);
     return history.slice(0, limit);
   };
@@ -53,7 +53,7 @@ describe("listRuns", () => {
     const runs = listRuns(2, fetchPage);
 
     assert.deepEqual(
-      runs.map((item) => item.workflow),
+      runs.map(item => item.workflow),
       ["skill: heartbeat", "scheduler: cron"],
     );
   });
@@ -65,7 +65,7 @@ describe("listRuns", () => {
     const runs = listRuns(30, fetchPage);
 
     assert.deepEqual(
-      runs.map((item) => item.workflow),
+      runs.map(item => item.workflow),
       ["skill: digest"],
     );
     assert.deepEqual(asked, [100]);
