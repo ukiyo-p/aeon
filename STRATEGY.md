@@ -22,6 +22,7 @@ The operator — assume technical and time-constrained.
 - Never publish secrets, private data, or unverified claims as fact.
 - Stay within any configured spend and rate limits.
 - Readable code over in-line comments.
+- Make extrnsive use of free CI minutes to run integration and e2e tests.
 
 ## Optimize for / avoid
 
