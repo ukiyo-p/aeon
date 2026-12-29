@@ -1,0 +1,9 @@
+# The dashboard's CI job installs Node 24 (.github/workflows/ci-apps.yml, `dashboard`),
+# while the repo root pins Node 22 for the biome and webhook lanes. mise merges configs
+# from the current directory upwards, so `cd apps/dashboard && mise run build` builds on
+# the same Node the dashboard is built on in CI.
+#
+# The app's own package pins (typescript@6 here, against mcp-server's typescript@7) stay in
+# package.json: this repo has no npm workspaces on purpose, so nothing hoists or dedupes.
+[tools]
+node = "24"

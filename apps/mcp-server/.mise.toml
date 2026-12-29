@@ -1,0 +1,9 @@
+# The mcp-server's CI job installs Node 24 (.github/workflows/ci-apps.yml, `mcp-server`),
+# while the repo root pins Node 22 for the biome and webhook lanes. Working from this
+# directory, mise picks Node 24 up, so `mise run build` type-checks the server against the
+# same runtime CI uses.
+#
+# This app deliberately sits on typescript@7 while the dashboard sits on typescript@6; both
+# pins live in package.json, and there is no root workspace to reconcile them.
+[tools]
+node = "24"
