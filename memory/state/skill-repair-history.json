@@ -1,0 +1,8 @@
+{
+  "aeon-update": {
+    "last_repair_at": "2026-12-29T16:35:00Z",
+    "exit_code": "REPAIR_OK_FIXED",
+    "fix_pr": "https://github.com/ukiyo-p/aeon/pull/83",
+    "issue": "ISS-001"
+  }
+}

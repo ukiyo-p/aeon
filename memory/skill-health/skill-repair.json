@@ -1,0 +1,17 @@
+{
+  "skill": "skill-repair",
+  "last_analyzed": "2026-12-29T16:35:01Z",
+  "quality_score": 4,
+  "assessment": "Concise but concrete repair report with root cause, fix, PR/issue refs, and a verification plan; consistent with the recorded ISS-001 and run log.",
+  "flags": [],
+  "avg_score": 4,
+  "history": [
+    {
+      "date": "2026-12-29",
+      "score": 4,
+      "ts": "2026-12-29T16:35:01Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    }
+  ]
+}
