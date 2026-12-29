@@ -1,8 +1,8 @@
 {
   "skill": "auto-merge",
-  "last_analyzed": "2026-12-29T18:05:16Z",
+  "last_analyzed": "2026-12-29T18:14:43Z",
   "quality_score": 4,
-  "assessment": "Complete, internally consistent no-op merge sweep: 12 open ukiyo-p/ukiyo PRs individually verdict-ed, 0 qualified, totals and AUTO_MERGE_SKIP breakdown, state file and log updated, no notification per no-signal rule; PR numbers, authors, sizes, labels, CI checks and aeon's 0 open PRs verified against GitHub, all blocked on required CODEOWNER review.",
+  "assessment": "Clean no-op run with substantive per-PR verdicts, explicit skip reasons, and state/log updates - a completed gate check rather than an empty result.",
   "flags": [],
   "avg_score": 4,
   "history": [
@@ -31,6 +31,13 @@
       "date": "2026-12-29",
       "score": 4,
       "ts": "2026-12-29T18:05:16Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 4,
+      "ts": "2026-12-29T18:14:43Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }
