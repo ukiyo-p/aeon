@@ -72,6 +72,7 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
   stdout is `review:<reason>` or `skip:<reason>`. Exit `0` → review; exit `1` → skip with that reason; exit `2` → skip as `review-check-unavailable` and let the next run decide.
   The helper skips a bot PR (`[bot]` in the login, or `aeonframework`) only when its `<!-- aeon-model:X -->` marker equals this run's `$AEON_MODEL` (`skip:bot-same-model`). Unmarked / unknown-model bot PRs are reviewable (`review:bot-unknown-model`), as are bot PRs from a different model (`review:bot-different-model`). An empty or unset `$AEON_MODEL` cannot match a recorded model, so those PRs stay reviewable. A receipt written by an `auto` run names the model that run actually used. Human PRs are `review:human`.
   After the model check, the helper asks GitHub whether this account already posted a receipt-bearing review at the current `headRefOid` (`./scripts/dev-loop-review.sh reviewed`). A matching receipt → `skip:dup-SHA`. A new head SHA (new commits, rebase, or force-push) is reviewable again. Comment-only `updatedAt` changes do not reopen review. This applies to unknown-model PRs the same way as every other eligible PR: once reviewed at a commit, later runs skip until the code changes.
+  `skip:dup-SHA` still runs the thread cleanup in step 7. The current head is already reviewed, and an earlier inline finding may have been fixed by a later commit that this account has already reviewed.
 - a bot reviewer (`coderabbitai`, `copilot-pull-request-reviewer`, `claude`) posted a review in the last 30 min — skip to avoid piling on. Check via:
   ```bash
   gh api repos/owner/repo/pulls/NUMBER/reviews --jq '.[] | {user: .user.login, submitted_at}'
@@ -168,6 +169,26 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    through `submit` without the comments file. Keep all findings in the body
    and remove the claim that they were mirrored inline.
 
+7. **Close inline findings that are no longer blocking.** An unresolved review
+   thread still blocks merge when the base branch requires review-thread
+   resolution, including after the thread is outdated. A pr-rework push or an
+   operator commit can fix the code and leave that thread open. Do not decide
+   this by hand. After a successful submit, and also for `skip:dup-SHA`, run:
+   ```bash
+   ./scripts/pr-review-resolve.sh owner/repo#NUMBER <headRefOid>
+   ```
+   stdout starts with `resolved <n>`. Exit `0` means the lookup finished.
+   Exit `1` with `skip:no-current-receipt` means this head has no trusted
+   receipt yet, so leave every thread open. Exit `2` means the lookup or a
+   resolve call failed: log `resolve-unavailable` and let the next run retry.
+   The helper resolves only unresolved `[CRITICAL]` and `[ISSUE]` threads
+   opened by `ukiyo-runner-bot`, `ukiyo-runner-bot[bot]`,
+   `github-actions[bot]`, or `aeonframework`. It resolves every such thread
+   when the current-head receipt is `approve-ready`. Otherwise it resolves a
+   thread only when that thread is outdated and the current review no longer
+   cites its path. Human threads stay open. Do not resolve threads on any
+   other skip.
+
 ## Notify and log (REVIEW branch)
 
 The captured final output must include the same `**Verdict**` line and exact
@@ -191,6 +212,7 @@ Log to `memory/logs/${today}.md` under the shared `### pr-review` heading with a
 ### pr-review
 - **Mode**: review (per-PR deep review)
 - owner/repo#123 (SHA abc1234): [verdict] - N critical, M issues
+- Resolved threads: owner/repo#123 N
 - Skipped: owner/repo#124 (draft), owner/repo#125 (bot-reviewed-recently)
 ```
 
