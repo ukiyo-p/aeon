@@ -116,7 +116,7 @@ esac
 # Native Mistral auth would ignore the DeepSeek pick on vibe; resolve as OpenRouter.
 get() {
   local key="$1" skill="$2"
-  env -u MISTRAL_API_KEY -u COMMAND_CODE_API_KEY -u INPUT_HARNESS -u INPUT_MODEL -u HARNESS_MODEL \
+  env -u MISTRAL_API_KEY -u ORCAROUTER_API_KEY -u COMMAND_CODE_API_KEY -u INPUT_HARNESS -u INPUT_MODEL -u HARNESS_MODEL \
     bash "$RESOLVE" "$skill" 2>/dev/null | sed -n "s/^${key}=//p"
 }
 [ "$(get HARNESS pr-review)" = "cmd" ] \

@@ -23,14 +23,17 @@
 #   HARNESS_MODEL                 vars.HARNESS_MODEL, a repo-wide model override
 #   CODEX_AUTH / KIMI_AUTH / HERMES_AUTH / GROK_CREDENTIALS
 #   OPENAI_API_KEY / MOONSHOT_API_KEY / MISTRAL_API_KEY / XAI_API_KEY
+#   ORCAROUTER_API_KEY / ORCAROUTER_MODEL
 #   ANTHROPIC_API_KEY / ANTHROPIC_OAUTH_TOKEN / CLAUDE_CODE_OAUTH_TOKEN
 #                                 presence ONLY — never read for their value here,
-#                                 never echoed. They pick AUTH_MODE.
+#                                 never echoed. They pick AUTH_MODE. ORCAROUTER_MODEL
+#                                 is read only on the vibe OrcaRouter path.
 #
 # Outputs (stdout, one KEY=VALUE per line — append to $GITHUB_OUTPUT/$GITHUB_ENV,
 # or `eval` after review):
 #   HARNESS        claude | grok | codex | pi | vibe | kimi | fx | cursor | hermes | droid | qwen | cmd
-#   AUTH_MODE      native-oauth | native-key | openrouter | gateway (claude only:
+#   AUTH_MODE      native-oauth | native-key | openrouter | orcarouter (vibe only:
+#                  OrcaRouter's OpenAI-compatible endpoint) | gateway (claude only:
 #                  a key from the config's gateway: block, see below) | none
 #                  (cursor with no CURSOR_API_KEY: it has no fallback)
 #                  (droid with no FACTORY_API_KEY: same — no fallback)
@@ -116,7 +119,28 @@ case "$HARNESS" in
   # cmd (Command Code) runs only on COMMAND_CODE_API_KEY; no OpenRouter path, so
   # with no key it is labelled `none`, like cursor/droid/qwen.
   cmd)   if [ -n "${COMMAND_CODE_API_KEY:-}" ]; then AUTH_MODE="native-key"; else AUTH_MODE="none"; fi ;;
-  vibe)  if [ -n "${MISTRAL_API_KEY:-}" ]; then AUTH_MODE="native-key"; fi ;;
+  # vibe precedence, native first, OpenRouter last:
+  #   1. MISTRAL_API_KEY -> native-key (vibe's own Mistral provider).
+  #   2. gateway.provider: orcarouter -> orcarouter, even when the key is absent
+  #      (install fails closed). gateway.provider: openrouter -> openrouter,
+  #      even when ORCAROUTER_API_KEY is also set.
+  #   3. otherwise, under auto (or any other pin, which vibe cannot use),
+  #      ORCAROUTER_API_KEY -> orcarouter. This ranks ahead of OpenRouter so a
+  #      repo that set the key for vibe actually uses it. Claude's own cascade
+  #      still tries OpenRouter before OrcaRouter; that path is unchanged.
+  #   4. otherwise openrouter.
+  vibe)
+    if [ -n "${MISTRAL_API_KEY:-}" ]; then
+      AUTH_MODE="native-key"
+    else
+      GW_PROVIDER=$(grep -A1 '^gateway:' "$CFG" 2>/dev/null | grep 'provider:' | sed 's/.*provider:[[:space:]]*//' | sed "s/[\"' ]//g" || true)
+      [ -n "$GW_PROVIDER" ] || GW_PROVIDER="auto"
+      case "$GW_PROVIDER" in
+        orcarouter) AUTH_MODE="orcarouter" ;;
+        openrouter) AUTH_MODE="openrouter" ;;
+        *) if [ -n "${ORCAROUTER_API_KEY:-}" ]; then AUTH_MODE="orcarouter"; fi ;;
+      esac
+    fi ;;
   pi)    if [ -n "${ANTHROPIC_API_KEY:-}" ] || [ -n "${ANTHROPIC_OAUTH_TOKEN:-}" ] || [ -n "${OPENAI_API_KEY:-}" ]; then AUTH_MODE="native-key"; fi ;;
   # fx has no OpenRouter path at all (confirmed: no mention anywhere in its
   # docs/CONTRIBUTING.md — its only credential surfaces are Vercel AI Gateway
@@ -208,6 +232,20 @@ case "$HARNESS" in
 esac
 HM="${HARNESS_MODEL:-${REQ_MODEL:-$DEFAULT_HM}}"
 
+# vibe on OrcaRouter keeps a real model id (the staged config alias selects it).
+# ORCAROUTER_MODEL wins over the dispatch/skill/config/default pick. The vibe
+# default mistralai/mistral-medium-3-5 is not served by OrcaRouter (checked
+# against GET https://api.orcarouter.ai/v1/models), so that id is staged as
+# deepseek/deepseek-v4.1-flash, which the catalog does serve. An explicit
+# ORCAROUTER_MODEL is left as written. Claude tier variables do not map here.
+if [ "$HARNESS" = "vibe" ] && [ "$AUTH_MODE" = "orcarouter" ]; then
+  if [ -n "${ORCAROUTER_MODEL:-}" ]; then
+    HM="$ORCAROUTER_MODEL"
+  elif [ "$HM" = "mistralai/mistral-medium-3-5" ]; then
+    HM="deepseek/deepseek-v4.1-flash"
+  fi
+fi
+
 # The --model run-harness should pass, or empty for "the harness's own staged
 # config decides". Diel Cloud's model ids are always claude-*/grok-*, which mean nothing
 # to an OpenRouter-backed CLI, so they are NOT forwarded: passing one leaves the
@@ -221,6 +259,10 @@ if [ "$AUTH_MODE" = "openrouter" ]; then
     # vibe and kimi resolve a config ALIAS rather than a raw id, so passing
     # --model breaks them — their staged config decides.
   esac
+elif [ "$AUTH_MODE" = "orcarouter" ]; then
+  # vibe selects by the staged alias on this path too. Leave MODEL_ARG empty
+  # and keep HM: the native branch below would rewrite it to (native:orcarouter).
+  :
 else
   # Kimi/Vibe native accounts choose their own account default. Cursor and
   # Hermes Portal explicitly document model overrides, so preserve the

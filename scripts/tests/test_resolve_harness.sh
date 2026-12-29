@@ -185,6 +185,45 @@ mkfixture codex openai/gpt-6-sol
 mkfixture vibe openai/gpt-6-sol
 [ -z "$(get MODEL_ARG "" MISTRAL_API_KEY=xx)" ] \
   && pass "native vibe: still no --model" || bad "native vibe must not forward"
+
+# --- 4b. vibe OrcaRouter ----------------------------------------------------
+# Precedence: Mistral, then an explicit gateway pin, then ORCAROUTER_API_KEY,
+# then OpenRouter. The unserved vibe default is rewritten; an explicit pick and
+# ORCAROUTER_MODEL are kept. MODEL_ARG stays empty on every vibe path.
+VIBE_KEYS=(MISTRAL_API_KEY= ORCAROUTER_API_KEY= OPENROUTER_API_KEY= ORCAROUTER_MODEL=)
+mkfixture vibe
+[ "$(get AUTH_MODE "" "${VIBE_KEYS[@]}" ORCAROUTER_API_KEY=sk-orca-test)" = "orcarouter" ] \
+  && pass "vibe: ORCAROUTER_API_KEY alone -> orcarouter" || bad "vibe orcarouter auth (got '$(get AUTH_MODE "" "${VIBE_KEYS[@]}" ORCAROUTER_API_KEY=sk-orca-test)')"
+[ "$(get HARNESS_MODEL "" "${VIBE_KEYS[@]}" ORCAROUTER_API_KEY=sk-orca-test)" = "deepseek/deepseek-v4.1-flash" ] \
+  && pass "vibe/orcarouter: unserved default staged as DeepSeek V4.1 Flash" || bad "vibe orcarouter default model (got '$(get HARNESS_MODEL "" "${VIBE_KEYS[@]}" ORCAROUTER_API_KEY=sk-orca-test)')"
+[ -z "$(get MODEL_ARG "" "${VIBE_KEYS[@]}" ORCAROUTER_API_KEY=sk-orca-test)" ] \
+  && pass "vibe/orcarouter: still no --model" || bad "vibe orcarouter must not forward"
+[ "$(get AUTH_MODE "" "${VIBE_KEYS[@]}" ORCAROUTER_API_KEY=sk-orca-test OPENROUTER_API_KEY=sk-or-test)" = "orcarouter" ] \
+  && pass "vibe: OrcaRouter key beats OpenRouter when both are set" || bad "vibe orcarouter should beat openrouter"
+[ "$(get AUTH_MODE "" "${VIBE_KEYS[@]}" MISTRAL_API_KEY=xx ORCAROUTER_API_KEY=sk-orca-test)" = "native-key" ] \
+  && pass "vibe: Mistral key still beats OrcaRouter" || bad "vibe mistral should beat orcarouter"
+[ "$(get HARNESS_MODEL "" "${VIBE_KEYS[@]}" MISTRAL_API_KEY=xx ORCAROUTER_API_KEY=sk-orca-test)" = "(native:native-key)" ] \
+  && pass "vibe/native-key: model stays the account default" || bad "vibe native model label"
+[ "$(get AUTH_MODE "" "${VIBE_KEYS[@]}" OPENROUTER_API_KEY=sk-or-test)" = "openrouter" ] \
+  && pass "vibe: OpenRouter fallback unchanged" || bad "vibe openrouter fallback"
+[ "$(get HARNESS_MODEL "" "${VIBE_KEYS[@]}" OPENROUTER_API_KEY=sk-or-test)" = "mistralai/mistral-medium-3-5" ] \
+  && pass "vibe/openrouter: default model unchanged" || bad "vibe openrouter default model"
+[ "$(get HARNESS_MODEL "" "${VIBE_KEYS[@]}" ORCAROUTER_API_KEY=sk-orca-test ORCAROUTER_MODEL=openai/gpt-5-mini)" = "openai/gpt-5-mini" ] \
+  && pass "vibe/orcarouter: ORCAROUTER_MODEL wins over the default" || bad "vibe ORCAROUTER_MODEL override"
+mkfixture vibe deepseek/deepseek-v4.1-flash-1214
+[ "$(get HARNESS_MODEL "" "${VIBE_KEYS[@]}" ORCAROUTER_API_KEY=sk-orca-test)" = "deepseek/deepseek-v4.1-flash-1214" ] \
+  && pass "vibe/orcarouter: a served explicit pick is kept" || bad "vibe orcarouter explicit pick"
+{ echo "model: claude-sonnet-5-5"; echo "harness: vibe"; echo "gateway:"; echo "  provider: openrouter"; echo "skills:"; } > diel-cloud.yml
+[ "$(get AUTH_MODE "" "${VIBE_KEYS[@]}" ORCAROUTER_API_KEY=sk-orca-test OPENROUTER_API_KEY=sk-or-test)" = "openrouter" ] \
+  && pass "vibe: gateway.provider openrouter pins OpenRouter" || bad "vibe openrouter pin"
+{ echo "model: claude-sonnet-5-5"; echo "harness: vibe"; echo "gateway:"; echo "  provider: orcarouter"; echo "skills:"; } > diel-cloud.yml
+[ "$(get AUTH_MODE "" "${VIBE_KEYS[@]}")" = "orcarouter" ] \
+  && pass "vibe: gateway.provider orcarouter pins OrcaRouter without the key" || bad "vibe orcarouter pin"
+LINE=$(env "${VIBE_KEYS[@]}" ORCAROUTER_API_KEY=sk-orca-test bash "$R" "" 2>&1 >/dev/null | grep '^Harness:')
+case "$LINE" in
+  *"auth: orcarouter"*"deepseek/deepseek-v4.1-flash"*) pass "vibe/orcarouter log names the provider and the staged model" ;;
+  *) bad "vibe orcarouter log (got: $LINE)" ;;
+esac
 # A per-skill claude pin is skipped on a non-claude harness: the config's
 # codex pick applies (live: heartbeat pinned to claude-opus-5-5 on a test instance).
 { echo "model: openai/gpt-6-luna"; echo "harness: codex"; echo "skills:"

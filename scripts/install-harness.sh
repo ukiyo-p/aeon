@@ -20,7 +20,8 @@
 # Inputs (env):
 #   H            harness name (or $1)
 #   HM           harness model — the OpenRouter id baked into the staged config
-#   AUTH_MODE    native-oauth | native-key | openrouter   (from resolve-harness.sh)
+#   AUTH_MODE    native-oauth | native-key | openrouter | orcarouter (vibe)
+#                (from resolve-harness.sh)
 #   plus the provider credentials for that harness (see the cases below)
 #
 # Everything written lands in the runner's ephemeral $HOME and is never echoed.
@@ -135,6 +136,8 @@ clean_env() {
 #                  vibe→Mistral, pi→Anthropic/OpenAI from env).
 #   openrouter   — the shared OPENROUTER_API_KEY (the default; one key covers all
 #                  four). $HM is the OpenRouter model here.
+#   orcarouter   — vibe only. Stages ~/.vibe/config.toml at OrcaRouter's
+#                  OpenAI-compatible endpoint with ORCAROUTER_API_KEY.
 case "$H" in
   claude|"")
     # Installed by the workflow itself (pinned, npm-cached), no provider auth.
@@ -315,6 +318,36 @@ TOML
       # off the env key, no config. (The config below only exists because vibe
       # hard-fails WITHOUT a Mistral key.)
       echo "vibe: Mistral API key (default provider)"
+    elif [ "$AUTH_MODE" = "orcarouter" ]; then
+      # Same generic ProviderConfig as the OpenRouter path, pointed at
+      # OrcaRouter's OpenAI-compatible base. No OpenRouter attribution headers:
+      # those identify traffic to OpenRouter, not to this gateway.
+      need ORCAROUTER_API_KEY "the OrcaRouter key (sk-orca-…)"
+      VIBE_MODEL="$HM"
+      if [ -n "${ORCAROUTER_MODEL:-}" ]; then
+        VIBE_MODEL="$ORCAROUTER_MODEL"
+      elif [ "$VIBE_MODEL" = "mistralai/mistral-medium-3-5" ]; then
+        # OrcaRouter does not serve the vibe default. Keep this in step with
+        # the rewrite in scripts/resolve-harness.sh so a direct install call
+        # stages the same id the resolver reports.
+        VIBE_MODEL="deepseek/deepseek-v4.1-flash"
+      fi
+      mkdir -p "$HOME/.vibe"
+      cat > "$HOME/.vibe/config.toml" <<TOML
+active_model = "or-cheap"
+
+[[providers]]
+name = "orcarouter"
+api_base = "https://api.orcarouter.ai/v1"
+api_key_env_var = "ORCAROUTER_API_KEY"
+api_style = "openai"
+
+[[models]]
+name = "$VIBE_MODEL"
+provider = "orcarouter"
+alias = "or-cheap"
+TOML
+      echo "vibe: OrcaRouter"
     else
       # vibe's ProviderConfig is generic (api_base + api_key_env_var + api_style),
       # so point it at OpenRouter.

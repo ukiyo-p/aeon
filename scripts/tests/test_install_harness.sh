@@ -156,6 +156,40 @@ grep -q 'name = "deepseek/deepseek-v4.1-flash"' "$CFG" 2>/dev/null \
 run vibe AUTH_MODE=native-key
 [ ! -f "$H_DIR/.vibe/config.toml" ] \
   && pass "vibe/native-key: no config (Mistral is vibe's default)" || bad "vibe native-key wrote a config"
+# OrcaRouter: OpenAI-compatible endpoint, no OpenRouter attribution headers.
+# The unserved vibe default is replaced; ORCAROUTER_MODEL wins; a served pick stays.
+run vibe HM=mistralai/mistral-medium-3-5 AUTH_MODE=orcarouter ORCAROUTER_API_KEY=sk-orca-test
+CFG="$H_DIR/.vibe/config.toml"
+if [ -f "$CFG" ]; then
+  grep -q 'name = "orcarouter"' "$CFG" \
+    && grep -q 'api_base = "https://api.orcarouter.ai/v1"' "$CFG" \
+    && grep -q 'api_key_env_var = "ORCAROUTER_API_KEY"' "$CFG" \
+    && grep -q 'api_style = "openai"' "$CFG" \
+    && pass "vibe/orcarouter: provider block points at OrcaRouter" || bad "vibe orcarouter provider block"
+  grep -q 'name = "deepseek/deepseek-v4.1-flash"' "$CFG" \
+    && pass "vibe/orcarouter: unserved default staged as DeepSeek V4.1 Flash" || bad "vibe orcarouter default model"
+  grep -q 'openrouter' "$CFG" && bad "vibe/orcarouter config must not mention OpenRouter" \
+    || pass "vibe/orcarouter: no OpenRouter provider or attribution"
+  grep -q 'extra_headers' "$CFG" && bad "vibe/orcarouter must not carry OpenRouter headers" \
+    || pass "vibe/orcarouter: no extra_headers"
+else bad "vibe/orcarouter: no config written"; fi
+run vibe HM=deepseek/deepseek-v4.1-flash-1214 AUTH_MODE=orcarouter ORCAROUTER_API_KEY=sk-orca-test
+grep -q 'name = "deepseek/deepseek-v4.1-flash-1214"' "$H_DIR/.vibe/config.toml" \
+  && pass "vibe/orcarouter: a served explicit pick is kept" || bad "vibe orcarouter explicit pick"
+run vibe HM=deepseek/deepseek-v4.1-flash AUTH_MODE=orcarouter ORCAROUTER_API_KEY=sk-orca-test ORCAROUTER_MODEL=openai/gpt-5-mini
+grep -q 'name = "openai/gpt-5-mini"' "$H_DIR/.vibe/config.toml" \
+  && pass "vibe/orcarouter: ORCAROUTER_MODEL wins over the staged model" || bad "vibe orcarouter model override"
+if run vibe HM=deepseek/deepseek-v4.1-flash AUTH_MODE=orcarouter; then
+  bad "vibe/orcarouter with no ORCAROUTER_API_KEY should fail"
+else
+  grep -q "needs ORCAROUTER_API_KEY" "$H_DIR/out.txt" \
+    && pass "vibe/orcarouter: missing key fails closed" || bad "vibe orcarouter missing-key error"
+fi
+# Existing OpenRouter staging still writes the Mistral default and the headers path.
+run vibe HM=mistralai/mistral-medium-3-5 AUTH_MODE=openrouter OPENROUTER_API_KEY=sk-test
+grep -q 'name = "mistralai/mistral-medium-3-5"' "$H_DIR/.vibe/config.toml" \
+  && grep -q 'api_base = "https://openrouter.ai/api/v1"' "$H_DIR/.vibe/config.toml" \
+  && pass "vibe/openrouter: Mistral default still staged on OpenRouter" || bad "vibe openrouter default changed"
 
 # fx has no OpenRouter fallback (see resolve-harness.sh), so unlike every other
 # harness here there's no config-generation branch to test — just: does the

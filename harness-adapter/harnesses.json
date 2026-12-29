@@ -9,7 +9,7 @@
       "124": "timeout"
     }
   },
-  "generated": "2026-12-28T09:00:29Z",
+  "generated": "2026-12-29T17:12:12Z",
   "count": 12,
   "harnesses": [
     {
@@ -593,6 +593,15 @@
           "label": "Mistral API key",
           "get_url": "https://console.mistral.ai/api-keys",
           "aeon_cmd": "./diel-cloud auth --harness vibe --key <key>"
+        },
+        {
+          "secret": "ORCAROUTER_API_KEY",
+          "kind": "api_key",
+          "auth_mode": "orcarouter",
+          "label": "OrcaRouter key",
+          "prefix": "sk-orca-",
+          "get_url": "https://docs.orcarouter.ai/getting-started/get-api-key",
+          "aeon_cmd": "./diel-cloud secrets set ORCAROUTER_API_KEY --stdin"
         },
         {
           "secret": "OPENROUTER_API_KEY",

@@ -81,7 +81,7 @@ login locally, store the session as a repo secret, restore it on the runner):
 | `codex` | **ChatGPT** OAuth | `./diel-cloud auth --harness codex` (or dashboard **Connect ChatGPT**) → `CODEX_AUTH`. Or an OpenAI key: `--key sk-…` → `OPENAI_API_KEY` |
 | `kimi`  | **Moonshot** device login | `./diel-cloud auth --harness kimi` (or **Connect Kimi**) → `KIMI_AUTH`. Or `--key` → `MOONSHOT_API_KEY` |
 | `pi`    | provider API key | `./diel-cloud auth --harness pi --key <sk-ant-…\|sk-…>` → the matching `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` (auto-detected) |
-| `vibe`  | Mistral key | `./diel-cloud auth --harness vibe --key <key>` → `MISTRAL_API_KEY` (vibe's default provider) |
+| `vibe`  | Mistral key | `./diel-cloud auth --harness vibe --key <key>` → `MISTRAL_API_KEY` (vibe's default provider). Without that key, `ORCAROUTER_API_KEY` stages OrcaRouter (`https://api.orcarouter.ai/v1`); otherwise the shared `OPENROUTER_API_KEY` |
 | `fx`    | Vercel AI Gateway key (or `VERCEL_OIDC_TOKEN`) | `./diel-cloud auth --harness fx --key <key>` -> `AI_GATEWAY_API_KEY`. **No login flow and no OpenRouter fallback** - see below. |
 | `cursor` | Cursor API key | `./diel-cloud auth --harness cursor --key <key>` -> `CURSOR_API_KEY`; headless entry point is `agent -p --trust` because every CI run starts with a fresh home. `--force` remains write-mode only. |
 | `hermes` | Nous Portal OAuth | `./diel-cloud auth --harness hermes` → `HERMES_AUTH`; the adapter restores `~/.hermes/auth.json`. |
@@ -93,7 +93,25 @@ Which one runs is decided at dispatch by **which secret is set**, native first,
 OpenRouter last (`authSecretsForHarness` / the `HARNESS_AUTH` registry in
 `apps/dashboard/lib/harness-auth.ts`). On native auth pi, vibe and kimi use their **own
 default model**, and the OpenRouter model picker applies only when the run falls
-back to `OPENROUTER_API_KEY`. cursor, hermes, droid, qwen and cmd keep the picked
+back to `OPENROUTER_API_KEY`.
+
+**vibe and OrcaRouter.** With no `MISTRAL_API_KEY`, vibe runs on OrcaRouter when
+`ORCAROUTER_API_KEY` is set, ahead of OpenRouter. `scripts/resolve-harness.sh`
+reports `AUTH_MODE=orcarouter`, and `scripts/install-harness.sh` stages
+`~/.vibe/config.toml` with provider `orcarouter`, `api_base =
+"https://api.orcarouter.ai/v1"`, `api_key_env_var = "ORCAROUTER_API_KEY"`, and
+`api_style = "openai"`. `gateway.provider: orcarouter` pins that path and fails
+closed if the key is missing. `gateway.provider: openrouter` keeps vibe on
+OpenRouter even when the OrcaRouter key is set. Any other pin, including `auto`,
+uses the key order above. This order is vibe's own: Claude Code still tries
+OpenRouter before OrcaRouter. `ORCAROUTER_MODEL` wins over the staged model.
+The vibe default `mistralai/mistral-medium-3-5` is not on OrcaRouter, so that
+id is staged as `deepseek/deepseek-v4.1-flash`. A served pick, such as
+`deepseek/deepseek-v4.1-flash-1214`, is kept. Claude tier variables
+(`ORCAROUTER_MODEL_OPUS` and the rest) do not apply to vibe. An `sk-orca-` key
+is an OrcaRouter key, not an OpenRouter `sk-or-` key.
+
+cursor, hermes, droid, qwen and cmd keep the picked
 model (each documents model overrides). **codex** follows the pick too: on `CODEX_AUTH` or
 `OPENAI_API_KEY` an explicit OpenAI pick (config `model:`, per-skill, dispatch
 input or `vars.HARNESS_MODEL`) is forwarded as its bare id (`openai/gpt-6-luna`
@@ -124,7 +142,7 @@ or the local dashboard, and `./diel-cloud init`, walk you through the same list;
 | `kimi` | 1. `KIMI_AUTH` - Kimi (Moonshot) login (login capture; [get](https://www.kimi.com), `./diel-cloud auth --harness kimi`)<br>2. `MOONSHOT_API_KEY` - Moonshot API key (API key; [get](https://platform.moonshot.ai/console/api-keys), `./diel-cloud auth --harness kimi --key <sk-...>`)<br>3. `OPENROUTER_API_KEY` - OpenRouter key (one key covers most harnesses) (API key; [get](https://openrouter.ai/settings/keys), `./diel-cloud secrets set OPENROUTER_API_KEY --stdin`) | `moonshotai/kimi-k2.7-code` |
 | `pi` | 1. `ANTHROPIC_API_KEY` - Anthropic API key (API key; [get](https://console.anthropic.com/settings/keys), `./diel-cloud auth --harness pi --key <sk-ant-api...>`)<br>2. `ANTHROPIC_OAUTH_TOKEN` - Claude subscription token (login token; [get](https://claude.ai), `./diel-cloud auth --harness pi --key <sk-ant-oat...>`)<br>3. `OPENAI_API_KEY` - OpenAI API key (API key; [get](https://platform.openai.com/api-keys), `./diel-cloud auth --harness pi --key <sk-...>`)<br>4. `OPENROUTER_API_KEY` - OpenRouter key (one key covers most harnesses) (API key; [get](https://openrouter.ai/settings/keys), `./diel-cloud secrets set OPENROUTER_API_KEY --stdin`) | `deepseek/deepseek-v4.1-flash` |
 | `qwen` | 1. `QWEN_API_KEY` - Qwen Token Plan API key (API key; [get](https://modelstudio.console.alibabacloud.com/ap-southeast-1), `./diel-cloud auth --harness qwen --key <key>`) | `qwen3.7-plus` |
-| `vibe` | 1. `MISTRAL_API_KEY` - Mistral API key (API key; [get](https://console.mistral.ai/api-keys), `./diel-cloud auth --harness vibe --key <key>`)<br>2. `OPENROUTER_API_KEY` - OpenRouter key (one key covers most harnesses) (API key; [get](https://openrouter.ai/settings/keys), `./diel-cloud secrets set OPENROUTER_API_KEY --stdin`) | `mistralai/mistral-medium-3-5` |
+| `vibe` | 1. `MISTRAL_API_KEY` - Mistral API key (API key; [get](https://console.mistral.ai/api-keys), `./diel-cloud auth --harness vibe --key <key>`)<br>2. `ORCAROUTER_API_KEY` - OrcaRouter key (API key; [get](https://docs.orcarouter.ai/getting-started/get-api-key), `./diel-cloud secrets set ORCAROUTER_API_KEY --stdin`)<br>3. `OPENROUTER_API_KEY` - OpenRouter key (one key covers most harnesses) (API key; [get](https://openrouter.ai/settings/keys), `./diel-cloud secrets set OPENROUTER_API_KEY --stdin`) | `mistralai/mistral-medium-3-5` |
 
 Notes: `GROK_CREDENTIALS` needs `GH_GLOBAL` (or the optional `GH_SECRETS_PAT`) to save its
 rotating refresh token after each run (see Token accounting below) — in App mode `GH_GLOBAL`

@@ -52,7 +52,7 @@ REQUIRED='["id","label","cli","invoke","round_trip","token_usage","cost","read_o
 # token a CLI mints, e.g. claude setup-token), api_key, oidc. auth_mode: the
 # AUTH_MODE resolve-harness.sh reports when this credential is the one in use.
 CRED_KINDS='["oauth_capture","oauth_token","api_key","oidc"]'
-AUTH_MODES='["native-oauth","native-key","openrouter"]'
+AUTH_MODES='["native-oauth","native-key","orcarouter","openrouter"]'
 CRED_KEYS='["secret","kind","auth_mode","label","prefix","get_url","login_cmd","aeon_cmd","cred_paths","expires","refresh","aux_secrets"]'
 
 extract_block() {  # $1 = adapter file, $2 = block tag -> the enclosed JSON on stdout
