@@ -5,6 +5,8 @@
 .env
 .env.local
 .env.*.local
+# mise local overrides (.mise.toml is committed; a machine's own tweaks are not)
+.mise.local.toml
 
 # Claude Code local state - ignored, EXCEPT the shipped operator skill
 # (`.claude/skills/diel-cloud/` gives every fork the `/diel-cloud` setup skill; see docs/setup.md).

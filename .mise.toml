@@ -1,0 +1,64 @@
+# Diel Cloud local dev environment, managed by mise (https://mise.jdx.dev).
+#
+# Optional by design: every task below delegates to the root package.json script of the
+# same name, so `npm run bootstrap` and the rest keep working unchanged, and the command
+# text lives in exactly one place. CI does not use this file.
+#
+#   mise trust .                      # once per checkout, to load this file
+#   mise install                      # the pinned toolchain
+#   mise run bootstrap                # install every app in the order apps/cli needs
+#   eval "$(mise activate bash)"      # put the pinned tools on PATH
+#
+# Local overrides go in .mise.local.toml (gitignored, not committed); secrets stay in
+# .env, loaded by [env] below. Never put a token in this file - it is public.
+#
+# Tests: scripts/tests/test_mise_config.sh fails if a package.json script loses its task,
+# if a task stops delegating to its script, or if a pinned version stops matching a
+# node-version in .github/workflows/ci-apps.yml.
+
+[tools]
+# The root scripts are the biome/format lane and the webhook bundles, which run Node 22 in
+# CI. The dashboard and mcp-server lanes run Node 24 and pin it themselves in
+# apps/dashboard/.mise.toml and apps/mcp-server/.mise.toml - the apps stay standalone (no
+# npm workspaces here), so each keeps the toolchain its own CI job uses.
+#
+# Python is deliberately not pinned: scripts/*.py run on the host's python3 and no workflow
+# or manifest in this repo declares a version, so a pin here would assert a requirement
+# that CI does not actually check.
+node = "22"
+
+[env]
+# Non-secret local vars live in this file; anything sensitive goes in .env.
+_.file = ".env"
+
+[tasks.bootstrap]
+description = "Install every app's dependencies, in the order apps/cli borrows the dashboard's node_modules"
+run = "npm run bootstrap"
+
+[tasks.lint]
+description = "Lint the apps that have a lint script"
+run = "npm run lint"
+
+[tasks."lint:shell"]
+description = "Shellcheck every script in scripts/ and the workflows' inline shells"
+run = "npm run lint:shell"
+
+[tasks.typecheck]
+description = "Typecheck dashboard, cli and mcp-server"
+run = "npm run typecheck"
+
+[tasks.build]
+description = "Build the dashboard and the mcp-server"
+run = "npm run build"
+
+[tasks.test]
+description = "Run the dashboard and webhook test suites"
+run = "npm run test"
+
+[tasks.format]
+description = "Format the tree with the pinned biome"
+run = "npm run format"
+
+[tasks."format:check"]
+description = "Fail if the tree is not biome-formatted (this is what CI runs)"
+run = "npm run format:check"
