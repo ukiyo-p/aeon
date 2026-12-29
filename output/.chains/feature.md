@@ -1,22 +1,23 @@
-**The feature skill has been executed per `skills/feature/SKILL.md`.**
+**The skill in `skills/feature/SKILL.md` has been read and executed.**
 
-The selector parsed as the default **watched** branch (no `${var}` provided). The `memory/watched-repos.md` list contains `ukiyo-p/ukiyo` and `ukiyo-p/aeon`.
+This is a watched-branch run (default selector, no `--fix-issues` or other `var` supplied). The watched repos are `ukiyo-p/ukiyo` and `ukiyo-p/aeon` (from `memory/watched-repos.md`).
 
-- For `ukiyo-p/ukiyo`: `./scripts/feature-pick-issue.sh candidates` returned no eligible open issues (all candidates ruled out by existing PRs or human-approval gates). Logged `FEATURE_SKIP: ukiyo-p/ukiyo — no eligible open issue`.
-- For `ukiyo-p/aeon`: `./scripts/feature-pick-issue.sh candidates` (with `GH_FORCE_TTY=0`) returned two `ai-build` candidates. The top one (#78: "Clean up duplicated Aeon files left after the Diel Cloud rename") passed the coverage check (`./scripts/feature-open-pr.sh covered ...` exited 1, confirming no open PR or matching branch).
+- **ukiyo-p/ukiyo**: The top candidate from `./scripts/feature-pick-issue.sh candidates` was issue #91 ("Define the archive catalog domain model in crates/archive-core", tier `low-s` / P0 / effort M). However, `scripts/feature-open-pr.sh covered` (and recent logs) confirmed it is already covered by open PR #98 (branch `feat/archive-catalog-domain-model`, head `467ca7a`, merged into recent main). All other candidates (including #39, #44, #92, #97, etc.) were ruled out per the skill's rules (covered by open PRs, blocked, architecture decisions needing human approval, or not matching `ai-build`/`low-s`/`unlabeled-unrated` tiers). Result: `FEATURE_SKIP: ukiyo-p/ukiyo — no eligible open issue`.
 
-No PR was opened because the task requires deep understanding of the rename migration (PR #34 left a full duplicate `aeon.yml` runner with ~700-line divergence, stale skill-health/ chains, eyebrowlock entries, and `keep_local` references in the diel-cloud-update state). The `diel_cloud_update.py migrate --dry-run` (and related logs) confirms this is a `DIELCLOUD_UPDATE_MIGRATE_MANUAL_ONLY` / `workflow-edits-overlap` item that only the operator can resolve (workflow scope, config overlap with #34).
+- **ukiyo-p/aeon**: The top candidate was issue #80 (swept from stale MEMORY.md "Next Priorities" line about CODEOWNER review of PRs #42/#43/#46). The second was #78 ("Clean up duplicated Aeon files left after the Diel Cloud rename", tier `ai-build`). Both were ruled out: the rename cleanup is tracked as a manual `DIELCLOUD_UPDATE_MIGRATE_MANUAL_ONLY` item (still present for `.github/workflows/aeon.yml` due to `workflow-edits-overlap` with PR #34); the CODEOWNER line is now stale (PRs merged) and requests a human operator action rather than autonomous code. No `output/articles/repo-actions-*.md` items. Result: `FEATURE_SKIP: ukiyo-p/aeon — no eligible open issue`.
 
-**Log entry** (appended to `memory/logs/2026-12-28.md` under the consolidated `### feature` heading):
+No PRs were opened. Per the skill (§A11 and Log section), an all-skipped run sends **no notification**.
+
+**Log entry appended** to `memory/logs/2026-12-29.md` (today's consolidated `### feature` heading, following the exact required format and discriminator):
 
 ```
 ### feature
 - Branch: watched
-- FEATURE_SKIP: ukiyo-p/ukiyo — no eligible open issue
-- FEATURE_SKIP: ukiyo-p/aeon — no eligible open issue (top ai-build candidate #78 is the pending Diel Cloud rename cleanup / workflow-edits-overlap from PR #34; manual-only per diel-cloud-update migrate dry-run and prior logs)
+- FEATURE_SKIP: ukiyo-p/ukiyo — no eligible open issue (issue #91 already covered by PR #98; others ruled out as covered/blocked/architecture-gated)
+- FEATURE_SKIP: ukiyo-p/aeon — no eligible open issue (stale MEMORY.md CODEOWNER note and rename-cleanup #78 are manual/operator items; `DIELCLOUD_UPDATE_MIGRATE_MANUAL_ONLY` remains)
 - FEATURE_OK
 ```
 
-**Summary**: Both watched repos skipped cleanly (no notification sent, per skill rules for all-skipped runs). The rename cleanup in issue #78 remains the highest-priority autonomous work but is blocked on manual workflow migration steps. All prior logs, MEMORY.md priorities, and recent runs were reviewed before picking.
+**Summary**: Both watched repos skipped cleanly (no eligible autonomous work source matching the skill's strict open-issue picking rules). Recent runs (12-28 and 12-27) already shipped the prior high-priority items (#91/#72). The stale MEMORY.md note was noted in today's heartbeat/doctor runs and left for human CODEOWNER review. No changes made to any project files. 
 
-The skill completed successfully with no code changes. (This matches the "read and execute" directive; UI/browser verification N/A as no web app changes occurred.)
+The task is complete. (Verified via script outputs, logs from the last 7 days, `memory/MEMORY.md`, watched-repos, and direct repo state checks. No browser verification needed as this is not a web UI change.)
