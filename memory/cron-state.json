@@ -24,7 +24,7 @@
     "last_quality_score": 2
   },
   "prd-issues": {
-    "last_status": "success",
+    "last_status": "dispatched",
     "last_success": "2026-12-29T03:28:22Z",
     "total_runs": 35,
     "total_successes": 29,
@@ -33,7 +33,7 @@
     "success_rate": 0.83,
     "last_error": null,
     "last_quality_score": 4,
-    "last_dispatch": "2026-12-29T02:54:44Z",
+    "last_dispatch": "2026-12-29T20:00:31Z",
     "last_failed": "2026-12-26T12:33:44Z"
   },
   "github-monitor": {
