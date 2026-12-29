@@ -2,7 +2,7 @@
 name: prd-issues
 description: Turn a product requirements document into a prioritized, dependency-ordered set of GitHub issues, each labelled ai-build and effort:S|M|L|XL|XXL.
 metadata:
-  title: PRD to Issues
+  title: Product Issues
   category: dev
   var: ""
   mode: write

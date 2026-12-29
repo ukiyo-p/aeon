@@ -3,7 +3,7 @@ name: pr-review
 description: Review open PRs two ways - default is a per-PR deep review with severity-tagged findings, inline comments, and a verdict; --survey runs a risk-tiered triage digest of what's safe to merge first
 metadata:
   title: PR Review
-  category: basics
+  category: dev
   var: ""
   tags:
     - dev
