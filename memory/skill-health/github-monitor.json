@@ -1,10 +1,10 @@
 {
   "skill": "github-monitor",
-  "last_analyzed": "2026-12-28T19:59:59Z",
-  "quality_score": 3,
-  "assessment": "Completed a repo scan across two repos with per-source status and a triage queue of linked issues, but the output is only the concise notification digest (list truncated at '…and 9 more') with no per-item detail or substantive analysis.",
+  "last_analyzed": "2026-12-29T12:03:24Z",
+  "quality_score": 4,
+  "assessment": "Actionable combined GitHub digest with per-repo source status, concrete PR/issue links, idle times, and severity split; slightly truncated ('and 1 more') but verifiable and well-structured.",
   "flags": [],
-  "avg_score": 3,
+  "avg_score": 3.13,
   "history": [
     {
       "date": "2026-12-08",
@@ -50,6 +50,13 @@
       "date": "2026-12-28",
       "score": 3,
       "ts": "2026-12-28T19:59:59Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 4,
+      "ts": "2026-12-29T12:03:24Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }
