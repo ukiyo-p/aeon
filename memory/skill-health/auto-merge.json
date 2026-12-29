@@ -1,8 +1,8 @@
 {
   "skill": "auto-merge",
-  "last_analyzed": "2026-12-29T18:36:54Z",
+  "last_analyzed": "2026-12-29T18:51:40Z",
   "quality_score": 4,
-  "assessment": "Substantive, internally consistent live run with concrete per-PR skipping reasons (size cap, CODEOWNER-blocked mergeStateStatus), correct totals/verdict breakdown, state-file update, and a legitimate zero-merge outcome; no signal of fabricated data, though details can't be independently verified from the output alone.",
+  "assessment": "Detailed, structured auto-merge run applying safety policy to 12 PRs, enqueuing 3 within cap and transparently reporting skipped/size-capped PRs, with state and log updates; no notification by design.",
   "flags": [],
   "avg_score": 4,
   "history": [
@@ -45,6 +45,13 @@
       "date": "2026-12-29",
       "score": 4,
       "ts": "2026-12-29T18:36:54Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 4,
+      "ts": "2026-12-29T18:51:40Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }
