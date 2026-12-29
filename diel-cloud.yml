@@ -90,7 +90,7 @@ skills:
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" }
   prd-issues: { enabled: true, schedule: "0 20 * * *", var: "", harness: "qwen", model: "qwen3.8-max" }
   issue-sweeper: { enabled: true, schedule: "30 20 * * *", var: "" }
-  github-monitor: { enabled: true, schedule: "30 12 * * *", var: "" }
+  github-monitor: { enabled: true, schedule: "34 09 * * *", var: "" }
   github-trending: { enabled: false, schedule: "0 9 * * *", var: "" }
   token-movers: { enabled: false, schedule: "0 12 * * *", var: "" }
   onchain-monitor: { enabled: false, schedule: "0 12 * * *" }
@@ -135,11 +135,11 @@ skills:
   fetch-tweets: { enabled: false, schedule: "0 17 * * *", var: "" }
   reply-maker: { enabled: false, schedule: "0 17 * * *", var: "" }
   strategy-builder: { enabled: false, schedule: "workflow_dispatch", var: "" }
-  skill-health: { enabled: false, schedule: "0 18 * * *", var: "" }
-  diel-cloud-doctor: { enabled: true, schedule: "0 15 * * 1", var: "" }
-  self-improve: { enabled: false, schedule: "0 18 1/2 * *", var: "" }
+  skill-health: { enabled: true, schedule: "04 10 * * *", var: "" }
+  diel-cloud-doctor: { enabled: true, schedule: "06 11 * * 1", var: "" }
+  self-improve: { enabled: true, schedule: "08 11 1/2 * *", var: "" }
   action-converter: { enabled: false, schedule: "0 18 * * *" }
-  skill-repair: { enabled: false, schedule: "reactive", var: "" }
+  skill-repair: { enabled: true, schedule: "reactive", var: "" }
   fork-fleet: { enabled: false, schedule: "0 10 * * 1", var: "" }
   diel-cloud-update: { enabled: true, schedule: "0 12 * * 1", var: "" }
   spawn-instance: { enabled: false, schedule: "workflow_dispatch", var: "" }
@@ -176,7 +176,7 @@ skills:
   submit-hook: { enabled: false, schedule: "workflow_dispatch", var: "" }
   video-script: { enabled: false, schedule: "workflow_dispatch", var: "" }
   weekly-card: { enabled: false, schedule: "workflow_dispatch", var: "" }
-  heartbeat: { enabled: true, schedule: "10 12 * * *", var: "" }
+  heartbeat: { enabled: true, schedule: "12 12,16,20 * * *", var: "" }
 
 # Reactive triggers — event-driven skill dispatch based on cron-state.json conditions.
 # Skills with schedule: "reactive" are never cron-matched. Instead, the scheduler
