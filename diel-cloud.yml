@@ -195,9 +195,9 @@ skills:
 # Multiple triggers: trigger: [{ on: a, when: "..." }, { on: b, when: "..." }]
 # Any matching trigger fires the skill (OR logic).
 reactive:
-  # skill-repair:
-  #   trigger:
-  #     - { on: "*", when: "consecutive_failures >= 3" }
+  skill-repair:
+    trigger:
+      - { on: "*", when: "consecutive_failures >= 3" }
   # autoresearch:
   #   trigger:
   #     - { on: skill-health, when: "last_status = success" }
