@@ -1,8 +1,8 @@
 {
   "skill": "auto-merge",
-  "last_analyzed": "2026-12-27T21:15:19Z",
+  "last_analyzed": "2026-12-29T17:11:10Z",
   "quality_score": 4,
-  "assessment": "Accurate, verifiable merge report: PRs #53/#55/#56 merged on ukiyo-p/aeon with real squash SHAs and matching diff stats (verified live via GitHub API), though the notification omits the skipped-PR context that its log records.",
+  "assessment": "Clean, well-structured no-op report: enumerates repos, per-PR skip reasons (BLOCKED review gate, size cap on #100), totals, and state/log updates; verifiable and surfaces the systemic blocker.",
   "flags": [],
   "avg_score": 4,
   "history": [
@@ -10,6 +10,13 @@
       "date": "2026-12-27",
       "score": 4,
       "ts": "2026-12-27T21:15:19Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 4,
+      "ts": "2026-12-29T17:11:10Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }
