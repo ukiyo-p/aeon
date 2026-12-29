@@ -47,7 +47,7 @@ export const BUILTIN_SECRETS: Omit<Secret, 'isSet'>[] = [
     name: 'ORCAROUTER_API_KEY',
     group: 'Core',
     description:
-      'OrcaRouter API key (sk-orca-...) - routes Claude Code through api.orcarouter.ai (the orcarouter gateway). Create one in the OrcaRouter console under API Keys (docs.orcarouter.ai/getting-started/get-api-key). Optional repo variables: ORCAROUTER_MODEL, and per-tier ORCAROUTER_MODEL_OPUS / ORCAROUTER_MODEL_SONNET / ORCAROUTER_MODEL_HAIKU.',
+      'OrcaRouter API key (sk-orca-...) - routes Claude Code through api.orcarouter.ai (the orcarouter gateway), and runs the vibe harness on OrcaRouter\'s OpenAI-compatible endpoint https://api.orcarouter.ai/v1. Create one in the OrcaRouter console under API Keys (docs.orcarouter.ai/getting-started/get-api-key). Optional repo variables: ORCAROUTER_MODEL (vibe uses this id; Claude tier variables do not apply to vibe), and per-tier ORCAROUTER_MODEL_OPUS / ORCAROUTER_MODEL_SONNET / ORCAROUTER_MODEL_HAIKU for Claude.',
   },
   // Native harness auth - each run-harness harness can use its own provider.
   // OAuth captures are set by `diel-cloud auth --harness <h>` or the dashboard's

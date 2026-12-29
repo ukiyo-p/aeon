@@ -23,7 +23,8 @@ model: deepseek/deepseek-v4.1-flash
 #                       XAI_API_KEY. Bypasses the gateway (grok has its own auth).
 #   codex/pi/vibe/kimi - OpenAI Codex, Pi, Mistral Vibe, Moonshot Kimi. A single
 #                       OPENROUTER_API_KEY drives all four, or each can use its own
-#                       native auth (ChatGPT/Moonshot login, provider key).
+#                       native auth (ChatGPT/Moonshot login, provider key). vibe
+#                       also runs on ORCAROUTER_API_KEY when MISTRAL_API_KEY is unset.
 #   fx                - Vercel fx (AI_GATEWAY_API_KEY; no OpenRouter fallback).
 #   cursor            - Cursor CLI (CURSOR_API_KEY).
 #   hermes            - Nous Research Hermes Agent (HERMES_AUTH or OpenRouter).
@@ -49,7 +50,9 @@ harness: cmd
 # Or PIN one explicitly: direct | bankr | openrouter | orcarouter | usepod | venice | surplus | grok | glm |
 # hivemindos. orcarouter routes Claude Code at OrcaRouter's Anthropic surface
 # (https://api.orcarouter.ai) with ORCAROUTER_API_KEY (sk-orca-…, created in the
-# OrcaRouter console). Optional repo variables: ORCAROUTER_MODEL, and per-tier
+# OrcaRouter console). The same key runs vibe on https://api.orcarouter.ai/v1
+# when MISTRAL_API_KEY is unset. Optional repo variables: ORCAROUTER_MODEL
+# (vibe uses this id; the Claude tier variables do not), and per-tier
 # ORCAROUTER_MODEL_OPUS / ORCAROUTER_MODEL_SONNET / ORCAROUTER_MODEL_HAIKU.
 # hivemindos routes Claude Code at HivemindOS Models, an
 # OpenAI-compatible endpoint billed to a credit balance rather than to a provider

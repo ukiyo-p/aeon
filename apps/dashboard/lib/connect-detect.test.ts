@@ -93,6 +93,8 @@ describe("detectPaste: keys by prefix (from the manifest)", () => {
     ["sk-or-v1-abc", "codex", "OPENROUTER_API_KEY", "OpenRouter key"],
     // sk-orca- also starts with OpenRouter's sk-or-; the longer prefix wins.
     ["sk-orca-abc", "claude", "ORCAROUTER_API_KEY", "OrcaRouter key"],
+    // vibe can run on OrcaRouter; sk-orca- must not be filed as OpenRouter.
+    ["sk-orca-abc", "vibe", "ORCAROUTER_API_KEY", "OrcaRouter key"],
     ["sk-proj-abc", "codex", "OPENAI_API_KEY", "OpenAI API key"],
     ["sk-abc", "kimi", "MOONSHOT_API_KEY", "Moonshot API key"],
     ["xai-abc", "grok", "XAI_API_KEY", "xAI API key"],
@@ -148,7 +150,7 @@ describe("detectPaste: keys by prefix (from the manifest)", () => {
       providersForHarness("vibe")
         .map(p => p.secret)
         .sort(),
-      ["MISTRAL_API_KEY", "OPENROUTER_API_KEY"],
+      ["MISTRAL_API_KEY", "OPENROUTER_API_KEY", "ORCAROUTER_API_KEY"],
     );
     assert.ok(acceptsOpenRouter("claude") && acceptsOpenRouter("hermes"));
     assert.ok(

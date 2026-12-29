@@ -41,7 +41,7 @@ The first two are the direct-to-Anthropic options; the rest are gateways. Settin
 | `CLAUDE_CODE_OAUTH_TOKEN` | Run `claude setup-token` locally → paste the `sk-ant-oat01-…` (valid 1 year). Or press **Connect a model** in the dashboard (the hosted Diel Cloud dashboard at https://www.aeon.fun/connect, or the local `./diel-cloud`). Runs on your Pro/Max subscription, no per-token billing |
 | `ANTHROPIC_API_KEY` | console.anthropic.com - pay-as-you-go `sk-ant-…`. Also accepts any Anthropic-compatible key for a proxy |
 | `OPENROUTER_API_KEY` | openrouter.ai/keys - `sk-or-…` |
-| `ORCAROUTER_API_KEY` | OrcaRouter console, API Keys - `sk-orca-…` ([get an API key](https://docs.orcarouter.ai/getting-started/get-api-key)) |
+| `ORCAROUTER_API_KEY` | OrcaRouter console, API Keys - `sk-orca-…` ([get an API key](https://docs.orcarouter.ai/getting-started/get-api-key)). Also runs the vibe harness on `https://api.orcarouter.ai/v1` when `MISTRAL_API_KEY` is unset |
 | `BANKR_LLM_KEY` | bankr.bot/api-keys - `bk_…`, discounted Opus |
 | `USEPOD_TOKEN` | usepod.ai - token is embedded in the base URL, treat as secret |
 | `VENICE_API_KEY` | venice.ai/settings/api - routed through a local translator sidecar |

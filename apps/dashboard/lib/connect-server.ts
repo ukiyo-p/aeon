@@ -142,6 +142,7 @@ export async function saveConnection(
 export const FOUND_ENV_KEYS = [
   'ANTHROPIC_API_KEY',
   'OPENROUTER_API_KEY',
+  'ORCAROUTER_API_KEY',
   'OPENAI_API_KEY',
   'XAI_API_KEY',
   'MISTRAL_API_KEY',

@@ -103,7 +103,7 @@ const HARNESS_AUTH_SPECS = {
     apiKey: { secret: 'ANTHROPIC_API_KEY', detect: detectPiSecret, placeholder: 'sk-ant-… / sk-…' },
   },
   vibe: {
-    authSecrets: ['MISTRAL_API_KEY', 'OPENROUTER_API_KEY'],
+    authSecrets: ['MISTRAL_API_KEY', 'ORCAROUTER_API_KEY', 'OPENROUTER_API_KEY'],
     apiKey: { secret: 'MISTRAL_API_KEY', placeholder: 'Mistral API key' },
   },
   // fx has no OpenRouter fallback — unlike every entry above, it's not appended

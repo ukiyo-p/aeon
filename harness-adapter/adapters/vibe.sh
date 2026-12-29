@@ -39,6 +39,7 @@
 #   "default_model": "mistralai/mistral-medium-3-5",
 #   "credentials": [
 #     { "secret": "MISTRAL_API_KEY", "kind": "api_key", "auth_mode": "native-key", "label": "Mistral API key", "get_url": "https://console.mistral.ai/api-keys", "aeon_cmd": "./diel-cloud auth --harness vibe --key <key>" },
+#     { "secret": "ORCAROUTER_API_KEY", "kind": "api_key", "auth_mode": "orcarouter", "label": "OrcaRouter key", "prefix": "sk-orca-", "get_url": "https://docs.orcarouter.ai/getting-started/get-api-key", "aeon_cmd": "./diel-cloud secrets set ORCAROUTER_API_KEY --stdin" },
 #     { "secret": "OPENROUTER_API_KEY", "kind": "api_key", "auth_mode": "openrouter", "label": "OpenRouter key (one key covers most harnesses)", "prefix": "sk-or-", "get_url": "https://openrouter.ai/settings/keys", "aeon_cmd": "./diel-cloud secrets set OPENROUTER_API_KEY --stdin" }
 #   ],
 #   "native_control_path": "run-harness"

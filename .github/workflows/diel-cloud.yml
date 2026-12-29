@@ -449,6 +449,10 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           MOONSHOT_API_KEY: ${{ secrets.MOONSHOT_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          # vibe ranks OrcaRouter ahead of OpenRouter when this key is set and
+          # MISTRAL_API_KEY is not. ORCAROUTER_MODEL, when set, is the staged id.
+          ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
+          ORCAROUTER_MODEL: ${{ vars.ORCAROUTER_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_OAUTH_TOKEN: ${{ secrets.ANTHROPIC_OAUTH_TOKEN }}
           # claude's auth label: the Claude subscription token is the gateway's
@@ -519,6 +523,8 @@ jobs:
           # into the harness's config (provider keys). Everything lands in the
           # runner's ephemeral $HOME and is never echoed.
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
+          ORCAROUTER_MODEL: ${{ vars.ORCAROUTER_MODEL }}
           CODEX_AUTH: ${{ secrets.CODEX_AUTH }}
           KIMI_AUTH: ${{ secrets.KIMI_AUTH }}
           HERMES_AUTH: ${{ secrets.HERMES_AUTH }}
