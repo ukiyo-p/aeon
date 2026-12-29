@@ -88,8 +88,8 @@ RECEIPTS='[.[] | select(.user.login == $actor and .commit_id == $sha) | .body //
 # the same fallback scripts/state_store.sh trusts. A GitHub App installation
 # token cannot read /user either, but it does not review as github-actions[bot]:
 # it reviews as "<app-slug>[bot]". Guessing there counts nobody's receipts, so
-# `reviewed` answers 0 for a commit this account already receipted — pr-review
-# re-reviews it — and `verify` cannot find the receipt it was asked to read, so
+# `reviewed` answers 0 for a commit this account already receipted - pr-review
+# re-reviews it - and `verify` cannot find the receipt it was asked to read, so
 # the dev-loop gate rejects a review it just submitted. `gh auth status` answers
 # the same question without /user and names an App bot correctly; a plain
 # Actions token still resolves to github-actions[bot] through it. Any other

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vibe adapter — Mistral Vibe (vibe) behind the Claude Code contract.
+# vibe adapter - Mistral Vibe (vibe) behind the Claude Code contract.
 #
 # vibe quirks this adapter absorbs:
 #   * `vibe --prompt-file <path> --output json` prints a JSON ARRAY of all session
@@ -63,17 +63,17 @@ ARGS+=(--trust)
 # `Unknown model: <id>. Available: ...` on anything it does not recognise, and an
 # alias never contains a `/` while every aeon model id does. install-harness.sh
 # stages the config's [[models]] `name` from that same $HM, so dropping a raw id
-# loses nothing — the staged config already selects it. resolve-harness.sh
+# loses nothing - the staged config already selects it. resolve-harness.sh
 # deliberately forwards no --model for vibe, so this branch only fires on a
 # direct `run-harness vibe --model <raw id>` call.
 if [ -n "${RH_MODEL:-}" ] && [ "${RH_MODEL}" != "default" ]; then
   case "$RH_MODEL" in
-    */*) echo "warning: vibe selects models by config alias, not provider id — not forwarding '$RH_MODEL'; the staged ~/.vibe/config.toml decides" >&2 ;;
+    */*) echo "warning: vibe selects models by config alias, not provider id - not forwarding '$RH_MODEL'; the staged ~/.vibe/config.toml decides" >&2 ;;
     *)   ARGS+=(--model "$RH_MODEL") ;;
   esac
 fi
 # --auto-approve in BOTH modes. It means "approve all tool calls without
-# prompting" — withholding it headless does not restrict writes, it strands
+# prompting" - withholding it headless does not restrict writes, it strands
 # EVERY tool call (read and web included) on a prompt nobody answers. Measured on
 # a real Diel Cloud runner: vibe ended github-trending with "network access is blocked
 # in this environment" and committed a FABRICATED slate of invented repos, which
@@ -90,7 +90,7 @@ ARGS+=(--auto-approve)
 # session id. The dir is created by vibe itself. Measured on 3.2.3: usage =
 # {input_tokens, output_tokens, cached_input_tokens, total_tokens} propagated
 # from the upstream response, and "usage": null on a run that failed before any
-# model call. Reusing one dir across invocations is fine — the schema retry
+# model call. Reusing one dir across invocations is fine - the schema retry
 # below simply overwrites it, matching the run it reports on.
 VIBE_EXPORT="$RH_TMPDIR/vibe-export"
 ARGS+=(--output-dir "$VIBE_EXPORT")
@@ -98,7 +98,7 @@ ARGS+=(--output-dir "$VIBE_EXPORT")
 # append + base + schema suffix) can run to hundreds of KB and argv has a hard
 # size limit; verified on 3.2.3 with a 200 KB prompt, alongside --output json
 # --trust --auto-approve --output-dir. A FIXED path because run_once is called
-# twice on the schema-retry path with different text — rewriting the same file
+# twice on the schema-retry path with different text - rewriting the same file
 # per call is correct and keeps the flag on an ARGS line, where
 # harness_cli_smoke.sh's flag scrape can still check it against --help.
 VIBE_PROMPT_FILE="$RH_TMPDIR/vibe-prompt.txt"
@@ -176,7 +176,7 @@ fi
 if [ -n "${RH_JSON_SCHEMA:-}" ]; then
   RESULT="$(schema_extract_json "$RESULT")"
   if ! schema_validate "$RH_JSON_SCHEMA" "$RESULT"; then
-    echo "structured output failed validation — retrying once" >&2
+    echo "structured output failed validation - retrying once" >&2
     run_once "${PROMPT}$(schema_retry_suffix)" || true
     RESULT="$(schema_extract_json "$RESULT")"
     if ! schema_validate "$RH_JSON_SCHEMA" "$RESULT"; then
@@ -191,7 +191,7 @@ fi
 # --max-price but does not emit it there). cost_usd is a real measurement only
 # when the model config prices the model: measured on 3.2.3, a config that omits
 # input_price/output_price gets them DEFAULTED TO 0.0 (not null), so cost_usd
-# comes back 0.0 — which is what aeon's staged OpenRouter config produces. A 0
+# comes back 0.0 - which is what aeon's staged OpenRouter config produces. A 0
 # there means "unpriced", not "free", so it is dropped rather than published as
 # $0.00; that is why the manifest keeps "cost": false. A priced config does
 # report a float (measured 0.0000128 at 0.4/1.2), and that is forwarded.
@@ -216,7 +216,7 @@ if [ "${EUSED:-0}" = 1 ]; then
   VIN="$EIN"; VOUT="$EOUT"; VCR="$ECR"
 else
   # No export.json, or its usage is null (measured: a run that failed before any
-  # model call writes the file with "usage": null). Keep the pre-3.x behaviour —
+  # model call writes the file with "usage": null). Keep the pre-3.x behaviour -
   # probe the array in case a build ever emits counts there, else fall back to a
   # transparent char/4 ESTIMATE of the assembled input (BASE) and the result,
   # rather than reporting a misleading 0/0/0.
@@ -225,7 +225,7 @@ else
   VOUT=$(jq -r '[.[] | (.usage.output_tokens // .usage.completion_tokens // .output_tokens // empty)] | add // 0' "$RH_TMPDIR/vibe-out.json" 2>/dev/null || echo 0)
   if [ "${VIN:-0}" = "0" ] && [ "${VOUT:-0}" = "0" ]; then
     VIN=$(( ${#BASE} / 4 )); VOUT=$(( ${#RESULT} / 4 ))
-    echo "note: vibe reported no token usage — reporting a char/4 estimate (in~$VIN out~$VOUT)" >&2
+    echo "note: vibe reported no token usage - reporting a char/4 estimate (in~$VIN out~$VOUT)" >&2
   fi
 fi
 # Fixed-point, not jq's number printing: jq 1.7 renders a cost like 0.0000128 as
@@ -233,7 +233,7 @@ fi
 # pi.sh's pi_cost_fmt exists for).
 [ -n "$VCOST" ] && VCOST=$(awk -v c="$VCOST" 'BEGIN { s = sprintf("%.10f", c); sub(/0+$/, "", s); sub(/\.$/, "", s); print s }')
 # MODEL: export.json's config.active_model is the vibe config ALIAS (e.g.
-# "or-cheap"), never a provider id — emitting it raw is noise to
+# "or-cheap"), never a provider id - emitting it raw is noise to
 # effective-model.sh. install-harness.sh stages the requested model into
 # config.toml's [[models]] as `name` with that alias on `alias`, so mapping
 # active_model through [[models]] (alias -> name) yields the id that actually

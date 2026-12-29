@@ -9,7 +9,7 @@
 # the mint gate + SHA-pinned uses + inputs, the app-check bind, a regression
 # guard against secrets.* in any step-level if:, the resolver chain, the consumer
 # swaps, the deliberate GH_GLOBAL survivors (secrets-writeback step + ALL_SECRETS
-# blob — the App secrets must NEVER appear there), the classic-PAT escape hatch
+# blob - the App secrets must NEVER appear there), the classic-PAT escape hatch
 # position inside the Run body, the shadow unset mirror, and the push-error
 # redaction of AEON_GH_TOKEN. aeon.yml runs scripts/run-skill.sh; diel-cloud.yml
 # keeps that body inline. Extracts steps with python3+PyYAML; SKIPs when unavailable.

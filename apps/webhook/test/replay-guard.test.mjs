@@ -1,7 +1,7 @@
-// Tests for the replay guard in ../src/worker.js — imports the REAL module
+// Tests for the replay guard in ../src/worker.js - imports the REAL module
 // (not a hand-copied approximation) and drives it against a stubbed KV binding
 // + stubbed global `fetch` (Request/Response/Headers are real, native Node
-// classes — same Fetch API surface the Workers runtime implements).
+// classes - same Fetch API surface the Workers runtime implements).
 // Run: npm test  (or: node test/replay-guard.test.mjs)
 import assert from "node:assert/strict";
 import { register } from "node:module";

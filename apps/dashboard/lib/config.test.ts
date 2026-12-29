@@ -432,7 +432,7 @@ describe("upsertSkillInConfig", () => {
 // matches a DOUBLE-QUOTED cron:
 //     [[ "$INLINE" =~ schedule:\ *\"([^\"]+)\" ]]
 // An unquoted `schedule: 0 12 * * *` is valid YAML but invisible to it, and the
-// empty-schedule guard then skips the skill — it silently never fires. Any
+// empty-schedule guard then skips the skill - it silently never fires. Any
 // function that writes a schedule must emit the quoted form.
 
 describe("generated entries are readable by the scheduler", () => {

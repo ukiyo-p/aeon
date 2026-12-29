@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Diel Cloud notify — committed source of truth for the ./notify command.
+# Diel Cloud notify - committed source of truth for the ./notify command.
 # The workflow copies this to ./notify before each run (was a heredoc inline).
 #
 # Phase 2 (#912): this is now a QUEUE-WRITER ONLY. It never reads a channel token
@@ -7,12 +7,12 @@
 # $DIELCLOUD_PENDING_DIR/notify-queue/<TS>.json; the post-run "Send pending notifications"
 # workflow step owns the tokens and does the actual send via scripts/notify-deliver.sh.
 # Moving delivery post-run keeps TELEGRAM_*/DISCORD_*/SLACK_*/BUZZ_*/NOTIFY_EMAIL_*
-# out of the process env the skill runs in — a skill can ask for a message but can
+# out of the process env the skill runs in - a skill can ask for a message but can
 # never read the credential that sends it.
 #
 # Usage (backward compatible):
-#   ./notify "message"                         — inline arg (short, multi-line OK)
-#   ./notify -f path/to/file.md                — read body from file (any length)
+#   ./notify "message"                         - inline arg (short, multi-line OK)
+#   ./notify -f path/to/file.md                - read body from file (any length)
 #   ./notify -f - <<'EOF' ... EOF              - read body from stdin (any length)
 # New structured form (all optional, compose freely):
 #   ./notify --title "Token Report" --severity warn -f body.md --link https://...
@@ -75,7 +75,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# Context marker — baked into the visible body so the poller can recover which
+# Context marker - baked into the visible body so the poller can recover which
 # skill/intent a force_reply answer belongs to (Telegram carries it back in
 # reply_to_message.text). See scripts/telegram-route.sh `reply` mode.
 if [ -n "$CONTEXT" ]; then
@@ -93,7 +93,7 @@ TITLE=${TITLE//"$_EMDASH"/-}; TITLE=${TITLE//"$_ENDASH"/-}
 SEVERITY=$(printf '%s' "$SEVERITY" | tr '[:upper:]' '[:lower:]')
 case "$SEVERITY" in info|success|warn|critical) ;; *) SEVERITY="info" ;; esac
 
-# Severity gate — skip anything below NOTIFY_MIN_SEVERITY (info<warn<critical; success~info)
+# Severity gate - skip anything below NOTIFY_MIN_SEVERITY (info<warn<critical; success~info)
 rank() { case "$1" in critical) echo 2 ;; warn) echo 1 ;; *) echo 0 ;; esac; }
 if [ -n "${NOTIFY_MIN_SEVERITY:-}" ]; then
   if [ "$(rank "$SEVERITY")" -lt "$(rank "$(printf '%s' "$NOTIFY_MIN_SEVERITY" | tr '[:upper:]' '[:lower:]')")" ]; then
@@ -102,7 +102,7 @@ if [ -n "${NOTIFY_MIN_SEVERITY:-}" ]; then
   fi
 fi
 
-# Snooze / mute gate — a skill that fires alerts passes --mute-key "skill:arg";
+# Snooze / mute gate - a skill that fires alerts passes --mute-key "skill:arg";
 # button taps write memory/mutes.log ("skill:arg") and memory/snoozes.log
 # ("skill:arg:until_epoch") via scripts/telegram-route.sh. Skip the send when the
 # key is muted, or snoozed with an "until" still in the future.
@@ -155,7 +155,7 @@ fi
 PENDING_DIR="${DIELCLOUD_PENDING_DIR:-${AEON_PENDING_DIR:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/diel-cloud-pending}}"
 mkdir -p "$PENDING_DIR" 2>/dev/null || true
 
-# Dedup within this run — same rendered message never queued twice
+# Dedup within this run - same rendered message never queued twice
 _sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; }
 HASH=$(printf '%s' "$TITLE|$SEVERITY|$MSG" | _sha | awk '{print $1}')
 HASH_FILE="$PENDING_DIR/notify-sent-hashes"
@@ -187,11 +187,11 @@ fi
 # latest output; in instant mode the Worker sends it as an ephemeral reply only
 # the tapper sees, so a long report never floods a shared chat. Skipped when there's no skill context, when the name is
 # too long for callback_data's 64-byte budget, or on a force_reply prompt (Telegram
-# forbids inline buttons + force_reply on one message — the deliberate ask wins).
+# forbids inline buttons + force_reply on one message - the deliberate ask wins).
 #
 # Interactive controls only do anything if the inbound Messages workflow
 # (.github/workflows/messages.yml) is running to receive the tap/reply. If the
-# operator DISABLED it, every tap is dead, so we must not attach controls — a button
+# operator DISABLED it, every tap is dead, so we must not attach controls - a button
 # that silently does nothing (or, in a shared chat, invites a stranger to tap it) is
 # worse than none. We resolve the workflow state (best-effort, cached once per run)
 # and drop interactive markup only when it is DEFINITIVELY disabled:
@@ -241,7 +241,7 @@ if [ -n "$FORCE_REPLY" ] && [ "$INBOUND_OK" = true ]; then
   REPLY_MARKUP=$(jq -n --arg p "$PLACEHOLDER" \
     '{force_reply:true} + (if $p != "" then {input_field_placeholder:$p} else {} end)')
 elif [ -n "$FORCE_REPLY" ]; then
-  echo "notify: inbound Messages workflow disabled — force-reply prompt sent as plain text (no reply routing)" >&2
+  echo "notify: inbound Messages workflow disabled - force-reply prompt sent as plain text (no reply routing)" >&2
 elif [ "$INBOUND_OK" = true ]; then
   # inline_keyboard = optional skill --buttons rows, then the global quick-action row.
   KB="[]"
@@ -253,7 +253,7 @@ elif [ "$INBOUND_OK" = true ]; then
       # Valid JSON was not enough: Telegram's inline_keyboard is an array of ROWS,
       # each row an array of button objects. A flat array of buttons (or any other
       # shape) produced a keyboard sendMessage rejects with 400, and the plaintext
-      # fallback re-sends the same markup — so the whole alert was lost rather than
+      # fallback re-sends the same markup - so the whole alert was lost rather than
       # arriving without its buttons. Drop the keyboard, keep the message.
     elif ! printf '%s' "$KB" | jq -e '
       type == "array"
@@ -263,7 +263,7 @@ elif [ "$INBOUND_OK" = true ]; then
     else
       # Telegram rejects the whole sendMessage (400) when one button's
       # callback_data exceeds its 64-byte limit. The global row below is bounded
-      # by the SKILL_NAME length check, a skill's own buttons are not — so drop
+      # by the SKILL_NAME length check, a skill's own buttons are not - so drop
       # the offending rows (each row is one visual line; a half-row reads as a
       # bug) and keep the alert with the buttons that do fit.
       _kb_kept=$(printf '%s' "$KB" | jq -c \
@@ -283,7 +283,7 @@ elif [ "$INBOUND_OK" = true ]; then
     REPLY_MARKUP=$(jq -n --argjson kb "$KB" '{inline_keyboard:$kb}')
   fi
 elif [ -n "$BUTTONS_JSON" ]; then
-  echo "notify: inbound Messages workflow disabled — suppressing inline buttons (set TELEGRAM_FORCE_BUTTONS=1 to keep them)" >&2
+  echo "notify: inbound Messages workflow disabled - suppressing inline buttons (set TELEGRAM_FORCE_BUTTONS=1 to keep them)" >&2
 fi
 
 # --- write ONE structured payload to the queue ------------------------------
@@ -293,7 +293,7 @@ fi
 # match the prior degrade rather than aborting the skill on `set -e`.
 QUEUE_DIR="$PENDING_DIR/notify-queue"
 if ! mkdir -p "$QUEUE_DIR" 2>/dev/null; then
-  echo "notify: notify-queue unwritable (read-only FS) — message not queued" >&2
+  echo "notify: notify-queue unwritable (read-only FS) - message not queued" >&2
 else
   TS=$(date -u +%s)
   QUEUE_FILE="$QUEUE_DIR/${TS}-$$-${RANDOM}.json"
@@ -311,11 +311,11 @@ else
   fi
 fi
 
-# json-render channel — save raw message for post-run feed conversion. Non-fatal:
+# json-render channel - save raw message for post-run feed conversion. Non-fatal:
 # on a read-only-FS harness this write can't land and must not abort the run. This
 # is the public status-feed digest, separate from the delivery queue above.
 if [ "${JSONRENDER_ENABLED:-false}" = "true" ] && [ -n "${SKILL_NAME:-}" ]; then
   if ! printf '%s' "$PLAIN" > "$PENDING_DIR/.pending-${SKILL_NAME}.md" 2>/dev/null; then
-    echo "notify: json-render queue unwritable (read-only FS) — feed entry skipped" >&2
+    echo "notify: json-render queue unwritable (read-only FS) - feed entry skipped" >&2
   fi
 fi

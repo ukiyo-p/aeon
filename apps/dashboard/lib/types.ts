@@ -121,7 +121,7 @@ export const GATEWAY_PROVIDERS: GatewayProvider[] = ['auto', 'direct', ...GATEWA
 // through harness-adapter's `run-harness` on one OPENROUTER_API_KEY (see
 // harness-adapter/docs/integration.md and scripts/run-grok.sh for the seam).
 // `fx` also runs through run-harness but has NO OpenRouter fallback (Vercel AI
-// Gateway / VERCEL_OIDC_TOKEN only) — see lib/harness-auth.ts's fx entry and
+// Gateway / VERCEL_OIDC_TOKEN only) - see lib/harness-auth.ts's fx entry and
 // resolve-harness.sh's fx case.
 const HARNESS_IDS = [
   'claude',

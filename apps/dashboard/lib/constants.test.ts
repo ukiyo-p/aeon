@@ -75,7 +75,7 @@ describe("keyProvidedByHarness", () => {
     assert.equal(keyProvidedByHarness("XAI_API_KEY", "grok"), true);
   });
 
-  it("the claude harness provides no keys natively — XAI_API_KEY still required", () => {
+  it("the claude harness provides no keys natively - XAI_API_KEY still required", () => {
     assert.equal(keyProvidedByHarness("XAI_API_KEY", "claude"), false);
   });
 

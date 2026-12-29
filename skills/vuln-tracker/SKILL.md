@@ -17,14 +17,14 @@ metadata:
     - GH_GLOBAL?
 ---
 
-> **${var}** — Scope selector for the lifecycle poll:
+> **${var}** - Scope selector for the lifecycle poll:
 > - empty → **full lifecycle poll**: PR/advisory status + PVR triage + disclosure-queue aging (default).
-> - `prs` (also `pr` / `tracker`) → **Arm A only** — PR/advisory status audit + stars-secured dashboard.
-> - `pvr` → **Arm B only** — PVR triage-state poll on submitted advisories.
-> - `queue` (also `disclosures` / `backlog`) → **Arm C only** — pending-disclosure queue aging + escalation.
-> - a bare `GHSA-xxxx-xxxx-xxxx` → **Arm B, single-advisory mode** — check just that one advisory's triage state on demand.
+> - `prs` (also `pr` / `tracker`) → **Arm A only** - PR/advisory status audit + stars-secured dashboard.
+> - `pvr` → **Arm B only** - PVR triage-state poll on submitted advisories.
+> - `queue` (also `disclosures` / `backlog`) → **Arm C only** - pending-disclosure queue aging + escalation.
+> - a bare `GHSA-xxxx-xxxx-xxxx` → **Arm B, single-advisory mode** - check just that one advisory's triage state on demand.
 
-Today is ${today}. This skill is the daily read/poll arm of the vuln pipeline: `vuln-scanner` opens PRs, submits PVRs, and queues disclosure drafts, then moves on. This skill polls everything it produced and surfaces what the operator must look at — it does not open PRs or submit advisories itself (those are `vuln-scanner`'s write actions).
+Today is ${today}. This skill is the daily read/poll arm of the vuln pipeline: `vuln-scanner` opens PRs, submits PVRs, and queues disclosure drafts, then moves on. This skill polls everything it produced and surfaces what the operator must look at - it does not open PRs or submit advisories itself (those are `vuln-scanner`'s write actions).
 
 ## Voice
 
@@ -33,16 +33,16 @@ If `soul/SOUL.md` and `soul/STYLE.md` are populated, read them and match the ope
 ## Capability mode
 
 This skill runs `mode: write` deliberately. It is a read/poll arm, but three of its capabilities cannot run under `read-only`:
-- **Arm B polls private, unpublished advisory triage state** via `gh api repos/$REPO/security-advisories/$GHSA`. Draft/triage advisories are visible only to the repo maintainers and the reporter, so the read is intrinsically authenticated; `read-only` strips `gh`, and a bare `$SECRET` on the command line is refused by the Bash permission layer (so a hand-rolled authenticated `curl` isn't an option either) — the read needs `gh api`, which handles auth internally.
-- **Arm B persists state transitions** — it rewrites `state:`/`last_checked:`/`resolved_at:` frontmatter in `memory/pending-disclosures/*.md` in place and **moves** resolved files to `memory/pending-disclosures/resolved/` (`Edit`/`git mv` — both stripped in `read-only`).
+- **Arm B polls private, unpublished advisory triage state** via `gh api repos/$REPO/security-advisories/$GHSA`. Draft/triage advisories are visible only to the repo maintainers and the reporter, so the read is intrinsically authenticated; `read-only` strips `gh`, and a bare `$SECRET` on the command line is refused by the Bash permission layer (so a hand-rolled authenticated `curl` isn't an option either) - the read needs `gh api`, which handles auth internally.
+- **Arm B persists state transitions** - it rewrites `state:`/`last_checked:`/`resolved_at:` frontmatter in `memory/pending-disclosures/*.md` in place and **moves** resolved files to `memory/pending-disclosures/resolved/` (`Edit`/`git mv` - both stripped in `read-only`).
 - **Arm A leans on authenticated `gh api`** for the PVR-state endpoint (`repos/$REPO/private-vulnerability-reporting`) and repo/advisory reads.
 
-No sibling writes a repo file **outside** `memory/`, so there was nothing to relocate — the only outside-`memory/` writes are the ephemeral `.pending-notify-temp/` notify-staging files. Keeping `write` preserves every absorbed capability.
+No sibling writes a repo file **outside** `memory/`, so there was nothing to relocate - the only outside-`memory/` writes are the ephemeral `.pending-notify-temp/` notify-staging files. Keeping `write` preserves every absorbed capability.
 
 ## Shared preamble (run for every invocation)
 
 1. Read `memory/MEMORY.md` for context.
-2. Read the last ~3 days of `memory/logs/` and drop anything already reported — don't re-surface the same signal twice.
+2. Read the last ~3 days of `memory/logs/` and drop anything already reported - don't re-surface the same signal twice.
 3. Read `soul/SOUL.md` + `soul/STYLE.md` if populated (voice).
 4. **Parse `${var}` → scope** (deterministic; trim + lowercase, except a `GHSA-` value which is compared case-insensitively but preserved verbatim):
    - empty → `scope = full` (run Arm A, then B, then C).
@@ -51,25 +51,25 @@ No sibling writes a repo file **outside** `memory/`, so there was nothing to rel
    - `pvr` → `scope = pvr` (Arm B only, all advisories).
    - `queue` / `disclosures` / `backlog` → `scope = queue` (Arm C only).
    - anything else → log `VULN_TRACKER_BAD_VAR: unrecognized scope '<var>'`, send no notification, exit.
-5. `mkdir -p .pending-notify-temp` and start an empty combined-notification buffer at `.pending-notify-temp/vuln-tracker-${today}.md`. Each arm that has signal **appends its section** to this buffer; at the very end (step "Notify") the skill sends the buffer **once** if it is non-empty. This keeps notifications tight — a full poll with signal in two arms is one message, not two.
+5. `mkdir -p .pending-notify-temp` and start an empty combined-notification buffer at `.pending-notify-temp/vuln-tracker-${today}.md`. Each arm that has signal **appends its section** to this buffer; at the very end (step "Notify") the skill sends the buffer **once** if it is non-empty. This keeps notifications tight - a full poll with signal in two arms is one message, not two.
 
 Then run the arm(s) selected by `scope`, and finish with the shared **Notify** and **Log** steps.
 
 ## Network Note
 
-- **Arm A & Arm B (GitHub reads):** all data via `gh api` / `gh search` / `gh pr view`. `gh` handles auth internally via `GH_TOKEN` (and Arm B's private-advisory reads need the elevated `GH_GLOBAL` PAT). No env-var-authenticated `curl` from bash — a bare `$SECRET` on the command line is refused by the Bash permission layer, so `gh api` (auth handled internally) is the reliable path; no postprocess scripts needed. Arm B keeps a documented `curl` fallback for the advisory endpoint — see Arm B step B2 — but `gh api` is preferred.
+- **Arm A & Arm B (GitHub reads):** all data via `gh api` / `gh search` / `gh pr view`. `gh` handles auth internally via `GH_TOKEN` (and Arm B's private-advisory reads need the elevated `GH_GLOBAL` PAT). No env-var-authenticated `curl` from bash - a bare `$SECRET` on the command line is refused by the Bash permission layer, so `gh api` (auth handled internally) is the reliable path; no postprocess scripts needed. Arm B keeps a documented `curl` fallback for the advisory endpoint - see Arm B step B2 - but `gh api` is preferred.
 - **Arm C (local only):** reads only local files (`memory/pending-disclosures/`, `memory/issues/`, `memory/topics/pr-status.md`). No outbound network or auth required.
 - **Shell shape.** Each Bash call is one allowed command (pipes are fine). The run refuses a call that sets a variable (`BOT_AUTHOR="..."`, `REPO="owner/repo"`, `PVR_NOW=$(gh api ...)`) or joins commands with `;`, `&&` or `||`, and each refusal costs a model turn. So write the bot author, each repo, PR number and GHSA ID into each `gh` / `./secretcurl` call literally (the `<BOT_AUTHOR>`, `<REPO>`, `<NUM>`, `<GHSA>` placeholders), make one call per PR, repo or advisory instead of a loop, and turn each `|| echo fallback` into a prose rule for when the call fails. Append each arm's section to the notify buffer with Edit (Write when the file is new), never with a shell `>>`.
 
 ---
 
-## Arm A — PR & advisory lifecycle status  (scope `full` or `prs`)
+## Arm A - PR & advisory lifecycle status  (scope `full` or `prs`)
 
 Audit the lifecycle status of every disclosure `vuln-scanner` has produced. Without a follow-up loop, three things rot silently:
 
-- **Merged-but-uncelebrated wins** — landed fixes never reach self-improve / reflect (retro) without manual aggregation.
-- **Maintainer questions on open PRs** — a maintainer comments asking for clarification; if the bot doesn't see it, the PR ages out.
-- **Queued drafts past their disclosure window** — entries with `channel: "skipped"` (no-safe-channel) vanish into `vuln-scanned.json` with no recurring re-probe.
+- **Merged-but-uncelebrated wins** - landed fixes never reach self-improve / reflect (retro) without manual aggregation.
+- **Maintainer questions on open PRs** - a maintainer comments asking for clarification; if the bot doesn't see it, the PR ages out.
+- **Queued drafts past their disclosure window** - entries with `channel: "skipped"` (no-safe-channel) vanish into `vuln-scanned.json` with no recurring re-probe.
 
 This arm cross-references `memory/vuln-scanned.json` against live GitHub state and surfaces anything the operator should look at.
 
@@ -162,7 +162,7 @@ For every unique `repo` across the union from step A2 (JSON history + bot-author
 gh api "repos/<REPO>" --jq '{stars: .stargazers_count, archived: .archived}' 2>/dev/null
 ```
 
-**Refetch every run.** Do NOT carry star counts forward from the previous `memory/topics/vuln-followup.md` — per-repo counts drift between runs and the secured-stars headline is the operator's load-bearing metric. Cache only within a single run, keyed by `nameWithOwner`, so a repo with multiple PRs is fetched once.
+**Refetch every run.** Do NOT carry star counts forward from the previous `memory/topics/vuln-followup.md` - per-repo counts drift between runs and the secured-stars headline is the operator's load-bearing metric. Cache only within a single run, keyed by `nameWithOwner`, so a repo with multiple PRs is fetched once.
 
 Repo-state handling:
 - **200 with stars**: use `.stargazers_count` (raw integer).
@@ -182,13 +182,13 @@ For each historical entry where the disclosure couldn't ship, re-check whether t
   ```
   It prints PVR_NOW. If the call fails, PVR_NOW is `false`. If `PVR_NOW=true` and the original was `false`, surface as **newly-actionable**.
 - **`channel: "skipped"`** with `reason` containing "no SECURITY.md" - re-check `gh api repos/<REPO>/contents/SECURITY.md` and `.github/SECURITY.md`. If now present, surface as **newly-actionable**.
-- **`channel: "pending-disclosure"`** — cross-reference with `memory/pending-disclosures/` to see if the draft is still on disk. If the file is gone but the JSON entry says `pending-disclosure`, mark as `lost-draft` so it stops being escalated forever.
+- **`channel: "pending-disclosure"`** - cross-reference with `memory/pending-disclosures/` to see if the draft is still on disk. If the file is gone but the JSON entry says `pending-disclosure`, mark as `lost-draft` so it stops being escalated forever.
 
 ### A6. Categorize every entry, then rewrite the dashboard
 
 | Status | Meaning |
 |---|---|
-| `merged` | PR merged. One-time celebration — drop from notifications after 30d. |
+| `merged` | PR merged. One-time celebration - drop from notifications after 30d. |
 | `open-clean` | PR open, no maintainer activity yet, < 7d old. Wait. |
 | `needs-answer` | Maintainer commented or requested changes. **Operator action.** |
 | `stale-no-review` | Open > 7d, zero maintainer activity. Consider polite ping or close. |
@@ -200,7 +200,7 @@ For each historical entry where the disclosure couldn't ship, re-check whether t
 | `lost-draft` | JSON says pending-disclosure but draft file is gone. Display once, then suppress. |
 | `pre-history` | PR found via search but predates `vuln-scanned.json`. Fill what we can. |
 
-Then rewrite `memory/topics/vuln-followup.md` (rewrite — don't append; this file is a living dashboard, not a log).
+Then rewrite `memory/topics/vuln-followup.md` (rewrite - don't append; this file is a living dashboard, not a log).
 
 The **Stars Secured** block goes at the top so the operator sees aggregate impact before drilling into rows. `total_stars_secured` = sum of stargazers across every unique repo where vuln-scanner has landed at least one merged PR. `total_stars_in_flight` = sum across repos with an open PR. `total_stars_tracked` = sum across the full union. Track all three because celebration uses `secured`, prioritization uses `in_flight`, and historical review uses `tracked`.
 
@@ -307,13 +307,13 @@ Record Arm A status `VULN_TRACKER_OK` for the log.
 
 ---
 
-## Arm B — PVR triage state  (scope `full`, `pvr`, or a bare `GHSA-…`)
+## Arm B - PVR triage state  (scope `full`, `pvr`, or a bare `GHSA-…`)
 
 `vuln-scanner`'s re-submit arm (`var=resubmit`, the former `pvr-watchlist`) monitors repos *waiting to open* PVR. This arm monitors PVRs that have **already been submitted** and tracks their lifecycle: `triage` → `draft` (accepted) → `published` (public) or `withdrawn` (rejected). Without this, submitted advisories sit unmonitored until manually recalled from memory.
 
 Source of truth: `memory/pending-disclosures/*.md` files with `channel: pvr` frontmatter. Each such file must have `ghsa`, `repo`, `state`, `submitted_at` fields (full schema below).
 
-**Configuration — optional tracking issue.** The arm can reference an optional **tracking issue** in the operator's own repo — useful for cross-linking advisory state with an internal issue board. Resolve from (priority order):
+**Configuration - optional tracking issue.** The arm can reference an optional **tracking issue** in the operator's own repo - useful for cross-linking advisory state with an internal issue board. Resolve from (priority order):
 1. `diel-cloud.yml` top-level key `pvr_triage.tracking_issue:` (e.g. `pvr_triage: { tracking_issue: "owner/repo#123" }`)
 2. environment variable `DIELCLOUD_PVR_TRACKING_ISSUE` (legacy `AEON_PVR_TRACKING_ISSUE` still read)
 3. unset → skip cross-linking entirely.
@@ -346,11 +346,11 @@ Expected outcomes:
 | Response | Meaning |
 |----------|---------|
 | `{state: "triage", ...}` | Maintainer hasn't reviewed yet |
-| `{state: "draft", ...}` | Accepted — maintainer is working on it |
-| `{state: "published", ...}` | Published — fully resolved |
+| `{state: "draft", ...}` | Accepted - maintainer is working on it |
+| `{state: "published", ...}` | Published - fully resolved |
 | `{state: "withdrawn", ...}` | Rejected or withdrawn by reporter |
-| HTTP 403 | Private advisory, we don't have read access — state unknown, treat as still `triage` |
-| HTTP 404 | Advisory deleted / repo private / GHSA invalid — flag as `not-found` |
+| HTTP 403 | Private advisory, we don't have read access - state unknown, treat as still `triage` |
+| HTTP 404 | Advisory deleted / repo private / GHSA invalid - flag as `not-found` |
 
 **Fallback:** `gh api` uses `GH_TOKEN` internally (workflow wires `GH_GLOBAL` for the elevated advisory read). If `gh` is somehow unavailable, fall back to `./secretcurl` with the `{GH_TOKEN}` placeholder (same token; `GH_GLOBAL` itself is not a substitutable name):
 ```bash
@@ -369,7 +369,7 @@ Compare the probed `state` to the `state` in the frontmatter.
 
 Also flag:
 - **Aged triage:** `state=triage` AND (`today` − `submitted_at`) > 30 days → escalate. Most maintainers respond within 30 days; silence past that is actionable.
-- **Accepted (draft):** surface the patch branch from the `patch_branch` frontmatter field — maintainer may want a PR instead of a private advisory.
+- **Accepted (draft):** surface the patch branch from the `patch_branch` frontmatter field - maintainer may want a PR instead of a private advisory.
 - **Published:** advisory is live. The finding is closed. Update state and mark for removal.
 - **Withdrawn:** rejected. Note the reason if visible. Mark for cleanup.
 
@@ -377,7 +377,7 @@ Also flag:
 
 For each file with a state change, rewrite just the `state` field in the YAML frontmatter. Also update a `last_checked` field (add it if absent).
 
-Do NOT modify the body of the advisory file — only update frontmatter.
+Do NOT modify the body of the advisory file - only update frontmatter.
 
 Example frontmatter update:
 ```yaml
@@ -421,7 +421,7 @@ tracker: {tracking_issue_url}
 ```
 
 Action items by transition:
-- `triage → draft` → "maintainer accepted — offer to PR the patch branch: {patch_branch}"
+- `triage → draft` → "maintainer accepted - offer to PR the patch branch: {patch_branch}"
 - `triage → published` → "published as {cve_id}. remove from tracking."
 - `triage → withdrawn` → "rejected. remove from tracking and note in vuln-scanned.json."
 - aged triage (>30d) → "30d+ no response. consider pinging maintainer or withdrawing."
@@ -430,13 +430,13 @@ Action items by transition:
 
 For entries where `state=published` or `state=withdrawn` AND `resolved_at` is set: move the file from `memory/pending-disclosures/` to `memory/pending-disclosures/resolved/` (create the directory if needed; use `git mv`).
 
-Do NOT delete — keep as a historical record.
+Do NOT delete - keep as a historical record.
 
 Record Arm B status `PVRT_OK` for the log.
 
 ---
 
-## Arm C — Disclosure-queue aging  (scope `full` or `queue`)
+## Arm C - Disclosure-queue aging  (scope `full` or `queue`)
 
 Monitor the pending vulnerability disclosure backlog. `vuln-scanner` queues draft advisories to `memory/pending-disclosures/` when PVR auto-submission fails or the disclosure path is email-only. Without daily visibility, CRITICAL/HIGH advisories silently age past responsible-disclosure windows. This arm surfaces the queue state and escalates when findings sit too long. (Arm B tracks the lifecycle of the `channel: pvr` subset; Arm C ages the **whole** queue by severity and disclosure status.)
 
@@ -457,12 +457,12 @@ For each `.md` file in `memory/pending-disclosures/` (ignore the `resolved/` sub
 - Extract filed date
 
 **From the YAML frontmatter** (if present) parse:
-- `repo:` — overrides the filename slug when present (canonical target)
-- `severity:` — CRITICAL / HIGH / MEDIUM / LOW
-- `status:` — see step C2.5 for the controlled vocabulary
+- `repo:` - overrides the filename slug when present (canonical target)
+- `severity:` - CRITICAL / HIGH / MEDIUM / LOW
+- `status:` - see step C2.5 for the controlled vocabulary
 
 **From the file content** (fallback for files without frontmatter), look for these near the top of the file:
-- `Severity:` or `**Severity:**` — one of CRITICAL / HIGH / MEDIUM / LOW
+- `Severity:` or `**Severity:**` - one of CRITICAL / HIGH / MEDIUM / LOW
 - `CVE/CWE:` or similar identifier
 - Short title (first non-blank heading line)
 
@@ -472,25 +472,25 @@ If severity is not parseable, treat as MEDIUM. Compute age: `today - filed date`
 
 Before counting any draft as a past-threshold escalation, decide whether the draft is genuinely pending or already covered. A draft can be in one of these states:
 
-- `escalate` — pending, no canonical PR found, past the severity-tier threshold
-- `pending` — pending, no canonical PR found, within the threshold window
-- `operator-todo` — needs operator-only action (email send, PVR enable nudge); not an agent failure
-- `covered-by-pr` — a canonical disclosure PR has already been filed against the target repo and is `OPEN` or recently merged
-- `superseded-upstream` — the bypass / vuln is fixed in upstream already, draft is dead-weight
-- `submitted` — already submitted via PVR / GHSA; awaiting maintainer response
+- `escalate` - pending, no canonical PR found, past the severity-tier threshold
+- `pending` - pending, no canonical PR found, within the threshold window
+- `operator-todo` - needs operator-only action (email send, PVR enable nudge); not an agent failure
+- `covered-by-pr` - a canonical disclosure PR has already been filed against the target repo and is `OPEN` or recently merged
+- `superseded-upstream` - the bypass / vuln is fixed in upstream already, draft is dead-weight
+- `submitted` - already submitted via PVR / GHSA; awaiting maintainer response
 
 Resolution rules:
 
-1. **Check frontmatter `status:` first** — map the literal value to a state:
+1. **Check frontmatter `status:` first** - map the literal value to a state:
    - `superseded-upstream` → `superseded-upstream`
    - `submitted`, `submitted-via-pvr`, `disclosed-via-pr-{N}`, `email-sent` → `submitted` or `covered-by-pr`
    - `pending-operator-send` **with `auto_send: true`** → `pending` (`vuln-scanner`'s disclose arm, `var=disclose`, sends it autonomously - not a human task)
    - `pending-operator-send` (without `auto_send: true`), `queued for operator manual send`, `email-failed`, any string mentioning "operator" → `operator-todo`
    - `pending`, blank, or missing → fall through to rule 2
 
-2. **Cross-reference `memory/topics/pr-status.md`** (if present) — grep for the `{repo}` slug (frontmatter `repo:` or filename) in the Open section and Recent Merges section. If a row exists with a `fix(security)` or `chore(security)` title against that repo, opened on or after the draft's `detected_at` / `reconstructed_at` / filed-date, classify as `covered-by-pr` and capture the PR number / title for the summary. If `memory/topics/pr-status.md` doesn't exist, skip this lookup and fall to rule 3.
+2. **Cross-reference `memory/topics/pr-status.md`** (if present) - grep for the `{repo}` slug (frontmatter `repo:` or filename) in the Open section and Recent Merges section. If a row exists with a `fix(security)` or `chore(security)` title against that repo, opened on or after the draft's `detected_at` / `reconstructed_at` / filed-date, classify as `covered-by-pr` and capture the PR number / title for the summary. If `memory/topics/pr-status.md` doesn't exist, skip this lookup and fall to rule 3.
 
-3. **Fall through** — if no status hint and no canonical PR found, classify as `pending`. Then check age vs the severity-tier threshold (CRITICAL 3d / HIGH 7d / MED-LOW 14d) — if past, promote to `escalate`.
+3. **Fall through** - if no status hint and no canonical PR found, classify as `pending`. Then check age vs the severity-tier threshold (CRITICAL 3d / HIGH 7d / MED-LOW 14d) - if past, promote to `escalate`.
 
 This is the load-bearing step. Without cross-referencing already-merged fix PRs the tracker generates false-positive escalations for drafts that have already been resolved.
 
@@ -498,13 +498,13 @@ This is the load-bearing step. Without cross-referencing already-merged fix PRs 
 
 Group advisories by **state first**, then by severity within each state. The three buckets are:
 
-- **Escalate** — `escalate` state only (truly stuck, past threshold, no canonical PR)
-- **Operator-todo** — `operator-todo` state (email-only sends, PVR-enable nudges, anything awaiting human action)
-- **Cleanup candidates** — `covered-by-pr`, `submitted`, `superseded-upstream` (draft files that can be removed from `memory/pending-disclosures/`)
+- **Escalate** - `escalate` state only (truly stuck, past threshold, no canonical PR)
+- **Operator-todo** - `operator-todo` state (email-only sends, PVR-enable nudges, anything awaiting human action)
+- **Cleanup candidates** - `covered-by-pr`, `submitted`, `superseded-upstream` (draft files that can be removed from `memory/pending-disclosures/`)
 
 Severity tiers and thresholds (only apply to `escalate` and `pending` states):
-- **CRITICAL** (age threshold: 3 days — escalate immediately)
-- **HIGH** (age threshold: 7 days — escalate at 7d)
+- **CRITICAL** (age threshold: 3 days - escalate immediately)
+- **HIGH** (age threshold: 7 days - escalate at 7d)
 - **MEDIUM / LOW** (threshold: 14 days)
 
 For each advisory, produce one line:
@@ -513,7 +513,7 @@ For each advisory, produce one line:
 ```
 where `{state-suffix}` is empty for `escalate` / `pending`, `[operator-todo: {reason}]` for operator-todo, and `[covered: PR #{N}]` / `[superseded-upstream]` / `[submitted]` for cleanup candidates.
 
-Count totals. Identify advisories in the `escalate` state — those are the only ones that drive the urgent notification path.
+Count totals. Identify advisories in the `escalate` state - those are the only ones that drive the urgent notification path.
 
 ### C4. Check for upstream PVR / token issues
 
@@ -527,10 +527,10 @@ If no such issue exists, treat the queue as routine and skip the "blocked by" li
 ### C5. Decide whether Arm C has signal
 
 Compute counts from step C3:
-- `escalate_count` — drafts in the `escalate` state
-- `pending_count` — drafts in `pending` (in-window) state
-- `operator_todo_count` — drafts awaiting operator action
-- `cleanup_count` — drafts in `covered-by-pr` / `submitted` / `superseded-upstream`
+- `escalate_count` - drafts in the `escalate` state
+- `pending_count` - drafts in `pending` (in-window) state
+- `operator_todo_count` - drafts awaiting operator action
+- `cleanup_count` - drafts in `covered-by-pr` / `submitted` / `superseded-upstream`
 
 Decision:
 - **Queue empty**: log `DISCLOSURE_TRACKER_SKIP: queue empty`, no section.
@@ -538,7 +538,7 @@ Decision:
 - **`escalate_count` == 0 but `cleanup_count` > 0**: emit the **daily digest** section (includes the cleanup-candidate list so the operator can prune `memory/pending-disclosures/`).
 - **All `pending` / `operator-todo`, nothing past threshold, no cleanup candidates**: emit the **daily digest** section.
 
-Coverage from `covered-by-pr` / `submitted` / `superseded-upstream` is **never** counted as an escalation — informational only. Operator-todo is **never** an escalation either; it's surfaced separately so the operator knows their inbox.
+Coverage from `covered-by-pr` / `submitted` / `superseded-upstream` is **never** counted as an escalation - informational only. Operator-todo is **never** an escalation either; it's surfaced separately so the operator knows their inbox.
 
 ### C6. Emit Arm C's notification section
 
@@ -587,13 +587,13 @@ Record Arm C status `DISCLOSURE_TRACKER_OK` for the log.
 
 ## Notify (shared, runs once at the end)
 
-If the combined buffer `.pending-notify-temp/vuln-tracker-${today}.md` has at least one arm section, prepend the header line `**Vuln Tracker — ${today}**` and send once:
+If the combined buffer `.pending-notify-temp/vuln-tracker-${today}.md` has at least one arm section, prepend the header line `**Vuln Tracker - ${today}**` and send once:
 
 ```bash
 ./notify -f .pending-notify-temp/vuln-tracker-${today}.md
 ```
 
-If the buffer is empty (every arm that ran was silent), **send nothing** — a clean poll is silent. Keep the whole message under 4000 chars; if over, trim Arm A's body first (keep counts), then Arm C's cleanup list, keeping every `needs-answer` / `newly-actionable` / `ESCALATE` line.
+If the buffer is empty (every arm that ran was silent), **send nothing** - a clean poll is silent. Keep the whole message under 4000 chars; if over, trim Arm A's body first (keep counts), then Arm C's cleanup list, keeping every `needs-answer` / `newly-actionable` / `ESCALATE` line.
 
 ## Log (shared, runs once at the end)
 
@@ -615,10 +615,10 @@ Only include the Arm B / Arm C lines for arms that actually ran under the curren
 
 ## Required Env Vars
 
-- `GH_TOKEN` / `GITHUB_TOKEN` — GitHub read token for Arm A's PR/comment/repo/advisory reads and the PVR-state endpoint. `repo` scope is enough. Present by default in GitHub Actions.
-- `GH_GLOBAL` — GitHub PAT with `public_repo` + `repository_advisories:write` scope, used by Arm B to read the triage state of **private/unpublished** advisories you submitted. Same token `vuln-scanner` uses (all arms). Without it, Arm B advisory reads may 403 (treated as still `triage`).
-- `DIELCLOUD_PVR_TRACKING_ISSUE` (optional; legacy `AEON_PVR_TRACKING_ISSUE` still read) — internal tracking-issue reference for Arm B cross-linking (else resolved from `diel-cloud.yml` `pvr_triage.tracking_issue:`, else skipped).
-- Arm C requires no env vars — all its data comes from local files written by `vuln-scanner`.
+- `GH_TOKEN` / `GITHUB_TOKEN` - GitHub read token for Arm A's PR/comment/repo/advisory reads and the PVR-state endpoint. `repo` scope is enough. Present by default in GitHub Actions.
+- `GH_GLOBAL` - GitHub PAT with `public_repo` + `repository_advisories:write` scope, used by Arm B to read the triage state of **private/unpublished** advisories you submitted. Same token `vuln-scanner` uses (all arms). Without it, Arm B advisory reads may 403 (treated as still `triage`).
+- `DIELCLOUD_PVR_TRACKING_ISSUE` (optional; legacy `AEON_PVR_TRACKING_ISSUE` still read) - internal tracking-issue reference for Arm B cross-linking (else resolved from `diel-cloud.yml` `pvr_triage.tracking_issue:`, else skipped).
+- Arm C requires no env vars - all its data comes from local files written by `vuln-scanner`.
 
 ## Pending-disclosure file schema (Arm B & Arm C)
 
@@ -635,7 +635,7 @@ status: pending-operator-send      # optional; Arm C vocabulary below
 submitted_at: 2026-05-12T19:54:42Z
 last_checked: 2026-05-15           # added/updated by Arm B
 severity: HIGH
-cwe: [CWE-xxx]                      # may be a string or an array — handle both
+cwe: [CWE-xxx]                      # may be a string or an array - handle both
 patch_branch: https://github.com/<fork-owner>/repo/tree/security/branch-name
 patch_commit: abc1234
 submit_url: https://github.com/owner/repo/security/advisories/new
@@ -646,29 +646,29 @@ submit_url: https://github.com/owner/repo/security/advisories/new
 ```
 
 - **Arm B required fields:** `repo`, `ghsa`, `channel: pvr`, `state`, `submitted_at`. Optional: `patch_branch`, `patch_commit`, `cwe`, `ghsa_url`.
-- **Older drafts** use inline `**Severity:**` lines and no frontmatter — parse defensively: grep for `severity:` and `Severity:` case-insensitively; if unparseable, default to MEDIUM.
+- **Older drafts** use inline `**Severity:**` lines and no frontmatter - parse defensively: grep for `severity:` and `Severity:` case-insensitively; if unparseable, default to MEDIUM.
 
 ### `status:` controlled vocabulary (Arm C, step C2.5)
 
 Set by `vuln-scanner` / operator / cleanup chores:
 
-- (blank or missing) — pending; falls through to the PR-status cross-ref
-- `pending` — same as blank
+- (blank or missing) - pending; falls through to the PR-status cross-ref
+- `pending` - same as blank
 - `pending-operator-send` **with `auto_send: true`** - queued for autonomous send by `vuln-scanner`'s disclose arm (`var=disclose`); classify as `pending` (NOT operator-todo). It flips to `email-sent` on the next disclose run, which only happens when `vuln-scanner` is dispatched with `var=disclose` (the default schedule runs the scan arm). If it lingers armed-but-unsent across several days, either no disclose run was dispatched or `RESEND_API_KEY` isn't configured - surface it once so the operator schedules or runs the disclose arm and wires up Resend.
-- `pending-operator-send` **with `auto_send: false`/absent** / `queued for operator manual send` — operator-todo (human must send; e.g. non-email contact or AI-report ban)
+- `pending-operator-send` **with `auto_send: false`/absent** / `queued for operator manual send` - operator-todo (human must send; e.g. non-email contact or AI-report ban)
 - `email-sent` - sent by `vuln-scanner`'s disclose arm via Resend; awaiting maintainer reply. Treat like `submitted` (informational cleanup candidate, **never** an escalation).
-- `email-failed` - the disclose arm gave up after repeated send failures (bad address / Resend error). **operator-todo** — the contact needs fixing or a manual send.
-- `submitted` / `submitted-via-pvr` — submitted, awaiting maintainer
-- `disclosed-via-pr-<N>` — covered-by-pr, draft can be archived
-- `superseded-upstream` — bypass is already fixed in upstream; draft is dead
-- Any string containing `operator` — operator-todo
+- `email-failed` - the disclose arm gave up after repeated send failures (bad address / Resend error). **operator-todo** - the contact needs fixing or a manual send.
+- `submitted` / `submitted-via-pvr` - submitted, awaiting maintainer
+- `disclosed-via-pr-<N>` - covered-by-pr, draft can be archived
+- `superseded-upstream` - bypass is already fixed in upstream; draft is dead
+- Any string containing `operator` - operator-todo
 
 When a canonical PR lands but the draft's `status:` was never set, Arm C falls through to step C2.5 rule 2 (cross-ref `pr-status.md`) and classifies as `covered-by-pr` automatically. The `status:` shortcut just bypasses the grep.
 
-**When to delete a draft:** cleanup candidates in the notification can be removed by the operator with `rm memory/pending-disclosures/<file>.md`. Safe once the canonical PR is open — the patch branch on the fork remains the authoritative artifact.
+**When to delete a draft:** cleanup candidates in the notification can be removed by the operator with `rm memory/pending-disclosures/<file>.md`. Safe once the canonical PR is open - the patch branch on the fork remains the authoritative artifact.
 
 ## Notes & related
 
-- **`vuln-scanned.json` schema is loose** — `cwe` may be a string or an array; `advisory_ids` may be present or absent. Handle both.
-- **Sibling skill:** `vuln-scanner` produces the records this skill audits (its write actions — open PR, submit PVR, queue draft — are deliberately NOT here). `vuln-scanner`'s re-submit arm probes repos *waiting to open* PVR; Arm B picks up once a PVR is submitted. `inbox-triage` catches inbound maintainer replies via the GitHub notification layer (complementary, not a duplicate of Arm A's branch-name lifecycle audit).
+- **`vuln-scanned.json` schema is loose** - `cwe` may be a string or an array; `advisory_ids` may be present or absent. Handle both.
+- **Sibling skill:** `vuln-scanner` produces the records this skill audits (its write actions - open PR, submit PVR, queue draft - are deliberately NOT here). `vuln-scanner`'s re-submit arm probes repos *waiting to open* PVR; Arm B picks up once a PVR is submitted. `inbox-triage` catches inbound maintainer replies via the GitHub notification layer (complementary, not a duplicate of Arm A's branch-name lifecycle audit).
 - Arm A, Arm B, and Arm C all read `memory/pending-disclosures/` from different angles; coordinate via the shared `memory/topics/vuln-followup.md` dashboard to avoid duplicate escalation.

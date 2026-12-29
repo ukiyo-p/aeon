@@ -17,7 +17,7 @@ function isSpec(v: unknown): v is SkillOutput['spec'] {
 }
 
 // Filenames stamp time as 2026-06-12T14-30-00Z (colons are illegal in paths).
-// Convert back to ISO 2026-06-12T14:30:00Z so `new Date()` can parse it —
+// Convert back to ISO 2026-06-12T14:30:00Z so `new Date()` can parse it -
 // otherwise the feed renders "NaNd ago".
 function fileTsToIso(ts: string): string {
   const m = ts.match(/^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})Z$/)

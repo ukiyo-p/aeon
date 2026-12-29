@@ -11,8 +11,8 @@ export interface ConfigChange {
 }
 
 // Read the operator config (diel-cloud.yml, or aeon.yml while it exists), apply
-// a config mutator (from the shared lib), and — unless
-// --dry-run — save + commit + push it, exactly the way the dashboard's edits do.
+// a config mutator (from the shared lib), and - unless
+// --dry-run - save + commit + push it, exactly the way the dashboard's edits do.
 // The mutators (updateSkillInConfig etc.) are the shared logic; this is only the
 // read/save glue.
 export async function applyConfig(mutate: (raw: string) => string, message: string): Promise<ConfigChange> {
@@ -37,7 +37,7 @@ export function reportConfig(res: ConfigChange, label: string) {
     },
     () => {
       if (!res.changed) {
-        console.log(c.dim(`no change — ${label} already in that state`))
+        console.log(c.dim(`no change - ${label} already in that state`))
         return
       }
       if (res.dryRun) {
@@ -52,7 +52,7 @@ export function reportConfig(res: ConfigChange, label: string) {
 }
 
 // Compact preview of which config lines changed. Localized yaml edits touch a
-// line or two, so a naive add/remove set is enough — no full LCS needed.
+// line or two, so a naive add/remove set is enough - no full LCS needed.
 export function printDiff(before: string, after: string) {
   const b = before.split('\n'),
     a = after.split('\n')

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/audit.sh — the structured audit log and its secret redaction.
+# Tests for scripts/audit.sh - the structured audit log and its secret redaction.
 # Run:  bash scripts/tests/test_audit.sh
 set -uo pipefail
 

@@ -8,7 +8,7 @@ import type { Secret } from './types'
 // The curated credential catalog: every secret the dashboard/CLI knows how to
 // describe, grouped for display. Skills reference these by the exact env-var
 // name (verified by a global scan of skills/). Unset builtins still render so
-// the operator can see what's available — the surface a raw `gh secret list`
+// the operator can see what's available - the surface a raw `gh secret list`
 // can't provide. Extracted from app/api/secrets/route.ts so the secrets CLI
 // command and the HTTP route share one definition.
 export const BUILTIN_SECRETS: Omit<Secret, 'isSet'>[] = [
@@ -312,7 +312,7 @@ export const BUILTIN_NAMES = new Set(BUILTIN_SECRETS.map(s => s.name))
 export const VALID_SECRET_NAME = /^[A-Z][A-Z0-9_]{1,}$/
 
 // Names of the secrets currently set in the managed repo. Throws when `gh secret
-// list` fails (rate limit, lost repo permission, network) — an all-unset list
+// list` fails (rate limit, lost repo permission, network) - an all-unset list
 // would be a lie the operator acts on by re-pasting live keys. The "gh not
 // authenticated" case is handled one layer up by getSecrets() via ghAvailable().
 export function listSecretNames(): string[] {
@@ -327,7 +327,7 @@ export function listSecretNames(): string[] {
 
 // The full secret roster: every builtin (with its set/unset state) plus any
 // repo secret not in the catalog, surfaced as a custom "Skill Keys" entry.
-// `ghReady` is false when the gh CLI isn't authenticated — the state can't be
+// `ghReady` is false when the gh CLI isn't authenticated - the state can't be
 // read, so callers should tell the operator to `gh auth login` rather than
 // present an all-unset list as truth.
 export function getSecrets(): { secrets: Secret[]; ghReady: boolean } {
@@ -349,7 +349,7 @@ export function getSecrets(): { secrets: Secret[]; ghReady: boolean } {
 // MCP credentials can't be builtins: they're minted per server by the MCP page
 // (paste-a-bearer-token, or the OAuth Connect flow), so their names aren't known
 // until one exists. Describe them at read time instead, from the catalog when
-// the server is a featured one — otherwise the group would be a wall of
+// the server is a featured one - otherwise the group would be a wall of
 // undescribed MCP_*_TOKEN rows in the "Skill Keys" catch-all, which is where
 // they used to land.
 export function describeMcpSecret(name: string, setSecrets: ReadonlySet<string>): string {
@@ -395,7 +395,7 @@ export async function setSecret(name: string, value: string): Promise<void> {
     try {
       dispatchCommandsWorkflow()
     } catch {
-      /* non-fatal — token is still saved */
+      /* non-fatal - token is still saved */
     }
   }
 }

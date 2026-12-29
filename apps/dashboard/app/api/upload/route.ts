@@ -136,7 +136,7 @@ export async function POST(request: Request) {
         }
       } catch (e: unknown) {
         // The config write is a real GitHub-API/file-IO boundary that can throw;
-        // the skill files are already on disk, so don't fail the whole upload —
+        // the skill files are already on disk, so don't fail the whole upload -
         // but surface it instead of swallowing it silently.
         configUpdated = false
         configError = e instanceof Error ? e.message : 'Failed to update the config'

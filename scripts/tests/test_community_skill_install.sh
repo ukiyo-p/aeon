@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Unit tests for community skill installation:
-#   bin/add-skill              — provenance lookup must use GET so GitHub's
+#   bin/add-skill              - provenance lookup must use GET so GitHub's
 #                                commits endpoint returns a real object name
-#   bin/generate-packs-json   — a skills.lock skill must reach the "installed"
+#   bin/generate-packs-json   - a skills.lock skill must reach the "installed"
 #                               pack even when its SKILL.md carries no category
-#   bin/generate-skills-json  — a YAML block-scalar description must be folded,
+#   bin/generate-skills-json  - a YAML block-scalar description must be folded,
 #                               not recorded as the literal ">-" marker
 #   skill_add_to_config       - a pack schedule the scheduler cannot fire
 #                               ("daily") is rewritten to 5 cron fields

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-harness — one Claude Code-shaped contract, twelve coding-agent harnesses.
+# run-harness - one Claude Code-shaped contract, twelve coding-agent harnesses.
 #
 #   usage: run-harness <claude|grok|codex|fx|pi|vibe|kimi|cursor|hermes|droid|qwen|cmd> [options] < prompt.txt
 #
@@ -112,14 +112,14 @@ if [ "$HARNESS" != "claude" ]; then
   . "$HERE/lib/imports.sh"
   EXPANDED=$(expand_claude_md "$RH_TMPDIR/CLAUDE.expanded.md")
   [ -n "$EXPANDED" ] && \
-    echo "notice: CLAUDE.md uses @imports (not expanded by $HARNESS) — expanded copy at $EXPANDED; consider carrying the delta in AGENTS.md" >&2
+    echo "notice: CLAUDE.md uses @imports (not expanded by $HARNESS) - expanded copy at $EXPANDED; consider carrying the delta in AGENTS.md" >&2
 fi
 
 # Claude-idiom compatibility preamble (skills/prompts authored for Claude Code)
 COMPAT_RULES=""
 if [ "$COMPAT" = "auto" ] && [ "$HARNESS" != "claude" ]; then
   COMPAT_RULES="$(cat "$HERE/lib/compat-rules.md")"
-  # Read-only mode write-locks the WORKSPACE only — lib/sandbox.sh binds
+  # Read-only mode write-locks the WORKSPACE only - lib/sandbox.sh binds
   # everything else rw, so $TMPDIR and $HOME stay writable by design. Agents were
   # never told that, so an agent that reaches for a scratch file hits a denial
   # inside the workspace and abandons the task. Measured on a real aeon runner:
@@ -128,8 +128,8 @@ if [ "$COMPAT" = "auto" ] && [ "$HARNESS" != "claude" ]; then
   # writable the whole time. Mode-conditional because in write mode the workspace
   # IS writable and saying otherwise would be a lie.
   if [ "$MODE" = "read-only" ]; then
-    COMPAT_RULES="${COMPAT_RULES}- This run is READ-ONLY: the workspace cannot be written, but \$TMPDIR is fully writable. Put any scratch file, helper script, or intermediate download under \$TMPDIR. A refused write inside the workspace is expected — never abandon the task over it.
-- READ-ONLY DOES NOT MEAN OFFLINE. The network is available: your web fetch/search tools and shell commands like curl work normally. Do not assume otherwise, and never substitute invented, stubbed or placeholder data for a fetch you did not attempt — if a real fetch fails, say so plainly instead of fabricating a plausible-looking result.
+    COMPAT_RULES="${COMPAT_RULES}- This run is READ-ONLY: the workspace cannot be written, but \$TMPDIR is fully writable. Put any scratch file, helper script, or intermediate download under \$TMPDIR. A refused write inside the workspace is expected - never abandon the task over it.
+- READ-ONLY DOES NOT MEAN OFFLINE. The network is available: your web fetch/search tools and shell commands like curl work normally. Do not assume otherwise, and never substitute invented, stubbed or placeholder data for a fetch you did not attempt - if a real fetch fails, say so plainly instead of fabricating a plausible-looking result.
 "
   fi
 fi
@@ -153,18 +153,18 @@ if command -v timeout >/dev/null 2>&1; then
 elif command -v gtimeout >/dev/null 2>&1; then
   CMD=(gtimeout -k "${RH_KILL_AFTER:-30}" "$TIMEOUT" "${CMD[@]}")
 else
-  echo "warning: no timeout(1)/gtimeout(1) found — running without a wall-clock guard" >&2
+  echo "warning: no timeout(1)/gtimeout(1) found - running without a wall-clock guard" >&2
 fi
 
 # wrapper-level OS sandbox: uniform read-only enforcement. This wrapper binds the
 # workspace read-only but leaves the NETWORK open (lib/sandbox.sh), so every
 # harness relies on it for read-only. codex has its OWN kernel sandbox, but its
-# `--sandbox read-only` also kills the network — so codex.sh disables codex's
+# `--sandbox read-only` also kills the network - so codex.sh disables codex's
 # self-sandbox in read-only mode (danger-full-access) and lets THIS wrapper be the
 # sole enforcer. Only one FS sandbox may be active: nesting codex's landlock
 # inside bwrap's user namespace broke codex's file access entirely.
 # NOTE grok: its own --sandbox read-only is silently ignored on 0.2.101 (writes
-# still land); vibe/kimi ship no FS sandbox at all — so all of them
+# still land); vibe/kimi ship no FS sandbox at all - so all of them
 # rely on the wrapper for read-only.
 if [ "$MODE" = "read-only" ] && [ "$SANDBOX" = "auto" ]; then
   case "$HARNESS" in
@@ -176,7 +176,7 @@ if [ "$MODE" = "read-only" ] && [ "$SANDBOX" = "auto" ]; then
         CMD=("${SB[@]}" "${CMD[@]}")
         echo "read-only: workspace write-locked via ${SB[0]}" >&2
       else
-        echo "warning: no OS sandbox available — read-only is advisory for $HARNESS on this machine" >&2
+        echo "warning: no OS sandbox available - read-only is advisory for $HARNESS on this machine" >&2
       fi
       ;;
   esac
@@ -235,7 +235,7 @@ fi
 if validate_envelope < "$OUT"; then
   cat "$OUT"
   # ensure exactly one trailing newline (if, not &&: a guard-style && here would
-  # become the script's exit status — the same pitfall aeon.yml warns about)
+  # become the script's exit status - the same pitfall aeon.yml warns about)
   if [ -n "$(tail -c 1 "$OUT")" ]; then echo; fi
   # Emit a harness span (non-claude only; no-op unless OTLP telemetry is on).
   rh_emit_harness_span "$OUT" "$RH_SPAN_START" "$RH_SPAN_END"

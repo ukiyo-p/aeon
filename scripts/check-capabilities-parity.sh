@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check-capabilities-parity.sh — assert the locked skill-capabilities taxonomy
+# check-capabilities-parity.sh - assert the locked skill-capabilities taxonomy
 # is identical in all three places it currently lives:
 #
 #   1. ALLOWED_CAPABILITIES bash array in install-skill-pack (the runtime allow-list)
@@ -13,7 +13,7 @@
 #
 # This check runs in CI on every PR that touches either file so drift fails loud.
 # It's the cheapest of the three directions Issue #301 outlined: no schema decisions,
-# no source-of-truth move, both files stay where they are — but a divergent PR fails
+# no source-of-truth move, both files stay where they are - but a divergent PR fails
 # the check until both halves are updated in the same diff.
 #
 # Run locally:  bash scripts/check-capabilities-parity.sh

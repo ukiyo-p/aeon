@@ -96,7 +96,7 @@ want "3:ai-build:unknown" "case-insensitive ai-build"
 
 # unlabeled L/XL/XXL, other labels, and machine-managed threads are left out;
 # unlabeled M is eligible as low-s
-list "$(issue 1 'Complexity: M (estimate — small scope)')" \
+list "$(issue 1 'Complexity: M (estimate - small scope)')" \
   "$(issue 2 $'## Complexity\nL\n')" \
   "$(issue 3 '- Complexity: medium')" \
   "$(issue 4 'Complexity: S' enhancement)" \
@@ -155,17 +155,17 @@ FEATURE="$ROOT/skills/feature/SKILL.md"
 has() { grep -Fq -- "$1" "$FEATURE" || fail "feature skill missing: $1"; }
 lacks() { if grep -Fq -- "$1" "$FEATURE"; then fail "feature skill still has: $2"; fi; }
 has './scripts/feature-pick-issue.sh candidates'
-has '### Default (no `--fix-issues`) — open GitHub issues only'
+has '### Default (no `--fix-issues`) - open GitHub issues only'
 has 'Do **not** fall back to `repo-actions` or `memory/MEMORY.md`'
-has '### With `--fix-issues` — MEMORY.md and repo-actions only'
+has '### With `--fix-issues` - MEMORY.md and repo-actions only'
 has 'output/articles/repo-actions-*.md'
 has 'memory/MEMORY.md'
-has 'FEATURE_SKIP: <repo> — no eligible open issue'
-has 'FEATURE_SKIP: <repo> — no eligible MEMORY.md / repo-actions item'
-has 'EXTERNAL_SKIP: <repo> — no eligible open issue'
-has 'EXTERNAL_SKIP: <repo> — no eligible MEMORY.md / repo-actions item'
-has 'REPO_REVIVE_SKIP: <repo> — no eligible open issue'
-has 'REPO_REVIVE_SKIP: <repo> — no eligible MEMORY.md / repo-actions item'
+has 'FEATURE_SKIP: <repo> - no eligible open issue'
+has 'FEATURE_SKIP: <repo> - no eligible MEMORY.md / repo-actions item'
+has 'EXTERNAL_SKIP: <repo> - no eligible open issue'
+has 'EXTERNAL_SKIP: <repo> - no eligible MEMORY.md / repo-actions item'
+has 'REPO_REVIVE_SKIP: <repo> - no eligible open issue'
+has 'REPO_REVIVE_SKIP: <repo> - no eligible MEMORY.md / repo-actions item'
 has 'repair:<owner/repo#N>@'
 has 'external:<owner/repo>#N'
 has 'build:'
@@ -175,7 +175,7 @@ has './scripts/feature-open-pr.sh issue-open'
 has 'size:<S|M|L|XL|XXL>'
 has 'effort:<S|M|L|XL|XXL>'
 lacks 'complexity:<' 'old complexity: label prefix'
-lacks 'Priority 2 — Code improvements' 'proactive external picks'
+lacks 'Priority 2 - Code improvements' 'proactive external picks'
 lacks 'Audit what' 'dormant stale audit'
 lacks 'using the trailing text' 'free-text build:'
 lacks 'unlabeled-s' 'old tier name'

@@ -10,7 +10,7 @@ pragma solidity 0.8.26;
 // Run WITH --broadcast to deploy for real (armed).
 //
 // NOTE (funds): the pool is seeded with MockERC20 tokens this script mints to
-// itself (free) — a mainnet broadcast risks GAS ONLY, never real capital. The
+// itself (free) - a mainnet broadcast risks GAS ONLY, never real capital. The
 // deployed pool is a MockA/MockB demo; the hook contract is the real deliverable.
 
 import {Script, console2} from "forge-std/Script.sol";
@@ -80,7 +80,7 @@ contract DeployHook is Script {
         string memory kind = vm.envOr("HOOK_KIND", string("dynamic"));
         bytes32 k = keccak256(bytes(kind));
 
-        // choose flags + init code + fee by kind (pure selection — no broadcast yet)
+        // choose flags + init code + fee by kind (pure selection - no broadcast yet)
         uint160 flags;
         bytes memory initCode;
         uint24 poolFee;
@@ -129,7 +129,7 @@ contract DeployHook is Script {
         address me = msg.sender;
         vm.startBroadcast();
 
-        // tokens (minted to self — no real value; the pool is a demo)
+        // tokens (minted to self - no real value; the pool is a demo)
         MockERC20 tA = new MockERC20("Hook Test A", "HTA");
         MockERC20 tB = new MockERC20("Hook Test B", "HTB");
         tA.mint(me, 1e27);

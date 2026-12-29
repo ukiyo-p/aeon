@@ -185,7 +185,7 @@ function printComparison(skill, scoreGroups, tokenData) {
   console.log(`skill: ${skill}`);
   console.log(`minimum harness samples: ${MIN_SAMPLES} (five observations limits recommendations from one- or two-run noise while fitting the 30-entry rolling history)`);
   console.log('quality by harness:');
-  if (!ordered.length) console.log('  none — no harness-tagged history or attributable token rows');
+  if (!ordered.length) console.log('  none - no harness-tagged history or attributable token rows');
   for (const harness of ordered) {
     const scores = scoreGroups.get(harness) || [];
     const missing = Math.max(0, MIN_SAMPLES - scores.length);
@@ -216,7 +216,7 @@ function printComparison(skill, scoreGroups, tokenData) {
   if (tokenData.invalid.length) console.log(`  invalid token rows: ${tokenData.invalid.length} (excluded)`);
 
   if (eligible.length < 2) {
-    console.log('recommendation: none — insufficient real multi-harness history; keep collecting tagged runs. the config was not changed.');
+    console.log('recommendation: none - insufficient real multi-harness history; keep collecting tagged runs. the config was not changed.');
     return;
   }
   const leader = eligible[0];
@@ -229,7 +229,7 @@ function printComparison(skill, scoreGroups, tokenData) {
   const leaderCache = leaderRows.length ? sum(leaderRows, 'cacheRead') / leaderRows.length : null;
   const runnerCache = runnerRows.length ? sum(runnerRows, 'cacheRead') / runnerRows.length : null;
   const delta = (a, b) => a === null || b === null ? 'unavailable' : `${integer(a - b)} tokens/run`;
-  console.log(`recommendation: review ${leader.harness} vs ${runnerUp.harness} — quality delta +${qualityDelta.toFixed(2)} for ${leader.harness}; input delta ${delta(leaderInput, runnerInput)}, cache_read delta ${delta(leaderCache, runnerCache)}. Human approval required; the config was not changed.`);
+  console.log(`recommendation: review ${leader.harness} vs ${runnerUp.harness} - quality delta +${qualityDelta.toFixed(2)} for ${leader.harness}; input delta ${delta(leaderInput, runnerInput)}, cache_read delta ${delta(leaderCache, runnerCache)}. Human approval required; the config was not changed.`);
 }
 
 const skill = process.argv[2];

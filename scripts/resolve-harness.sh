@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# resolve-harness — decide WHICH harness runs, on WHICH provider, with WHICH model.
+# resolve-harness - decide WHICH harness runs, on WHICH provider, with WHICH model.
 #
 # Extracted from diel-cloud.yml's "Resolve harness" step so every surface that launches
 # an agent resolves identically. It is the companion of scripts/install-harness.sh
@@ -13,30 +13,30 @@
 #
 # The skill name is OPTIONAL: it selects the per-skill `harness:`/`model:`
 # overrides from the config. Omit it for surfaces that aren't a per-skill run
-# (inbound messages), and the repo-global keys decide — which is what those
+# (inbound messages), and the repo-global keys decide - which is what those
 # surfaces want, and the reason the same script serves both.
 #
 # Inputs (env, all optional):
 #   INPUT_HARNESS / INPUT_MODEL   workflow_dispatch overrides ("(config default)"
-#                                 is treated as unset — that's the dropdown's
+#                                 is treated as unset - that's the dropdown's
 #                                 placeholder value, not a harness name)
 #   HARNESS_MODEL                 vars.HARNESS_MODEL, a repo-wide model override
 #   CODEX_AUTH / KIMI_AUTH / HERMES_AUTH / GROK_CREDENTIALS
 #   OPENAI_API_KEY / MOONSHOT_API_KEY / MISTRAL_API_KEY / XAI_API_KEY
 #   ORCAROUTER_API_KEY / ORCAROUTER_MODEL
 #   ANTHROPIC_API_KEY / ANTHROPIC_OAUTH_TOKEN / CLAUDE_CODE_OAUTH_TOKEN
-#                                 presence ONLY — never read for their value here,
+#                                 presence ONLY - never read for their value here,
 #                                 never echoed. They pick AUTH_MODE. ORCAROUTER_MODEL
 #                                 is read only on the vibe OrcaRouter path.
 #
-# Outputs (stdout, one KEY=VALUE per line — append to $GITHUB_OUTPUT/$GITHUB_ENV,
+# Outputs (stdout, one KEY=VALUE per line - append to $GITHUB_OUTPUT/$GITHUB_ENV,
 # or `eval` after review):
 #   HARNESS        claude | grok | codex | pi | vibe | kimi | fx | cursor | hermes | droid | qwen | cmd
 #   AUTH_MODE      native-oauth | native-key | openrouter | orcarouter (vibe only:
 #                  OrcaRouter's OpenAI-compatible endpoint) | gateway (claude only:
 #                  a key from the config's gateway: block, see below) | none
 #                  (cursor with no CURSOR_API_KEY: it has no fallback)
-#                  (droid with no FACTORY_API_KEY: same — no fallback)
+#                  (droid with no FACTORY_API_KEY: same - no fallback)
 #                  (qwen with no QWEN_API_KEY: same, no fallback)
 #                  (cmd with no COMMAND_CODE_API_KEY: same, no fallback)
 #   HARNESS_MODEL  the model label for logs/records ("(native:…)" on native auth)
@@ -56,7 +56,7 @@ HERE_RH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CFG=$(dielcloud_config_path .)
 
 # `|| true` on every grep: a repo with no top-level `harness:` key, or a skill
-# absent from the config's skills map, makes grep exit 1 — and under `set -e` that
+# absent from the config's skills map, makes grep exit 1 - and under `set -e` that
 # kills the caller with NO message, leaving a red step and nothing to go on. An
 # empty result already means "not configured", which the defaults below handle.
 CONFIG_HARNESS=$(grep -E '^harness:' "$CFG" 2>/dev/null | sed 's/^harness: *//' | tr -d ' ' || true)
@@ -78,20 +78,20 @@ fi
 # Allowlist. Upstream had a claude/grok binary, so ANY other value was silently
 # rewritten to claude. These seven are the ones wired end to end on a real runner.
 # Deliberately NOT here, each for a measured reason:
-#   opencode — its .result carried the agent's narration instead of the
+#   opencode - its .result carried the agent's narration instead of the
 #              deliverable (fixed in the adapter, but it still loops to the
 #              wall-clock guard on research skills);
-#   copilot  — no credential path without a Copilot-subscribed PAT;
-#   agy      — its print mode runs tools outside $PWD, so it reports success
+#   copilot  - no credential path without a Copilot-subscribed PAT;
+#   agy      - its print mode runs tools outside $PWD, so it reports success
 #              having written nothing to the workspace.
 case "$HARNESS" in
   claude|grok|codex|pi|vibe|kimi|fx|cursor|hermes|droid|qwen|cmd) ;;
-  *) echo "::warning::unknown harness '$HARNESS' — falling back to claude" >&2
+  *) echo "::warning::unknown harness '$HARNESS' - falling back to claude" >&2
      HARNESS="claude" ;;
 esac
 
 # Which PROVIDER does this harness run on? Decided by which auth secret is set,
-# native first, OpenRouter last — the same ordered set the dashboard's
+# native first, OpenRouter last - the same ordered set the dashboard's
 # authSecretsForHarness / HARNESS_AUTH registry expose, and the order
 # install-harness.sh configures. `native-oauth` = a captured ChatGPT/Moonshot
 # login restored at install; `native-key` = a provider API key in env;
@@ -143,7 +143,7 @@ case "$HARNESS" in
     fi ;;
   pi)    if [ -n "${ANTHROPIC_API_KEY:-}" ] || [ -n "${ANTHROPIC_OAUTH_TOKEN:-}" ] || [ -n "${OPENAI_API_KEY:-}" ]; then AUTH_MODE="native-key"; fi ;;
   # fx has no OpenRouter path at all (confirmed: no mention anywhere in its
-  # docs/CONTRIBUTING.md — its only credential surfaces are Vercel AI Gateway
+  # docs/CONTRIBUTING.md - its only credential surfaces are Vercel AI Gateway
   # and an interactive `fx login`, not viable headless). so unlike every other
   # harness here, if neither var is set this stays "openrouter" as a LABEL but
   # there's no real fallback behind it: fx will just fail cleanly at its own
@@ -175,19 +175,19 @@ case "$HARNESS" in
 esac
 
 # The harness model (HM), in priority order:
-#   1. vars.HARNESS_MODEL         — a repo-wide override, handy for CI.
+#   1. vars.HARNESS_MODEL         - a repo-wide override, handy for CI.
 #   2. the model chosen in the dashboard (which writes `model:` into the config) or
-#      a per-skill/dispatch model — WHEN it's an OpenRouter id. This is what makes
+#      a per-skill/dispatch model - WHEN it's an OpenRouter id. This is what makes
 #      the dashboard's model picker actually control what runs: modelsForHarness()
 #      offers OpenRouter ids for these harnesses.
 #   3. a per-harness cheap default.
 # Diel Cloud native ids (claude-*/grok-*) mean nothing to an OpenRouter CLI, so they're
-# treated as "unset" and fall through to the default — a repo that never touched
+# treated as "unset" and fall through to the default - a repo that never touched
 # the model picker (still `model: claude-sonnet-5-5`) still gets a working default
 # instead of a dead id.
 # Each harness defaults to its own native family (the dashboard's per-harness
-# list, modelsForHarness[0]). The generic `*)` fallback is gpt-5-mini — a
-# universally safe id — NOT gpt-5-nano: codex fails DETERMINISTICALLY on nano
+# list, modelsForHarness[0]). The generic `*)` fallback is gpt-5-mini - a
+# universally safe id - NOT gpt-5-nano: codex fails DETERMINISTICALLY on nano
 # (measured on a real runner the model emits a shell tool call with a duplicated
 # `cmd` field, codex's strict parser rejects it, and codex, which has no
 # --max-turns, spins to the 900s guard); the same skill passes on gpt-5-mini.
@@ -257,7 +257,7 @@ if [ "$AUTH_MODE" = "openrouter" ]; then
     codex) MODEL_ARG="$HM" ;;                 # config.toml pins the provider; --model takes a bare id
     pi)    MODEL_ARG="openrouter/$HM" ;;      # pi wants provider/model
     # vibe and kimi resolve a config ALIAS rather than a raw id, so passing
-    # --model breaks them — their staged config decides.
+    # --model breaks them - their staged config decides.
   esac
 elif [ "$AUTH_MODE" = "orcarouter" ]; then
   # vibe selects by the staged alias on this path too. Leave MODEL_ARG empty

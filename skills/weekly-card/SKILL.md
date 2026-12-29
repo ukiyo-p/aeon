@@ -12,12 +12,12 @@ metadata:
   capabilities:
     - sends_notifications
 ---
-> **${var}** — window + delivery control.
+> **${var}** - window + delivery control.
 > - **empty** → weekly card: last 7 days + all-time, render the image, notify.
 > - **`dry-run`** → render the image + report + dashboard spec but send no notification (artifacts still write). Combine with a window, e.g. `dry-run 30`.
 > - **integer `N`** → override the weekly window to the last `N` days (default 7, cap 90). Example: `14`, `30`.
 
-Today is ${today}. Turn this instance's own token ledger (`memory/token-usage.csv`) into a one-glance recap: how many tokens it burned **this week**, how many **since it started**, which skills dominate — rendered as a self-contained SVG card an operator can screenshot and share. Every number is measured from the ledger; nothing is fetched, sampled, or estimated. The heavy lifting is in `skills/weekly-card/render_card.py` (pure Python stdlib, deterministic) so you orchestrate, not hand-compute.
+Today is ${today}. Turn this instance's own token ledger (`memory/token-usage.csv`) into a one-glance recap: how many tokens it burned **this week**, how many **since it started**, which skills dominate - rendered as a self-contained SVG card an operator can screenshot and share. Every number is measured from the ledger; nothing is fetched, sampled, or estimated. The heavy lifting is in `skills/weekly-card/render_card.py` (pure Python stdlib, deterministic) so you orchestrate, not hand-compute.
 
 ## Steps
 
@@ -88,7 +88,7 @@ The skill issues no `gh api` and puts no secrets on the command line. Stats are 
 
 ## Constraints
 
-- **Synthesis-only.** Every number is measured from the ledger. If the ledger is missing a skill's runs, that skill simply doesn't appear — never invent rows.
-- **Write skill.** It renders and commits artifacts, so it is `mode: write` (the read-only tier withholds `Bash(python3:*)` — an interpreter is a write vector — so a Python-rendered card cannot run read-only; a Node renderer could, but this skill is honestly a write). All file writes still happen inside `render_card.py` (Python `open()`) for deterministic, single-shot output.
+- **Synthesis-only.** Every number is measured from the ledger. If the ledger is missing a skill's runs, that skill simply doesn't appear - never invent rows.
+- **Write skill.** It renders and commits artifacts, so it is `mode: write` (the read-only tier withholds `Bash(python3:*)` - an interpreter is a write vector - so a Python-rendered card cannot run read-only; a Node renderer could, but this skill is honestly a write). All file writes still happen inside `render_card.py` (Python `open()`) for deterministic, single-shot output.
 - **Idempotent.** Same-day reruns overwrite `output/images/weekly-card-${today}.svg`, the report, and the dashboard spec; the log block appends (one per run) so reruns show drift.
 - **The SVG is the deliverable.** The PNG is a convenience for chat/social; its absence is never an error.

@@ -10,15 +10,15 @@
 #  grok-composer-2.5-fast, grok-4.3) are gateway-only, reachable via XAI_API_KEY
 #  + the GROK_MODEL var.)
 # The non-claude harnesses use their OWN model ids (codex openai/*, kimi moonshotai/*,
-# vibe mistralai/*, pi deepseek/*) — surfaced in the dashboard picker per harness; see
+# vibe mistralai/*, pi deepseek/*) - surfaced in the dashboard picker per harness; see
 # docs/harnesses.md. The value below only applies to the claude/grok harnesses.
 # model: grok-4.7
 # Default for the cmd harness (and any skill without a model: override).
 model: deepseek/deepseek-v4.1-flash
 
-# Agent harness — which coding-agent CLI runs your skills.
-#   claude (default)  — Claude Code (`claude -p`); uses the AI Gateway below.
-#   grok              — Grok Build (`grok`); logs in with your X account
+# Agent harness - which coding-agent CLI runs your skills.
+#   claude (default)  - Claude Code (`claude -p`); uses the AI Gateway below.
+#   grok              - Grok Build (`grok`); logs in with your X account
 #                       (GROK_CREDENTIALS, captured in the dashboard) or an
 #                       XAI_API_KEY. Bypasses the gateway (grok has its own auth).
 #   codex/pi/vibe/kimi - OpenAI Codex, Pi, Mistral Vibe, Moonshot Kimi. A single
@@ -39,10 +39,10 @@ model: deepseek/deepseek-v4.1-flash
 # the workflow_dispatch `harness` input.
 harness: cmd
 
-# AI Gateway — route Claude Code requests through an LLM provider.
+# AI Gateway - route Claude Code requests through an LLM provider.
 #
 # provider: auto (default) resolves at RUN TIME from whichever provider secret
-# is set, in priority order — no need to re-pin when you add/remove a key:
+# is set, in priority order - no need to re-pin when you add/remove a key:
 #   claude (CLAUDE_CODE_OAUTH_TOKEN) → anthropic (ANTHROPIC_API_KEY) →
 #   openrouter → orcarouter → bankr → usepod → venice → surplus → grok → glm → hivemindos → direct (fallback)
 # Override the order with the repo variable GATEWAY_ORDER (space-separated).
@@ -61,7 +61,7 @@ harness: cmd
 # default inclusionai/ling-3.0-flash) and HIVEMINDOS_BASE_URL. On a model that
 # honours it, HIVEMINDOS_REASONING=keep drops the reasoning tokens an unattended
 # run does not need.
-# grok routes Claude Code at xAI's Anthropic-compatible api.x.ai (XAI_API_KEY) —
+# grok routes Claude Code at xAI's Anthropic-compatible api.x.ai (XAI_API_KEY) -
 # this is the gateway path; to run the grok CLI itself, set `harness: grok` above.
 # glm routes Claude Code at Z.AI's Anthropic endpoint (GLM_API_KEY / ZAI_API_KEY).
 # For Anthropic-compatible endpoints (direct), set repo variable ANTHROPIC_BASE_URL
@@ -185,7 +185,7 @@ skills:
   weekly-card: { enabled: false, schedule: "workflow_dispatch", var: "" }
   heartbeat: { enabled: true, schedule: "12 12,16,20 * * *", var: "" }
 
-# Reactive triggers — event-driven skill dispatch based on cron-state.json conditions.
+# Reactive triggers - event-driven skill dispatch based on cron-state.json conditions.
 # Skills with schedule: "reactive" are never cron-matched. Instead, the scheduler
 # evaluates their trigger rules after processing cron skills.
 #
@@ -209,7 +209,7 @@ reactive:
   #   trigger:
   #     - { on: skill-health, when: "last_status = success" }
 
-# Chains — multi-step skill pipelines with parallel execution and output passing.
+# Chains - multi-step skill pipelines with parallel execution and output passing.
 # Steps run sequentially; use parallel: [...] for concurrent execution within a step.
 # Skills with consume: [...] receive prior step outputs injected into their context.
 #
@@ -248,7 +248,7 @@ chains:
   #     - { parallel: [token-movers, github-trending] }
   #     - { skill: digest, consume: [token-movers, github-trending] }
 
-  # Observability (optional) — no config lives here; it's credential-driven.
+  # Observability (optional) - no config lives here; it's credential-driven.
   # Set the repo secrets LANGFUSE_PUBLIC_KEY + LANGFUSE_SECRET_KEY and every
   # Claude Code run streams to your Langfuse project as a trace (LLM calls,
   # tokens, cost, prompts/responses). Region/toggles are repo variables:

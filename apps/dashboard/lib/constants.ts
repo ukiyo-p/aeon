@@ -22,7 +22,7 @@ export const MODELS = [
 // --no-subagents in CI), grok-4.6 and grok-4.5. Offered here: auto, grok-4.7,
 // and grok-4.6. grok-4.5 stays a workflow_dispatch choice so an existing pin
 // still dispatches and renders via RETIRED_MODEL_LABELS. Do not list invented
-// ids such as grok-4.8 — the CLI rejects them with "unknown model id".
+// ids such as grok-4.8 - the CLI rejects them with "unknown model id".
 // Older api.x.ai ids (grok-composer-2.5-fast, grok-build, grok-build-0.1,
 // grok-4.3) are model *strings*, NOT valid CLI --model values on the X-account
 // OAuth login: the grok CLI rejects each with "unknown model id" (verified live
@@ -30,7 +30,7 @@ export const MODELS = [
 // the GROK_MODEL repo var), so listing any here would be a dead click.
 // First entry is the default (modelsForHarness(...)[0] on harness switch). Keep this
 // list in sync with the workflow_dispatch `model` choice options in
-// .github/workflows/diel-cloud.yml — a mismatch 422s at dispatch time.
+// .github/workflows/diel-cloud.yml - a mismatch 422s at dispatch time.
 export const GROK_MODELS = [
   { id: 'auto', label: 'Auto' },
   { id: 'grok-4.7', label: 'Grok 4.7' },
@@ -47,7 +47,7 @@ export const GROK_MODELS = [
 // K2.6 and K2.5 are no longer offered but stay workflow_dispatch choices, so an
 // existing pin still dispatches and renders via RETIRED_MODEL_LABELS. First
 // entry is the default (modelsForHarness('kimi')[0] on harness switch)
-// — matched by the runner workflow's DEFAULT_HM. Any id here must also appear in the
+// - matched by the runner workflow's DEFAULT_HM. Any id here must also appear in the
 // workflow_dispatch `model` choice, or a dashboard dispatch of it 422s.
 export const KIMI_MODELS = [
   { id: 'moonshotai/kimi-k2.7-code', label: 'Kimi K2.7 Code' },
@@ -72,7 +72,7 @@ export const CODEX_MODELS = [
 // not just openai/*, so it defaults to Mistral Medium 3.5 (vibe's native family, run
 // here through OpenRouter, still Mistral's newest) and also offers DeepSeek V4.1
 // Flash plus the dated OpenRouter snapshot deepseek-v4.1-flash-1214 (pr-rework's
-// pin). Provider ids with a `/` are NOT forwarded as `vibe --model` — install-harness
+// pin). Provider ids with a `/` are NOT forwarded as `vibe --model` - install-harness
 // stages them as the OpenRouter `[[models]].name` behind the `or-cheap` alias, and
 // MODEL_ARG stays empty. First entry is the default (modelsForHarness('vibe')[0])
 // and the runtime default is set to match in the runner workflow's DEFAULT_HM. Any
@@ -154,7 +154,7 @@ export const QWEN_MODELS = [
 // forwards the pick on native-key). deepseek/deepseek-v4.1-flash first = the
 // default (`command-code --list-models` marks it "(default)" on 1.100.3);
 // deepseek-v4-pro is the quality option; z-ai/glm-5.3-flash is the cheap GLM
-// coding option (Command Code catalog id — use the full provider-prefixed form,
+// coding option (Command Code catalog id - use the full provider-prefixed form,
 // not the short name after the `/`; also pr-review's pin). All three are served
 // on the Go plan. Every id must also appear in the runner workflow's
 // workflow_dispatch `model` choice (scripts/tests/test_dashboard_model_choices.sh
@@ -169,9 +169,9 @@ export const CMD_MODELS = [
 // "Anthropic"; `grok` = Grok Build (own X-account/API-key auth, own models),
 // "xAI". codex/pi/vibe/kimi run through harness-adapter's run-harness on a
 // single OPENROUTER_API_KEY. `fx` also runs through run-harness but has no
-// OpenRouter fallback at all — Vercel AI Gateway key or VERCEL_OIDC_TOKEN only
+// OpenRouter fallback at all - Vercel AI Gateway key or VERCEL_OIDC_TOKEN only
 // (see lib/harness-auth.ts and resolve-harness.sh's fx case). The `id`s are the
-// on-disk harness values (diel-cloud.yml `harness:`) and never change — only the
+// on-disk harness values (diel-cloud.yml `harness:`) and never change - only the
 // labels do. `satisfies` (not an annotation) keeps each `id` a literal for the
 // select options while making a typo'd or dropped harness a compile error
 // against the Harness union in ./types.
@@ -214,7 +214,7 @@ const RETIRED_MODEL_LABELS: Record<string, string> = {
 // fx has no model picker: unlike codex/pi/vibe/kimi's OpenRouter path, fx's
 // only real auth mode is native-key (AI_GATEWAY_API_KEY / VERCEL_OIDC_TOKEN),
 // and resolve-harness.sh's native-auth branch deliberately never forwards
-// --model in that mode (same as codex/pi/vibe/kimi's own native-auth path) —
+// --model in that mode (same as codex/pi/vibe/kimi's own native-auth path) -
 // fx always runs on its own default model. So this intentionally falls
 // through to the generic MODELS default below: whatever renders there is
 // cosmetic only for fx and never actually reaches the run.
@@ -270,10 +270,10 @@ export const CLAUDE_AUTH_SECRETS = ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KE
 export const GROK_AUTH_SECRETS = ['GROK_CREDENTIALS', 'XAI_API_KEY']
 
 // The auth-secret set that authenticates the given harness. The client derives
-// auth state from /api/secrets by testing membership against this — so the Auth
+// auth state from /api/secrets by testing membership against this - so the Auth
 // CTA reappears when you switch to a harness whose own auth isn't set yet.
 // codex/pi/vibe/kimi carry their own native-auth secrets (ChatGPT/Moonshot
-// captures, provider keys) with OPENROUTER_API_KEY as the shared fallback — the
+// captures, provider keys) with OPENROUTER_API_KEY as the shared fallback - the
 // full ordered set lives in the HARNESS_AUTH registry (see lib/harness-auth.ts).
 export function authSecretsForHarness(harness: string): string[] {
   if (harness === 'grok') return GROK_AUTH_SECRETS
@@ -282,16 +282,16 @@ export function authSecretsForHarness(harness: string): string[] {
   return CLAUDE_AUTH_SECRETS
 }
 
-// Credentials whose CAPABILITY a harness covers with its own built-in tools — so a
+// Credentials whose CAPABILITY a harness covers with its own built-in tools - so a
 // skill that `requires:` that key is runnable on that harness with the secret unset.
 // Grok Build fetches X/Twitter posts with its built-in WebSearch/WebFetch, which is
-// enough to run the skills that use XAI_API_KEY for `x_search` without the key — at
+// enough to run the skills that use XAI_API_KEY for `x_search` without the key - at
 // web-search quality, NOT the premium xAI x_search feed. So on the grok harness
 // XAI_API_KEY is not required to get output; we drop the dashboard's "needs key" gate
-// there (only there — claude skills still declare it). The runtime half lives in
+// there (only there - claude skills still declare it). The runtime half lives in
 // harness-adapter/lib/compat-rules.md, whose `--rules` tell the model to fetch X via WebSearch
 // when the key is absent instead of hard-exiting. The key stays fully settable either
-// way — it powers the premium xAI x_search on BOTH harnesses and the grok gateway.
+// way - it powers the premium xAI x_search on BOTH harnesses and the grok gateway.
 export const HARNESS_NATIVE_KEYS: Record<string, string[]> = {
   grok: ['XAI_API_KEY'],
 }
@@ -314,7 +314,7 @@ export const DAYS = [
   { label: 'Sun', value: 0 },
 ]
 
-// The skill vocabulary. A skill's `category` IS its pack — one grouping, no
+// The skill vocabulary. A skill's `category` IS its pack - one grouping, no
 // separate axis (see docs/skill-packs.md), so PACKS below is this same list.
 // Mirrors the `categories` map in bin/generate-skills-json and the `category`
 // field baked into skills.json. `lab` (category `other`) is the catch-all and
@@ -328,7 +328,7 @@ export const CATEGORIES: { key: string; label: string; short: string; color: str
   { key: 'productivity', label: 'Productivity', short: 'Productivity', color: '#06B6D4' },
 ]
 
-// First-party packs — the organizing unit across the dashboard (sidebar groups,
+// First-party packs - the organizing unit across the dashboard (sidebar groups,
 // HQ cards, Packs view). Because category == pack (one grouping), packs ARE the
 // CATEGORIES list above, kept as one source of truth so the two can't drift.
 // A skill's pack comes from its `pack` field (joined from packs.json in
@@ -341,17 +341,17 @@ export const PACK_BY_KEY: Record<string, { label: string; color: string }> = Obj
 )
 
 // The fixed set of first-party pack keys. Any pack key NOT in here is a
-// community pack (installed from another repo — see generate-packs-json's
+// community pack (installed from another repo - see generate-packs-json's
 // `installed` pack and install-skill's per-source community packs). Community
 // packs are always shown; the Core-only visibility lens only governs
 // first-party packs.
 export const FIRST_PARTY_KEYS = new Set(PACKS.map(p => p.key))
 
 // Packs shown by default on the dashboard and locked always-on (not hideable):
-// `core` (Diel Cloud's differentiators — fleet, autonomous action), `evolution` (the
+// `core` (Diel Cloud's differentiators - fleet, autonomous action), `evolution` (the
 // self-improvement loop), and `basics` (simple, immediately-runnable skills).
 // Every other first-party pack is hidden until the operator reveals it. Purely a
-// view preference — no effect on what runs.
+// view preference - no effect on what runs.
 export const DEFAULT_VISIBLE_PACKS = new Set(['core', 'evolution', 'basics'])
 
 const COMMUNITY_COLOR = '#A1A1AA'
@@ -365,7 +365,7 @@ export interface PackGroup {
 }
 
 // Build the ordered roster/HQ group list from whatever packs the given skills
-// actually belong to — driven by data, not a hardcoded list, so a skill in a
+// actually belong to - driven by data, not a hardcoded list, so a skill in a
 // community pack (`installed`, or a per-source pack like `antfleet-pr-review`)
 // renders instead of vanishing. Order: Core, then community packs (the things
 // you installed, surfaced up top), then the rest of the first-party packs.

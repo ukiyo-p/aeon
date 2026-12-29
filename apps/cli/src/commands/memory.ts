@@ -10,7 +10,7 @@ import {
 } from '../../../dashboard/lib/memory.ts'
 import { emit, table, c, fail } from '../output.ts'
 
-const USAGE = `diel-cloud memory — browse the agent's persistent memory
+const USAGE = `diel-cloud memory - browse the agent's persistent memory
 
   diel-cloud memory                     Index (MEMORY.md excerpt + counts)
   diel-cloud memory logs [<date>]       List daily logs, or print one (YYYY-MM-DD)

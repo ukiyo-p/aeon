@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/resolve-harness.sh — the shared harness/provider/model
+# Tests for scripts/resolve-harness.sh - the shared harness/provider/model
 # decision used by BOTH diel-cloud.yml and messages.yml.
 #
 # This logic was ~100 lines inside one workflow step, so it had never been tested:
@@ -20,7 +20,7 @@ trap cleanup EXIT
 cd "$WS" || exit 1
 
 # A fixture diel-cloud.yml in the REAL config shape: repo-global keys at column 0, and a
-# skills map whose entries are inline flow-mappings on ONE line, two spaces in —
+# skills map whose entries are inline flow-mappings on ONE line, two spaces in -
 #   dash-name: { enabled: false, schedule: "...", harness: "vibe" }
 # Block-style entries (header line, flow map on the following lines) are covered
 # separately in section 5b: the per-skill read now goes through
@@ -80,7 +80,7 @@ mkfixture codex
   && pass "codex: CODEX_AUTH → native-oauth" || bad "codex native-oauth"
 [ "$(get AUTH_MODE "" OPENAI_API_KEY=xx)" = "native-key" ] \
   && pass "codex: OPENAI_API_KEY → native-key" || bad "codex native-key"
-# OAuth capture wins over the raw key — the same order install-harness.sh applies.
+# OAuth capture wins over the raw key - the same order install-harness.sh applies.
 [ "$(get AUTH_MODE "" CODEX_AUTH=xx OPENAI_API_KEY=yy)" = "native-oauth" ] \
   && pass "codex: OAuth capture beats API key" || bad "codex auth precedence"
 mkfixture grok
@@ -262,8 +262,8 @@ mkfixture codex openai/gpt-5
 [ "$(get MODEL_ARG "" HARNESS_MODEL=openai/gpt-5-nano)" = "openai/gpt-5-nano" ] \
   && pass "vars.HARNESS_MODEL wins over the config model" || bad "HARNESS_MODEL precedence"
 # odd-one pins harness "vibe", which forwards NO --model (alias-resolved), so the
-# per-skill model is observable as HARNESS_MODEL — the id baked into vibe's staged
-# config alias — not as MODEL_ARG.
+# per-skill model is observable as HARNESS_MODEL - the id baked into vibe's staged
+# config alias - not as MODEL_ARG.
 [ "$(get HARNESS_MODEL odd-one)" = "openai/gpt-5-mini" ] \
   && pass "per-skill model reaches HARNESS_MODEL" || bad "per-skill model (got '$(get HARNESS_MODEL odd-one)')"
 [ -z "$(get MODEL_ARG odd-one)" ] \
@@ -361,7 +361,7 @@ rm -f other.yml
 
 # --- 6. output contract -----------------------------------------------------
 # Callers append this straight to $GITHUB_OUTPUT, so stdout must be exactly the
-# four KEY=VALUE lines — the human summary belongs on stderr.
+# four KEY=VALUE lines - the human summary belongs on stderr.
 mkfixture codex
 OUT=$(bash "$R" 2>/dev/null)
 [ "$(echo "$OUT" | wc -l | tr -d ' ')" = "4" ] \

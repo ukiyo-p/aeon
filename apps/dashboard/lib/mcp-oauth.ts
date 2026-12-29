@@ -1,4 +1,4 @@
-// MCP OAuth (Authorization Code + PKCE) helper — the core of the dashboard's
+// MCP OAuth (Authorization Code + PKCE) helper - the core of the dashboard's
 // "Connect" flow for OAuth-gated MCP servers. Because the dashboard runs on the
 // operator's own machine (same assumption as app/api/grok-auth), it can open the
 // browser for the authorization step and store the resulting tokens as repo
@@ -11,7 +11,7 @@
 //
 // Spec basis: OAuth 2.0 Authorization Code + PKCE (RFC 7636), Protected Resource
 // Metadata (RFC 9728), Authorization Server Metadata (RFC 8414 / OIDC discovery),
-// and Dynamic Client Registration (RFC 7591) — the set the MCP Authorization spec
+// and Dynamic Client Registration (RFC 7591) - the set the MCP Authorization spec
 // builds on. Every network hop is best-effort with clear errors: a server that
 // advertises none of this simply can't be auto-connected, and we say so.
 import { randomBytes, createHash } from 'crypto'
@@ -62,7 +62,7 @@ async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
   return res.json()
 }
 
-// fetchJson deliberately returns `unknown` — these bodies come from an arbitrary
+// fetchJson deliberately returns `unknown` - these bodies come from an arbitrary
 // third-party authorization server. Narrow with a guard rather than a cast, so
 // the checks below are the ones the compiler sees too.
 interface PrmMetadata {
@@ -122,7 +122,7 @@ export function assertSafeEndpoint(raw: string, label: string): void {
 // Given an MCP server URL, discover its authorization server + endpoints.
 export async function discover(mcpUrl: string): Promise<Discovery> {
   const origin = new URL(mcpUrl).origin
-  // 1. Protected Resource Metadata (RFC 9728) — optional. Try path- then origin-scoped.
+  // 1. Protected Resource Metadata (RFC 9728) - optional. Try path- then origin-scoped.
   let prm: PrmMetadata | undefined
   for (const url of [wellKnown(mcpUrl, 'oauth-protected-resource'), `${origin}/.well-known/oauth-protected-resource`]) {
     try {
@@ -136,7 +136,7 @@ export async function discover(mcpUrl: string): Promise<Discovery> {
     }
   }
   // If PRM names an authorization server, use it. Otherwise fall back to the MCP
-  // server's OWN origin acting as its authorization server — the behavior compliant
+  // server's OWN origin acting as its authorization server - the behavior compliant
   // clients use for a self-issuing server that skips PRM (e.g. Base: issuer ==
   // mcp.base.org, AS metadata at the origin well-known). Its metadata is loaded next.
   const authServer = prm?.authorization_servers?.[0] ?? origin
@@ -161,7 +161,7 @@ export async function discover(mcpUrl: string): Promise<Discovery> {
   }
   if (!meta) {
     throw new Error(
-      `No OAuth metadata found for ${mcpUrl} — it advertises neither Protected Resource ` +
+      `No OAuth metadata found for ${mcpUrl} - it advertises neither Protected Resource ` +
         `Metadata nor Authorization Server Metadata. It likely uses a static bearer token; ` +
         `paste one on the server row instead.`,
     )
@@ -281,7 +281,7 @@ export async function exchangeCode(opts: {
 
 // The JSON blob persisted as the MCP_<SLUG>_OAUTH secret. Everything the runtime
 // refresh (scripts/mcp-oauth-refresh.sh) needs to mint a fresh access token, with
-// no interactive step. Note it carries refresh material — treat as a secret.
+// no interactive step. Note it carries refresh material - treat as a secret.
 export interface OAuthSecret {
   token_endpoint: string
   client_id: string

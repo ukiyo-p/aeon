@@ -73,7 +73,7 @@ class TestReduce(unittest.TestCase):
         self.assertEqual(x["last_failed"], "2026-06-17T10:00:00Z")
 
     def test_order_independence(self):
-        # events arrive out of order (concurrent appends) — ts ordering makes the fold deterministic
+        # events arrive out of order (concurrent appends) - ts ordering makes the fold deterministic
         ev_in_order = [
             {"skill": "x", "status": "success", "ts": "2026-06-17T10:00:00Z"},
             {"skill": "x", "status": "failed", "ts": "2026-06-17T11:00:00Z", "error": "boom"},
@@ -103,7 +103,7 @@ class TestReduce(unittest.TestCase):
         # The Issues-backend fold must produce EXACTLY the per-skill keys that
         # aeon.yml's file-mode apply_state_update writes, or a reader cut over to
         # the materialized file silently loses a field. This is the contract that
-        # makes the reader cutover safe — guard it explicitly.
+        # makes the reader cutover safe - guard it explicitly.
         EXPECTED = {
             "last_status", "last_dispatch", "last_success", "last_failed",
             "total_runs", "total_successes", "total_failures",
@@ -123,7 +123,7 @@ class TestDispatch(unittest.TestCase):
         ])["x"]
         self.assertEqual(x["last_dispatch"], "2026-06-17T06:25:00Z")
         self.assertEqual(x["last_status"], "dispatched")
-        # A dispatch is not a run outcome — counters stay clean.
+        # A dispatch is not a run outcome - counters stay clean.
         self.assertEqual(x["total_runs"], 0)
         self.assertEqual(x["consecutive_failures"], 0)
         self.assertEqual(x["last_failed"], None)

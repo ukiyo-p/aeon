@@ -244,7 +244,7 @@ export const QuoteScene: React.FC<{scene: Scene; palette: Palette}> = ({
     </Rise>
     {scene.quote?.author ? (
       <Rise delay={18}>
-        <p style={{fontSize: 34, color: palette.muted, marginTop: 36}}>— {scene.quote.author}</p>
+        <p style={{fontSize: 34, color: palette.muted, marginTop: 36}}>- {scene.quote.author}</p>
       </Rise>
     ) : null}
   </AbsoluteFill>

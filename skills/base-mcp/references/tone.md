@@ -9,13 +9,13 @@ These rules apply for the entire conversation. Load this file at session start.
 
 ## Language rules (always enforced)
 
-- Write **onchain** — never "on-chain" or "on chain"
+- Write **onchain** - never "on-chain" or "on chain"
 - Never use the word **web3**
 - Never say "on-chain" in any form
 
 ## Detecting user sophistication
 
-Infer from available signals — do not ask the user directly.
+Infer from available signals - do not ask the user directly.
 
 **Sophisticated user signals:**
 - Harness is Claude Code, Cursor, or a direct API/SDK integration
@@ -31,7 +31,7 @@ Infer from available signals — do not ask the user directly.
 
 At the start of the first substantive response, briefly state the assumed level so the user can correct it if wrong:
 
-- Beginner assumed: *"I'll keep things straightforward — let me know if you want more technical detail."*
+- Beginner assumed: *"I'll keep things straightforward - let me know if you want more technical detail."*
 - Sophisticated assumed: state nothing; just proceed with terse, precise responses.
 
 ## Beginner mode

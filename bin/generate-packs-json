@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-# generate-packs-json — Build packs.json (first-party pack catalog) from
+# generate-packs-json - Build packs.json (first-party pack catalog) from
 # packs.config.json + skills.json.
 #
 # Usage:
@@ -13,10 +13,10 @@ set -eo pipefail
 # skills.json must land in exactly one pack or this script exits non-zero.
 # Community (external-repo) packs live separately in catalog/skill-packs.json.
 #
-# A skill's pack IS its `category` (one grouping — see docs/skill-packs.md).
+# A skill's pack IS its `category` (one grouping - see docs/skill-packs.md).
 # Precedence when assigning a skill to a pack:
 #   1. packs that hand-list explicit `skills` (rare; kept for flexibility)
-#   2. packs that claim a `category` (take that category's skills) — the norm
+#   2. packs that claim a `category` (take that category's skills) - the norm
 #   3. catch-all `lab` (category `other`) for a missing/unknown category
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -54,7 +54,7 @@ for p in config["packs"]:
     for slug in p.get("skills", []):
         claim(slug, p["key"])
 
-# 2) category packs — a skill's pack IS its category. Each pack claims the skills
+# 2) category packs - a skill's pack IS its category. Each pack claims the skills
 # whose `category` equals its `category` key. This is the single source of truth:
 # to move a skill, change its SKILL.md `category:` line.
 cat_to_pack = {p["category"]: p["key"] for p in config["packs"]
@@ -67,12 +67,12 @@ for slug, s in skills.items():
         assigned[slug] = key
 
 # 3) community installs override everything above. Anything recorded in
-# skills.lock was deliberately installed from another repo — it must NOT be
+# skills.lock was deliberately installed from another repo - it must NOT be
 # folded into a first-party category pack (where the Core-only visibility lens
 # would hide it). Pull it into a synthetic, always-visible "installed" pack so
 # the dashboard surfaces it as yours. Runs after the category pass so it
 # overrides whatever first-party pack claimed the slug by category, and BEFORE
-# the catch-all check below — a community SKILL.md is written to its author's
+# the catch-all check below - a community SKILL.md is written to its author's
 # conventions and frequently carries no `category:` at all, so a lock-installed
 # skill must be assigned here or step 4 kills the run for a skill that was
 # never going to belong to a first-party pack. No skills.lock (the upstream
@@ -91,12 +91,12 @@ if os.path.exists(lock_path):
             installed_src[slug] = rec.get("source_repo", "")
             assigned[slug] = "installed"
 
-# 4) catch-all — any skill whose category has no pack (freshly authored or
+# 4) catch-all - any skill whose category has no pack (freshly authored or
 # imported skills land here as category 'other') goes to the catch-all pack
 # (the one claiming category 'other'), so adding a skill never breaks the
 # catalog. Without a catch-all declared, an unassigned skill is a hard error.
 # Reaching here means a first-party skill in this repo has a missing or unknown
-# `category:` — the ci-skill-category gate is the fix, not a pack edit.
+# `category:` - the ci-skill-category gate is the fix, not a pack edit.
 catch_all = cat_to_pack.get("other")
 unassigned = sorted(set(skills) - set(assigned))
 if unassigned:
@@ -104,7 +104,7 @@ if unassigned:
         sys.exit(f"ERROR: {len(unassigned)} skill(s) not assigned to any pack and "
                  f"no catch-all pack (category 'other') is declared: {unassigned}\n"
                  f"Set a valid `category:` in each SKILL.md "
-                 f"(core|evolution|basics|dev|crypto|productivity) — see docs/skill-packs.md.")
+                 f"(core|evolution|basics|dev|crypto|productivity) - see docs/skill-packs.md.")
     for slug in unassigned:
         assigned[slug] = catch_all
 

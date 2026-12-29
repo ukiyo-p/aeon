@@ -73,13 +73,13 @@ jobs:
           CHAT_ID=$(printf '%s' "$_P_CHAT_ID" | jq -r 'tostring' 2>/dev/null || echo "null")
           FROM_ID=$(printf '%s' "$_P_FROM_ID" | jq -r 'tostring' 2>/dev/null || echo "null")
           OWNER_UID="${TELEGRAM_ALLOWED_USER_ID:-$TELEGRAM_CHAT_ID}"
-          # Defence in depth — the Worker already gates on chat + user; re-check both.
+          # Defence in depth - the Worker already gates on chat + user; re-check both.
           if [ -n "${TELEGRAM_CHAT_ID:-}" ] && [ "$CHAT_ID" != "null" ] && [ "$CHAT_ID" != "$TELEGRAM_CHAT_ID" ]; then
-            echo "::warning::route: chat_id '$CHAT_ID' is not the owner chat — ignoring"
+            echo "::warning::route: chat_id '$CHAT_ID' is not the owner chat - ignoring"
             exit 0
           fi
           if [ -n "$OWNER_UID" ] && [ "$FROM_ID" != "null" ] && [ "$FROM_ID" != "$OWNER_UID" ]; then
-            echo "::warning::route: from_id '$FROM_ID' is not the owner user — ignoring (set TELEGRAM_ALLOWED_USER_ID to command from a group)"
+            echo "::warning::route: from_id '$FROM_ID' is not the owner user - ignoring (set TELEGRAM_ALLOWED_USER_ID to command from a group)"
             exit 0
           fi
           TEXT=$(printf '%s' "$_P_TEXT" | jq -r 'if . == null then "" else . end')
@@ -172,19 +172,19 @@ jobs:
 
       - name: Install Claude Code
         if: steps.msg.outputs.source != ''
-        # Pinned for supply-chain safety — keep in sync with diel-cloud.yml's pin
+        # Pinned for supply-chain safety - keep in sync with diel-cloud.yml's pin
         # (and the cache key version above).
         run: npm install -g @anthropic-ai/claude-code@2.1.301 --prefer-offline
 
       # Inbound messaging isn't a per-skill run, so no skill name is passed and
-      # the repo-global `harness:`/`model:` keys decide — the same script diel-cloud.yml
+      # the repo-global `harness:`/`model:` keys decide - the same script diel-cloud.yml
       # uses, so a repo answers messages on the harness it runs skills on.
       - name: Resolve harness
         id: harness
         if: steps.msg.outputs.source != ''
         env:
           HARNESS_MODEL: ${{ vars.HARNESS_MODEL }}
-          # Native-auth secrets — presence ONLY, to detect which provider each
+          # Native-auth secrets - presence ONLY, to detect which provider each
           # harness runs on (native login/key > OpenRouter). Never echoed.
           CODEX_AUTH: ${{ secrets.CODEX_AUTH }}
           KIMI_AUTH: ${{ secrets.KIMI_AUTH }}
@@ -228,7 +228,7 @@ jobs:
           GH_SECRETS_PAT: ${{ secrets.GH_SECRETS_PAT }}
           GH_GLOBAL: ${{ secrets.GH_GLOBAL }}
           GROK_OAUTH_SKEW: ${{ vars.GROK_OAUTH_SKEW }}
-          # Provider credentials — restored (OAuth captures) or written into the
+          # Provider credentials - restored (OAuth captures) or written into the
           # harness's config (API keys). All land in the runner's ephemeral $HOME.
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
@@ -255,7 +255,7 @@ jobs:
           # Stage otel-cli for Tier-2 harness spans (no-op unless telemetry is on).
           bash scripts/install-otel-cli.sh
 
-      # Stage the Buzz CLI for the Buzz notify channel — instant no-op unless
+      # Stage the Buzz CLI for the Buzz notify channel - instant no-op unless
       # BUZZ_PRIVATE_KEY is set. Set BUZZ_CLI_URL (var) to a prebuilt binary to skip
       # the from-source build.
       - name: Stage Buzz CLI
@@ -315,7 +315,7 @@ jobs:
           GROK_MODEL: ${{ vars.GROK_MODEL }}
           GLM_REASONING_EFFORT: ${{ vars.GLM_REASONING_EFFORT }}
           CCR_LOG: ${{ vars.CCR_LOG }}
-          # Optional Langfuse observability — traces the conversational-reply run
+          # Optional Langfuse observability - traces the conversational-reply run
           # (scripts/langfuse-otel.sh; no-op unless both LANGFUSE_* keys are set).
           LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
@@ -324,7 +324,7 @@ jobs:
           LANGFUSE_LOG_CONTENT: ${{ vars.LANGFUSE_LOG_CONTENT }}
           # Optional raw OTLP target for the non-claude harnesses (Tier-2 gen_ai
           # spans). When Langfuse keys are set, langfuse-otel.sh derives the
-          # endpoint instead — leave these unset.
+          # endpoint instead - leave these unset.
           OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
           OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
           OTEL_SERVICE_NAME: ${{ vars.OTEL_SERVICE_NAME }}
@@ -373,17 +373,17 @@ jobs:
 
           # HARNESS / AUTH_MODE / MODEL_ARG come from the "Resolve harness" step
           # (scripts/resolve-harness.sh), and the CLI was staged by "Install harness
-          # CLI" — so all seven answer messages now. This used to be an inline
+          # CLI" - so all seven answer messages now. This used to be an inline
           # claude-or-grok resolution here that downgraded the other five to claude
           # with a ::warning::, because nothing on this workflow could install them.
-          # On grok a claude-* model id is meaningless — fall back to `auto`
+          # On grok a claude-* model id is meaningless - fall back to `auto`
           # (omit --model; GROK_MODELS[0]) so the CLI picks its own default.
           if [ "$HARNESS" = "grok" ]; then
             case "$MODEL" in claude-*|default|"") MODEL="auto" ;; esac
           fi
           echo "Using harness: $HARNESS  |  auth: $AUTH_MODE  |  model: ${MODEL_ARG:-$MODEL}"
 
-          # AI Gateway routing — same path as diel-cloud.yml's Run step, and gated the
+          # AI Gateway routing - same path as diel-cloud.yml's Run step, and gated the
           # same way: it is Anthropic-specific (llm-gateway.sh rewrites
           # ANTHROPIC_BASE_URL/model env), so ONLY claude sources it. This used to
           # read `!= grok`, which was correct while claude and grok were the only
@@ -415,7 +415,7 @@ jobs:
           # MCP (opt-in): when a project .mcp.json exists, load it for this run
           # and allow each server's tools. No-op when the file is absent. Any
           # ${VAR} the config references is auto-resolved from this repo's secrets
-          # (ALL_SECRETS) — set the secret in the dashboard and it just works, no
+          # (ALL_SECRETS) - set the secret in the dashboard and it just works, no
           # per-name workflow wiring. If a referenced secret genuinely isn't set,
           # skip MCP with a warning rather than break the run on a parse failure.
           MCP_FLAGS=()
@@ -427,7 +427,7 @@ jobs:
               source "${GITHUB_WORKSPACE}/scripts/mcp-oauth-refresh.sh" || true
             fi
             MCP_MISSING=""
-            # ALL_SECRETS is toJSON(secrets). Guard the empty case via a temp var —
+            # ALL_SECRETS is toJSON(secrets). Guard the empty case via a temp var -
             # NOT the inline ${ALL_SECRETS:-{}} form: bash closes ${...} at the first
             # '}', so the default is just '{' and a stray '}' gets appended to the
             # value, corrupting the JSON (jq: parse error "Unmatched '}'").
@@ -438,7 +438,7 @@ jobs:
               if [ -n "$val" ]; then export "$v=$val"; else MCP_MISSING="$MCP_MISSING $v"; fi
             done
             if [ -n "$MCP_MISSING" ]; then
-              echo "::warning::.mcp.json references secret(s) not set:${MCP_MISSING} — add them in the dashboard; the next run picks them up. Skipping MCP this run."
+              echo "::warning::.mcp.json references secret(s) not set:${MCP_MISSING} - add them in the dashboard; the next run picks them up. Skipping MCP this run."
             else
               for srv in $(jq -r '.mcpServers | keys[]' .mcp.json); do
                 ALLOWED="$ALLOWED,mcp__${srv}"
@@ -468,7 +468,7 @@ jobs:
 
           Always send your response back via ./notify so the user sees it."
           # Unified execution: EVERY harness runs through harness-adapter's
-          # run-harness, the same way diel-cloud.yml runs a skill — one
+          # run-harness, the same way diel-cloud.yml runs a skill - one
           # {result, usage{...}} envelope, so the token/notify handling below is
           # unchanged. This is the point of the change: fixes that live in the
           # adapter now apply here too. Previously this path called
@@ -482,7 +482,7 @@ jobs:
           RH="${GITHUB_WORKSPACE}/harness-adapter/run-harness"
           RH_ARGS=(--mode write --allowed-tools "$ALLOWED" --timeout 600)
           # Pass --mcp-config only when the preflight actually ENABLED MCP (every
-          # referenced ${VAR} resolved) — MCP_FLAGS doubles as that gate.
+          # referenced ${VAR} resolved) - MCP_FLAGS doubles as that gate.
           # run-harness re-expands the config and translates it per harness; the
           # claude adapter adds --strict-mcp-config itself, as this step used to.
           if [ "${#MCP_FLAGS[@]}" -gt 0 ]; then RH_ARGS+=(--mcp-config .mcp.json); fi
@@ -491,7 +491,7 @@ jobs:
           # are claude-*/grok-*, which mean nothing to an OpenRouter-backed CLI:
           # forwarding one there leaves the harness on its default while every
           # record names a model that never ran. MODEL_ARG (from resolve-harness.sh)
-          # is already the right value or empty for "the staged config decides" —
+          # is already the right value or empty for "the staged config decides" -
           # vibe and kimi resolve a config ALIAS, so passing --model breaks them.
           RH_MODEL_ARGS=()
           case "$HARNESS" in
@@ -510,7 +510,7 @@ jobs:
           if ! CLAUDE_OUTPUT=$(echo "$PROMPT" | bash "$RH" "$HARNESS" \
             "${RH_MODEL_ARGS[@]}" "${RH_ARGS[@]}" 2>"$HARNESS_ERR"); then
             # Full diagnostic to the step log unconditionally (matches
-            # diel-cloud.yml's Run step) before the short summary — a
+            # diel-cloud.yml's Run step) before the short summary - a
             # tail-c-400-only view previously dropped the actual error
             # whenever the harness's JSON result envelope put the
             # diagnostic fields (is_error/api_error_status/result) before
@@ -540,7 +540,7 @@ jobs:
           echo "SKILL_CACHE_CREATION_TOKENS=$CACHE_CREATION" >> "$GITHUB_OUTPUT"
           echo "SKILL_TOTAL_TOKENS=$TOTAL_TOKENS" >> "$GITHUB_OUTPUT"
 
-          echo "::notice::Token usage — input: $INPUT_TOKENS, output: $OUTPUT_TOKENS, cache_read: $CACHE_READ, cache_creation: $CACHE_CREATION, total: $TOTAL_TOKENS"
+          echo "::notice::Token usage - input: $INPUT_TOKENS, output: $OUTPUT_TOKENS, cache_read: $CACHE_READ, cache_creation: $CACHE_CREATION, total: $TOTAL_TOKENS"
 
       # The run can write .git/config, and "Commit results" pushes from this
       # checkout. Drop the config that makes git run a program and pin hooks off
@@ -551,7 +551,7 @@ jobs:
           DIELCLOUD_GIT_TOKEN: ${{ secrets.GH_GLOBAL || secrets.GITHUB_TOKEN }}
         run: git show "$GITHUB_SHA:scripts/git-config-guard.sh" | bash
 
-      # Sidecar gateway logs die with the VM — surface them in the job log on
+      # Sidecar gateway logs die with the VM - surface them in the job log on
       # failure (set the CCR_LOG=true repo variable for request-level detail).
       # The ccr config.json is deliberately NOT printed (it embeds the provider key).
       - name: Sidecar logs (on failure)

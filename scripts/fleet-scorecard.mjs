@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// fleet-scorecard — gather fleet run/token data and compute the scorecard IN-RUN.
+// fleet-scorecard - gather fleet run/token data and compute the scorecard IN-RUN.
 //
 // Pricing, aggregation and table generation are deterministic, so they live in
-// committed code rather than being left to the model — the skill run just invokes this.
+// committed code rather than being left to the model - the skill run just invokes this.
 //
-// Auth: reads its token from the environment — GH_READ_PAT (an optional read-only PAT injected
+// Auth: reads its token from the environment - GH_READ_PAT (an optional read-only PAT injected
 // via the skill's `requires:`) is preferred; otherwise it falls back to GH_GLOBAL / GH_TOKEN /
-// GITHUB_TOKEN (the run's repo-wide token), which reads the same PRIVATE managed instances — the
+// GITHUB_TOKEN (the run's repo-wide token), which reads the same PRIVATE managed instances - the
 // normal single-key setup, not a degraded path. The token is read from process.env INSIDE this
 // script, so no secret ever touches a command line (the caller runs a bare `node scripts/fleet-scorecard.mjs`).
 //
-// Writes /tmp/fleet-scorecard/{scorecard-body.md,metrics.json} — the same shape the
+// Writes /tmp/fleet-scorecard/{scorecard-body.md,metrics.json} - the same shape the
 // fleet-control scorecard view consumes. Token mapping + pricing match the retired cost-report skill:
 //   prompt = input + cache_read + cache_creation ; cached = cache_read ; completion = output
 //   cost   = input·in + output·out + cache_creation·cw + cache_read·cr  (per-1M list price,
@@ -58,15 +58,15 @@ if (existsSync('memory/instances.json')) {
       .filter((i) => i.archived !== true && (i.status || '') !== 'archived')
       .map((i) => i.repo)
       .filter(Boolean);
-  } catch { /* malformed registry — treat as empty */ }
+  } catch { /* malformed registry - treat as empty */ }
 }
 const repos = [];
 for (const r of [self, ...registry]) if (r && !repos.includes(r)) repos.push(r);
 if (!repos.length) {
-  console.error('fleet-scorecard: no repos resolved (no GITHUB_REPOSITORY, empty registry) — skipping');
+  console.error('fleet-scorecard: no repos resolved (no GITHUB_REPOSITORY, empty registry) - skipping');
   process.exit(0);
 }
-console.error(`fleet-scorecard: fleet = ${repos.join(' ')}${TOKEN ? '' : ' (UNAUTHENTICATED — set GH_READ_PAT or GH_GLOBAL)'}`);
+console.error(`fleet-scorecard: fleet = ${repos.join(' ')}${TOKEN ? '' : ' (UNAUTHENTICATED - set GH_READ_PAT or GH_GLOBAL)'}`);
 
 // ---- 1. fetch runs + defined-skill counts + token-usage.csv ----------------
 const runs = [];          // {repo,name,conclusion,created_at,head_branch}
@@ -209,10 +209,10 @@ L.push(`| ├ success / failure / cancelled | ${commafy(TS)} / ${commafy(TF)} / 
 L.push(`| ├ success rate | ${pct(TS, TR)}% |`);
 L.push(`| Generations logged | ${commafy(fleet.g)} |`);
 L.push(`| **prompt_tokens** | **${commafy(fleet.prompt)}** (${hum(fleet.prompt)}) |`);
-L.push(`| ├ cached_tokens | ${commafy(fleet.cr)} — ${pct(fleet.cr, fleet.prompt)}% of prompt |`);
+L.push(`| ├ cached_tokens | ${commafy(fleet.cr)} - ${pct(fleet.cr, fleet.prompt)}% of prompt |`);
 L.push(`| **completion_tokens** | **${commafy(fleet.out)}** (${hum(fleet.out)}) |`);
 L.push(`| **total_tokens** | **${commafy(fleet.prompt + fleet.out)}** (${hum(fleet.prompt + fleet.out)}) |`);
-L.push(`| **usage — est. cost** | **$${commafy(fleet.actual)}** |`);
+L.push(`| **usage - est. cost** | **$${commafy(fleet.actual)}** |`);
 L.push(`| cache_discount (saved vs uncached) | $${commafy(fleet.base - fleet.actual)} |`);
 L.push(`| unpriced generations (non-Claude models) | ${commafy(fleet.unpriced)} (${hum(fleet.unpricedTokens)} tokens) |`);
 L.push('', '> `cached_tokens` ⊆ `prompt_tokens` (OpenRouter shape). Cost = Anthropic list price per model version (estimate); non-Claude rows are counted but not costed.', '');
@@ -239,9 +239,9 @@ Object.entries(perSkill).sort((a, b) => b[1].cost - a[1].cost).slice(0, 12).forE
 });
 L.push('');
 
-// Least reliable — windowed (default-branch only), ≥3 runs, sorted by fail rate.
+// Least reliable - windowed (default-branch only), ≥3 runs, sorted by fail rate.
 L.push(`## Least reliable skills (last ${WINDOW_DAYS}d, ≥3 runs)`, '');
-L.push(`_Rolling ${WINDOW_DAYS}-day window — resolved incidents age out, so this reflects current health (not lifetime totals)._`, '');
+L.push(`_Rolling ${WINDOW_DAYS}-day window - resolved incidents age out, so this reflects current health (not lifetime totals)._`, '');
 L.push(`| Skill | Repo | Failures / Runs (${WINDOW_DAYS}d) | Fail % |`);
 L.push('|---|---|---:|---:|');
 const cutoff = Date.now() - WINDOW_DAYS * 86400 * 1000;
@@ -259,7 +259,7 @@ for (const r of runs) {
 }
 const unreliable = Object.values(grp).filter((g) => g.total >= 3 && g.fail > 0).sort((a, b) => b.fail / b.total - a.fail / a.total).slice(0, 10);
 if (!unreliable.length) {
-  L.push(`| ✅ none — no skill failed in the last ${WINDOW_DAYS}d | — | — | — |`);
+  L.push(`| ✅ none - no skill failed in the last ${WINDOW_DAYS}d | - | - | - |`);
 } else {
   for (const g of unreliable) L.push(`| ${g.skill} | ${g.repo} | ${g.fail} / ${g.total} | ${(Math.round(g.fail * 1000 / g.total) / 10).toFixed(1)}% |`);
 }
@@ -276,5 +276,5 @@ const metrics = {
 };
 writeFileSync(`${DIR}/metrics.json`, JSON.stringify(metrics) + '\n');
 
-console.error(`fleet-scorecard: done — ${TR} runs, ${rows.length} token rows across ${repos.length} repo(s)`);
+console.error(`fleet-scorecard: done - ${TR} runs, ${rows.length} token rows across ${repos.length} repo(s)`);
 console.error(`fleet-scorecard: metrics -> ${JSON.stringify(metrics)}`);

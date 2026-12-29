@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/breaker.sh — the auto-recovering circuit-breaker decision.
+# Tests for scripts/breaker.sh - the auto-recovering circuit-breaker decision.
 # Run:  bash scripts/tests/test_breaker.sh
 set -uo pipefail
 

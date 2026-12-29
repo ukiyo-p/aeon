@@ -245,7 +245,7 @@ fi
 
 # --- offline: the actor an App installation token appends as ------------------
 # /user 403s for an installation token, and its own ledger comments carry
-# author_association NONE — the same association a drive-by commenter gets.
+# author_association NONE - the same association a drive-by commenter gets.
 # Measured live against a real ledger (ukiyo-p/aeon#31, created and closed by
 # the live block below): `gh api user` -> HTTP 403, `gh auth status` ->
 # ukiyo-runner-bot[bot], and all three appends came back author_association
@@ -286,7 +286,7 @@ else
 fi
 
 # A plain Actions token resolves to github-actions[bot] *through* auth status,
-# not merely via the fallback — the answer it always got, now by a real read.
+# not merely via the fallback - the answer it always got, now by a real read.
 rm -f "$WORK/actions.json"
 if materialize "$COMMENTS" "$WORK/actions.json" "" "$ACTIONS_STATUS" \
   && [ "$(jq -c 'keys' "$WORK/actions.json")" = '["a","c"]' ]; then
@@ -316,7 +316,7 @@ fi
 
 # An auth status that is not a report must fall back, never become the actor: a
 # filter keyed on a value that is not a login matches no comment, which folds to
-# {} — the same silence this whole block exists to remove.
+# {} - the same silence this whole block exists to remove.
 rm -f "$WORK/garbage.json"
 if materialize "$COMMENTS" "$WORK/garbage.json" "" '{"message":"Resource not accessible by integration"}' \
   && [ "$(jq -c 'keys' "$WORK/garbage.json")" = '["a","c"]' ]; then
@@ -327,8 +327,8 @@ fi
 
 # --- offline: before/after through `materialize`, the production path ---------
 # aeon.yml and scheduler.yml call `materialize` against a committed
-# memory/cron-state.json, not `read`. A {} fold there does not wipe the file —
-# the guard above refuses — so the real symptom is that every reader silently
+# memory/cron-state.json, not `read`. A {} fold there does not wipe the file -
+# the guard above refuses - so the real symptom is that every reader silently
 # stays on the committed file while the ledger grows unread. The before/after
 # therefore has to run against a *populated* state file to show it.
 materialize_state() {  # materialize_state <script> <comments> <out> <gh-user> <auth-status>
@@ -397,7 +397,7 @@ TITLE="aeon-state-test-$$-$(date +%s)"
 N=$(bash "$S" ensure "$TITLE")
 if [ -n "$N" ]; then pass "created state issue #$N"; else bad "create state issue"; echo "SOME FAILED"; exit 1; fi
 
-# two CONCURRENT appends — independent comments, no read-modify-write race
+# two CONCURRENT appends - independent comments, no read-modify-write race
 bash "$S" append "$N" '{"skill":"alpha","status":"success","ts":"2026-06-17T10:00:00Z","quality_score":4}' &
 bash "$S" append "$N" '{"skill":"alpha","status":"failed","ts":"2026-06-17T11:00:00Z","error":"boom"}' &
 bash "$S" append "$N" '{"skill":"beta","status":"success","ts":"2026-06-17T10:30:00Z"}' &

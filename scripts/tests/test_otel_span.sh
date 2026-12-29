@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test_otel_span.sh — harness-adapter/lib/otel-span.sh (Tier-2 harness tracing).
+# test_otel_span.sh - harness-adapter/lib/otel-span.sh (Tier-2 harness tracing).
 #
 # Guards the three properties that make the emit safe:
 #   1. it no-ops (and never fails) when telemetry is off or otel-cli is absent

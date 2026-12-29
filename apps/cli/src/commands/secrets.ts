@@ -3,7 +3,7 @@ import { getSecrets, setSecret, deleteSecret, VALID_SECRET_NAME } from '../../..
 import type { Secret } from '../../../dashboard/lib/types.ts'
 import { emit, table, c, fail, isDryRun, requireGh, truncate } from '../output.ts'
 
-const USAGE = `diel-cloud secrets — the credential vault (names + set-state, never values)
+const USAGE = `diel-cloud secrets - the credential vault (names + set-state, never values)
 
 Read:
   diel-cloud secrets ls [--set] [--unset]    List every known secret, grouped
@@ -29,7 +29,7 @@ export async function secretsCommand(argv: string[]) {
   if (sub !== 'ls') fail(`unknown subcommand: ${sub}\n\n${USAGE}`)
 
   const { secrets, ghReady } = getSecrets()
-  if (!ghReady) fail('GitHub CLI not authenticated — cannot read secret state. Run: gh auth login')
+  if (!ghReady) fail('GitHub CLI not authenticated - cannot read secret state. Run: gh auth login')
 
   const onlySet = argv.includes('--set')
   const onlyUnset = argv.includes('--unset')
@@ -68,7 +68,7 @@ export async function secretsCommand(argv: string[]) {
 function requireSecretName(args: string[]): string {
   const name = args.find(a => !a.startsWith('-'))
   if (!name) fail('a secret NAME is required')
-  if (!VALID_SECRET_NAME.test(name)) fail('invalid secret name — use UPPER_SNAKE_CASE')
+  if (!VALID_SECRET_NAME.test(name)) fail('invalid secret name - use UPPER_SNAKE_CASE')
   return name
 }
 

@@ -5,7 +5,7 @@ import type { McpServers, McpServer } from '../../../dashboard/lib/types.ts'
 import { emit, table, c, fail, isDryRun } from '../output.ts'
 import { printSync } from '../mutate.ts'
 
-const USAGE = `diel-cloud mcp — MCP servers wired into skill runs (.mcp.json)
+const USAGE = `diel-cloud mcp - MCP servers wired into skill runs (.mcp.json)
 
   diel-cloud mcp ls                       List configured servers
   diel-cloud mcp catalog                  List the featured MCP catalog (one-click slugs)
@@ -71,7 +71,7 @@ async function list() {
   const names = Object.keys(servers)
   emit(servers, () => {
     if (!names.length) {
-      console.log(c.dim('(no servers configured — see `diel-cloud mcp catalog`)'))
+      console.log(c.dim('(no servers configured - see `diel-cloud mcp catalog`)'))
       return
     }
     table(

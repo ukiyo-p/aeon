@@ -33,7 +33,7 @@ export async function syncGatewayProvider() {
 }
 
 // Set the operator config's top-level harness and make the change land on the repo the
-// workflow reads — the harness counterpart of syncGatewayProvider. Called when
+// workflow reads - the harness counterpart of syncGatewayProvider. Called when
 // connecting a harness should also switch to it (e.g. the grok X-account OAuth
 // flow), so connecting the harness auto-configures + pushes exactly the way
 // setting a provider key auto-configures the gateway. No-ops when the harness is
@@ -43,7 +43,7 @@ export async function syncHarness(harness: Harness): Promise<CommitResult> {
     const file = await configFile()
     const { content, sha } = await getFileContent(file)
     let updated = updateHarnessInConfig(content, harness)
-    // Keep the default model consistent with the harness — same as the TopBar
+    // Keep the default model consistent with the harness - same as the TopBar
     // harness switch: if the current model doesn't belong to the new harness, snap
     // it to that harness's default so the config never reads e.g. harness=grok +
     // model=claude-opus.

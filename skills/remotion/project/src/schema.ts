@@ -14,17 +14,17 @@ export const sceneSchema = z.object({
   heading: z.string().optional(),
   // Smaller supporting line under the heading.
   subheading: z.string().optional(),
-  // For type: bullets — the list items (rendered one-by-one).
+  // For type: bullets - the list items (rendered one-by-one).
   bullets: z.array(z.string()).max(6).optional(),
-  // For type: stat — the big number/figure and its caption.
+  // For type: stat - the big number/figure and its caption.
   stat: z
     .object({value: z.string(), label: z.string().optional()})
     .optional(),
-  // For type: quote — the quotation and who said it.
+  // For type: quote - the quotation and who said it.
   quote: z
     .object({text: z.string(), author: z.string().optional()})
     .optional(),
-  // For type: image — a public https image URL shown full-bleed with a caption.
+  // For type: image - a public https image URL shown full-bleed with a caption.
   imageUrl: z.string().optional(),
   // Optional per-scene background override (hex). Falls back to the theme.
   bg: zColor().optional(),
@@ -63,7 +63,7 @@ export const DEFAULT_SECONDS: Record<Scene['type'], number> = {
   image: 2.2,
 };
 
-// Videos are capped short — a 10s clip is the product. This is a hard ceiling
+// Videos are capped short - a 10s clip is the product. This is a hard ceiling
 // (totalFrames clamps to it); the storyboard should already fit without clamping.
 export const MAX_TOTAL_SECONDS = 10;
 // Intro title card + optional outro card durations (kept short for the 10s budget).

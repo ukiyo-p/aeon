@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# grok adapter — Grok Build (@xai-official/grok) behind the Claude Code contract.
+# grok adapter - Grok Build (@xai-official/grok) behind the Claude Code contract.
 # Distilled from aeonfun/diel-cloud scripts/run-grok.sh, which established this pattern.
 #
 # Key behaviors carried over (verified there against grok 0.2.101):
@@ -12,7 +12,7 @@
 #   * OUTPUT FORMAT: we ask for `streaming-json`, NOT `json`. Both are headless,
 #     but only streaming-json's terminal `{"type":"end"}` event carries usage
 #     (input/output/cache_read/reasoning tokens), total_cost_usd, sessionId AND
-#     structuredOutput. The plain `json` envelope has no usage field at all —
+#     structuredOutput. The plain `json` envelope has no usage field at all -
 #     which is why grok counts used to normalize to 0. Verified on 0.2.101, and
 #     on 1.0.46 against a local fake upstream (ci-harness-cli.yml).
 #   * .thought (chain-of-thought) must NEVER leak into .result. streaming-json
@@ -70,7 +70,7 @@ esac
 # and exports them before calling run-harness. Two hard constraints from that
 # script are preserved (verified against grok 0.2.101):
 #   * --effort/--reasoning-effort hit the API's reasoningEffort, which composer
-#     400s on — gate them on a reasoning model, skip-with-warning otherwise.
+#     400s on - gate them on a reasoning model, skip-with-warning otherwise.
 #     (In 1.x --effort is an alias of --reasoning-effort; both still parse.)
 MODEL_IS_REASONING=0
 case "${RH_MODEL:-}" in
@@ -87,7 +87,7 @@ case "$_max_turns" in
   *) ARGS+=(--max-turns "$_max_turns") ;;
 esac
 
-# --effort / --reasoning-effort: low|medium|high|xhigh|max — reasoning models only.
+# --effort / --reasoning-effort: low|medium|high|xhigh|max - reasoning models only.
 add_effort() {
   local name="$1" flag="$2" val="$3"
   case "$val" in
@@ -98,7 +98,7 @@ add_effort() {
   if [ "$MODEL_IS_REASONING" = 1 ]; then
     ARGS+=("$flag" "$val")
   else
-    echo "notice: ignoring $flag $val — model '${RH_MODEL:-<grok default>}' has no reasoning effort" >&2
+    echo "notice: ignoring $flag $val - model '${RH_MODEL:-<grok default>}' has no reasoning effort" >&2
   fi
 }
 add_effort GROK_EFFORT --effort "${GROK_EFFORT:-}"
@@ -123,7 +123,7 @@ esac
 ARGS+=(--no-subagents)
 
 # structured output: reliably honoured by reasoning models (grok-4.x/grok-build);
-# composer leaves .structuredOutput null and just emits JSON text — both handled below.
+# composer leaves .structuredOutput null and just emits JSON text - both handled below.
 [ -n "${RH_JSON_SCHEMA:-}" ] && ARGS+=(--json-schema "$RH_JSON_SCHEMA")
 
 # compat preamble + operator append ride grok's --rules (appended to system prompt)
@@ -136,7 +136,7 @@ fi
 
 # MCP: grok discovers the project .mcp.json natively (cwd->git-root walk) and
 # expands ${VAR} from the env itself (verified: a `Bearer ${TOK}` header arrives at
-# the server fully expanded) — we grant permission to call the tools, and --trust
+# the server fully expanded) - we grant permission to call the tools, and --trust
 # the folder.
 #
 # --trust is REQUIRED, not optional hardening. grok gates every repo-local
@@ -144,7 +144,7 @@ fi
 # (~/.grok/trusted_folders.toml, shared with hooks + LSP): in an untrusted folder
 # the server is silently never started and no mcp__<srv>__* tool exists. A CI
 # runner checks the repo out fresh into a never-trusted path every single run, so
-# without this flag MCP is dead on grok 100% of the time — `grok mcp doctor` names
+# without this flag MCP is dead on grok 100% of the time - `grok mcp doctor` names
 # it exactly ("folder untrusted … re-run with --trust"), but the run itself only
 # shows an agent that can't find its tools. Measured on a real runner 2026-07-27:
 # the glim-mcp skill reported GLIM_NOT_CONNECTED while MCP_GLIM_TOKEN was live and
@@ -187,7 +187,7 @@ jq -cR 'fromjson? // empty' "$OUT" > "$CLEAN"
 
 if [ -s "$CLEAN" ]; then
   # THE FIREWALL: .result is assembled ONLY from type=="text" chunks. The
-  # type=="thought" chunks are chain-of-thought and are never read here — that is
+  # type=="thought" chunks are chain-of-thought and are never read here - that is
   # how .thought leaked historically in Diel Cloud's run history.
   TEXT=$(jq -rs '[.[] | select(.type == "text") | (.data // "")] | join("")' "$CLEAN")
   # the terminal event carries stop/usage/cost/session/structuredOutput
@@ -213,7 +213,7 @@ if [ -s "$CLEAN" ]; then
       else (sort_by([-.t, .k]) | .[0].k)
       end' <<<"$END" 2>/dev/null || true)
 
-  # grok exits 0 even on a Cancelled/aborted run — that is a FAILED run, not an
+  # grok exits 0 even on a Cancelled/aborted run - that is a FAILED run, not an
   # empty-but-successful one. A clean EndTurn with empty text passes through.
   # grok 1.x spells stopReason in snake_case (end_turn, max_tokens,
   # max_turn_requests, refusal, cancelled); 0.2.x used EndTurn/Cancelled. Hitting
@@ -224,7 +224,7 @@ if [ -s "$CLEAN" ]; then
         echo "grok terminated abnormally (stopReason=$STOP) with no output" >&2
         exit 3
       fi
-      echo "warning: grok stopReason=$STOP — retaining partial output" >&2
+      echo "warning: grok stopReason=$STOP - retaining partial output" >&2
       ;;
   esac
   emit_envelope "$RESULT_TEXT" "$TIN" "$TOUT" "$TCR" "$TCC" "$COST" "$SID" "${RAN_MODEL:-}"

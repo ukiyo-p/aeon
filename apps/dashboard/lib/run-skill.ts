@@ -7,7 +7,7 @@ const SKILL_NAME_RE = /^[a-z][a-z0-9-]*$/
 // Dispatch a skill run via `gh workflow run diel-cloud.yml` (aeon.yml on a
 // checkout not synced yet, see runnerWorkflow). Shared by
 // POST /api/skills/[name]/run and `diel-cloud skills run`. Validates the skill name,
-// sanitizes var/model exactly as the route did, and — for install-skill —
+// sanitizes var/model exactly as the route did, and - for install-skill -
 // guarantees the repo's Actions-can-open-PRs setting first (the in-Actions token
 // can't flip it itself). Returns the composed gh argv for dry-run/preview.
 export function buildSkillRunArgs(name: string, opts: { var?: string; model?: string } = {}): string[] {

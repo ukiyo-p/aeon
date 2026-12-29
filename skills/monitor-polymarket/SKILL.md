@@ -10,19 +10,19 @@ metadata:
     - crypto
     - research
 ---
-> **${var}** — Platform selector with an optional single-market override:
-> - **empty** (`""`) — run **both** platforms from their watchlists.
-> - `polymarket` — run Polymarket's whole watchlist (`skills/monitor-polymarket/watchlist-polymarket.md`).
-> - `kalshi` — run Kalshi's whole watchlist (`skills/monitor-polymarket/watchlist-kalshi.md`).
-> - `polymarket:<event-slug>` — one ad-hoc Polymarket event (e.g. `polymarket:us-x-iran-ceasefire-by`).
-> - `kalshi:<event-ticker>` — one ad-hoc Kalshi event (e.g. `kalshi:KXGDP-26Q2`).
+> **${var}** - Platform selector with an optional single-market override:
+> - **empty** (`""`) - run **both** platforms from their watchlists.
+> - `polymarket` - run Polymarket's whole watchlist (`skills/monitor-polymarket/watchlist-polymarket.md`).
+> - `kalshi` - run Kalshi's whole watchlist (`skills/monitor-polymarket/watchlist-kalshi.md`).
+> - `polymarket:<event-slug>` - one ad-hoc Polymarket event (e.g. `polymarket:us-x-iran-ceasefire-by`).
+> - `kalshi:<event-ticker>` - one ad-hoc Kalshi event (e.g. `kalshi:KXGDP-26Q2`).
 
 Read `memory/MEMORY.md` for context.
 Read the last 2 days of `memory/logs/` to compare against previous readings and flag *new* movers (not repeats of yesterday's news).
 
 ## Why this skill exists
 
-A table of prices isn't useful. An operator reading this notification wants to answer: *"is there a market worth forming a view on right now, and why?"* Every rule below exists to push output toward that question — suppress noise, rank by decision value, and demand one line of reasoning per alert. This skill covers two venues — **Polymarket** (crypto-native, CLOB + comments) and **Kalshi** (regulated, liquidity-weighted signals) — and dispatches to the branch(es) the selector asks for.
+A table of prices isn't useful. An operator reading this notification wants to answer: *"is there a market worth forming a view on right now, and why?"* Every rule below exists to push output toward that question - suppress noise, rank by decision value, and demand one line of reasoning per alert. This skill covers two venues - **Polymarket** (crypto-native, CLOB + comments) and **Kalshi** (regulated, liquidity-weighted signals) - and dispatches to the branch(es) the selector asks for.
 
 ## Dispatch
 
@@ -41,13 +41,13 @@ Work the selector out in your head (`PLATFORM` is `both | polymarket | kalshi`; 
 - `PLATFORM=polymarket` → run only the Polymarket branch (whole watchlist, or `SINGLE` if set).
 - `PLATFORM=kalshi` → run only the Kalshi branch (whole watchlist, or `SINGLE` if set).
 
-Each branch below is independently executable — skip the one(s) the selector didn't ask for.
+Each branch below is independently executable - skip the one(s) the selector didn't ask for.
 
 ---
 
 # Polymarket branch
 
-Data source: Polymarket **gamma-api** (events, comments) + **clob** (price history). All endpoints are **public — no auth**.
+Data source: Polymarket **gamma-api** (events, comments) + **clob** (price history). All endpoints are **public - no auth**.
 
 Watchlist: `skills/monitor-polymarket/watchlist-polymarket.md`. Each line is an event slug; add or remove slugs to change what's monitored.
 
@@ -58,7 +58,7 @@ If `SINGLE` is set, `SLUGS` is just that slug. Otherwise read the watchlist, one
 grep -v '^#' skills/monitor-polymarket/watchlist-polymarket.md | grep -v '^$'
 ```
 
-If the watchlist is empty and no single slug was given, there's nothing to do on Polymarket — note it and move on (don't fabricate a report).
+If the watchlist is empty and no single slug was given, there's nothing to do on Polymarket - note it and move on (don't fabricate a report).
 
 ## P2. For each event, fetch markets and price history
 
@@ -71,11 +71,11 @@ curl -s "https://gamma-api.polymarket.com/events?slug=<SLUG>&limit=1"
 
 The response contains the event `id`, `title`, and a `markets` array. Each market has:
 - `id`, `question`, `slug`, `closed`
-- `outcomePrices` — JSON array, index 0 = YES price (0.0–1.0)
+- `outcomePrices` - JSON array, index 0 = YES price (0.0–1.0)
 - `volume24hr`, `volumeNum`, `liquidityNum`
-- `clobTokenIds` — JSON array, index 0 = YES token, index 1 = NO token
+- `clobTokenIds` - JSON array, index 0 = YES token, index 1 = NO token
 
-**Skip closed markets** — they've already resolved.
+**Skip closed markets** - they've already resolved.
 
 **b) Get 24h price history for each open market:**
 The YES token is index 0 of `clobTokenIds` (a JSON-encoded string in the event response); read it straight from the P2a output, as `TOKEN_ID`, and write it in literally, one call per open market:
@@ -86,11 +86,11 @@ curl -s "https://clob.polymarket.com/prices-history?market=<TOKEN_ID>&interval=1
 Response: `{ "history": [{ "t": unix_timestamp, "p": "price_string" }, ...] }`
 
 **c) Calculate 24h stats for each market:**
-- **Open / Close** — first and last price in the history
-- **Change** — close minus open, in percentage points (e.g. +4.0pp)
-- **High / Low** — intraday range
-- **Volume** — `volume24hr` from the market data
-- **Direction** — classify as: surging (>+5pp), rising (+2 to +5pp), stable (−2 to +2pp), falling (−5 to −2pp), crashing (<−5pp)
+- **Open / Close** - first and last price in the history
+- **Change** - close minus open, in percentage points (e.g. +4.0pp)
+- **High / Low** - intraday range
+- **Volume** - `volume24hr` from the market data
+- **Direction** - classify as: surging (>+5pp), rising (+2 to +5pp), stable (−2 to +2pp), falling (−5 to −2pp), crashing (<−5pp)
 
 ## P3. Fetch comments
 
@@ -135,11 +135,11 @@ Comments:
 - [user/anon]: "[comment excerpt]"
 ```
 
-Flag any market that moved more than **5 percentage points** in 24h — these are the ones worth paying attention to.
+Flag any market that moved more than **5 percentage points** in 24h - these are the ones worth paying attention to.
 
 ## P5. Polymarket Network note
 
-`curl` works — there is no network sandbox. Use **WebFetch** as a fallback for a flaky public GET:
+`curl` works - there is no network sandbox. Use **WebFetch** as a fallback for a flaky public GET:
 - `WebFetch("https://gamma-api.polymarket.com/events?slug=SLUG&limit=1")`
 - `WebFetch("https://clob.polymarket.com/prices-history?market=TOKEN_ID&interval=1d&fidelity=60")`
 - `WebFetch("https://gamma-api.polymarket.com/comments?parent_entity_type=Event&parent_entity_id=EVENT_ID&limit=10&order=reactionCount&ascending=false")`
@@ -149,7 +149,7 @@ Flag any market that moved more than **5 percentage points** in 24h — these ar
 
 # Kalshi branch
 
-Data source: Kalshi **trade-api v2** at `https://api.elections.kalshi.com/trade-api/v2`. Despite the "elections" subdomain, this provides access to ALL Kalshi markets (economics, climate, tech, politics, etc.). All endpoints are **public — no auth required**.
+Data source: Kalshi **trade-api v2** at `https://api.elections.kalshi.com/trade-api/v2`. Despite the "elections" subdomain, this provides access to ALL Kalshi markets (economics, climate, tech, politics, etc.). All endpoints are **public - no auth required**.
 
 Watchlist: `skills/monitor-polymarket/watchlist-kalshi.md`. Each line is an event ticker; add or remove tickers to change what's monitored.
 
@@ -210,22 +210,22 @@ For each open market:
 - **implied_prob** = `last_price` as a percentage (0.62 → 62%). Report this, not cents.
 - **chg_pp** = `close − open` from candlesticks, in percentage points.
 - **high / low** = intraday range.
-- **vol_24h_usd** ≈ `volume_24h × avg(open, close)` (Kalshi reports contract count — convert so readers can compare across markets).
+- **vol_24h_usd** ≈ `volume_24h × avg(open, close)` (Kalshi reports contract count - convert so readers can compare across markets).
 - **spread_pp** and **depth_usd** from step K2c.
-- **move_score** = `|chg_pp| × log10(max(vol_24h_usd, 100))`. This is the key ranking signal — a 3pp move on a $200k market outranks a 5pp move on a $5k market. It prevents thin-book noise from dominating.
+- **move_score** = `|chg_pp| × log10(max(vol_24h_usd, 100))`. This is the key ranking signal - a 3pp move on a $200k market outranks a 5pp move on a $5k market. It prevents thin-book noise from dominating.
 
 **Direction label** (from chg_pp): surging (>+5pp), rising (+2 to +5), stable (−2 to +2), falling (−5 to −2), crashing (<−5).
 
 **Conviction label** (from spread_pp): tight (<2pp), loose (2–5pp), thin (>5pp, treat price skeptically).
 
-## K4. Decide what's worth saying — suppression rules
+## K4. Decide what's worth saying - suppression rules
 
 Before building the report, drop markets that fail ALL of these gates:
 - `|chg_pp| >= 2` AND `vol_24h_usd >= $1,000`, OR
 - `vol_24h_usd >= $25,000` (large volume alone is signal even if price didn't move much), OR
 - `open_interest` grew >30% vs yesterday's log, if yesterday's log has the data.
 
-If a market appeared in yesterday's log with the same direction and a chg_pp within ±1pp of today's, treat it as "continued from yesterday" and demote it — mention once at the event level, don't re-alert.
+If a market appeared in yesterday's log with the same direction and a chg_pp within ±1pp of today's, treat it as "continued from yesterday" and demote it - mention once at the event level, don't re-alert.
 
 **Hard alert threshold:** `|chg_pp| >= 5` AND `conviction != thin`. These go to the ALERTS block and require a "why it matters" line.
 
@@ -260,7 +260,7 @@ sources: events=ok candlesticks=ok|degraded|fail orderbook=ok|degraded|fail
 ```
 
 Rules for the verdict line:
-- If no alerts AND no market moved >2pp: say "all quiet — [N] events, [M] markets tracked, no moves worth flagging".
+- If no alerts AND no market moved >2pp: say "all quiet - [N] events, [M] markets tracked, no moves worth flagging".
 - If one theme dominates (most big moves in one category): name it. E.g. "GDP markets repriced down after Q1 print; inflation markets unchanged".
 - Never hedge. If you're not sure, say "mixed signals" and stop.
 
@@ -277,14 +277,14 @@ Scan for events with high `volume_24h` (top 10) whose tickers are **not** in the
 
 ## K8. Kalshi status codes (end-of-run)
 
-- `MONITOR_KALSHI_OK` — ran fully, had data, at least one event processed.
-- `MONITOR_KALSHI_DEGRADED` — partial data (some markets fell back to `price_only` or `no_book`); report still sent.
-- `MONITOR_KALSHI_NO_CONFIG` — empty watchlist and no single ticker; discovered trending events and notified with setup hint.
-- `MONITOR_KALSHI_ERROR` — events endpoint failed entirely or zero markets resolved; notify with the failure, don't fake a report.
+- `MONITOR_KALSHI_OK` - ran fully, had data, at least one event processed.
+- `MONITOR_KALSHI_DEGRADED` - partial data (some markets fell back to `price_only` or `no_book`); report still sent.
+- `MONITOR_KALSHI_NO_CONFIG` - empty watchlist and no single ticker; discovered trending events and notified with setup hint.
+- `MONITOR_KALSHI_ERROR` - events endpoint failed entirely or zero markets resolved; notify with the failure, don't fake a report.
 
 ## K9. Kalshi Network note
 
-`curl` works — there is no network sandbox. Use **WebFetch** as a fallback for a flaky public GET:
+`curl` works - there is no network sandbox. Use **WebFetch** as a fallback for a flaky public GET:
 - `WebFetch("https://api.elections.kalshi.com/trade-api/v2/events/EVENT_TICKER?with_nested_markets=true")`
 - `WebFetch("https://api.elections.kalshi.com/trade-api/v2/markets/candlesticks?tickers=...&start_ts=...&end_ts=...&period_interval=60")`
 - `WebFetch("https://api.elections.kalshi.com/trade-api/v2/markets/MARKET_TICKER/orderbook?depth=10")`
@@ -302,13 +302,13 @@ Send via `./notify` (under 4000 chars). Emit only the section(s) for the branch(
 NOTIFY
 ```
 
-- **Polymarket only** — send the Polymarket report from P4.
-- **Kalshi only** — send the Kalshi report from K6.
-- **Both** — send one combined message: the Kalshi report (K6) first (it's the ranked, decision-oriented view), then a `— — —` divider, then the Polymarket report (P4). Lead with a one-line cross-venue verdict, e.g. `prediction markets — ${today}: [dominant theme across both, or "all quiet both venues"]`.
+- **Polymarket only** - send the Polymarket report from P4.
+- **Kalshi only** - send the Kalshi report from K6.
+- **Both** - send one combined message: the Kalshi report (K6) first (it's the ranked, decision-oriented view), then a `- - -` divider, then the Polymarket report (P4). Lead with a one-line cross-venue verdict, e.g. `prediction markets - ${today}: [dominant theme across both, or "all quiet both venues"]`.
 
 If the combined report exceeds the budget, trim in this order: (1) drop Kalshi's "Trending (not tracked)" block, (2) truncate Kalshi events from the bottom of the ranked list, (3) drop Polymarket comment lines, (4) truncate Polymarket events from the bottom.
 
-**Notify only on signal.** If neither branch found anything worth flagging (no >5pp Polymarket moves, no Kalshi alerts, no themes), a one-line "all quiet" is acceptable signal — but a fully empty/no-change run should send nothing. An explicit `all quiet — N events tracked, no moves` is useful; an empty template is not.
+**Notify only on signal.** If neither branch found anything worth flagging (no >5pp Polymarket moves, no Kalshi alerts, no themes), a one-line "all quiet" is acceptable signal - but a fully empty/no-change run should send nothing. An explicit `all quiet - N events tracked, no moves` is useful; an empty template is not.
 
 # Log
 
@@ -338,7 +338,7 @@ This skill is `read-only`, so the workflow's read-only guard writes its `### mon
 - **Notification sent:** yes | no
 ```
 
-If a market moved dramatically — Polymarket >5pp, or Kalshi >10pp on a non-thin book — or a new category/trend is heating up across multiple events, add a one-line note in `memory/MEMORY.md` (under a "Prediction market signals" section) for future reference.
+If a market moved dramatically - Polymarket >5pp, or Kalshi >10pp on a non-thin book - or a new category/trend is heating up across multiple events, add a one-line note in `memory/MEMORY.md` (under a "Prediction market signals" section) for future reference.
 
 ## Network note
 

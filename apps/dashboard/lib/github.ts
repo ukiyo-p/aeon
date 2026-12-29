@@ -37,7 +37,7 @@ export function isLocal() {
 // serialization, two requests firing close together (e.g.
 // clicking the harness picker right after the model picker) can interleave:
 // both read the same starting content, and whichever writes last silently wins
-// the whole file — including carrying forward a field the losing request never
+// the whole file - including carrying forward a field the losing request never
 // touched, into a commit whose message only mentions the field it meant to
 // change. Wrap every such critical section in withFileLock(path, ...) so they
 // queue instead of racing. Local-only (per-process); irrelevant in hosted mode,
@@ -222,7 +222,7 @@ function contentsGet(path: string): Promise<Response> {
 }
 
 // Parse a GitHub "list contents" response into its entry array. A 404 and a
-// non-array body (i.e. a single file, not a directory) both yield [] — an
+// non-array body (i.e. a single file, not a directory) both yield [] - an
 // absent-or-not-a-directory path is not an error for callers that list.
 async function parseContentsList(res: Response, path: string): Promise<GitHubContentEntry[]> {
   if (res.status === 404) return []

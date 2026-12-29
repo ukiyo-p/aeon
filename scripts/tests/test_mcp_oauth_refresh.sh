@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/mcp-oauth-refresh.sh — the durable MCP OAuth token refresh.
+# Tests for scripts/mcp-oauth-refresh.sh - the durable MCP OAuth token refresh.
 # The script is SOURCED (exports MCP_<SLUG>_TOKEN into the shell), so each case runs
 # in an isolated `bash -c` that defines a stub `curl`, sets ALL_SECRETS, sources the
 # script, and reports the resulting env. No network.

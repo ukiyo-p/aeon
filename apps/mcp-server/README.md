@@ -62,7 +62,7 @@ node dist/index.js           # stdio server; normally launched by the MCP client
 - **Node.js >= 18** and npm (build + runtime).
 - The CLI for the harness the skill resolves to on `PATH` (`DIELCLOUD_HARNESS` env, legacy `AEON_HARNESS`, else the skill's `harness:` in `diel-cloud.yml`, else the global `harness:`, else `claude`). For the default, install the **`claude` CLI** with `npm install -g @anthropic-ai/claude-code`.
 - Optional `DIELCLOUD_MODEL` env (legacy `AEON_MODEL`) to pick the model for every run, like the workflow's `model` dispatch input. Otherwise the model is resolved the same way a scheduled run does it: the skill's `model:` in `diel-cloud.yml`, else the global `model:`, else `claude-sonnet-5-5`. claude gets that id as `--model`; grok gets it only if it is a `grok-*` id (a claude/`default`/empty pick becomes `auto`, which omits `--model` so the CLI picks); the other harnesses get whatever `scripts/resolve-harness.sh` maps it to for their provider, or no `--model` so their own default applies.
-- Whatever each skill needs at runtime — `ANTHROPIC_API_KEY` (or a configured gateway), `GITHUB_TOKEN` for repo skills, and any per-skill API keys. The spawned skill process inherits the MCP server's environment, so export these in your shell (or the `env` block of the client's MCP config) before launching it. Nothing reads a `.env` file.
+- Whatever each skill needs at runtime - `ANTHROPIC_API_KEY` (or a configured gateway), `GITHUB_TOKEN` for repo skills, and any per-skill API keys. The spawned skill process inherits the MCP server's environment, so export these in your shell (or the `env` block of the client's MCP config) before launching it. Nothing reads a `.env` file.
 
 ## Tools
 
@@ -70,9 +70,9 @@ Every entry in `catalog/skills.json` becomes one tool:
 
 | | |
 |---|---|
-| **Name** | `diel-cloud-<slug>` (a call by the old `aeon-<slug>` name still works) — e.g. `diel-cloud-digest`, `diel-cloud-pr-review`, `diel-cloud-token-movers`. |
+| **Name** | `diel-cloud-<slug>` (a call by the old `aeon-<slug>` name still works) - e.g. `diel-cloud-digest`, `diel-cloud-pr-review`, `diel-cloud-token-movers`. |
 | **Description** | `[Diel Cloud · <Category>] <skill description> (cron: <schedule>)`, `(on-demand)` or `(reactive)`, built from the manifest so Claude can pick the right tool. The schedule is read from the skill's entry in `diel-cloud.yml` (the catalog does not carry schedules); a skill with no entry there gets no suffix. |
-| **Input** | A single optional `var` (string) — the skill's `${var}` input. Its description is the skill's own `var` contract, or a sensible category default. Leave it empty to use the skill's default behaviour. |
+| **Input** | A single optional `var` (string) - the skill's `${var}` input. Its description is the skill's own `var` contract, or a sensible category default. Leave it empty to use the skill's default behaviour. |
 
 Examples of what `var` means per skill: a topic for research skills (`var="AI agent frameworks 2026"`), an `owner/repo` for dev skills, a token symbol for crypto skills. When in doubt, the skill's `SKILL.md` documents its `var` contract.
 
@@ -85,7 +85,7 @@ bin/add-mcp --build-only       # produces apps/mcp-server/dist/index.js
 bin/add-mcp --desktop          # prints the snippet + the config path for your OS
 ```
 
-Then add this to your Claude Desktop config (macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`, Windows: `%APPDATA%\Claude\claude_desktop_config.json`), replacing the path with your real repo path — see [`docs/examples/mcp/claude_desktop_config.json`](../../docs/examples/mcp/claude_desktop_config.json):
+Then add this to your Claude Desktop config (macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`, Windows: `%APPDATA%\Claude\claude_desktop_config.json`), replacing the path with your real repo path - see [`docs/examples/mcp/claude_desktop_config.json`](../../docs/examples/mcp/claude_desktop_config.json):
 
 ```json
 {
@@ -98,7 +98,7 @@ Then add this to your Claude Desktop config (macOS: `~/Library/Application Suppo
 }
 ```
 
-Restart Claude Desktop — Diel Cloud skills appear in the tools list.
+Restart Claude Desktop - Diel Cloud skills appear in the tools list.
 
 ## Testing the round-trip
 
@@ -115,11 +115,11 @@ You should see the full `diel-cloud-*` tool list followed by a real skill output
 
 ## How it works
 
-- **Transport:** stdio (`StdioServerTransport`) using the official `@modelcontextprotocol/sdk`. The MCP client launches `node dist/index.js` as a subprocess and speaks JSON-RPC over stdin/stdout — diagnostics go to stderr (`[diel-cloud-mcp] …`) so they never corrupt the protocol stream.
+- **Transport:** stdio (`StdioServerTransport`) using the official `@modelcontextprotocol/sdk`. The MCP client launches `node dist/index.js` as a subprocess and speaks JSON-RPC over stdin/stdout - diagnostics go to stderr (`[diel-cloud-mcp] …`) so they never corrupt the protocol stream.
 - **Skill discovery:** `loadSkills()` parses `catalog/skills.json` (resolved relative to the compiled file, three levels up from `dist/`). If the manifest is missing the server starts with zero tools rather than crashing.
 - **Execution:** each call spawns `harness-adapter/run-harness <harness> --model <model> --mode <tier> --allowed-tools <list> --append-system-prompt <tier notes> --timeout 3600` (model as described under Requirements; tier, tools and tier notes from `scripts/skill_mode.sh`) with `cwd` set to the repo root. The 3600-second (60-minute) timeout matches the `--timeout` the kept `aeon.yml` runner gives `run-harness`. Scheduled `diel-cloud.yml` runs use 1800 seconds. The workflow job itself has a longer outer limit. The JSON envelope is unwrapped to return `result`; raw output is returned as a fallback.
 - **Errors are returned, not thrown:** a missing skill, a missing `run-harness` (`ENOENT`), or a non-zero exit (including a missing harness CLI) all come back as readable tool text so Claude can react instead of the connection dropping.
 
 ## Sandbox / deployment note
 
-This server shells out to `run-harness` per tool call, so it must run inside a Diel Cloud clone where the resolved harness CLI is installed and authenticated (your machine, or a container with `ANTHROPIC_API_KEY` for the default claude harness). It is **not** part of the GitHub Actions cron path — that path runs skills on their schedule. The MCP server is the on-demand, Claude-native complement: invoke a skill the moment you need it, from inside the assistant you're already using.
+This server shells out to `run-harness` per tool call, so it must run inside a Diel Cloud clone where the resolved harness CLI is installed and authenticated (your machine, or a container with `ANTHROPIC_API_KEY` for the default claude harness). It is **not** part of the GitHub Actions cron path - that path runs skills on their schedule. The MCP server is the on-demand, Claude-native complement: invoke a skill the moment you need it, from inside the assistant you're already using.

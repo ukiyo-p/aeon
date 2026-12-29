@@ -2,9 +2,9 @@
 
 A **pre-deploy safety checklist** for an Internet Computer Rust canister. Reads a
 local/cloned repo and verifies the deploy-time footguns from the canister-security
-checklist — anonymous-principal rejection (#2), unguarded admin (#8), no mainnet
+checklist - anonymous-principal rejection (#2), unguarded admin (#8), no mainnet
 `fetch_root_key` (#7), controller backup (#6), upgrade safety (#4), CallerGuard
-footgun (#3), secrets in state (#9) — before the canister ships.
+footgun (#3), secrets in state (#9) - before the canister ships.
 
 **Static, read-only, no network, no identity, no mainnet action.** `mode: read-only`.
 Inputs are local paths only; `owner/repo` is intentionally unsupported. The skill
@@ -24,4 +24,4 @@ gh workflow run diel-cloud.yml --ref main -f skill=icp-deploy-check -f var=fixtu
 
 Pointed at the `canister-audit` `token_vault` fixture it should flag the unguarded
 `claim_bonus` (anonymous-principal / unguarded-admin) and pass the guarded
-`admin_set_total` — the same discrimination the `canister-audit` static layer shows.
+`admin_set_total` - the same discrimination the `canister-audit` static layer shows.

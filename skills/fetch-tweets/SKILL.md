@@ -10,10 +10,10 @@ metadata:
   requires:
     - XAI_API_KEY
 ---
-<!-- autoresearch: variation B — sharper output via clustering + signal scoring + insight extraction. Merged HUB: absorbs tweet-digest, tweet-roundup, list-digest, refresh-x, agent-buzz behind a `source:` selector. -->
-> **${var}** — `<source>:<arg>` where `<source>` ∈ `keyword | topic | account | list | agent-buzz`. The `<arg>` is source-specific (a query, a topic, a handle, comma-separated list IDs, or an optional focus). If no `source:` prefix is given, the source is inferred from the shape of `<arg>` (see **Source selector**). **Required** for `keyword` and `list`; optional for `topic`, `account`, and `agent-buzz`.
+<!-- autoresearch: variation B - sharper output via clustering + signal scoring + insight extraction. Merged HUB: absorbs tweet-digest, tweet-roundup, list-digest, refresh-x, agent-buzz behind a `source:` selector. -->
+> **${var}** - `<source>:<arg>` where `<source>` ∈ `keyword | topic | account | list | agent-buzz`. The `<arg>` is source-specific (a query, a topic, a handle, comma-separated list IDs, or an optional focus). If no `source:` prefix is given, the source is inferred from the shape of `<arg>` (see **Source selector**). **Required** for `keyword` and `list`; optional for `topic`, `account`, and `agent-buzz`.
 
-Today is ${today}. This skill fetches X/Twitter content along one of five **source axes** and produces a *curated* digest — clustered by sub-narrative, ranked by signal, one insight per item — never a flat chronological dump.
+Today is ${today}. This skill fetches X/Twitter content along one of five **source axes** and produces a *curated* digest - clustered by sub-narrative, ranked by signal, one insight per item - never a flat chronological dump.
 
 ## Source selector
 
@@ -21,10 +21,10 @@ Parse `${var}` into `SOURCE` and `ARG` before doing anything else.
 
 **Explicit form (recommended):** `<source>:<arg>`
 - `keyword:$SOL OR solana OR "solana network"` - raw X search query, passed to the search **verbatim** (OR/AND honored; Grok x_search).
-- `topic:brain-computer interfaces` — a single topic roundup. `topic:` (empty arg) → resolve a topic **list** from MEMORY.md, then built-in defaults.
-- `account:vitalikbuterin` — one account's recent tweets. `account:` (empty arg) → digest **every** handle in `memory/topics/tracked-accounts.yml`.
-- `list:1953536336675365173,1937207796270829766` — one or more numeric X list IDs. Append `|<topic>` for a topic booster: `list:195...,193...|AI agents`.
-- `agent-buzz` — the curated AI-agent-ecosystem preset. `agent-buzz:MCP protocol` prioritizes a project/topic within the preset.
+- `topic:brain-computer interfaces` - a single topic roundup. `topic:` (empty arg) → resolve a topic **list** from MEMORY.md, then built-in defaults.
+- `account:vitalikbuterin` - one account's recent tweets. `account:` (empty arg) → digest **every** handle in `memory/topics/tracked-accounts.yml`.
+- `list:1953536336675365173,1937207796270829766` - one or more numeric X list IDs. Append `|<topic>` for a topic booster: `list:195...,193...|AI agents`.
+- `agent-buzz` - the curated AI-agent-ecosystem preset. `agent-buzz:MCP protocol` prioritizes a project/topic within the preset.
 
 **Implicit form (back-compat with migrated bare-var configs):** when `${var}` has **no** recognized `source:` prefix, infer `SOURCE` in this order:
 1. `${var}` is empty → `topic` (default multi-topic roundup).
@@ -38,28 +38,28 @@ Once `SOURCE` and `ARG` are set, jump to the matching branch below. Only one bra
 
 ## Shared preamble (all branches)
 
-1. Read `memory/MEMORY.md` for context and the recent `memory/logs/` (each branch specifies its lookback window — 2 or 3 days) to dedup already-reported tweets.
+1. Read `memory/MEMORY.md` for context and the recent `memory/logs/` (each branch specifies its lookback window - 2 or 3 days) to dedup already-reported tweets.
 2. **Load the dedup set `SEEN_TWEETS`** by unioning two sources:
-   - The branch's **persistent seen-file** (per-mode path below), if it exists — read all URLs.
-   - The branch's **log lookback window** — grep each `memory/logs/*.md` file in range for lines matching `https://x.com/`.
+   - The branch's **persistent seen-file** (per-mode path below), if it exists - read all URLs.
+   - The branch's **log lookback window** - grep each `memory/logs/*.md` file in range for lines matching `https://x.com/`.
 
    Per-mode seen-files (kept at their legacy paths so dedup history survives the merge):
    | mode | seen-file | log lookback |
    |---|---|---|
    | keyword | `memory/fetch-tweets-seen.txt` | 3 days |
    | topic | `memory/tweet-roundup-seen.txt` | 3 days |
-   | account | *(logs only — see branch)* | 2 days |
+   | account | *(logs only - see branch)* | 2 days |
    | list | `memory/list-digest-seen.txt` | 2 days |
-   | agent-buzz | *(logs only — 3-day `status/<id>` set)* | 3 days |
+   | agent-buzz | *(logs only - 3-day `status/<id>` set)* | 3 days |
 3. Formatting invariants shared by **every** branch's notification:
    - Use `x.com/handle` (**never** `@handle`) so Telegram doesn't ping/tag users. *(Exception: the account-digest and agent-buzz formats below historically use `@handle` in-body; keep their documented format but prefer `x.com/handle` when practical.)*
-   - Every surviving tweet gets a tappable Markdown link — `[View](url)` / `[View tweet](url)`. If a URL is unavailable, drop the link and say "(link unavailable)".
+   - Every surviving tweet gets a tappable Markdown link - `[View](url)` / `[View tweet](url)`. If a URL is unavailable, drop the link and say "(link unavailable)".
    - Never fabricate engagement counts. Missing → `0`, not a guess.
    - **Notify only on signal.** A legitimately empty or all-duplicate run logs its status and sends **nothing**.
 
 ## Voice
 
-Used by the `account` and `agent-buzz` branches for one-line takes/insights. If `soul/SOUL.md` and `soul/STYLE.md` are populated, read both and match the operator's voice. If they are empty templates or absent, write in a clear, direct, neutral tone — state what the tweet says, no hedging or editorializing beyond the tweet itself.
+Used by the `account` and `agent-buzz` branches for one-line takes/insights. If `soul/SOUL.md` and `soul/STYLE.md` are populated, read both and match the operator's voice. If they are empty templates or absent, write in a clear, direct, neutral tone - state what the tweet says, no hedging or editorializing beyond the tweet itself.
 
 ---
 
@@ -69,7 +69,7 @@ Search X for tweets matching `ARG` and produce a curated digest grouped by sub-n
 
 **Seen set:** `memory/fetch-tweets-seen.txt` + last 3 days of logs (loaded in preamble).
 
-1. **Build the search prompt.** Pass `ARG` to Grok **verbatim** as the query — do NOT narrow it to a single angle; broad coverage is the goal. Ask for **at least 15–20 candidate tweets** (you'll cull to ~7–10). Always require explicit engagement counts (likes, retweets, replies) so ranking is data-driven.
+1. **Build the search prompt.** Pass `ARG` to Grok **verbatim** as the query - do NOT narrow it to a single angle; broad coverage is the goal. Ask for **at least 15–20 candidate tweets** (you'll cull to ~7–10). Always require explicit engagement counts (likes, retweets, replies) so ranking is data-driven.
 
 2. **Fetch tweets.** Record `SOURCE_PATH=api|websearch` for the log.
 
@@ -95,17 +95,17 @@ Search X for tweets matching `ARG` and produce a curated digest grouped by sub-n
    **Path B - WebSearch (last resort)** (only if Path A gave a non-2xx / empty / timeout, or the key is unset): use the built-in WebSearch tool with `site:x.com "<query terms>" after:${FROM_DATE}`. Note at the top of the log the **true reason** (`http-<code>` / `timeout` / `empty`, never "unavailable" when a key was set) and "results compiled via WebSearch - quality lower than usual". WebSearch favours high-engagement older tweets - **prioritise results dated within the last 48 hours**. Mark `SOURCE_PATH=websearch`.
 
 3. **Empty vs. error handling** (distinguish):
-   - **Legitimate empty** (0 tweets): log `FETCH_TWEETS_EMPTY (source=${SOURCE_PATH})` and **stop — no notification**.
-   - **API/cache error** (HTTP error, malformed JSON, all paths failed): log `FETCH_TWEETS_ERROR (last_path=${SOURCE_PATH}, reason=...)` and **stop — no notification**.
+   - **Legitimate empty** (0 tweets): log `FETCH_TWEETS_EMPTY (source=${SOURCE_PATH})` and **stop - no notification**.
+   - **API/cache error** (HTTP error, malformed JSON, all paths failed): log `FETCH_TWEETS_ERROR (last_path=${SOURCE_PATH}, reason=...)` and **stop - no notification**.
 
-4. **Deduplicate** each candidate URL against `SEEN_TWEETS`. If ALL are dupes: log `FETCH_TWEETS_NO_NEW: all results already reported` and **stop — no notification**.
+4. **Deduplicate** each candidate URL against `SEEN_TWEETS`. If ALL are dupes: log `FETCH_TWEETS_NO_NEW: all results already reported` and **stop - no notification**.
 
 5. **Curate** (the core step):
    a. **Cluster** survivors into 2–4 sub-narratives by what they're claiming/discussing (e.g. for a token: "price action", "team announcement", "criticism/FUD", "ecosystem integration"). Name the *angle*, not the topic.
    b. **Rank within each cluster by signal** (not raw engagement): `signal = likes + 2×retweets + replies`, but **demote** pure replies, generic shilling, and near-duplicate paraphrases. Drop tweets with <5 total engagement unless they add a unique angle.
-   c. **Cap each cluster at 2–3 tweets, total 7–10.** Quality over quantity — if only 5 pass, send 5. Don't pad.
-   d. **Extract the claim/signal** per tweet — *what's new or interesting*, not a literal paraphrase. Bad: "User says token is going up." Good: "Calls out the team's silence on the postponed unlock — first major holder to do so publicly."
-   e. **Compute a one-line signal** for the top of the notification — one observation about the *shape* of the conversation (e.g. "Sentiment split — 4 bullish on the launch, 3 critical of the unlock terms.").
+   c. **Cap each cluster at 2–3 tweets, total 7–10.** Quality over quantity - if only 5 pass, send 5. Don't pad.
+   d. **Extract the claim/signal** per tweet - *what's new or interesting*, not a literal paraphrase. Bad: "User says token is going up." Good: "Calls out the team's silence on the postponed unlock - first major holder to do so publicly."
+   e. **Compute a one-line signal** for the top of the notification - one observation about the *shape* of the conversation (e.g. "Sentiment split - 4 bullish on the launch, 3 critical of the unlock terms.").
 
 6. **Save + update seen-file** (see Log). Append each kept tweet URL (one per line) to `memory/fetch-tweets-seen.txt` (create if missing).
 
@@ -176,9 +176,9 @@ Gist of the latest X chatter on one or more configurable topics.
    - **0 survivors** → drop the topic. Do NOT pad.
    - **1–3 survivors** → list ranked by `signal_score`, highest first.
    - **4+ survivors** → group into 2–3 sub-narratives (shared keywords/entity/claim); label each, surface the top-1 tweet per narrative as exemplar.
-   Write an **insight** per reported tweet (what it asserts/reveals, not a headline paraphrase). Write a one-line **conversation shape** per topic ("bullish momentum, dissenters quiet", "split opinion on X's launch", "single story dominating — Y").
+   Write an **insight** per reported tweet (what it asserts/reveals, not a headline paraphrase). Write a one-line **conversation shape** per topic ("bullish momentum, dissenters quiet", "split opinion on X's launch", "single story dominating - Y").
 
-5. **Notify.** If every topic dropped: log `TWEET_ROUNDUP_EMPTY` and **stop — no notify**. Otherwise send via `./notify` (≤4000 chars):
+5. **Notify.** If every topic dropped: log `TWEET_ROUNDUP_EMPTY` and **stop - no notify**. Otherwise send via `./notify` (≤4000 chars):
    ```
    **Tweet Roundup - ${today}**
    _Source: api:X websearch:Y failed:Z_
@@ -202,11 +202,11 @@ Gist of the latest X chatter on one or more configurable topics.
 
 Two sub-modes: **single handle** (decision-ready gist of one account) vs. **all tracked accounts** (theme-grouped digest of a watchlist). Choose by `ARG`.
 
-**Seen set:** last 2 days of logs — extract every `https://x.com/` URL under a prior `### fetch-tweets` account entry into `SEEN_URLS`.
+**Seen set:** last 2 days of logs - extract every `https://x.com/` URL under a prior `### fetch-tweets` account entry into `SEEN_URLS`.
 
-### account — single handle (`ARG` is one @handle)
+### account - single handle (`ARG` is one @handle)
 
-1. **Normalize `ARG`.** Strip leading `@`, `https://x.com/`, `https://twitter.com/`, `https://nitter.net/`, trailing slash / `/status/...`. Lowercase. Reject if empty, contains whitespace, or >15 chars. On reject → `REFRESH_X_NO_VAR`: send `./notify "fetch-tweets: REFRESH_X_NO_VAR — set an X handle"` and exit 0. Store the cleaned handle as `ACCOUNT`.
+1. **Normalize `ARG`.** Strip leading `@`, `https://x.com/`, `https://twitter.com/`, `https://nitter.net/`, trailing slash / `/status/...`. Lowercase. Reject if empty, contains whitespace, or >15 chars. On reject → `REFRESH_X_NO_VAR`: send `./notify "fetch-tweets: REFRESH_X_NO_VAR - set an X handle"` and exit 0. Store the cleaned handle as `ACCOUNT`.
 
 2. **Load tweets:**
    - **Path A - xAI Grok x_search:** search this account's recent tweets via Grok's `x_search`.
@@ -227,7 +227,7 @@ Two sub-modes: **single handle** (decision-ready gist of one account) vs. **all 
 
 5. **Detect threads:** a thread = 2+ tweets by `ACCOUNT` within 30 minutes where later tweets reply to earlier ones OR share ≥2 meaningful keywords with the opener. Thread tweets are atomic units regardless of individual score. Record `{opener_url, tweet_count, combined_signal}`.
 
-6. **Cluster and extract insights:** group survivors (threads = one unit) into **2–4 sub-narratives** by topic overlap; if <2 emerge, use one cluster. Per cluster: **Title** (3–8 words), **Top tweet(s)** (1–3 excerpts ≤200 chars each, with permalink + engagement), **Insight** (one sentence — what the cluster reveals about the author's stance/claim/shift; not a paraphrase — if you can't beat paraphrase, drop the cluster). Per thread: a 1–2 sentence landing summary + opener URL.
+6. **Cluster and extract insights:** group survivors (threads = one unit) into **2–4 sub-narratives** by topic overlap; if <2 emerge, use one cluster. Per cluster: **Title** (3–8 words), **Top tweet(s)** (1–3 excerpts ≤200 chars each, with permalink + engagement), **Insight** (one sentence - what the cluster reveals about the author's stance/claim/shift; not a paraphrase - if you can't beat paraphrase, drop the cluster). Per thread: a 1–2 sentence landing summary + opener URL.
 
 7. **Write the verdict** (pick exactly one) + a ≤20-word lede:
    | Verdict | When |
@@ -241,7 +241,7 @@ Two sub-modes: **single handle** (decision-ready gist of one account) vs. **all 
 
 8. **Save gist** (see Log). On empty/no-new/error/no-var statuses, write only the account header + status footer, skip cluster sections.
 
-9. **Update MEMORY.md (conditional):** only if a cluster carries an announcement, specific claim, named project, or stance shift — add one bullet under a `## Tracked X Accounts` section (create if missing): `- @ACCOUNT YYYY-MM-DD: [one-sentence claim] — [permalink]`. No paraphrases/memes/generic opinions.
+9. **Update MEMORY.md (conditional):** only if a cluster carries an announcement, specific claim, named project, or stance shift - add one bullet under a `## Tracked X Accounts` section (create if missing): `- @ACCOUNT YYYY-MM-DD: [one-sentence claim] - [permalink]`. No paraphrases/memes/generic opinions.
 
 10. **Notify via `./notify`.** On `REFRESH_X_OK`:
     ```
@@ -250,11 +250,11 @@ Two sub-modes: **single handle** (decision-ready gist of one account) vs. **all 
     top cluster: [title] - "[≤80 char excerpt]" ([likes]❤)
     [N tweets, T threads, K deduped]
     ```
-    On `REFRESH_X_EMPTY` / `REFRESH_X_NO_NEW`: **skip notify** (write the log entry only). On `REFRESH_X_NO_API_KEY` / `REFRESH_X_ERROR` / `REFRESH_X_NO_VAR`: notify with the status code + a one-line hint (e.g. `"fetch-tweets: REFRESH_X_NO_API_KEY — set XAI_API_KEY in workflow secrets"`).
+    On `REFRESH_X_EMPTY` / `REFRESH_X_NO_NEW`: **skip notify** (write the log entry only). On `REFRESH_X_NO_API_KEY` / `REFRESH_X_ERROR` / `REFRESH_X_NO_VAR`: notify with the status code + a one-line hint (e.g. `"fetch-tweets: REFRESH_X_NO_API_KEY - set XAI_API_KEY in workflow secrets"`).
 
 **Constraints:** never fabricate engagement; never include a `SEEN_URLS` URL; an insight that only paraphrases is not an insight (drop the cluster); MEMORY.md updates are one line each. **Status codes:** `REFRESH_X_OK` | `REFRESH_X_EMPTY` | `REFRESH_X_NO_NEW` | `REFRESH_X_NO_API_KEY` | `REFRESH_X_ERROR` | `REFRESH_X_NO_VAR`.
 
-### account — all tracked accounts (`ARG` empty)
+### account - all tracked accounts (`ARG` empty)
 
 Use this to answer "what did *these specific people* post" across a watchlist.
 
@@ -262,7 +262,7 @@ Use this to answer "what did *these specific people* post" across a watchlist.
    ```yaml
    accounts:
      - handle: vitalikbuterin
-       why: ethereum core thinking      # optional — grouping/context label
+       why: ethereum core thinking      # optional - grouping/context label
      - handle: balajis
        why: macro + tech narratives
    ```
@@ -282,7 +282,7 @@ Use this to answer "what did *these specific people* post" across a watchlist.
 
 3. **Group by theme, not by account.** Walk the full candidate set; identify 2–4 themes (e.g. "L2 design decisions", "macro / rates", "AI model releases", "regulation"). Each tweet maps to one theme; a `why:` label can seed theme naming for single-topic feeds.
 
-4. **Write a one-sentence take per notable tweet** — what the tweet says, not your opinion of it. Voice per the **Voice** section.
+4. **Write a one-sentence take per notable tweet** - what the tweet says, not your opinion of it. Voice per the **Voice** section.
 
 5. **Notify** via `./notify`:
    ```
@@ -303,7 +303,7 @@ Use this to answer "what did *these specific people* post" across a watchlist.
 
 ## Branch: list (`source:list`)
 
-Cross-list narrative resonance + signal-scored top tweets from tracked X lists in the past 24h. Lists are *curator signal* — the value is cross-list resonance + insight + a verdict, not a flat top-N-per-list dump.
+Cross-list narrative resonance + signal-scored top tweets from tracked X lists in the past 24h. Lists are *curator signal* - the value is cross-list resonance + insight + a verdict, not a flat top-N-per-list dump.
 
 **Seen set:** `memory/list-digest-seen.txt` + last 2 days of logs.
 
@@ -324,10 +324,10 @@ Cross-list narrative resonance + signal-scored top tweets from tracked X lists i
      --data-binary @-
    ```
    Parse with the standard `jq` extractor.
-   **Path B — WebSearch fallback** (only if `XAI_API_KEY` unset, OR Path A errors / returns nothing): `site:x.com "i/lists/${LIST_ID}" OR list:${LIST_ID} after:${FROM_DATE}`. Lower quality; mark this list's source as `websearch`.
-   **Per-list outcome:** `ok` (≥3 tweets) | `quiet` (1–2) | `empty` (0, list found but no posts) | `error` (API/access failure — note reason).
+   **Path B - WebSearch fallback** (only if `XAI_API_KEY` unset, OR Path A errors / returns nothing): `site:x.com "i/lists/${LIST_ID}" OR list:${LIST_ID} after:${FROM_DATE}`. Lower quality; mark this list's source as `websearch`.
+   **Per-list outcome:** `ok` (≥3 tweets) | `quiet` (1–2) | `empty` (0, list found but no posts) | `error` (API/access failure - note reason).
 
-3. **Build the candidate pool.** Record per tweet `{handle, text, likes, retweets, replies, views, url, list_ids_seen_on:[], list_names_seen_on:[], media, is_reply, is_quote}`. **Dedup by URL across lists** — same tweet on multiple lists → merge records, keep both `list_ids_seen_on` and `list_names_seen_on` (cross-list appearance is a signal). **Dedup against history** — drop URLs in `memory/list-digest-seen.txt` or the last 2 days of logs.
+3. **Build the candidate pool.** Record per tweet `{handle, text, likes, retweets, replies, views, url, list_ids_seen_on:[], list_names_seen_on:[], media, is_reply, is_quote}`. **Dedup by URL across lists** - same tweet on multiple lists → merge records, keep both `list_ids_seen_on` and `list_names_seen_on` (cross-list appearance is a signal). **Dedup against history** - drop URLs in `memory/list-digest-seen.txt` or the last 2 days of logs.
 
 4. **Score every candidate** (natural-log engagement to stop one viral tweet dominating):
    ```
@@ -344,9 +344,9 @@ Cross-list narrative resonance + signal-scored top tweets from tracked X lists i
    score = base + sum(bonuses) - sum(penalties)
    ```
 
-5. **Cluster into cross-list narratives** when ALL hold: ≥2 tweets from ≥2 distinct lists; shared ≥2 substantive keywords/entities (proper nouns, project names, tickers, technical terms — ignore stop words); posted within the same 24h window. `narrative score = sum of constituent tweet scores`; **narrative title** ≤80 chars capturing what the cluster collectively says. Pick an **anchor tweet** (highest individual score) + up to 2 supporting. **Cluster-count cap:** if clustering yields <2 or >4 clusters, fall back to a flat ranked list with inline `[cluster-name]` labels (no "🔗 Cross-list narratives" section).
+5. **Cluster into cross-list narratives** when ALL hold: ≥2 tweets from ≥2 distinct lists; shared ≥2 substantive keywords/entities (proper nouns, project names, tickers, technical terms - ignore stop words); posted within the same 24h window. `narrative score = sum of constituent tweet scores`; **narrative title** ≤80 chars capturing what the cluster collectively says. Pick an **anchor tweet** (highest individual score) + up to 2 supporting. **Cluster-count cap:** if clustering yields <2 or >4 clusters, fall back to a flat ranked list with inline `[cluster-name]` labels (no "🔗 Cross-list narratives" section).
 
-6. **Compose the digest** (cap 4000 chars): up to **3 narratives** at top (by narrative score); then up to **5 standalone tweets per list** (highest individual score, not already in a narrative); hard total cap **12 items** — cut from the bottom of standalones. **Insight discipline:** every item needs a one-line **so-what** (implication, contrarian angle, missing number, deal-flow signal); a paraphrase must be rewritten. **Quiet-list rule:** if a list's top surviving tweet scores <2.0 (≈<8 likes raw), write a one-line "quiet day" for that list. **Topic filter** is a scoring booster (step 4), NOT a hard filter. **Verdict line:** one line at the very top capturing what today's lists collectively say.
+6. **Compose the digest** (cap 4000 chars): up to **3 narratives** at top (by narrative score); then up to **5 standalone tweets per list** (highest individual score, not already in a narrative); hard total cap **12 items** - cut from the bottom of standalones. **Insight discipline:** every item needs a one-line **so-what** (implication, contrarian angle, missing number, deal-flow signal); a paraphrase must be rewritten. **Quiet-list rule:** if a list's top surviving tweet scores <2.0 (≈<8 likes raw), write a one-line "quiet day" for that list. **Topic filter** is a scoring booster (step 4), NOT a hard filter. **Verdict line:** one line at the very top capturing what today's lists collectively say.
 
 7. **Send the notification** via `./notify`, verbatim format (`x.com/handle`, `[label](url)`):
    ```
@@ -373,19 +373,19 @@ Cross-list narrative resonance + signal-scored top tweets from tracked X lists i
    sources: list1=ok | list2=quiet | list3=error(no-access)
    status: LIST_DIGEST_OK
    ```
-   If cross-list narratives is empty, drop that whole section. If every list is `quiet`/`empty`, send a single-line "**List Digest — ${today}** — quiet across all tracked lists" instead of padding.
+   If cross-list narratives is empty, drop that whole section. If every list is `quiet`/`empty`, send a single-line "**List Digest - ${today}** - quiet across all tracked lists" instead of padding.
 
 8. **Log and persist** (see Log). Append every reported URL (one per line) to `memory/list-digest-seen.txt` (create if missing).
 
-**Exit taxonomy:** `LIST_DIGEST_NO_CONFIG` (var empty/invalid OR no fetch path — log only) | `LIST_DIGEST_EMPTY` (every list 0 tweets OR all candidates already seen — log only) | `LIST_DIGEST_PARTIAL` (some lists succeeded/some failed — notify survivors, surface failures) | `LIST_DIGEST_OK` (≥1 fresh tweet — notify).
+**Exit taxonomy:** `LIST_DIGEST_NO_CONFIG` (var empty/invalid OR no fetch path - log only) | `LIST_DIGEST_EMPTY` (every list 0 tweets OR all candidates already seen - log only) | `LIST_DIGEST_PARTIAL` (some lists succeeded/some failed - notify survivors, surface failures) | `LIST_DIGEST_OK` (≥1 fresh tweet - notify).
 
 ---
 
 ## Branch: agent-buzz (`source:agent-buzz`)
 
-A topic-filtered preset: a curated, narrative-aware read on what the AI-agent scene on X talked about in the last 24h. **Curation, not aggregation** — 6 high-signal tweets in 2 clusters beats 10 of mixed noise. `ARG` (optional) is a project/topic to prioritize.
+A topic-filtered preset: a curated, narrative-aware read on what the AI-agent scene on X talked about in the last 24h. **Curation, not aggregation** - 6 high-signal tweets in 2 clusters beats 10 of mixed noise. `ARG` (optional) is a project/topic to prioritize.
 
-**Seen set:** last 3 days of logs — extract every `https://x.com/.../status/<id>` already posted by this skill; treat those IDs as the dedup set.
+**Seen set:** last 3 days of logs - extract every `https://x.com/.../status/<id>` already posted by this skill; treat those IDs as the dedup set.
 
 1. **Fetch candidates:**
    Get the window dates first, each `date` as its own Bash call (see **Shell shape** below):
@@ -410,7 +410,7 @@ A topic-filtered preset: a curated, narrative-aware read on what the AI-agent sc
 
    If `ARG` is set, also issue a second call constrained to that topic with the same schema; merge results.
 
-2. **Skip-gates** (before clustering) — drop any candidate matching ANY:
+2. **Skip-gates** (before clustering) - drop any candidate matching ANY:
    - **Dup:** `status/<id>` already in the 3-day dedup set.
    - **Engagement-farming:** poll threads, "bookmark this", "drop a 🔥", reply-guy pileons with <follower_count/10 likes.
    - **Self-promo only:** pure product shill with no claim/benchmark/datapoint. Launch tweets OK IF they include a concrete capability claim or number.
@@ -419,11 +419,11 @@ A topic-filtered preset: a curated, narrative-aware read on what the AI-agent sc
 
 3. **Signal scoring:** `signal = likes + 2*retweets + replies`, then × 1.3 if role_guess ∈ {builder, founder, researcher}; × 0.7 if a pure hot-take with no concrete referent (no named project, number, paper, or bench); × 0.5 if near-duplicate of another survivor (keep the higher-scored one only).
 
-4. **Narrative clustering:** group survivors into **2–4 narrative clusters** — a cluster is a shared *thesis*, not a keyword ("MCP vendor lock-in debate", not "MCP"). Name each ≤5 words. If one cluster holds >60% of tweets, split it. A tweet fitting no cluster is dropped unless its signal is top-3 overall. Target: **2–4 clusters, 2–3 tweets each, 6–9 total (strictly ≤10).**
+4. **Narrative clustering:** group survivors into **2–4 narrative clusters** - a cluster is a shared *thesis*, not a keyword ("MCP vendor lock-in debate", not "MCP"). Name each ≤5 words. If one cluster holds >60% of tweets, split it. A tweet fitting no cluster is dropped unless its signal is top-3 overall. Target: **2–4 clusters, 2–3 tweets each, 6–9 total (strictly ≤10).**
 
-5. **Insight extraction** — per tweet, a one-line **insight** (≤20 words): the actual claim/datapoint, not a paraphrase; if opinion, state *what they're arguing against*; if an announcement, state *what's new vs. prior art* (not "X launched"). **Anti-hype lint** — rewrite any insight containing: `game-changing`, `revolutionary`, `mind-blowing`, `wild`, `huge`, `massive`, `unreal`, `insane`, vague "AI agents are evolving", "the future of X".
+5. **Insight extraction** - per tweet, a one-line **insight** (≤20 words): the actual claim/datapoint, not a paraphrase; if opinion, state *what they're arguing against*; if an announcement, state *what's new vs. prior art* (not "X launched"). **Anti-hype lint** - rewrite any insight containing: `game-changing`, `revolutionary`, `mind-blowing`, `wild`, `huge`, `massive`, `unreal`, `insane`, vague "AI agents are evolving", "the future of X".
 
-6. **Conversation-shape lead** — one opening sentence (≤25 words) naming what the conversation was actually about ("Mostly protocol debate — MCP vs. A2A — with two concrete launches on the side."). If you can't characterize it honestly in one sentence, the clustering is wrong — redo step 4.
+6. **Conversation-shape lead** - one opening sentence (≤25 words) naming what the conversation was actually about ("Mostly protocol debate - MCP vs. A2A - with two concrete launches on the side."). If you can't characterize it honestly in one sentence, the clustering is wrong - redo step 4.
 
 7. **Notify** via `./notify`:
    ```
@@ -442,9 +442,9 @@ A topic-filtered preset: a curated, narrative-aware read on what the AI-agent sc
 
    <!-- _src: xai|websearch · candidates: N → kept: M_ -->
    ```
-   Keep the footer — it's how future self-audits debug empty days. Never pad to hit 10. 6 good > 10 mid.
+   Keep the footer - it's how future self-audits debug empty days. Never pad to hit 10. 6 good > 10 mid.
 
-**Status codes:** `AGENT_BUZZ_OK` (≥1 cluster notified) | `AGENT_BUZZ_EMPTY` (fetch succeeded, nothing survived — send `Agent Buzz — ${today}: quiet day, no survivors.`) | `AGENT_BUZZ_ERROR` (all sources failed — notify `Agent Buzz — ${today}: all sources failed (${error summary}).` and log the per-source failure).
+**Status codes:** `AGENT_BUZZ_OK` (≥1 cluster notified) | `AGENT_BUZZ_EMPTY` (fetch succeeded, nothing survived - send `Agent Buzz - ${today}: quiet day, no survivors.`) | `AGENT_BUZZ_ERROR` (all sources failed - notify `Agent Buzz - ${today}: all sources failed (${error summary}).` and log the per-source failure).
 
 ---
 
@@ -469,7 +469,7 @@ Append ONE entry per run to `memory/logs/${today}.md` under a single `### fetch-
     - https://x.com/handle2/status/...
 ```
 
-On empty/no-new/error/no-config statuses, write the `### fetch-tweets` heading + `mode:` + `status:` bullets only (skip the detail sections) so skill-health still observes the run. After logging, update the branch's persistent seen-file where one exists (keyword / topic / list — see the seen-file table).
+On empty/no-new/error/no-config statuses, write the `### fetch-tweets` heading + `mode:` + `status:` bullets only (skip the detail sections) so skill-health still observes the run. After logging, update the branch's persistent seen-file where one exists (keyword / topic / list - see the seen-file table).
 
 ## Output shape note
 

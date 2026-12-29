@@ -2,20 +2,20 @@
 
 Diel Cloud ships **96 skills**, but most forks only ever run a handful. Packs make
 that manageable: by default the dashboard shows **Core** (what makes Diel Cloud
-different) and **Basics** (simple skills you can run right now) — everything else
+different) and **Basics** (simple skills you can run right now) - everything else
 is grouped into **packs** that stay hidden until you enable them.
 **Enabling a pack reveals its skills** across the sidebar and HQ. That's a
-visibility switch (a per-browser preference), not a run switch — to actually put
+visibility switch (a per-browser preference), not a run switch - to actually put
 a skill on duty you still flip its own on/off toggle. Enabling is always
 per-skill.
 
 There are two kinds:
 
-- **First-party packs** — maintained in this repo. Defined as *data*, not
+- **First-party packs** - maintained in this repo. Defined as *data*, not
   separate repos: a skill's pack is derived from its category. Enabling a
-  first-party pack just **reveals** its skills in the dashboard — nothing is
+  first-party pack just **reveals** its skills in the dashboard - nothing is
   downloaded, and nothing runs until you turn individual skills on.
-- **Community packs** — maintained by others in external repos, listed in
+- **Community packs** - maintained by others in external repos, listed in
   [`skill-packs.json`](../catalog/skill-packs.json) and installed with
   [`bin/install-skill-pack`](../bin/install-skill-pack).
 
@@ -31,17 +31,17 @@ packs.config.json   ──┐
 skills.json         ──┘                                 (generated)      (/api/packs)
 ```
 
-- **[`packs.config.json`](../catalog/packs.config.json)** — the hand-authored list of
+- **[`packs.config.json`](../catalog/packs.config.json)** - the hand-authored list of
   packs with their display metadata (name, description, color) and the `category`
   each one claims. Membership itself lives in each skill's frontmatter.
-- **[`generate-packs-json`](../bin/generate-packs-json)** — derives `packs.json` from
+- **[`generate-packs-json`](../bin/generate-packs-json)** - derives `packs.json` from
   `packs.config.json` + `skills.json`. It asserts every skill lands in **exactly
   one** pack (no duplicate claims, no unknown slugs).
-- **`packs.json`** — the generated catalog the dashboard reads. Membership only;
+- **`packs.json`** - the generated catalog the dashboard reads. Membership only;
   live enabled/installed state is joined at request time by `/api/packs`.
-- **[`ci-packs-json.yml`](../.github/workflows/ci-packs-json.yml)** — fails any
+- **[`ci-packs-json.yml`](../.github/workflows/ci-packs-json.yml)** - fails any
   PR that leaves `packs.json` stale, exactly like `ci-skills-json`.
-- **[`ci-skill-category.yml`](../.github/workflows/ci-skill-category.yml)** — fails
+- **[`ci-skill-category.yml`](../.github/workflows/ci-skill-category.yml)** - fails
   any PR where a `SKILL.md` is missing a valid `category:`
   (`bash scripts/check-skill-categories.sh` runs it locally).
 
@@ -52,7 +52,7 @@ bin/generate-packs-json            # compact (committed form)
 bin/generate-packs-json --pretty   # readable
 ```
 
-### Membership — one grouping
+### Membership - one grouping
 
 **A skill's pack IS its `category`.** There's no separate axis: the `category:`
 line in a skill's `SKILL.md` frontmatter is the single source of truth, read by
@@ -72,27 +72,27 @@ Pack key = category. Six packs, no empties; three are shown by default.
 | Pack (`category`) | What's in it | count |
 |---|---|---|
 | **Core** (`core`) | Fleet coordination, self-configuration, liveness, memory + reporting. Shown by default; not removable. | 12 |
-| **Evolution** (`evolution`) | The self-improvement loop — authors, evolves, installs, and heals its own skills. Shown by default. | 9 |
-| **Basics** (`basics`) | Simple, immediately-runnable skills — one approachable entry per area. Shown by default. | 17 |
+| **Evolution** (`evolution`) | The self-improvement loop - authors, evolves, installs, and heals its own skills. Shown by default. | 9 |
+| **Basics** (`basics`) | Simple, immediately-runnable skills - one approachable entry per area. Shown by default. | 17 |
 | **Dev & Code** (`dev`) | PR/issue triage, review, merges, changelogs, repo monitoring, security scanning, app deploys, cloud-cost analysis. | 24 |
 | **Crypto & Markets** (`crypto`) | Token/DeFi/prediction-market monitoring, narrative tracking, on-chain forensics + automation, compute reselling, Uniswap v4 hook deploys. | 23 |
 | **Productivity** (`productivity`) | Personal + social ops: routines, ideas, retrospectives, mentions, replies, ads, email, competitor watch, media + video generation. | 11 |
 
-### Core + Evolution + Basics — what a fresh fork shows
+### Core + Evolution + Basics - what a fresh fork shows
 
 Three packs are shown by default on the dashboard (locked always-on; every other
 pack is revealed on demand):
 
-- **Core — "what makes Diel Cloud different from a cron job."** It coordinates a fleet
+- **Core - "what makes Diel Cloud different from a cron job."** It coordinates a fleet
   of instances, self-configures its workflows, and keeps itself alive:
   `fleet-control`, `spawn-instance`, `fork-fleet`, `auto-workflow`, `auto-merge`,
   `heartbeat`, `memory-flush`, `narrative-convergence`, `shiplog`, `soul-builder`,
   `strategy-builder`.
-- **Evolution — "an agent that improves itself."** It authors new skills, evolves
+- **Evolution - "an agent that improves itself."** It authors new skills, evolves
   and evaluates them, searches for and installs community skills, and heals its
   own fleet: `create-skill`, `autoresearch`, `self-improve`, `install-skill`,
   `search-skill`, `skill-health`, `skill-repair`.
-- **Basics — "something simple you can run right now."** One approachable entry
+- **Basics - "something simple you can run right now."** One approachable entry
   per area, little or no setup: `digest`, `article`, `token-movers`, `tx-explain`,
   `write-tweet`, `github-trending`, `last30`, `price-alert`, and more.
 
@@ -106,7 +106,7 @@ to change which packs show by default.
 ## Adding a skill to a pack
 
 A skill's pack is one frontmatter line. Set `category:` in its `SKILL.md` to one
-of — `core`, `evolution`, `basics`, `dev`, `crypto`, `productivity` (the pack key
+of - `core`, `evolution`, `basics`, `dev`, `crypto`, `productivity` (the pack key
 is the category, verbatim):
 
 ```yaml
@@ -122,14 +122,14 @@ The authoring tools set it for you:
 - **`bin/new-from-template <tmpl> <name> --category dev`** - stamps the category,
   one of `core`, `evolution`, `basics`, `dev`, `crypto`, `productivity`
   (templates also ship a sensible default).
-- **`create-skill`** — chooses a category as part of its design step.
-- **Dashboard → Hire (import)** — a Pack dropdown writes the category onto the
+- **`create-skill`** - chooses a category as part of its design step.
+- **Dashboard → Hire (import)** - a Pack dropdown writes the category onto the
   uploaded `SKILL.md`.
 
 Then **regenerate**: `bin/generate-skills-json && bin/generate-packs-json`, and commit
 both manifests (CI enforces they're fresh).
 
-> **Core**, **Evolution**, and **Basics** are ordinary categories — set
+> **Core**, **Evolution**, and **Basics** are ordinary categories - set
 > `category: core` / `evolution` / `basics` to file a skill there (they're just
 > the three packs shown by default). Every skill must declare one of the six valid
 > categories; a missing or unknown one fails the `ci-skill-category` check.
@@ -138,13 +138,13 @@ both manifests (CI enforces they're fresh).
 
 ## In the dashboard
 
-By default the dashboard shows **Core**, **Evolution**, and **Basics** — their
+By default the dashboard shows **Core**, **Evolution**, and **Basics** - their
 skills appear in the sidebar and HQ, and nothing else does. Enable packs to reveal
 more.
 
 The dashboard **Packs** view (backed by `/api/packs`):
 
-- **Your packs** — a card per first-party pack. Hit **Enable pack** to reveal
+- **Your packs** - a card per first-party pack. Hit **Enable pack** to reveal
   that pack's skills across the sidebar and HQ (**Core**, **Evolution**, and
   **Basics** are always on). It's a
   visibility toggle, stored per-browser, that never changes what runs. **View
@@ -153,7 +153,7 @@ The dashboard **Packs** view (backed by `/api/packs`):
 - The **left sidebar** and **HQ** only show skills from enabled packs, grouped by
   pack. The sidebar's **Enabled** chip is an optional filter (off by default)
   that narrows the roster to skills on duty.
-- **Community packs** — browse the registry with author, trust level, required
+- **Community packs** - browse the registry with author, trust level, required
   secrets/capabilities. **Install pack** runs the security-scanned installer and
   opens a PR into your fork (skills land disabled), or copy the
   `bin/install-skill-pack <repo>` command to run it yourself.
@@ -162,7 +162,7 @@ The dashboard **Packs** view (backed by `/api/packs`):
 
 ## Community packs
 
-Unchanged from before — see
+Unchanged from before - see
 [community-skill-packs.md](./community-skill-packs.md). To list a pack: open a PR
 adding an entry to [`skill-packs.json`](../catalog/skill-packs.json) and the README
 table. To install one into your fork: `bin/install-skill-pack <owner>/<repo>`, then

@@ -53,7 +53,7 @@ case "${1:-}" in
     backoff="${DEV_LOOP_PR_VERIFY_BACKOFF:-2}"
     # /user answers a PAT. An App installation token gets HTTP 403, and that
     # call prints the error body on stdout, so the exit status is what decides
-    # — reading the output would hand the author filter a JSON blob that
+    # - reading the output would hand the author filter a JSON blob that
     # matches no PR. `gh auth status` names the App bot; github-actions[bot]
     # remains the last resort for a plain Actions token.
     actor=$(gh api user --jq .login 2>/dev/null) || actor=""

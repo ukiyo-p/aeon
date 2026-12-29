@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for filing a bug. Diel Cloud runs unattended, so the details below are what make a report actionable — especially **which skill**, **where it ran** (cron vs. dashboard vs. local), and **whether the failure was an API error or a sandbox limitation**. "It failed" without those is hard to act on.
+        Thanks for filing a bug. Diel Cloud runs unattended, so the details below are what make a report actionable - especially **which skill**, **where it ran** (cron vs. dashboard vs. local), and **whether the failure was an API error or a sandbox limitation**. "It failed" without those is hard to act on.
 
         ⚠️ **Never paste secrets.** Redact API keys, tokens, wallet addresses, and chat IDs from logs before posting.
   - type: input

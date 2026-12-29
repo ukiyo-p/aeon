@@ -11,12 +11,12 @@ metadata:
   depends_on:
     - skill-health
 ---
-<!-- autoresearch: variation D — systemic-first triage + per-category playbooks + verification (folds A's regression hunter, B's structured PR + risk class + verdict, C's exit taxonomy + preflight + cooldown) -->
+<!-- autoresearch: variation D - systemic-first triage + per-category playbooks + verification (folds A's regression hunter, B's structured PR + risk class + verdict, C's exit taxonomy + preflight + cooldown) -->
 
-> **${var}** — Skill name to repair. If empty, runs systemic triage and picks the worst fixable target.
+> **${var}** - Skill name to repair. If empty, runs systemic triage and picks the worst fixable target.
 > **`${var}` modifiers**: prefix `dry-run:` to diagnose only without writing a PR (e.g. `dry-run:digest`).
 
-Today is ${today}. Your task is to diagnose and repair the worst-impact failing or degraded skill — preferring a single shared fix over N per-skill patches when failures cluster.
+Today is ${today}. Your task is to diagnose and repair the worst-impact failing or degraded skill - preferring a single shared fix over N per-skill patches when failures cluster.
 
 ## Phases
 
@@ -31,10 +31,10 @@ Pick exactly one before notifying.
 | Code | Meaning |
 |---|---|
 | `REPAIR_OK_FIXED` | Per-skill fix applied, PR opened |
-| `REPAIR_OK_SYSTEMIC` | Shared root cause across N skills — single shared fix or shared issue filed |
+| `REPAIR_OK_SYSTEMIC` | Shared root cause across N skills - single shared fix or shared issue filed |
 | `REPAIR_DIAGNOSED_NO_FIX` | Root cause known but requires operator action (e.g. missing secret, upstream API down). Issue updated, no PR |
 | `REPAIR_NO_TARGETS` | All tracked skills healthy and no open fixable issues |
-| `REPAIR_DRY_RUN` | `var=dry-run:NAME` — diagnostic only, no PR |
+| `REPAIR_DRY_RUN` | `var=dry-run:NAME` - diagnostic only, no PR |
 | `REPAIR_BLOCKED` | Preflight failed (gh auth, missing files) or cooldown active |
 
 ## 1. PREFLIGHT
@@ -48,8 +48,8 @@ Bail early with `REPAIR_BLOCKED` (and notify with the reason) if any of these fa
 
 **Cooldown / idempotency** (skip target with `REPAIR_BLOCKED` if any matches; don't loop on a fix that didn't take):
 - The chosen target appears in `memory/state/skill-repair-history.json` with `last_repair_at` within 24h. (Operator can override by deleting the entry.)
-- An open PR already exists matching `fix/skill-repair-{name}-*` — `gh pr list --state open --search "head:fix/skill-repair-{name}"`.
-- More than 3 skill-repair PRs already opened in the current UTC day — rate-limit our own PRs.
+- An open PR already exists matching `fix/skill-repair-{name}-*` - `gh pr list --state open --search "head:fix/skill-repair-{name}"`.
+- More than 3 skill-repair PRs already opened in the current UTC day - rate-limit our own PRs.
 
 If `${var}` starts with `dry-run:`, strip the prefix to get the target name and skip the cooldown.
 
@@ -57,9 +57,9 @@ If `${var}` starts with `dry-run:`, strip the prefix to get the target name and 
 
 Identify the target. Two paths:
 
-**Path A — `${var}` set explicitly:** repair that skill. Skip step 2's clustering.
+**Path A - `${var}` set explicitly:** repair that skill. Skip step 2's clustering.
 
-**Path B — `${var}` empty (auto-select):**
+**Path B - `${var}` empty (auto-select):**
 
 1. Read `memory/issues/INDEX.md`. Extract open issues. Skip `permanent-limitation`.
 2. Read `memory/cron-state.json`. Compute candidates where any of:
@@ -76,7 +76,7 @@ Identify the target. Two paths:
 
 ## 3. DIAGNOSE
 
-Build a diagnostic dossier for the target before touching any file. Sources are independent — each one's status feeds the source-status footer (`ok`/`empty`/`fail`).
+Build a diagnostic dossier for the target before touching any file. Sources are independent - each one's status feeds the source-status footer (`ok`/`empty`/`fail`).
 
 a. **Skill file**: read `skills/{name}/SKILL.md`. Note frontmatter, declared data sources, env-var references.
 
@@ -88,7 +88,7 @@ c. **Regression hunter**: if `last_success` exists, run
    git log --oneline --since="$LAST_SUCCESS" -- skills/{name}/SKILL.md diel-cloud.yml scripts/
    ```
 
-   Any commit listed is a candidate regression source. If exactly one commit touched the skill file in this window, it is the prime suspect — record its SHA + subject in the dossier.
+   Any commit listed is a candidate regression source. If exactly one commit touched the skill file in this window, it is the prime suspect - record its SHA + subject in the dossier.
 
 d. **Recent failed runs (last 5, not just 1)**:
 
@@ -112,35 +112,35 @@ e. **Logs**: search last 3 days of `memory/logs/*.md` for `{name}` mentions. Sur
 
 f. **Quality history**: if `memory/skill-health/{name}.json` exists, note `avg_score` trend.
 
-g. **Output expectations**: read the target skill's own `SKILL.md` (its Output / format section and `## Summary` contract) for the shape a good run must produce — required sections, a word floor, forbidden placeholders. A passing run that violates its own spec is `quality-regression`.
+g. **Output expectations**: read the target skill's own `SKILL.md` (its Output / format section and `## Summary` contract) for the shape a good run must produce - required sections, a word floor, forbidden placeholders. A passing run that violates its own spec is `quality-regression`.
 
-h. **Issue**: if `memory/issues/INDEX.md` lists an open issue for this skill, read the file — its `category` and `root_cause` short-circuit the playbook lookup below.
+h. **Issue**: if `memory/issues/INDEX.md` lists an open issue for this skill, read the file - its `category` and `root_cause` short-circuit the playbook lookup below.
 
-## 4. REPAIR — per-category playbook
+## 4. REPAIR - per-category playbook
 
 Categories follow `CLAUDE.md`. Pick the **most specific** category that fits the diagnostic dossier (issue category if present > error-signature pattern match > best inference). Apply the matching playbook.
 
 | Category | Playbook |
 |---|---|
-| **`api-change`** | WebFetch the live API spec / status page / release notes. Update endpoints, payload shape, headers, error codes in the skill. Cite the spec URL in the PR body. Never guess — if WebFetch fails, drop to `REPAIR_DIAGNOSED_NO_FIX`. |
+| **`api-change`** | WebFetch the live API spec / status page / release notes. Update endpoints, payload shape, headers, error codes in the skill. Cite the spec URL in the PR body. Never guess - if WebFetch fails, drop to `REPAIR_DIAGNOSED_NO_FIX`. |
 | **`rate-limit`** | Add backoff (`sleep`), reduce request count, or add a fallback endpoint. Never raise the limit from the skill side. If the skill's `schedule` is too aggressive, propose a less-frequent cron in the PR body but **don't edit `diel-cloud.yml`** unless the issue file already authorizes it. |
 | **`timeout`** | Split work into stages, add early-return on partial success, downgrade `model:` to `claude-haiku-5-5` for the skill that doesn't need Sonnet or Opus. |
-| **`sandbox-limitation`** | Usually the "sandbox blocks the network" myth — there is **no** network sandbox. The real cause is a bare `$SECRET` on the command line (refused by the Bash permission layer) or a non-allowlisted command. Fix: route auth-required calls through `./secretcurl` with a `{ENV_NAME}` placeholder, or `gh api` for GitHub (auth handled internally). **Irreversible side-effects** (email / spend / on-chain / deploy) run **in-run** via `./secretcurl` as the skill's final, fail-closed action — never for reads. Add/refresh a "Network note" section. (There are **no** `scripts/prefetch-*.sh` or `scripts/postprocess-*.sh` scripts — both patterns were retired; auth'd reads and irreversible sends alike happen in-run.) |
-| **`prompt-bug`** | Minimum-edit specificity insertion. Don't rewrite — add the missing constraint, a forbidden phrase, a required output structure, or a clarifying example. Diff should be < 30 added/removed lines. |
+| **`sandbox-limitation`** | Usually the "sandbox blocks the network" myth - there is **no** network sandbox. The real cause is a bare `$SECRET` on the command line (refused by the Bash permission layer) or a non-allowlisted command. Fix: route auth-required calls through `./secretcurl` with a `{ENV_NAME}` placeholder, or `gh api` for GitHub (auth handled internally). **Irreversible side-effects** (email / spend / on-chain / deploy) run **in-run** via `./secretcurl` as the skill's final, fail-closed action - never for reads. Add/refresh a "Network note" section. (There are **no** `scripts/prefetch-*.sh` or `scripts/postprocess-*.sh` scripts - both patterns were retired; auth'd reads and irreversible sends alike happen in-run.) |
+| **`prompt-bug`** | Minimum-edit specificity insertion. Don't rewrite - add the missing constraint, a forbidden phrase, a required output structure, or a clarifying example. Diff should be < 30 added/removed lines. |
 | **`output-format`** / **`quality-regression`** | Re-read the target skill's own output spec in its `SKILL.md`. Edit the skill so the next run satisfies that spec. Cite the exact requirement (section / line) in the PR body. |
 | **`missing-secret`** | **Do not modify `diel-cloud.yml` or the workflow.** File or update the issue with `status: open`, `category: missing-secret`, naming the secret. Notify operator with the env-var name. Exit `REPAIR_DIAGNOSED_NO_FIX`. |
-| **`config`** | Reversible diel-cloud.yml edits only — `schedule`, `var`, `model`, `enabled: false`. **Never** add or remove top-level structure or chains. Keep diff < 5 lines in diel-cloud.yml. |
-| **`permanent-limitation`** | Skip — should not have reached repair. Update issue, exit `REPAIR_DIAGNOSED_NO_FIX`. |
+| **`config`** | Reversible diel-cloud.yml edits only - `schedule`, `var`, `model`, `enabled: false`. **Never** add or remove top-level structure or chains. Keep diff < 5 lines in diel-cloud.yml. |
+| **`permanent-limitation`** | Skip - should not have reached repair. Update issue, exit `REPAIR_DIAGNOSED_NO_FIX`. |
 | **`unknown`** | Do **not** edit blindly. Append the full diagnostic dossier (regression candidates, top error lines, source-status) to the issue file as a `## Diagnosis Notes` section, exit `REPAIR_DIAGNOSED_NO_FIX`. Operator triages. |
 
 **Risk classification** (pick one, gate the PR):
-- **LOW** — clarifying prompt, adding fallback, comment-only changes, single-section edit (< 30 lines diff).
-- **MED** — changes a data source, adds a new env-var reference (must already be in workflow), or modifies output format.
-- **HIGH** — touches `diel-cloud.yml`, removes existing features, disables a skill, modifies a `scripts/*.sh` file. **HIGH risk PRs must add the label `manual-review` and must NOT be auto-mergeable** (skip `auto-merge`-friendly framing in the PR body).
+- **LOW** - clarifying prompt, adding fallback, comment-only changes, single-section edit (< 30 lines diff).
+- **MED** - changes a data source, adds a new env-var reference (must already be in workflow), or modifies output format.
+- **HIGH** - touches `diel-cloud.yml`, removes existing features, disables a skill, modifies a `scripts/*.sh` file. **HIGH risk PRs must add the label `manual-review` and must NOT be auto-mergeable** (skip `auto-merge`-friendly framing in the PR body).
 
 **Frontmatter integrity check**: after editing `skills/{name}/SKILL.md`, re-read it. Confirm the YAML frontmatter still has `name`, `description`, `var`, `tags`. If broken, abort the edit and exit `REPAIR_BLOCKED`.
 
-## 5. VERIFY — append a verification plan to the PR
+## 5. VERIFY - append a verification plan to the PR
 
 Every PR (except `REPAIR_DIAGNOSED_NO_FIX`) must include a Verification section the operator can execute. Use this template:
 
@@ -200,11 +200,11 @@ If risk is HIGH, also: `gh pr edit <pr-url> --add-label manual-review` (the URL 
 
 ## 7. Update issue tracker (`memory/issues/`)
 
-**An open PR is not a fix.** This step runs immediately after §6 opened the PR, and nothing here can know whether that PR will ever merge. Do **not** write `status: resolved` — that records a repair that has not shipped, and if the PR is later closed unmerged the issue stays permanently marked fixed while the failure is still live. `skill-health` reconciles the real outcome once the PR's fate is known (see its "Reconcile `fix-pending` issues" step).
+**An open PR is not a fix.** This step runs immediately after §6 opened the PR, and nothing here can know whether that PR will ever merge. Do **not** write `status: resolved` - that records a repair that has not shipped, and if the PR is later closed unmerged the issue stays permanently marked fixed while the failure is still live. `skill-health` reconciles the real outcome once the PR's fate is known (see its "Reconcile `fix-pending` issues" step).
 
 - If an issue with `status: open` or `status: fix-pending` for this skill exists:
-  - PR opened → set `status: fix-pending`, `fix_pr: <url>`, and append `## Repair Attempt — ${today}` with the dossier. **Leave the row under Open in `INDEX.md`** — it is not resolved yet.
-  - No fix possible → append `## Repair Attempt — ${today}` with the dossier and reason.
+  - PR opened → set `status: fix-pending`, `fix_pr: <url>`, and append `## Repair Attempt - ${today}` with the dossier. **Leave the row under Open in `INDEX.md`** - it is not resolved yet.
+  - No fix possible → append `## Repair Attempt - ${today}` with the dossier and reason.
 - If no issue exists but a real problem was found and a PR was opened for it → create `memory/issues/ISS-{NNN}.md` with `status: fix-pending` and `fix_pr: <url>` (NNN = next free number from INDEX.md), filed under **Open**.
 - If systemic clustering fired in step 2 → ensure `affected_skills:` lists every skill matched by the signature.
 
@@ -225,7 +225,7 @@ Update `memory/state/skill-repair-history.json`:
 
 ## 9. Notify
 
-Send via `./notify` (one-paragraph max — verdict line first):
+Send via `./notify` (one-paragraph max - verdict line first):
 
 ```
 **skill-repair - {EXIT_CODE}**
@@ -256,7 +256,7 @@ Append to `memory/logs/${today}.md`:
 
 ## Network note
 
-`gh` and `git` handle auth internally, so the diagnostic reads carry no `$SECRET` on the command line. There is no network sandbox — `curl` works; use `gh api` for GitHub reads, and prefer **WebFetch** over `curl` for any external API spec lookup in the `api-change` playbook (see `CLAUDE.md`). For an auth'd third-party API, route the call through `./secretcurl` with a `{ENV_NAME}` placeholder.
+`gh` and `git` handle auth internally, so the diagnostic reads carry no `$SECRET` on the command line. There is no network sandbox - `curl` works; use `gh api` for GitHub reads, and prefer **WebFetch** over `curl` for any external API spec lookup in the `api-change` playbook (see `CLAUDE.md`). For an auth'd third-party API, route the call through `./secretcurl` with a `{ENV_NAME}` placeholder.
 
 ## Constraints
 
@@ -265,5 +265,5 @@ Append to `memory/logs/${today}.md`:
 - Never modify secrets or the workflow files (`.github/workflows/diel-cloud.yml`, its `aeon.yml` shim, `messages.yml`, `scheduler.yml`, `chain-runner.yml`).
 - Never push to `main`. Always branch + PR.
 - Never auto-merge HIGH-risk PRs. They carry the `manual-review` label.
-- If a skill has been failing > 7 days with no clear root cause and the category is `unknown`, recommend (in the issue and notify) `enabled: false` in `diel-cloud.yml` — but **do not apply that change** without an explicit operator-approved issue.
+- If a skill has been failing > 7 days with no clear root cause and the category is `unknown`, recommend (in the issue and notify) `enabled: false` in `diel-cloud.yml` - but **do not apply that change** without an explicit operator-approved issue.
 - Skip when `${var}` matches a skill that has been repaired in the last 24h unless operator clears the cooldown entry. This prevents repair loops on fixes that didn't take.

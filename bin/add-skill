@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# add-skill — Install skills from GitHub repos into this Diel Cloud project
+# add-skill - Install skills from GitHub repos into this Diel Cloud project
 #
 # Usage:
 #   bin/add-skill <github-repo> [skill-name]          Install a specific skill from a repo
@@ -157,7 +157,7 @@ done
 TRUSTED_SOURCE=false
 if skill_is_trusted "$REPO" "$TRUSTED_FILE"; then
   TRUSTED_SOURCE=true
-  echo "Source $REPO is trusted — skipping deep security scan."
+  echo "Source $REPO is trusted - skipping deep security scan."
 fi
 
 # Install each skill
@@ -206,7 +206,7 @@ for skill in "${SKILL_NAMES[@]}"; do
     echo "  scanning: $skill ..."
     if ! "$SCANNER" "$src" 2>/dev/null; then
       if [[ "$FORCE_INSTALL" == "true" ]]; then
-        echo "  ⚠ SECURITY ISSUES DETECTED — installing anyway (--force)"
+        echo "  ⚠ SECURITY ISSUES DETECTED - installing anyway (--force)"
         skill_log_force_install "$ROOT_DIR/memory/logs/security.log" "$skill" "$REPO"
       else
         echo "  ✗ BLOCKED: $skill has security issues. Use --force to override."

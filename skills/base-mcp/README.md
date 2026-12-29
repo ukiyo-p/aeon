@@ -1,9 +1,9 @@
 ---
-title: "Base MCP Skill — Disclaimer"
+title: "Base MCP Skill - Disclaimer"
 description: "Terms, risks, and limitations for using the Base MCP skill with AI agents."
 ---
 
-# Base MCP — Disclaimer
+# Base MCP - Disclaimer
 
 > ⚠️ **Important: Read Before Use**
 
@@ -15,7 +15,7 @@ description: "Terms, risks, and limitations for using the Base MCP skill with AI
 
 **AI outputs may be inaccurate.** AI agents can misinterpret instructions, hallucinate parameters (including amounts, recipients, and contract addresses), or be influenced by adversarial inputs encountered in API responses, web content, or other sources. The Base MCP relies on the AI agent to interpret your intent correctly. Base does not validate or guarantee AI agent outputs. Review every action proposed by an AI agent before approving it.
 
-**Not professional advice.** Nothing produced by or in connection with the Base MCP — including any output of an AI agent using the service — constitutes investment, financial, legal, tax, or other professional advice.
+**Not professional advice.** Nothing produced by or in connection with the Base MCP - including any output of an AI agent using the service - constitutes investment, financial, legal, tax, or other professional advice.
 
 **Your responsibility for compliance.** You are solely responsible for ensuring that your use of the Base MCP, any connected AI host or agent, your wallet, and any third-party protocol complies with all laws and regulations applicable to you, including sanctions, securities, derivatives, tax, and consumer protection laws.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# health_issue — per-skill votable health thread on GitHub Issues (hardening §7).
+# health_issue - per-skill votable health thread on GitHub Issues (hardening §7).
 #
 # One Issue per skill. The agent comments ONLY on a regression (see health_triage.py);
 # humans 👍/👎 the Issue to set repair priority, which self-improve/skill-repair read.
@@ -36,7 +36,7 @@ case "$cmd" in
             --body "Health thread for \`$skill\` (hardening §7). The agent comments here on a regression; 👍/👎 this issue to set repair priority. Machine-managed.")
       created_n=$(printf '%s' "$url" | grep -oE '[0-9]+$')
       # Reconcile: the search above and this create are not atomic, so a concurrent
-      # `ensure` for the same skill can create its own issue in the gap — splitting
+      # `ensure` for the same skill can create its own issue in the gap - splitting
       # the 👍/👎 repair-priority signal across two threads. Re-list and converge
       # every caller on the lowest matching issue; if ours lost, close it as a
       # duplicate so votes/comments only ever land on the canonical one.

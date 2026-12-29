@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit tests for scripts/telegram-route.sh — the Telegram inbound router.
+# Unit tests for scripts/telegram-route.sh - the Telegram inbound router.
 # No network: `gh` and `curl` are stubbed on PATH and record their args to logs.
 # Runs in an isolated sandbox (symlinked skills/ + the config + docs/, private
 # memory/) so the real repo is never mutated. Run: bash scripts/tests/test_telegram_route.sh

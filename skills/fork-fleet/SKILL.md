@@ -8,16 +8,16 @@ metadata:
     - dev
     - meta
 ---
-> **${var}** — Divergence scope selector; space-separated tokens, order-independent, all optional:
-> - **scope** (`code` | `config` | `both`, default `both`) — which divergence dimension to run.
-> - **`repo=owner/name`** — override the parent repo whose forks are scanned (else auto-resolved).
-> - **`fork=owner/name`** — drill into a single fork (forces `code` scope; config math needs a fleet).
+> **${var}** - Divergence scope selector; space-separated tokens, order-independent, all optional:
+> - **scope** (`code` | `config` | `both`, default `both`) - which divergence dimension to run.
+> - **`repo=owner/name`** - override the parent repo whose forks are scanned (else auto-resolved).
+> - **`fork=owner/name`** - drill into a single fork (forces `code` scope; config math needs a fleet).
 >
 > Empty ⇒ **both** dimensions over the auto-resolved parent. Examples: `` (both, all forks) · `code` · `config` · `config repo=octo/diel-cloud` · `fork=alice/diel-cloud`.
 
 Today is ${today}. This is the fleet's **divergence monitor**. It answers two questions the popularity/liveness skills don't:
-1. **Code divergence** — which active forks are building real work (unique commits, new/modified skills) that's worth pulling back upstream?
-2. **Config divergence** — where does the configured fleet systematically disagree with upstream's `enabled` / `var` / `model` / `schedule` defaults, so the operator can flip a default the fleet has already voted on?
+1. **Code divergence** - which active forks are building real work (unique commits, new/modified skills) that's worth pulling back upstream?
+2. **Config divergence** - where does the configured fleet systematically disagree with upstream's `enabled` / `var` / `model` / `schedule` defaults, so the operator can flip a default the fleet has already voted on?
 
 `skill-gap` ranks **what's popular** (top 15 by enabled count). This skill's **code** branch surfaces **per-fork unique work**; its **config** branch surfaces **where operators disagree with defaults**. If 6 of 8 configured forks enable a skill upstream defaults off, upstream is shipping the wrong default; if 5 of 8 disable a skill upstream defaults on, that skill is noise. Both are peer-learning signals.
 
@@ -26,7 +26,7 @@ Today is ${today}. This is the fleet's **divergence monitor**. It answers two qu
 - **Verdict first, catalog second.** The operator reads one line and knows if action is needed.
 - **Silent when nothing changed.** Weekly cadence + a dormant/undivergent fleet = a read-once habit to kill. A clean run notifies nothing.
 - **Per-fork compare is one call, not three.** `/compare/{owner}:main...{fork_owner}:main` returns ahead/behind/unique commits/files in a single round-trip; the recursive git-tree returns the fork's whole file list in one call.
-- **Substance ≠ noise.** A new `skills/*/SKILL.md` is worth 100 cron-time edits in `diel-cloud.yml`. Score accordingly. On the config side, an untouched template fork is not a "vote" — exclude it from divergence math.
+- **Substance ≠ noise.** A new `skills/*/SKILL.md` is worth 100 cron-time edits in `diel-cloud.yml`. Score accordingly. On the config side, an untouched template fork is not a "vote" - exclude it from divergence math.
 
 ---
 
@@ -45,7 +45,7 @@ Check each of these with Glob; create any that does not exist with Write, with t
 - `memory/topics/fork-fleet-state.json` - `{"forks":{},"last_run":null}`
 - `memory/topics/fork-digest-state.json` - `{"last_run":null}`
 
-Read `memory/MEMORY.md` for high-level context and scan the last ~3 days of `memory/logs/` — drop anything already reported so a weekly signal isn't re-sent.
+Read `memory/MEMORY.md` for high-level context and scan the last ~3 days of `memory/logs/` - drop anything already reported so a weekly signal isn't re-sent.
 
 - Read `memory/instances.json` → the set of repo `full_name`s that are **managed instances** (tagged separately from organic community forks in the report).
 - Read `memory/topics/fork-fleet-state.json` → prior run's per-fork `{pushed_at, ahead_by, default_branch, new_skill_count}` keyed by `full_name`. Used for the **code** what-changed delta.
@@ -56,7 +56,7 @@ Read `memory/MEMORY.md` for high-level context and scan the last ~3 days of `mem
 Parse `${var}` into tokens:
 - `SCOPE` = `code`, `config`, or `both` (default `both` if no scope keyword present).
 - `REPO_OVERRIDE` = value of a `repo=owner/name` token, if any.
-- `SINGLE_FORK` = value of a `fork=owner/name` token, if any. **If `SINGLE_FORK` is set, force `SCOPE=code`** (single-fork config divergence is meaningless — the config math needs a fleet of ≥2 configured forks).
+- `SINGLE_FORK` = value of a `fork=owner/name` token, if any. **If `SINGLE_FORK` is set, force `SCOPE=code`** (single-fork config divergence is meaningless - the config math needs a fleet of ≥2 configured forks).
 
 ### S2. Resolve the parent/target repo
 
@@ -83,7 +83,7 @@ It prints PARENT_DEFAULT_BRANCH.
 
 ### S3. List + classify forks (single call, shared by both branches)
 
-One paginated listing — includes `default_branch`, `archived`, `disabled`, `pushed_at`, stars, description:
+One paginated listing - includes `default_branch`, `archived`, `disabled`, `pushed_at`, stars, description:
 
 ```bash
 gh api "repos/<PARENT_REPO>/forks" --paginate \
@@ -96,18 +96,18 @@ Skip `archived=true` or `disabled=true`. Retain the rest as the total fork popul
 - **Stale** = 30–365 days.
 - **Dormant** = >365 days or never pushed after creation.
 
-The **Active** set (pushed in the last 30 days) is the shared working set for both branches — this matches the config branch's original 30-day cutoff exactly.
+The **Active** set (pushed in the last 30 days) is the shared working set for both branches - this matches the config branch's original 30-day cutoff exactly.
 
 - **If `SINGLE_FORK` is set:** filter to that one fork, treat it as active, and skip the classification math.
 - **If zero active forks** (and `SINGLE_FORK` unset): both branches short-circuit. If there is also no code-side state change (no new forks, none flipped active↔stale vs prior `fork-fleet-state.json`), write status `FORK_DIVERGENCE_QUIET` to the log, update the state files' `last_run`, send **no notification**, and stop.
 
-Cap active-fork deep processing at **50 per run** — if more, rank by `pushed_at_epoch` desc and trim (log `truncated_at=50`).
+Cap active-fork deep processing at **50 per run** - if more, rank by `pushed_at_epoch` desc and trim (log `truncated_at=50`).
 
 Now dispatch: run **Branch A** if `SCOPE ∈ {code, both}`, **Branch B** if `SCOPE ∈ {config, both}`.
 
 ---
 
-## Branch A — Code divergence (runs when `SCOPE ∈ {code, both}`)
+## Branch A - Code divergence (runs when `SCOPE ∈ {code, both}`)
 
 ### A1. Per-fork compare (one call each)
 
@@ -121,7 +121,7 @@ gh api "repos/<PARENT_REPO>/compare/<PARENT_OWNER>:<PARENT_DEFAULT_BRANCH>...<FO
 On `404` (branch missing / fork emptied): mark fork `UNREADABLE` and continue.
 On `429`: sleep 60s, retry once. On `5xx`: sleep 10s, retry once. On persistent fail: mark `API_FAIL` for that fork.
 
-Cross-repo compare returns unique fork commits (`commits`) and changed files (up to 300) in one shot — no separate `/commits` calls needed.
+Cross-repo compare returns unique fork commits (`commits`) and changed files (up to 300) in one shot - no separate `/commits` calls needed.
 
 ### A2. Classify divergence signals per fork
 
@@ -171,11 +171,11 @@ Compare the current active-fork set to prior `fork-fleet-state.json`:
 ### A6. Pick the code verdict
 
 One line. Priority order:
-1. `NEW UPSTREAM CANDIDATE: {fork}` — if ≥1 PROMOTE fork has ≥1 new skill not present in prior state
-2. `ACTIVE FLEET: {N} forks building` — if ≥3 PROMOTE+REVIEW combined
-3. `FLEET STIRRING: {N} new active` — if ≥2 NEW_FORK or NEW_ACTIVE
-4. `HOLDING PATTERN: {N} active, no new work` — active forks present but nothing crossed REVIEW
-5. `DORMANT: no active forks` — shouldn't reach notify (S3 gates it); included for the log-only path
+1. `NEW UPSTREAM CANDIDATE: {fork}` - if ≥1 PROMOTE fork has ≥1 new skill not present in prior state
+2. `ACTIVE FLEET: {N} forks building` - if ≥3 PROMOTE+REVIEW combined
+3. `FLEET STIRRING: {N} new active` - if ≥2 NEW_FORK or NEW_ACTIVE
+4. `HOLDING PATTERN: {N} active, no new work` - active forks present but nothing crossed REVIEW
+5. `DORMANT: no active forks` - shouldn't reach notify (S3 gates it); included for the log-only path
 
 ### A7. Build the code-divergence article part
 
@@ -265,11 +265,11 @@ Write `memory/topics/fork-fleet-state.json`:
 
 ---
 
-## Branch B — Config divergence (runs when `SCOPE ∈ {config, both}`)
+## Branch B - Config divergence (runs when `SCOPE ∈ {config, both}`)
 
 ### B1. Snapshot upstream defaults
 
-Read this running instance's local config once: the file `node -p 'require("./scripts/validate-config.js").resolveConfigPath(".",process.env,[])'` prints (Diel Cloud name resolver, `scripts/lib/names.sh`: `aeon.yml` while it exists, else the renamed config). Build (these are baselines — never mutated). Normalize every skill name to its old key with the alias map (`scripts/lib/skill-aliases.json`, new -> old) here and for each fork below, so a renamed skill (e.g. `aeon-doctor` and its new name) counts as one skill, not as a removal plus a custom skill:
+Read this running instance's local config once: the file `node -p 'require("./scripts/validate-config.js").resolveConfigPath(".",process.env,[])'` prints (Diel Cloud name resolver, `scripts/lib/names.sh`: `aeon.yml` while it exists, else the renamed config). Build (these are baselines - never mutated). Normalize every skill name to its old key with the alias map (`scripts/lib/skill-aliases.json`, new -> old) here and for each fork below, so a renamed skill (e.g. `aeon-doctor` and its new name) counts as one skill, not as a removal plus a custom skill:
 
 - `UPSTREAM_DEFAULTS`: dict `{skill_name -> {enabled: bool, model: str|null, var: str, schedule: str|null}}` for every skill entry under `skills:`.
 - `UPSTREAM_SKILLS`: set of skill directory names from `skills/` (use `ls skills/`).
@@ -311,8 +311,8 @@ Compute a divergence signal vector vs `UPSTREAM_DEFAULTS`:
 
 Tier the fork:
 - **CONFIGURED**: any signal ≥1 (the fork actively diverged)
-- **TEMPLATE**: diel-cloud.yml readable but every signal is 0 — excluded from divergence math
-- **UNREADABLE**: no_tree / no diel-cloud.yml / yml_unreadable / yml_invalid / rate_limited — tracked in the source-status footer
+- **TEMPLATE**: diel-cloud.yml readable but every signal is 0 - excluded from divergence math
+- **UNREADABLE**: no_tree / no diel-cloud.yml / yml_unreadable / yml_invalid / rate_limited - tracked in the source-status footer
 
 Let `N_CONFIGURED` = count of forks tiered CONFIGURED. **If `N_CONFIGURED < 2`:** the config branch cannot produce meaningful divergence math. Set config status `FORK_SKILL_DIGEST_TEMPLATE_FLEET`, record active/template/unreadable counts, emit a stub Part 2 noting the conversion rate, and contribute **no** config notify signal. Skip steps B4–B6.
 
@@ -331,15 +331,15 @@ For each skill name in `UPSTREAM_SKILLS`, compute four dimensions:
 
 **Var divergence:**
 - `var_override_count`: number of CONFIGURED forks where `var:` differs from upstream
-- `top_var_value`: most common non-empty fork value (with count) — only if ≥2 forks share it
+- `top_var_value`: most common non-empty fork value (with count) - only if ≥2 forks share it
 
 **Model divergence:**
 - `model_override_count`: number of forks with non-null model differing from upstream
-- `top_model_value`: most common fork model (with count) — only if ≥2 forks share it (signals fleet consensus on a cheaper/different model)
+- `top_model_value`: most common fork model (with count) - only if ≥2 forks share it (signals fleet consensus on a cheaper/different model)
 
 **Schedule divergence:**
 - `schedule_override_count`: number of forks with schedule differing from upstream
-- `top_schedule_value`: most common fork schedule (with count) — only if ≥2 forks share it
+- `top_schedule_value`: most common fork schedule (with count) - only if ≥2 forks share it
 
 ### B5. Categorize divergent skills
 
@@ -349,7 +349,7 @@ Classify each skill into **at most one** bucket (first match wins, in this order
 - **DEFAULT_FLIP_DISABLE**: `direction == "DISABLE_DOWNWARD"` AND `divergence_pct >= 0.50`. Recommend: flip upstream default to `enabled: false` (the fleet is voting it as noise).
 - **MODEL_CONSENSUS**: `top_model_value` non-null AND its count `>= max(2, ceil(N_CONFIGURED * 0.40))`. Recommend: match the fleet's model in upstream.
 - **VAR_HOTSPOT**: `var_override_count >= max(2, ceil(N_CONFIGURED * 0.30))` AND `top_var_value` non-null. Recommend: surface the common var value in upstream docs or as the default.
-- **EMERGING**: `direction == "ENABLE_UPWARD"` AND `0.25 <= divergence_pct < 0.50` AND not already in a flip bucket. Surface as a watchlist — fleet sentiment building but not yet majority.
+- **EMERGING**: `direction == "ENABLE_UPWARD"` AND `0.25 <= divergence_pct < 0.50` AND not already in a flip bucket. Surface as a watchlist - fleet sentiment building but not yet majority.
 - (otherwise: not categorized; appears only in the appendix divergence table if any signal is non-zero)
 
 Skills with all-zero divergence are omitted.
@@ -377,14 +377,14 @@ If the file is missing or stale (>14 days), set all deltas to `"first divergence
 ### B8. Pick the config verdict + persist snapshot
 
 Config verdict line, strongest single claim first:
-1. Any `DEFAULT_FLIP_ENABLE`: `"${N} forks enable ${skill} (upstream defaults off) — flip the default"`
-2. Else any `DEFAULT_FLIP_DISABLE`: `"${N} forks disable ${skill} (upstream defaults on) — fleet is voting it as noise"`
-3. Else any `MODEL_CONSENSUS`: `"${N} forks override ${skill} → ${model} — match upstream"`
-4. Else any `NEW_FORK_ONLY` from delta: `"${fork_owner} shipped ${skill} — not in upstream"`
-5. Else any `EMERGING`: `"${skill} adoption building (${pct}% of configured) — watchlist"`
+1. Any `DEFAULT_FLIP_ENABLE`: `"${N} forks enable ${skill} (upstream defaults off) - flip the default"`
+2. Else any `DEFAULT_FLIP_DISABLE`: `"${N} forks disable ${skill} (upstream defaults on) - fleet is voting it as noise"`
+3. Else any `MODEL_CONSENSUS`: `"${N} forks override ${skill} → ${model} - match upstream"`
+4. Else any `NEW_FORK_ONLY` from delta: `"${fork_owner} shipped ${skill} - not in upstream"`
+5. Else any `EMERGING`: `"${skill} adoption building (${pct}% of configured) - watchlist"`
 6. Else: `"${N_CONFIGURED} configured forks; no divergence pattern crossed flip threshold"`
 
-Persist `memory/topics/fork-digest-state.json` (overwrite each run — the JSON is the delta contract; do NOT parse last week's article):
+Persist `memory/topics/fork-digest-state.json` (overwrite each run - the JSON is the delta contract; do NOT parse last week's article):
 
 ```json
 {
@@ -523,7 +523,7 @@ Fleet: N_TOTAL total forks · N_ACTIVE active · N_MANAGED managed instances · 
 
 Cap the article at ~700 lines total (≈500 for code sections when both parts run). When only one branch ran, drop the other Part heading and the missing sub-verdict line.
 
-### R2. Notify — gated
+### R2. Notify - gated
 
 Read `soul/` (if present) to match the operator's voice. **Skip notify entirely** when neither branch produced a signal, i.e. when:
 - code status ∈ {`FORK_FLEET_NO_CHANGE`, `FORK_FLEET_QUIET`} (or code didn't run), **AND**
@@ -608,16 +608,16 @@ The combined status rolls up the per-branch statuses (kept verbatim in A9 / B-st
 ## Constraints
 
 - **Cross-repo compare** accepts up to 300 files per response; if a fork exceeds this, note `files_truncated=true` for it and proceed.
-- Cap active-fork deep processing at **50 per run** (S3) — rank by `pushed_at_epoch` desc and trim, logging `truncated_at=50`.
+- Cap active-fork deep processing at **50 per run** (S3) - rank by `pushed_at_epoch` desc and trim, logging `truncated_at=50`.
 - Never deep-read content from a fork with `archived=true`, or when the SKILL.md path is absent from the compare `files` list (cheapest sanity check).
-- **Never invent a PROMOTE candidate** — a fork with zero new skill files is at most REVIEW.
-- **Config math needs a denominator:** never send a config signal when `N_CONFIGURED < 2` — the divergence percentages are meaningless without a configured base.
-- Skills tagged `meta` or `dev` are excluded from `DEFAULT_FLIP_ENABLE` (operator tools — fork adoption isn't the success metric). They can still appear in MODEL_CONSENSUS, VAR_HOTSPOT, and the appendix.
-- Skills with `schedule: "workflow_dispatch"` are excluded from **both** flip buckets (on-demand by design — adoption % is misleading).
+- **Never invent a PROMOTE candidate** - a fork with zero new skill files is at most REVIEW.
+- **Config math needs a denominator:** never send a config signal when `N_CONFIGURED < 2` - the divergence percentages are meaningless without a configured base.
+- Skills tagged `meta` or `dev` are excluded from `DEFAULT_FLIP_ENABLE` (operator tools - fork adoption isn't the success metric). They can still appear in MODEL_CONSENSUS, VAR_HOTSPOT, and the appendix.
+- Skills with `schedule: "workflow_dispatch"` are excluded from **both** flip buckets (on-demand by design - adoption % is misleading).
 - `heartbeat` is excluded from `DEFAULT_FLIP_DISABLE` (every fork inheriting upstream's `enabled: true` would game the disable count if any fork explicitly disables it to stay quiet).
-- The per-fork fingerprint is descriptive only — only aggregate signals drive recommendations.
-- Silent runs are **correct**, not failures. This skill is the divergence companion to `skill-gap` (popularity); avoid duplicating its headline metrics — focus on the code + config **divergence patterns** it doesn't surface.
+- The per-fork fingerprint is descriptive only - only aggregate signals drive recommendations.
+- Silent runs are **correct**, not failures. This skill is the divergence companion to `skill-gap` (popularity); avoid duplicating its headline metrics - focus on the code + config **divergence patterns** it doesn't surface.
 
 ## Network note
 
-Every GitHub call uses `gh api`, which authenticates via `GITHUB_TOKEN` automatically — no `curl`, no `$SECRET` on the command line (so nothing for the Bash permission layer to refuse), no secrets beyond the default `GITHUB_TOKEN`. Retry policy: on `429`/`5xx` (compare) back off per step A1; on `403` with `X-RateLimit-Remaining: 0` (tree/contents) sleep 60s and retry once, then mark that fork `rate_limited` and proceed with a partial fleet (the verdict and source-status footers surface the gap). If the initial `/forks` listing fails after retry, combined status = `FORK_DIVERGENCE_API_FAIL` with `forks_list=fail`.
+Every GitHub call uses `gh api`, which authenticates via `GITHUB_TOKEN` automatically - no `curl`, no `$SECRET` on the command line (so nothing for the Bash permission layer to refuse), no secrets beyond the default `GITHUB_TOKEN`. Retry policy: on `429`/`5xx` (compare) back off per step A1; on `403` with `X-RateLimit-Remaining: 0` (tree/contents) sleep 60s and retry once, then mark that fork `rate_limited` and proceed with a partial fleet (the verdict and source-status footers surface the gap). If the initial `/forks` listing fails after retry, combined status = `FORK_DIVERGENCE_API_FAIL` with `forks_list=fail`.

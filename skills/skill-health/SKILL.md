@@ -9,24 +9,24 @@ metadata:
   tags:
     - meta
 ---
-> **${var}** — View selector.
+> **${var}** - View selector.
 > - **empty** → health check across all scheduled skills (default).
 > - a **skill slug** (e.g. `token-movers`) → health check for that one skill.
 > - `analytics` or `metrics` (optionally `analytics:HOURS`, e.g. `metrics:72`) → fleet metrics view over the last HOURS (default 168 = 7d, cap 720).
 > - a bare **integer** (e.g. `168`) → metrics view with that window in hours (legacy shorthand).
 
-<!-- autoresearch: variation C — more robust: memory/issues integration per CLAUDE.md health-skill contract, state-change-gated notifications, graceful missing-data; folds in B's TL;DR+action-directives+top-5 and A's skill-runs fallback. Analytics view absorbed from skill-analytics: ranked fleet view, exit-taxonomy distribution, significance-gated notify + article + dashboard JSON. -->
+<!-- autoresearch: variation C - more robust: memory/issues integration per CLAUDE.md health-skill contract, state-change-gated notifications, graceful missing-data; folds in B's TL;DR+action-directives+top-5 and A's skill-runs fallback. Analytics view absorbed from skill-analytics: ranked fleet view, exit-taxonomy distribution, significance-gated notify + article + dashboard JSON. -->
 
 ## Overview
 
 This skill provides two views over the same GitHub-Actions skill-run data. They share a preamble but branch into distinct logic:
 
-- **health** (default): per-skill classification, issue filing/resolution against `memory/issues/`, and a state-change-gated notification. This is the load-bearing self-healing view — its issue contract, `memory/skill-health/` scoring, and `### skill-health` log shape are depended on by the health loop and other skills. Do not weaken it.
-- **analytics** (metrics): a fleet-wide ranked view — top runners, failure rates, exit-taxonomy distribution, silent-scheduled detection, and anomaly flags — with a significance-gated notification plus an article and a dashboard JSON spec. `heartbeat` gives binary ok/not-ok per run and the health view audits skills one degradation-band at a time; the analytics view is the only place the operator sees the entire fleet ranked side-by-side.
+- **health** (default): per-skill classification, issue filing/resolution against `memory/issues/`, and a state-change-gated notification. This is the load-bearing self-healing view - its issue contract, `memory/skill-health/` scoring, and `### skill-health` log shape are depended on by the health loop and other skills. Do not weaken it.
+- **analytics** (metrics): a fleet-wide ranked view - top runners, failure rates, exit-taxonomy distribution, silent-scheduled detection, and anomaly flags - with a significance-gated notification plus an article and a dashboard JSON spec. `heartbeat` gives binary ok/not-ok per run and the health view audits skills one degradation-band at a time; the analytics view is the only place the operator sees the entire fleet ranked side-by-side.
 
 ## Shared preamble (run for either view)
 
-1. Read `memory/MEMORY.md` for high-level context and scan the last ~3 days of `memory/logs/` for recent activity — drop anything already reported so you don't re-report the same signal.
+1. Read `memory/MEMORY.md` for high-level context and scan the last ~3 days of `memory/logs/` for recent activity - drop anything already reported so you don't re-report the same signal.
 2. Compute `${today}` (UTC date, `YYYY-MM-DD`).
 3. **Parse `${var}` → selector** (trim whitespace first):
    - **empty** → `VIEW=health`, `TARGET=all` (all scheduled skills).
@@ -43,20 +43,20 @@ This skill provides two views over the same GitHub-Actions skill-run data. They 
 
 ## Data sources
 
-1. **`memory/cron-state.json`** — Per-skill quality metrics (as before).
-2. **`memory/skill-health/*.json`** — Per-skill quality analysis (Haiku post-run).
-3. **`memory/skill-health/last-report.json`** — Last run's classification snapshot (this skill writes it). Used to dedup notifications and detect flapping.
-4. **`diel-cloud.yml`** (or legacy `aeon.yml`) — Enabled skills and schedules.
-5. **`memory/issues/INDEX.md`** and `memory/issues/ISS-*.md` — Open issues tracker. Check before filing, update on recovery.
-6. **`./scripts/skill-runs --hours 168 --failures --json`** — Fallback source for failures that never wrote to cron-state (runs that crashed before writing, etc.). Run once, parse JSON.
-7. **`memory/logs/YYYY-MM-DD.md`** (last 3 days) — Grep for `SKILL_*_ERROR` or `EMPTY` signatures keyed to skills missing from skill-health/*.json.
+1. **`memory/cron-state.json`** - Per-skill quality metrics (as before).
+2. **`memory/skill-health/*.json`** - Per-skill quality analysis (Haiku post-run).
+3. **`memory/skill-health/last-report.json`** - Last run's classification snapshot (this skill writes it). Used to dedup notifications and detect flapping.
+4. **`diel-cloud.yml`** (or legacy `aeon.yml`) - Enabled skills and schedules.
+5. **`memory/issues/INDEX.md`** and `memory/issues/ISS-*.md` - Open issues tracker. Check before filing, update on recovery.
+6. **`./scripts/skill-runs --hours 168 --failures --json`** - Fallback source for failures that never wrote to cron-state (runs that crashed before writing, etc.). Run once, parse JSON.
+7. **`memory/logs/YYYY-MM-DD.md`** (last 3 days) - Grep for `SKILL_*_ERROR` or `EMPTY` signatures keyed to skills missing from skill-health/*.json.
 
 ## Steps
 
 ### 1. Gather state
 
 - Parse the instance config (the file `node -p 'require("./scripts/validate-config.js").resolveConfigPath(".",process.env,[])'` prints (Diel Cloud name resolver, `scripts/lib/names.sh`: `aeon.yml` while it exists, else `diel-cloud.yml`)) → list of enabled skills with schedules. If `TARGET` is a single skill, filter to just that skill.
-- Load `memory/cron-state.json` (if missing or unparseable, treat as empty — first run, not failure).
+- Load `memory/cron-state.json` (if missing or unparseable, treat as empty - first run, not failure).
 - Load every `memory/skill-health/*.json` (except `last-report.json`).
 - Load `memory/skill-health/last-report.json` if present → `prev_report`. If missing, `prev_report = {}`.
 - Run `./scripts/skill-runs --hours 168 --failures --json 2>/dev/null || echo '{}'` → extract any skill with failures in the last 7d that isn't in cron-state (runs that failed before writing state).
@@ -80,17 +80,17 @@ Compute **severity score** for sorting: `consecutive_failures × (1 + days_since
 For each CRITICAL/DEGRADED/FLAPPING skill, record:
 - `last_error` (from cron-state or nearest log signature)
 - `api_host` if the error clearly names one (e.g. `api.coingecko.com`, `api.github.com`)
-- `suggested_action` — one of: `FIX CONFIG` (missing secret, bad arg), `WAIT-API` (rate limit, 5xx, timeout on third-party host), `INVESTIGATE` (unrecognised error), `DISPATCH-SKILL` (NO DATA but scheduled — scheduler gap)
+- `suggested_action` - one of: `FIX CONFIG` (missing secret, bad arg), `WAIT-API` (rate limit, 5xx, timeout on third-party host), `INVESTIGATE` (unrecognised error), `DISPATCH-SKILL` (NO DATA but scheduled - scheduler gap)
 
 ### 3. Detect systemic patterns
 
 Group non-HEALTHY skills by shared `api_host` OR shared `last_error` signature. If ≥2 skills share one:
 - Emit a single `SYSTEMIC:` callout (e.g. `SYSTEMIC: 3 skills failing on api.coingecko.com (rate_limit)`).
-- Do **not** duplicate the same error across per-skill rows — reference the systemic line.
+- Do **not** duplicate the same error across per-skill rows - reference the systemic line.
 
 ### 4. Reconcile with memory/issues/
 
-**Precondition guard:** only perform issue filing/resolution if `memory/issues/INDEX.md` already exists. If it is missing, the operator has not opted into the issue-tracker contract yet — log `SKILL_HEALTH_ISSUE_TRACKER_MISSING` to `memory/logs/${today}.md`, skip this entire step (and the reconciliation side of step 5), and continue with classification + notification only. Do **not** auto-create `INDEX.md`.
+**Precondition guard:** only perform issue filing/resolution if `memory/issues/INDEX.md` already exists. If it is missing, the operator has not opted into the issue-tracker contract yet - log `SKILL_HEALTH_ISSUE_TRACKER_MISSING` to `memory/logs/${today}.md`, skip this entire step (and the reconciliation side of step 5), and continue with classification + notification only. Do **not** auto-create `INDEX.md`.
 
 For each CRITICAL or FLAPPING skill, check if an issue with `status: open` or `status: fix-pending` already has this skill in `affected_skills` AND a matching `root_cause` signature:
 
@@ -140,7 +140,7 @@ For each skill in a `status: open` **critical** issue that is still DEGRADED or 
    ```
 3. Append a row to `memory/issues/INDEX.md` under **Open**: `| ISS-NNN | title | severity | category | YYYY-MM-DD | skill-a, skill-b |`.
 
-All issue writes must be atomic per file — never partial updates mid-run.
+All issue writes must be atomic per file - never partial updates mid-run.
 
 ### 5. Decide whether to notify
 
@@ -161,7 +161,7 @@ Always write `memory/skill-health/last-report.json`:
 
 ### 6. Format the report
 
-**Top line:** `HEALTH: OK` | `HEALTH: WARNING(W)` | `HEALTH: DEGRADED(D)` | `HEALTH: CRITICAL(C)` — most severe wins.
+**Top line:** `HEALTH: OK` | `HEALTH: WARNING(W)` | `HEALTH: DEGRADED(D)` | `HEALTH: CRITICAL(C)` - most severe wins.
 
 **Body (notify-channel format, max 1 message):**
 
@@ -183,10 +183,10 @@ Open issues: 2 · Resolved this run: 1 (rss-digest)
 ```
 
 Rules for formatting:
-- Cap per-section rows at 5; collapse the rest as `+N more — see memory/issues/INDEX.md`.
+- Cap per-section rows at 5; collapse the rest as `+N more - see memory/issues/INDEX.md`.
 - Omit HEALTHY list (count only). Omit any empty section.
 - Always end with `Open issues: X · Resolved this run: Y`.
-- If NO CRITICAL/DEGRADED/FLAPPING and no new/resolved issues → body is just `HEALTH: OK — N skills healthy`.
+- If NO CRITICAL/DEGRADED/FLAPPING and no new/resolved issues → body is just `HEALTH: OK - N skills healthy`.
 
 ### 7. Notify and log
 
@@ -209,14 +209,14 @@ On notify, log to memory/logs/${today}.md:
 - systemic: <pattern or none>
 ```
 
-If all skills healthy, the body-only shortcut from step 6 still fires (once per 24h, per gate) so the operator gets confirmation the audit actually ran — but suppress if last-report.json shows a notify <24h ago with the same OK hash.
+If all skills healthy, the body-only shortcut from step 6 still fires (once per 24h, per gate) so the operator gets confirmation the audit actually ran - but suppress if last-report.json shows a notify <24h ago with the same OK hash.
 
 ## Health-view constraints
 
-- Never file two open issues for the same `(skill, root_cause)` pair — always check INDEX.md first.
+- Never file two open issues for the same `(skill, root_cause)` pair - always check INDEX.md first.
 - Never edit a Resolved issue. If a previously-resolved issue re-fires, file a new ISS with a pointer (`related: ISS-NNN`) in the body.
 - Do not notify on pure HEALTHY runs more than once per 24h.
-- If in single-skill mode (selector was a skill slug), skip INDEX.md updates only if the single skill is HEALTHY — otherwise file/resolve as normal.
+- If in single-skill mode (selector was a skill slug), skip INDEX.md updates only if the single skill is HEALTHY - otherwise file/resolve as normal.
 - Never touch `memory/issues/INDEX.md` Resolved section except to move rows into it; never delete rows.
 
 ---
@@ -227,13 +227,13 @@ If all skills healthy, the body-only shortcut from step 6 still fires (once per 
 
 ## Why this exists
 
-`heartbeat` runs daily and emits a per-skill ✓/✗. The health view (above) files issues for skills that breach degradation thresholds. Neither produces a ranked, fleet-wide view. The 80 autoresearch-evolution rewrites (aeon PRs #46–#136) introduced new exit taxonomies — `SKIP_UNCHANGED`, `NEW_INFO`, `SKIP_QUIET` — that classify quiet-but-correct runs separately from failures. Existing health checks treat any non-`*_OK` exit as worth attention; the analytics view makes the actual distribution visible so a skill running mostly `SKIP_UNCHANGED` reads as healthy-quiet, not silently broken.
+`heartbeat` runs daily and emits a per-skill ✓/✗. The health view (above) files issues for skills that breach degradation thresholds. Neither produces a ranked, fleet-wide view. The 80 autoresearch-evolution rewrites (aeon PRs #46–#136) introduced new exit taxonomies - `SKIP_UNCHANGED`, `NEW_INFO`, `SKIP_QUIET` - that classify quiet-but-correct runs separately from failures. Existing health checks treat any non-`*_OK` exit as worth attention; the analytics view makes the actual distribution visible so a skill running mostly `SKIP_UNCHANGED` reads as healthy-quiet, not silently broken.
 
 ## Steps
 
 ### 1. Determine the window
 
-- `WINDOW_HOURS` was set by the selector parse (default 168 = 7 days; a positive integer from `analytics:N`, `metrics N`, or a bare integer; capped at 720 = 30 days — anything longer slows the `gh api` paginate).
+- `WINDOW_HOURS` was set by the selector parse (default 168 = 7 days; a positive integer from `analytics:N`, `metrics N`, or a bare integer; capped at 720 = 30 days - anything longer slows the `gh api` paginate).
 - Compute `WINDOW_LABEL` (e.g. `"last 7d"` or `"last 72h"`).
 
 ### 2. Pull the run snapshot
@@ -244,7 +244,7 @@ With WINDOW_HOURS written in literally. A shell `>` redirect into a file is refu
 ```
 
 If the script fails (auth, rate limit, network error) or the JSON is empty:
-- Log `SKILL_ANALYTICS_NO_DATA — skill-runs returned empty (gh api / network error?)` to `memory/logs/${today}.md` (under the `### skill-health` heading, see step 13) and stop with **no notification**. A silent fleet view is correct on data-fetch failure — fall back rather than guess.
+- Log `SKILL_ANALYTICS_NO_DATA - skill-runs returned empty (gh api / network error?)` to `memory/logs/${today}.md` (under the `### skill-health` heading, see step 13) and stop with **no notification**. A silent fleet view is correct on data-fetch failure - fall back rather than guess.
 
 The script's JSON shape (see `scripts/skill-runs`):
 ```json
@@ -258,7 +258,7 @@ The script's JSON shape (see `scripts/skill-runs`):
 
 ### 3. Cross-reference with cron schedule
 
-Read the instance config (same file as in step 1) and build `SCHEDULED_SKILLS`. Skill names are alias-aware (`scripts/lib/skill-aliases.json`): a run, score or `memory/cron-state.json` entry under a renamed skill's old key or its new name belongs to the same skill, and status codes match in both spellings (`AEON_UPDATE_*` / `DIELCLOUD_UPDATE_*`, `AEON_DOCTOR_*` / `DIELCLOUD_DOCTOR_*`). `SCHEDULED_SKILLS` is a dict `{skill_name -> {enabled: bool, schedule: str}}` for every entry under `skills:`. Treat `schedule: "workflow_dispatch"` and `schedule: "reactive"` as exempt from the "no runs in window" anomaly — those are dispatched on demand, not by cron.
+Read the instance config (same file as in step 1) and build `SCHEDULED_SKILLS`. Skill names are alias-aware (`scripts/lib/skill-aliases.json`): a run, score or `memory/cron-state.json` entry under a renamed skill's old key or its new name belongs to the same skill, and status codes match in both spellings (`AEON_UPDATE_*` / `DIELCLOUD_UPDATE_*`, `AEON_DOCTOR_*` / `DIELCLOUD_DOCTOR_*`). `SCHEDULED_SKILLS` is a dict `{skill_name -> {enabled: bool, schedule: str}}` for every entry under `skills:`. Treat `schedule: "workflow_dispatch"` and `schedule: "reactive"` as exempt from the "no runs in window" anomaly - those are dispatched on demand, not by cron.
 
 For every skill in `SCHEDULED_SKILLS` where `enabled: true` AND schedule is a valid cron expression AND the skill is **not** present in the snapshot's `skills` array, mark `silent_scheduled: true` (zero runs in window despite an active schedule).
 
@@ -284,7 +284,7 @@ For each daily log file `memory/logs/YYYY-MM-DD.md` whose date falls in the wind
 
 Build `EXIT_DIST[skill]` = `{ok: N, quiet: N, skip_unchanged: N, new_info: N, skip_other: N, error: N, partial: N, uncategorized: N}`. The dominant bucket per skill is the one with the largest count; ties broken in the order listed above. If a skill has no log markers in the window, dominant bucket is `"uncategorized"`.
 
-This step is best-effort — the markers are regex-grepped from human-written logs, not parsed from a contract. A miss-rate of 10–20% is expected and acceptable; the GitHub Actions success/failure counts from step 2 remain the ground truth for pass/fail. The taxonomy distribution is a secondary signal.
+This step is best-effort - the markers are regex-grepped from human-written logs, not parsed from a contract. A miss-rate of 10–20% is expected and acceptable; the GitHub Actions success/failure counts from step 2 remain the ground truth for pass/fail. The taxonomy distribution is a secondary signal.
 
 ### 6. Anomaly classification
 
@@ -296,10 +296,10 @@ For each skill in the snapshot OR `silent_scheduled`, assign **at most one** ano
 | `🔴 ALL_FAIL` | `total >= 2` AND `failure == total` |
 | `🟠 CONSECUTIVE_FAILURES` | `consecutive_failures >= 3` (from cron-state) |
 | `🟠 LOW_SUCCESS` | `total >= 3` AND `success / total < 0.80` |
-| `🟡 ALL_SKIP` | `total >= 3` AND `EXIT_DIST.ok + EXIT_DIST.quiet + EXIT_DIST.new_info == 0` AND `EXIT_DIST.skip_unchanged + EXIT_DIST.skip_other > 0` (every run skipped — possibly correct, possibly stuck) |
-| `🟡 DUPLICATE_RUNS` | `total > 2 × expected_runs(schedule, window)` (more runs than the cron should produce — manual reruns or scheduler glitch) |
+| `🟡 ALL_SKIP` | `total >= 3` AND `EXIT_DIST.ok + EXIT_DIST.quiet + EXIT_DIST.new_info == 0` AND `EXIT_DIST.skip_unchanged + EXIT_DIST.skip_other > 0` (every run skipped - possibly correct, possibly stuck) |
+| `🟡 DUPLICATE_RUNS` | `total > 2 × expected_runs(schedule, window)` (more runs than the cron should produce - manual reruns or scheduler glitch) |
 
-`expected_runs(schedule, window)` is a coarse estimate — for a cron `"0 H * * *"` over 7 days, expect 7; for `"0 H,H,H * * *"`, expect 21; for weekly `"0 H * * D"`, expect 1. If the schedule string is unparseable, skip the duplicate check for that skill (do not flag false positives).
+`expected_runs(schedule, window)` is a coarse estimate - for a cron `"0 H * * *"` over 7 days, expect 7; for `"0 H,H,H * * *"`, expect 21; for weekly `"0 H * * D"`, expect 1. If the schedule string is unparseable, skip the duplicate check for that skill (do not flag false positives).
 
 A skill with no flag is considered HEALTHY for analytics purposes.
 
@@ -318,12 +318,12 @@ exit_dominant:       top 3 dominant exit buckets across the fleet, e.g. "ok (42)
 
 Pick the strongest single claim, in priority:
 
-1. Any `🔴 SILENT` exists → `"${N} scheduled skill(s) didn't run this window — ${first_skill}"`
-2. Any `🔴 ALL_FAIL` exists → `"${first_skill} failed every run (${N}/${N}) — investigate"`
+1. Any `🔴 SILENT` exists → `"${N} scheduled skill(s) didn't run this window - ${first_skill}"`
+2. Any `🔴 ALL_FAIL` exists → `"${first_skill} failed every run (${N}/${N}) - investigate"`
 3. Any `🟠 CONSECUTIVE_FAILURES` exists → `"${first_skill} on ${N}-run failure streak"`
-4. Any `🟠 LOW_SUCCESS` exists → `"${first_skill} ${pct}% success over ${total} runs — degraded"`
-5. Any `🟡 ALL_SKIP` exists → `"${N} skill(s) only emitting skip-class exits this window — verify intent"`
-6. Otherwise → `"All ${distinct_skills} active skills healthy — ${overall_success_pct}% success across ${total_runs} runs"`
+4. Any `🟠 LOW_SUCCESS` exists → `"${first_skill} ${pct}% success over ${total} runs - degraded"`
+5. Any `🟡 ALL_SKIP` exists → `"${N} skill(s) only emitting skip-class exits this window - verify intent"`
+6. Otherwise → `"All ${distinct_skills} active skills healthy - ${overall_success_pct}% success across ${total_runs} runs"`
 
 ### 9. Significance gate
 
@@ -413,12 +413,12 @@ Path: `apps/dashboard/outputs/skill-analytics.json`. Use the catalog components 
   "version": "1",
   "generated_at": "${ISO timestamp}",
   "skill": "skill-analytics",
-  "title": "Skill Analytics — ${today}",
+  "title": "Skill Analytics - ${today}",
   "spec": {
     "type": "Stack",
     "props": {"direction": "vertical", "gap": "md"},
     "children": [
-      {"type": "Heading", "props": {"level": 2, "children": "Skill Analytics — ${today}"}},
+      {"type": "Heading", "props": {"level": 2, "children": "Skill Analytics - ${today}"}},
       {"type": "Text", "props": {"variant": "muted", "children": "${verdict_line}"}},
       {"type": "Grid", "props": {"columns": 4, "gap": "sm"}, "children": [
         {"type": "Card", "props": {"children": [
@@ -459,10 +459,10 @@ Path: `apps/dashboard/outputs/skill-analytics.json`. Use the catalog components 
 If `anomaly_count >= 1`, prepend an `Alert` block before the verdict:
 
 ```json
-{"type": "Alert", "props": {"variant": "destructive", "children": "${anomaly_count} anomaly flag(s) raised — see Anomalies section"}}
+{"type": "Alert", "props": {"variant": "destructive", "children": "${anomaly_count} anomaly flag(s) raised - see Anomalies section"}}
 ```
 
-If the file write fails (filesystem read-only, missing directory), log a warning but do not abort — the article is the canonical artifact, the JSON spec is a dashboard convenience.
+If the file write fails (filesystem read-only, missing directory), log a warning but do not abort - the article is the canonical artifact, the JSON spec is a dashboard convenience.
 
 ### 12. Send notification (only if gate from step 9 passed)
 
@@ -526,17 +526,17 @@ Log under the shared `### skill-health` heading (the health loop parses this sha
 ## Analytics-view constraints
 
 - **Significance-gated.** A clean fleet must produce zero notifications. Article and JSON spec still write so the dashboard reflects the latest state, but `./notify` is silent.
-- **Never invent runs.** If `skill-runs` returns empty, exit `SKILL_ANALYTICS_NO_DATA` — do not synthesise data from cron-state alone (cron-state's view is per-skill, not chronologically ordered, and would produce a misleading "top runners" table).
-- **Best-effort exit-taxonomy parsing.** Log markers are human-written; expect a 10–20% miss rate. Do not block the article on parse failures — drop the affected skill into `uncategorized` and continue.
+- **Never invent runs.** If `skill-runs` returns empty, exit `SKILL_ANALYTICS_NO_DATA` - do not synthesise data from cron-state alone (cron-state's view is per-skill, not chronologically ordered, and would produce a misleading "top runners" table).
+- **Best-effort exit-taxonomy parsing.** Log markers are human-written; expect a 10–20% miss rate. Do not block the article on parse failures - drop the affected skill into `uncategorized` and continue.
 - **Idempotent.** Same-day reruns overwrite the article and JSON spec. The log entry is appended (one block per run, lets the operator see analytic drift across reruns).
-- **No issue filing in this view.** The analytics view does not write to `memory/issues/` — that contract belongs to the health view. Anomalies surface here as flags; persistence and resolution live in the health view's domain.
-- **Respect workflow_dispatch / reactive.** Skills with non-cron schedules cannot be SILENT — they fire only on demand. Excluding them from the silent-scheduled check prevents permanent false positives.
+- **No issue filing in this view.** The analytics view does not write to `memory/issues/` - that contract belongs to the health view. Anomalies surface here as flags; persistence and resolution live in the health view's domain.
+- **Respect workflow_dispatch / reactive.** Skills with non-cron schedules cannot be SILENT - they fire only on demand. Excluding them from the silent-scheduled check prevents permanent false positives.
 
 ---
 
 ## Network note (both views)
 
-This skill fetches no URLs directly — all data is local or via `gh` / `./scripts/skill-runs` (which uses `gh api`, so auth comes from `GITHUB_TOKEN` with no secret ever on the command line). No `curl` fallback needed.
+This skill fetches no URLs directly - all data is local or via `gh` / `./scripts/skill-runs` (which uses `gh api`, so auth comes from `GITHUB_TOKEN` with no secret ever on the command line). No `curl` fallback needed.
 
-- **Health view:** if `./scripts/skill-runs` fails, log `SKILL_HEALTH_PARTIAL — skill-runs unavailable` and continue with cron-state only.
+- **Health view:** if `./scripts/skill-runs` fails, log `SKILL_HEALTH_PARTIAL - skill-runs unavailable` and continue with cron-state only.
 - **Analytics view:** if `gh api` is rate-limited or the runner's network is degraded, `./scripts/skill-runs` exits non-zero; catch that and fall through to `SKILL_ANALYTICS_NO_DATA` rather than emitting a partial fleet view that would mislead.
