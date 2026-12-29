@@ -1,8 +1,8 @@
 {
   "skill": "auto-merge",
-  "last_analyzed": "2026-12-29T18:59:15Z",
+  "last_analyzed": "2026-12-29T19:05:01Z",
   "quality_score": 4,
-  "assessment": "Substantive, self-consistent auto-merge run: scanned 2 repos, applied gates, enqueued 3 PRs via merge queue, documented size-cap skips and cap deferral with verifiable state details and no false merge claims.",
+  "assessment": "Accurate, verifiable auto-merge report: PR #79 on ukiyo-p/ukiyo exists with matching title, +78/-2, author bot, base main, and was correctly reported as queued (not merged) per the skill's safety rules; it merged via queue moments later.",
   "flags": [],
   "avg_score": 4,
   "history": [
@@ -66,6 +66,13 @@
       "date": "2026-12-29",
       "score": 4,
       "ts": "2026-12-29T18:59:15Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 4,
+      "ts": "2026-12-29T19:05:01Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }
