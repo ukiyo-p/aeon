@@ -1,10 +1,10 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2026-12-29T13:19:15Z",
+  "last_analyzed": "2026-12-29T18:07:58Z",
   "quality_score": 4,
-  "assessment": "Legitimate all-skipped run: verified 10 open ukiyo PRs at exactly those numbers, 0 open on aeon, and a matching ### pr-review log entry; accurate, verifiable, no-op handled per the skill's SHA gate.",
+  "assessment": "Accurate, verifiable per-PR review digest: verdicts and findings match the real inline review comments on the open PRs, with specific code-level issues and clean skip accounting",
   "flags": [],
-  "avg_score": 3.5,
+  "avg_score": 3.57,
   "history": [
     {
       "date": "2026-12-25",
@@ -44,6 +44,13 @@
       "date": "2026-12-29",
       "score": 4,
       "ts": "2026-12-29T13:19:15Z",
+      "harness": "cmd",
+      "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 4,
+      "ts": "2026-12-29T18:07:58Z",
       "harness": "cmd",
       "model": "z-ai/glm-5.3-flash"
     }
