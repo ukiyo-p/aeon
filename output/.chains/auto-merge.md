@@ -1,12 +1,29 @@
-Auto-merge run complete — 11 open PRs considered, 0 qualified, nothing merged.
+### auto-merge
+- Mode: live
+- Repo(s): ukiyo-p/ukiyo, ukiyo-p/aeon
+- Merged: none
+- Queued: none
+- Skipped:
+  - ukiyo-p/ukiyo#101 SKIP:size-cap:1474-lines (also mergeStateStatus=BLOCKED)
+  - ukiyo-p/ukiyo#100 SKIP:size-cap:1619-lines (also mergeStateStatus=BLOCKED)
+  - ukiyo-p/ukiyo#98 SKIP:mergeStateStatus=BLOCKED (auto-merge-large label present)
+  - ukiyo-p/ukiyo#90 SKIP:mergeStateStatus=BLOCKED
+  - ukiyo-p/ukiyo#89 SKIP:mergeStateStatus=BLOCKED
+  - ukiyo-p/ukiyo#86 SKIP:mergeStateStatus=BLOCKED
+  - ukiyo-p/ukiyo#85 SKIP:mergeStateStatus=BLOCKED (auto-merge-large label present)
+  - ukiyo-p/ukiyo#83 SKIP:mergeStateStatus=BLOCKED
+  - ukiyo-p/ukiyo#82 SKIP:mergeStateStatus=BLOCKED
+  - ukiyo-p/ukiyo#81 SKIP:mergeStateStatus=BLOCKED
+  - ukiyo-p/ukiyo#80 SKIP:mergeStateStatus=BLOCKED
+  - ukiyo-p/ukiyo#79 SKIP:mergeStateStatus=BLOCKED
+- Retry-capped: none
+- Totals: merged=0 queued=0 qualified=0 considered=12 retry_capped=0
+- AUTO_MERGE_SKIP: 0/12 qualifying (behind=0 blocked=10 failing=0 draft=0 already-queued=0 author-blocked=0 size-blocked=2 retry-capped=0 review-blocked=0)
 
-- **Repos:** ukiyo-p/ukiyo (11 open), ukiyo-p/aeon (0 open, stale state entries #53/#55/#56 removed)
-- **Every PR skipped on `mergeStateStatus=BLOCKED`** (awaiting required CODEOWNER review), even though all are allowlisted `app/ukiyo-runner-bot`, non-draft, non-fork, base `main`, checks SUCCESS, no opt-out labels, and none in the merge queue
-- **#100 also over size cap:** +1618/-1 = 1619 lines, no `auto-merge-large` label → `SKIP:size-cap:1619-lines`
-- **Totals:** merged=0 queued=0 qualified=0 considered=11 retry_capped=0
-- **Notification:** none (no merges, no retry-cap hits — per skill silence rule)
-
-Files changed: `memory/topics/auto-merge-state.json` (bumped `last_run`, cleared closed-PR entries; validated with `jq empty`, `.bak` written), `memory/logs/2026-12-29.md` (`### auto-merge` entry appended).
+All 12 open ukiyo-p/ukiyo PRs have passing checks, allowlisted `app/ukiyo-runner-bot` authors, `main` bases, no forks/drafts/opt-out labels, `autoMergeRequest: null`, and null merge queue entries. #101 (+1474) and #100 (+1618) exceed the 500-line cap without `auto-merge-large`; the rest (including labeled #98/#85) are `mergeStateStatus=BLOCKED` awaiting required CODEOWNER review. ukiyo-p/aeon has 0 open PRs. No merge candidates, so the aeon-review receipt gate was not reached.
 
 ## Summary
-Ran the auto-merge policy against both watched repos. All 11 open ukiyo-p/ukiyo PRs fail the `mergeStateStatus=CLEAN` gate (BLOCKED by required review); #100 additionally fails the 500-line size cap. No merges, no state attempts incremented, no notification. State file updated and log appended.
+- Considered 12 open PRs across both watched repos; 0 qualified, 0 merged, 0 queued.
+- Updated `memory/topics/auto-merge-state.json` (`last_run` → `2026-12-29T17:52:52Z`, `prs` empty; validated with `jq empty`).
+- Appended the `### auto-merge` entry to `memory/logs/2026-12-29.md`.
+- No notification sent (no merges, no retry-cap hits).
