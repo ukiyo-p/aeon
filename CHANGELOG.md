@@ -23,6 +23,8 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **`auto-merge` confirms `mergeStateStatus` per PR.** `gh pr list --json mergeStateStatus` and a bulk GraphQL pull-request query can report `BLOCKED` for a PR that `gh pr view` reports as `CLEAN`, so the skill skipped mergeable PRs and described the skip as a CODEOWNER review. `scripts/auto-merge-state.sh` reads each PR with `gh pr view`, retries `UNKNOWN` once, and the skill gates on that confirmed status.
+
 - **`issue-sweep.sh` keeps `gh` JSON free of ANSI for parsers.** Same guard as `feature-pick-issue.sh`: clear `GH_FORCE_TTY` / `CLICOLOR_FORCE` and set `NO_COLOR=1` on every `gh` call so colored `--json` cannot break `jq` / `JSON.parse`.
 
 - **A malformed `--buttons` no longer costs the notification.** `scripts/notify.sh` only checked that `--buttons` parsed as JSON, never that it was Telegram's array-of-rows shape, so a flat array of buttons queued an `inline_keyboard` that `sendMessage` rejects with 400 (the plaintext fallback re-sends the same markup), and a JSON object aborted the queue write outright — `jq`'s `KB + [row]` failed under `set -e` and `notify` exited 5 with the alert lost. Both now warn on stderr and fall back to the global quick-action row; a row whose `callback_data` exceeds Telegram's 64-byte limit is dropped whole instead of failing the send.

@@ -9,7 +9,7 @@ metadata:
     - meta
   var: ""
 ---
-<!-- autoresearch: variation C — safety-hardened (author allowlist, size cap, UNKNOWN retry, fork block, dry-run mode) so an autonomous agent with merge credentials cannot accidentally ship a hostile or oversized PR -->
+<!-- autoresearch: variation C — safety-hardened (author allowlist, size cap, per-PR merge-state confirmation, fork block, dry-run mode) so an autonomous agent with merge credentials cannot accidentally ship a hostile or oversized PR -->
 
 > **${var}** — Repo (owner/repo) to target. If empty, uses every repo in memory/watched-repos.md.
 > Env: `AUTO_MERGE_DRY_RUN=1` logs intent without merging. `MAX_AUTO_MERGE=N` caps merges per run (default 3).
@@ -30,7 +30,7 @@ A PR merges only when every one of the following holds:
 - **Not draft**: `isDraft == false`.
 - **Not already queued**: `autoMergeRequest == null` (avoid fighting GitHub's native auto-merge if a human enabled it) and the PR is not already in a merge queue (`mergeQueueEntry == null`, checked in step 2b).
 - **No opt-out label**: none of {`do-not-merge`, `wip`, `hold`, `needs-review`, `blocked`} present.
-- **Mergeable state**: `mergeStateStatus == "CLEAN"` (this is stricter than `mergeable == "MERGEABLE"` — CLEAN additionally requires branch-protection gates to be satisfied).
+- **Mergeable state**: the confirmed `mergeStateStatus` from step 2 is `CLEAN` (this is stricter than `mergeable == "MERGEABLE"` — CLEAN additionally requires branch-protection gates to be satisfied). The value in `gh pr list` is not this gate.
 - **Reviews**: `reviewDecision != "CHANGES_REQUESTED"`.
 - **aeon-review receipts**: the latest trusted `aeon-review` receipt **at the PR's current head SHA** is not `blocked` and not `discussion-needed`. `pr-review` posts `COMMENT` reviews, so a flagged PR can still look `CLEAN` on a repo without required human approvals. Receipts for older SHAs are ignored. A later `approve-ready` at the same SHA supersedes an earlier blocking receipt. No receipt at the current head does not fail this gate.
 - **Checks**: every entry in `statusCheckRollup` has `conclusion` in `{SUCCESS, NEUTRAL, SKIPPED}`. Any `FAILURE`, `TIMED_OUT`, `CANCELLED`, `PENDING`, or `null` conclusion disqualifies the PR.
@@ -60,16 +60,16 @@ A PR merges only when every one of the following holds:
    ```
    PR keys are `<owner>/<repo>#<number>` so state survives multi-repo runs. Cap to 50 most-recent entries (LRU by `last_attempt`). Validate with `jq empty` after write; restore from `.bak` on failure.
 
-1. **List open PRs** for each watched repo with the full field set:
+1. **List open PRs** for each watched repo with the field set used by the other gates. Do not request `mergeStateStatus` here:
    ```bash
-   gh pr list -R owner/repo --state open --json number,title,author,isDraft,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup,autoMergeRequest,isCrossRepository,labels,additions,deletions,baseRefName
+   gh pr list -R owner/repo --state open --json number,title,author,isDraft,mergeable,reviewDecision,statusCheckRollup,autoMergeRequest,isCrossRepository,labels,additions,deletions,baseRefName
    ```
 
-2. **Handle UNKNOWN state** — GitHub computes `mergeStateStatus` lazily. If a PR returns `UNKNOWN`, sleep 3 seconds and re-query once:
+2. **Confirm merge state per PR.** `gh pr list --json mergeStateStatus` and a repository-wide GraphQL `pullRequests { mergeStateStatus }` query can both report `BLOCKED` for a PR whose per-PR lookup is `CLEAN`. Do not skip or merge from either bulk value, and do not re-implement the lookup. For every open PR, run:
    ```bash
-   sleep 3 && gh pr view NUMBER -R owner/repo --json mergeStateStatus,mergeable,statusCheckRollup
+   ./scripts/auto-merge-state.sh owner/repo NUMBER
    ```
-   If still UNKNOWN after the retry, skip the PR with reason `UNKNOWN-persistent` and let the next run retry.
+   stdout is the confirmed `mergeStateStatus`. Exit `0` means `CLEAN` and this gate passes. Exit `1` means a definite status other than `CLEAN`: skip as `SKIP:mergeStateStatus=<status>` using the printed status. Exit `2` means the lookup failed or stayed `UNKNOWN` after one retry: skip as `SKIP:mergeStateStatus=UNKNOWN-persistent` and let the next run retry. A confirmed `BLOCKED` is only that status. Do not describe it as awaiting CODEOWNER review unless a ruleset read in this run actually sets `require_code_owner_review`.
 
    2b. **Skip PRs already in a merge queue.** A PR this skill queued on an earlier run is still open, so it would be merged again, bump `attempts`, and hit the retry cap while it waits. `gh pr list` does not expose the queue, so ask GraphQL per PR:
    ```bash
@@ -78,7 +78,7 @@ A PR merges only when every one of the following holds:
    ```
    A non-empty state (e.g. `QUEUED`, `AWAITING_CHECKS`, `MERGEABLE`) skips the PR as `SKIP:already-queued:<state>`. A failed lookup skips it as `SKIP:merge-queue-unknown`. Neither counts as an attempt: do not touch its `attempts`, and leave its state entry as is.
 
-3. **Apply the safety policy** to each PR. Record a verdict for every PR: either `MERGE` or `SKIP:<specific-reason>`. Reasons must name the failing gate — e.g. `SKIP:author-not-allowlisted:contributor123`, `SKIP:size-cap:823-lines`, `SKIP:mergeStateStatus=BEHIND`, `SKIP:label:do-not-merge`, `SKIP:check-failed:lint`, `SKIP:retry-cap:3-attempts`, `SKIP:aeon-review:blocked`, `SKIP:aeon-review:discussion-needed`. Vague reasons like `SKIP:not-ready` are not acceptable.
+3. **Apply the safety policy** to each PR. Record a verdict for every PR: either `MERGE` or `SKIP:<specific-reason>`. Reasons must name the failing gate — e.g. `SKIP:author-not-allowlisted:contributor123`, `SKIP:size-cap:823-lines`, `SKIP:mergeStateStatus=BEHIND`, `SKIP:label:do-not-merge`, `SKIP:check-failed:lint`, `SKIP:retry-cap:3-attempts`, `SKIP:aeon-review:blocked`, `SKIP:aeon-review:discussion-needed`. Vague reasons like `SKIP:not-ready` are not acceptable. The merge-state reason uses the status printed by step 2.
 
    After the other gates, check the current-head `aeon-review` receipt. Do not re-implement the receipt rules:
    ```bash
@@ -137,6 +137,7 @@ A PR merges only when every one of the following holds:
 
 ## Constraints
 
+- Never decide `mergeStateStatus` from `gh pr list` or a repository-wide pull request query. Confirm each PR with `./scripts/auto-merge-state.sh`.
 - Never merge a PR whose author is not allowlisted, even if every other gate is green.
 - Never merge a PR whose latest `aeon-review` receipt at the current head SHA is `blocked` or `discussion-needed`, even if `reviewDecision` is not `CHANGES_REQUESTED` and `mergeStateStatus` is `CLEAN`.
 - Never bypass the size cap without the explicit `auto-merge-large` label (set by a human, not a bot).
