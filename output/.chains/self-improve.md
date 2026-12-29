@@ -1,0 +1,1 @@
+self-improve: feature skill now requires a real log write and a truthful summary - PR: https://github.com/ukiyo-p/aeon/pull/82
