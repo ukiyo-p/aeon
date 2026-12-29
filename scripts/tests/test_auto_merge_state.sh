@@ -109,3 +109,12 @@ if grep -Fq 'If a PR returns `UNKNOWN`' "$SKILL"; then
   fail 'auto-merge skill still gates on the list mergeStateStatus'
 fi
 pass 'auto-merge skill gates on the per-PR helper'
+
+grep -Fq 'at least one PR was confirmed `QUEUED`' "$SKILL" ||
+  fail 'auto-merge skill does not notify on a confirmed QUEUED outcome'
+grep -Fq 'still open, waiting to merge into the base branch' "$SKILL" ||
+  fail 'auto-merge skill does not say a queued PR is still waiting to merge'
+if grep -Fq 'No merges and no cap hits' "$SKILL"; then
+  fail 'auto-merge skill still stays silent after queueing a PR'
+fi
+pass 'auto-merge skill notifies on QUEUED'
