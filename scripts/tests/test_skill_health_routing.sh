@@ -48,13 +48,14 @@ printf '%s\n' \
   '2026-08-27,family-check,default,10,1,20,0' \
   '2026-08-27,family-check,qwen3.7-plus,10,1,20,0' \
   '2026-08-27,family-check,qwen3.8-max,10,1,20,0' \
+  '2026-08-27,family-check,qwen4-max,10,1,20,0' \
   > "$TMP/memory/token-usage.csv"
 FAMILY_OUT=$(cd "$TMP" && node "$ROOT/scripts/skill-health-routing.mjs" family-check)
 grep -q '^  codex: 3 rows,' <<<"$FAMILY_OUT" || { echo "openai/* rows not attributed to codex" >&2; echo "$FAMILY_OUT" >&2; exit 1; }
 grep -q '^  pi: 2 rows,' <<<"$FAMILY_OUT" || { echo "deepseek rows not attributed to pi" >&2; echo "$FAMILY_OUT" >&2; exit 1; }
 grep -q '^  cursor: 2 rows,' <<<"$FAMILY_OUT" || { echo "bare gpt-* / auto rows not attributed to cursor" >&2; echo "$FAMILY_OUT" >&2; exit 1; }
 grep -q '^  hermes: 1 rows,' <<<"$FAMILY_OUT" || { echo "default row not attributed to hermes" >&2; echo "$FAMILY_OUT" >&2; exit 1; }
-grep -q '^  qwen: 2 rows,' <<<"$FAMILY_OUT" || { echo "qwen3.x rows not attributed to qwen" >&2; echo "$FAMILY_OUT" >&2; exit 1; }
+grep -q '^  qwen: 3 rows,' <<<"$FAMILY_OUT" || { echo "qwen text model rows not attributed to qwen" >&2; echo "$FAMILY_OUT" >&2; exit 1; }
 
 # cmd shares deepseek/* ids with pi; the tagged health history decides.
 printf '%s\n' '{"history":[{"date":"2026-08-27","score":4,"harness":"cmd"}]}' > "$TMP/memory/skill-health/cmd-check.json"
