@@ -37,6 +37,8 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
+- **`pr-review` is in the Dev pack, and `prd-issues` displays as Product Issues.** `pr-review` moves from `basics` to `dev`, and the `prd-issues` title changes from `PRD to Issues` to `Product Issues`.
+
 - **Qwen picker offers every Token Plan Qwen text model.** The dashboard `QWEN_MODELS` list and the runner `workflow_dispatch` model choice now include `qwen4-max`, `qwen4-35b-a3b`, `qwen3.8-flash`, `qwen3.7-max`, `qwen3.6-plus`, and `qwen3.6-flash` alongside `qwen3.7-plus` (still the default) and `qwen3.8-max`. `auto` stays off the picker because it does not support `tool_choice`.
 
 - **`feature` harness timeout is 55 minutes.** `skills/feature/SKILL.md` sets `timeout: 3300`. The live runner reads that frontmatter, keeps the 1800s default for every other skill, and raises the `diel-cloud.yml` job cap from 50 to 75 minutes so a full 55-minute run still has room for setup and the post-run steps. Timeout resolution and the run's model, result, and token outputs now live in `scripts/skill-run-step.sh`, which the Run step loads from the starting commit, so the inline step stays under the workflow size guard.
