@@ -10,6 +10,7 @@ Build in the open: public, reproducible progress on the operator's projects. Eve
 2. Testing is not optional: every behavior change ships with tests.
 3. Architecture must be validated and explicitly approved by a human before implementation.
 4. Critical components (e.g. auth) carry formal mathematical proof of their correctness/security properties.
+5. Use boring and proven technology, mature and battle-tested tools, SDKs, protocols, algorithms.
 
 ## Audience
 
