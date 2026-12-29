@@ -82,6 +82,8 @@ Both sync prefixes count: a sync PR opened under the old `aeon-update/sync-*` na
 
 `report` mode skips this check and notes the open PR in its report.
 
+A concurrent run can open the sync PR **after** this check passes - the legacy `aeon-update` alias and the new key, a manual trigger during the schedule, or a retry can run the same skill twice at once. Re-run this same check right before S9 too, and treat an existing sync PR as `OPEN_PR`: log `DIELCLOUD_UPDATE_PR_OPEN` and stop. Never amend, rebase or force-push another run's commit, and never open a second PR - the open PR **is** the sync.
+
 ### S2b. One-time name migration (Diel Cloud rename)
 
 An instance forked before the rename still uses the old names after its first sync: root `aeon.yml`, old skill keys (`aeon-update`, `aeon-doctor`, `weekly-aeoncard`), `memory/topics/aeon-update-state.json`, maybe a tracked `aeon.db`, `.claude/skills/aeon/` without `.claude/skills/diel-cloud/`, or an edited `.github/workflows/aeon.yml` runner. Everything keeps working with them (the resolvers read old names first while they exist, the alias map runs old keys), so the migrate PR is a tidy-up the operator merges when ready. It never touches `baseline_sha`. Check:
@@ -200,6 +202,8 @@ Its JSON result (`status`, the final `clean` lists, `conflicts`, `operator`, `pe
 - `DIELCLOUD_UPDATE_ERROR`: same cleanup, log the error, notify it.
 
 ### S9. Commit + open the PR (sync mode; skip in report mode)
+
+**Race guard - re-check for an open sync PR first.** Another run may have opened the sync PR since S2a (the legacy `aeon-update` alias and `diel-cloud-update` can both fire, a manual trigger can overlap the schedule, or a retry can repeat). Re-run the S2a `gh pr list` check. If it prints a PR: log `DIELCLOUD_UPDATE_PR_OPEN` with the PR and range, stay silent if its branch already ends in `HEAD7` (else send the one-line "still open" notice), and go to S10. Do not commit, amend, push or force-push over that run's branch/commit, and do not deliberate further - the existing PR is the sync and this run is done.
 
 Stage the synced files and the state file only. Never `memory/logs/`, `token-usage.csv`, `output/` or the dashboard feed: the run writes those again after this commit, and the post-run commit moves them to `main`, so a copy in the branch makes the PR conflict with `main` and drags the branch's state file onto `main` with it.
 
