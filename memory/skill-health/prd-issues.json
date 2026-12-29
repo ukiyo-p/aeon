@@ -1,10 +1,10 @@
 {
   "skill": "prd-issues",
-  "last_analyzed": "2026-12-29T03:28:19Z",
-  "quality_score": 4,
-  "assessment": "Legitimate zero-new-issues run executed per the skill contract: PRD read in full, 36 open + 16 closed issues inspected, clause-by-clause coverage mapping to specific issue numbers, deferred/human-gated items and an operator label-gap flag - corroborated by the on-disk memory log.",
+  "last_analyzed": "2026-12-29T20:11:34Z",
+  "quality_score": 5,
+  "assessment": "Filed 2 dependency-ordered issues correctly labelled ai-build + effort:L/M, with PRD quotes, issue #88 overlap analysis, and skip rationale all verified against the live repo.",
   "flags": [],
-  "avg_score": 3.58,
+  "avg_score": 3.65,
   "history": [
     {
       "date": "2026-11-29",
@@ -133,6 +133,13 @@
       "date": "2026-12-29",
       "score": 4,
       "ts": "2026-12-29T03:28:19Z",
+      "harness": "qwen",
+      "model": "qwen3.8-max"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 5,
+      "ts": "2026-12-29T20:11:34Z",
       "harness": "qwen",
       "model": "qwen3.8-max"
     }
