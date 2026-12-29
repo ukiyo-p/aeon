@@ -192,3 +192,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-29,self-improve,deepseek/deepseek-v4.1-flash,131189,47111,6972672,0
 2026-12-29,pr-review,z-ai/glm-5.3-flash,81288,4871,460320,0
 2026-12-29,feature,qwen3.8-flash,18847084,102691,18460609,0
+2026-12-29,pr-rework,deepseek/deepseek-v4.1-flash-1214,2909423,15217,2836224,0

@@ -1,3 +1,10 @@
-ℹ️ PR Rework
+ℹ️ PR Rework - 2026-12-29
 
-{"body":"**PR Rework - 2026-12-28**\nFound 2 PRs needing rework (2 with unresolved findings, 0 with the needs-rework label).\nReworked 2: ukiyo-p/ukiyo#90, ukiyo-p/ukiyo#81\nSkipped 10 (approve-ready at the current head SHA: ukiyo #98, #89, #86, #85, #83, #82, #80, #79; aeon #75, #73)\n\n- ukiyo-p/ukiyo#90 - [ISSUE] `accounted_latency` folded the whole call count for a zero per-call delay; now returns early. New test over `u64::MAX` calls (it hangs past 60s without the guard). 41816c6 → 5a19b04\n- ukiyo-p/ukiyo#81 - [ISSUE] a copy already `Quarantined` was reported as withheld; now a separate `already_quarantined` list, deficit still reported once. 59c25ca → cb8adc3"}
+**PR Rework - 2026-12-29**
+
+Found 1 PR needing rework (1 with unresolved findings, 0 with the needs-rework label). Reworked 1: ukiyo-p/ukiyo#90. Skipped 10 (already approved / no current receipt).
+
+**ukiyo-p/ukiyo#90** - `fix: keep simulated latency accounting past u32::MAX calls`
+- [ISSUE] `crates/storage/adapters/simulated/src/lib.rs:257` - yesterday's rework only added a zero-delay early return, so a 1ns delay with a call count near `u64::MAX` still folded the count a `u32` at a time (~4.3e9 passes).
+- Fix: `accounted_latency` now takes the product in `u128` nanoseconds in one step and builds the `Duration` from it, clamped at `Duration::MAX`; the zero-delay branch is subsumed. New test `a_tiny_delay_with_a_full_count_answers_in_one_step` fails by hanging (45s timeout) with the old fold restored.
+- Pushed 5a19b04 → 9fe292a on `fix/simulated-latency-accounting`. `cargo test --workspace` 249 pass, fmt and clippy clean.
