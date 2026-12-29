@@ -1,18 +1,8 @@
 {
-  "skill": "feature",
-  "last_analyzed": "2026-12-29T21:33:53Z",
-  "quality_score": 5,
-  "assessment": "Fully verified end-to-end: PR #98 (open, branch feat/mise-dev-environment, 8 files) and issue #86 both exist on ukiyo-p/aeon, and every cited repo fact checks out against main (exactly the 8 named root scripts, ci-apps.yml Node 22/24 lanes matching the root and dashboard/mcp-server pins, typescript ^6 vs ^7, 'CLI lint borrows the dashboard install', .gitignore .env rules, and the .github/README.md absence that really does break validate-readme-catalog.mjs line 73); the PR's test file runs shellcheck -x -S warning clean, the 'mise not installed here' gap is honest rather than fabricated, and the output is substantive and actionable with no invented specifics.",
+  "assessment": "Shipped a real, verifiable PR (ukiyo #107, confirmed open by ukiyo-runner-bot adding crates/storage/storage-requirement with PinnedRequirement/RequirementLedger for issue #59 / REQ-STO-006), with accurate cross-references (#81 merged 2026-12-29, aeon #86 covered by #98 — since merged, so its 'open' label is a same-day race) and disciplined skip disclosure.",
+  "avg_score": 4.4,
   "flags": [],
-  "avg_score": 4.3,
   "history": [
-    {
-      "date": "2026-12-12",
-      "score": 2,
-      "ts": "2026-12-12T14:13:59Z",
-      "harness": "codex",
-      "model": "gpt-6.1-sol"
-    },
     {
       "date": "2026-12-13",
       "score": 5,
@@ -205,6 +195,16 @@
       "ts": "2026-12-29T21:33:53Z",
       "harness": "qwen",
       "model": "qwen3.8-flash"
+    },
+    {
+      "date": "2026-12-29",
+      "score": 5,
+      "ts": "2026-12-29T21:58:03Z",
+      "harness": "qwen",
+      "model": "qwen3.8-flash"
     }
-  ]
+  ],
+  "last_analyzed": "2026-12-29T21:58:03Z",
+  "quality_score": 5,
+  "skill": "feature"
 }
