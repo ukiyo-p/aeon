@@ -451,26 +451,6 @@
       "discoveredFrom": "skills/last30/SKILL.md"
     },
     {
-      "id": "2695b29d15043095",
-      "tool": "aeon",
-      "scope": "project:.",
-      "type": "skill",
-      "name": "aeon-doctor",
-      "source": {
-        "kind": "local",
-        "ref": "skills/aeon-doctor"
-      },
-      "capabilities": {},
-      "files": [
-        {
-          "path": "SKILL.md",
-          "hash": "8201746de100d6f2f7031de199e7eabd6b1038a344451fc84a97c631af7bdb91"
-        }
-      ],
-      "contentHash": "sha256-7a984c3546c05d99af282ac428b8b9084c0a574b0c9fa373b231cf0e1f964f74",
-      "discoveredFrom": "skills/aeon-doctor/SKILL.md"
-    },
-    {
       "id": "28e3ee92b0ae4acf",
       "tool": "aeon",
       "scope": "project:.",
@@ -3562,63 +3542,6 @@
       "discoveredFrom": "skills/token-movers/SKILL.md"
     },
     {
-      "id": "f3351871114c2061",
-      "tool": "aeon",
-      "scope": "project:.",
-      "type": "skill",
-      "name": "weekly-aeoncard",
-      "source": {
-        "kind": "local",
-        "ref": "skills/weekly-aeoncard"
-      },
-      "capabilities": {},
-      "files": [
-        {
-          "path": "SKILL.md",
-          "hash": "dab48b0f02efb6e885d79683e82ae10a3b4adbbf20cc04a431f567cd840bad3d"
-        },
-        {
-          "path": "mark.svg",
-          "hash": "ba25064093f512ce71217e1ad14a0c58e8e852271730fbc8ab0788c799bbc415"
-        },
-        {
-          "path": "render_card.py",
-          "hash": "90e3fc89e1b680c7e0f8917624d6da32d3c1f5d80195573742d714e941331306"
-        }
-      ],
-      "findings": [
-        {
-          "ruleId": "EXEC-PRIMITIVE",
-          "severity": "medium",
-          "owasp": "ASK-03",
-          "file": "render_card.py",
-          "line": 271,
-          "snippet": "import shutil, subprocess",
-          "explanation": "uses a process-execution primitive"
-        },
-        {
-          "ruleId": "EXEC-PRIMITIVE",
-          "severity": "medium",
-          "owasp": "ASK-03",
-          "file": "render_card.py",
-          "line": 274,
-          "snippet": "subprocess.run([\"rsvg-convert\", \"-w\", \"1200\", \"-h\", \"630\",",
-          "explanation": "uses a process-execution primitive"
-        },
-        {
-          "ruleId": "EXEC-PRIMITIVE",
-          "severity": "medium",
-          "owasp": "ASK-03",
-          "file": "render_card.py",
-          "line": 276,
-          "snippet": "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)",
-          "explanation": "uses a process-execution primitive"
-        }
-      ],
-      "contentHash": "sha256-f32a6f8b372c84608cc22bc0804d8dd9ffdf6f0ff45d94090076c68593ed3a51",
-      "discoveredFrom": "skills/weekly-aeoncard/SKILL.md"
-    },
-    {
       "id": "fc3bb7d38454fbd5",
       "tool": "aeon",
       "scope": "project:.",
@@ -3637,37 +3560,6 @@
       ],
       "contentHash": "sha256-8ef41892a15ef9411b23b51c7849ffb64024e03aacdc8dff39d30e0010f050f7",
       "discoveredFrom": "skills/robinhood-mcp/SKILL.md"
-    },
-    {
-      "id": "fd5fbb1b82c59598",
-      "tool": "aeon",
-      "scope": "project:.",
-      "type": "skill",
-      "name": "aeon-update",
-      "source": {
-        "kind": "local",
-        "ref": "skills/aeon-update"
-      },
-      "capabilities": {},
-      "files": [
-        {
-          "path": "SKILL.md",
-          "hash": "1b30ca2e9dd48341650ccdaa46ebf9e88ab8ff36c211db4e0ac68ef98672bd9b"
-        }
-      ],
-      "findings": [
-        {
-          "ruleId": "SENSITIVE-PATH-READ",
-          "severity": "high",
-          "owasp": "ASK-06",
-          "file": "SKILL.md",
-          "line": 148,
-          "snippet": "memory/**           output/**           .mcp.json           .env*",
-          "explanation": "references sensitive credential or secret paths"
-        }
-      ],
-      "contentHash": "sha256-08286b40345e6729cc5afb8c9435d4f71598d6a8b3068fc7984b290c9857f011",
-      "discoveredFrom": "skills/aeon-update/SKILL.md"
     }
   ]
 }
