@@ -1,16 +1,14 @@
-I ran the issue-sweeper sweep across both watched repos (`ukiyo-p/ukiyo`, `ukiyo-p/aeon`):
+Nothing to file today. Both watched repos planned empty, so no labels were created and no notification was sent.
 
-- No `output/articles/repo-actions-*.md` articles exist, so the only source was `memory/MEMORY.md` "Next Priorities".
-- `./scripts/issue-sweep.sh plan . ukiyo-p/ukiyo` → exit 1 (`[]`, nothing new)
-- `./scripts/issue-sweep.sh plan . ukiyo-p/aeon` → exit 1 (`[]`, nothing new)
-- Nothing to file, so no labels were ensured, no issues were created, and no notification was sent.
-- Appended the run block to `memory/logs/2026-12-29.md`.
+**issue-sweeper sweep (var empty → watched list):**
+- Sources: no `output/articles/repo-actions-*.md` exists; only `memory/MEMORY.md` "Next Priorities" is read.
+  - `ukiyo #75/#77/#78` bullet: not a concrete change (status/operator-decision line) → excluded.
+  - aeon bullet: matches closed issue [aeon#72](https://github.com/ukiyo-p/aeon/issues/72) with the same title words → deduped.
+- `./scripts/issue-sweep.sh plan . ukiyo-p/ukiyo` → exit 1, `[]` → `ISSUE_SWEEP_NONE`
+- `./scripts/issue-sweep.sh plan . ukiyo-p/aeon` → exit 1, `[]` → `ISSUE_SWEEP_NONE`
+- Filed: 0. Labels: untouched. Notification: none (skill only notifies on a filed issue).
 
 ## Summary
-
-- **Repos swept:** ukiyo-p/ukiyo, ukiyo-p/aeon
-- **Result:** `ISSUE_SWEEP_NONE: ukiyo-p/ukiyo`, `ISSUE_SWEEP_NONE: ukiyo-p/aeon`, `ISSUE_SWEEP_OK`
-- **Created:** 0 issues
-- **Files modified:** `memory/logs/2026-12-29.md`
-- **Notification:** none (no issues filed)
-- **Follow-up:** none; next sweep will re-plan from any new repo-actions article or updated Next Priorities.
+- Ran `issue-sweeper` in write mode; swept `ukiyo-p/ukiyo` and `ukiyo-p/aeon`, both `ISSUE_SWEEP_NONE`, no issues created.
+- Appended the `### issue-sweeper` block to `memory/logs/2026-12-30.md` (with `ISSUE_SWEEP_OK`).
+- No follow-up needed; next run can re-check once a repo-actions article or fresh priority exists.

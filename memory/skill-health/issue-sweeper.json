@@ -1,10 +1,10 @@
 {
   "skill": "issue-sweeper",
-  "last_analyzed": "2026-12-29T20:32:16Z",
-  "quality_score": 4,
-  "assessment": "Correct, well-documented no-op sweep following the skill spec: both watched repos planned with ISSUE_SWEEP_NONE, no issues filed or notification sent, and the log block appended cleanly.",
+  "last_analyzed": "2026-12-30T20:31:59Z",
+  "quality_score": 3,
+  "assessment": "Legitimate no-op sweep: both watched repos planned empty with explicit source checks, dedup against aeon#72, and clear summary; adequate but minimal and no concrete filings.",
   "flags": [],
-  "avg_score": 3.57,
+  "avg_score": 3.5,
   "history": [
     {
       "date": "2026-12-28",
@@ -52,6 +52,13 @@
       "date": "2026-12-29",
       "score": 4,
       "ts": "2026-12-29T20:32:16Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2026-12-30",
+      "score": 3,
+      "ts": "2026-12-30T20:31:59Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }
