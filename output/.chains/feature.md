@@ -1,29 +1,87 @@
-## Feature run — watched branch (§A), 2026-12-30 17:26 UTC
+✅ Feature Built - ukiyo-p/ukiyo
 
-`SKILL_VAR` was empty, so this swept both watched repos (`ukiyo-p/ukiyo`, `ukiyo-p/aeon`). **No PR was shipped and no notification sent** — an all-skip sweep sends nothing per §A10/§A11. The run's substance is a correction: the top candidate has been skipped three times today on a false premise.
+**Feature Built - 2026-12-30 - ukiyo-p/ukiyo**
 
-### ukiyo-p/aeon — skip (nothing left)
-`feature-pick-issue.sh candidates` returns exactly one candidate, [#90](https://github.com/ukiyo-p/aeon/issues/90), and `feature-open-pr.sh covered ukiyo-p/aeon feat/skill-log-contract 90` exits 0: [PR #100](https://github.com/ukiyo-p/aeon/pull/100) still covers it (OPEN, updated 13:18Z). The only other open issues are the machine-managed `health:` threads the picker filters.
+The archive's first real storage provider
+Ukiyo can now put an archive copy on an object store. A new adapter talks to any
+S3-compatible service - AWS S3, Cloudflare R2, Wasabi, a self-hosted gateway -
+and it satisfies the same storage contract as the two adapters that already
+existed. Before this change the archive could only write copies to a local disk
+or to a simulation of one, so every durability promise in the product spec was
+being kept by a stand-in rather than by storage that lives somewhere else.
 
-### ukiyo-p/ukiyo — skip, but the reason changed
-Coverage re-read from GitHub rather than trusted from the earlier logs: #39/#93/#43/#59/#97/#16/#87 are open as PRs #111/#106/#100/#107/#109/#101/#112 (all 7 OPEN, all `mergeStateStatus=BLOCKED`); #44/#28/#30 are genuinely satisfied on `main` (18 quarantine/`BlobDeficit` definitions in `storage-integrity` alone); #94 needs live PostgreSQL; #92 needs a human ADR approval; #18 leaves album naming an open decision.
+Why this matters:
+The product spec was amended on 2026-12-29 to say the first storage provider is
+an S3-compatible object store, and that the local-filesystem and simulated
+backends are development and test adapters that do not count as it. Decision
+record ADR-0006 approved that, so what was left was pure implementation - and
+nothing owned it. Issue #103 named the work, and the PRD's own acceptance list
+calls a first provider adapter an acceptance item. Three earlier runs of this
+skill skipped #103 believing the conformance suite could not be run here; this
+run checked that premise, found it wrong, and built the thing.
 
-That leaves **#103, the only `ai-build` candidate** — skipped at 11:07Z, 13:38Z and 15:45Z because "this runner has no S3-compatible endpoint, so all nine conformance rules would skip rather than run." **Reading the issue in full shows that premise is wrong.** #103's own acceptance criteria require a checked-in scaffolding script that downloads a pinned SeaweedFS release (MinIO explicitly excluded), verifies its published checksum, starts the S3 gateway locally, creates a throwaway bucket, and runs `tests/conformance.rs` against it — "the PR description reports that all nine rules ran and passed against that local service, **not that they skipped**." Its `## Dependencies` says "None." and the architecture gate is already met: ADR-0006 is `status: accepted`, `human_reviewed: true` (macmiranda, 2026-12-29).
+What was built:
+- `crates/storage/adapters/s3/src/lib.rs`: the adapter itself. Configuration is
+  read from the environment (`UKIYO_S3_ENDPOINT`, `_BUCKET`, `_REGION`,
+  `_PREFIX`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`); a missing variable is
+  reported by name and never by value. Blobs are stored at
+  `{prefix}/{identifier}`, identifiers that cannot safely become a key are
+  refused rather than rewritten, and no operation can reach outside the prefix.
+- The create-only rule, enforced three ways: a `HEAD` so a blob that already
+  exists is refused without shipping a payload, a conditional `PUT`
+  (`If-None-Match: *`) so a provider rejects a racing create before the bytes
+  land, and a read-back that compares what was stored against what was sent. If
+  the stored bytes are not the ones this call wrote, the answer is "already
+  exists", never a success that counts a copy which is not there.
+- `sync` states honestly what an object store offers: there is no client-side
+  flush, so it confirms the provider's own commit point. A credential failure
+  never quotes the provider's response, because those responses print the access
+  key id and error reasons end up in operational records.
+- `tests/conformance.rs`: all nine storage-contract rules, one test each, each in
+  its own key prefix. With no object store configured they print a skip and the
+  suite stays green for CI and forks; configured but unreachable, they fail, so a
+  run that tested nothing cannot read as a pass.
+- `scripts/local-s3.sh`: one command that downloads a pinned SeaweedFS release,
+  verifies the checksum the release publishes, starts a real S3 gateway on
+  loopback, makes a throwaway bucket with generated test-only credentials, runs
+  the nine rules, and cleans up. No account, no Docker, free ports picked
+  automatically.
+- `README.md`: its role as the first production provider, configuration, the
+  durability claim, read-after-write behaviour, cost and egress, and the limits.
 
-### Why it still wasn't built — measured, not assumed
-I probed the actual cost and it was not the blocker I expected:
+How it works:
+Signing, HTTP and XML parsing are deliberately not written here - PRD Security
+rules out custom cryptography, so the adapter leans on `rust-s3`, which signs
+with `hmac` and `sha2`. It is pulled in with only the `sync` and
+`sync-rustls-tls` features and default features off, which matters because `sync`
+keeps `tokio`, `reqwest` and `hyper` out of a workspace that has no async runtime
+and `sync-rustls-tls` gives encrypted endpoints without OpenSSL. The only other
+addition is the `http` crate, needed purely to build the header set carrying the
+conditional-write precondition. The synchronous `BlobBackend` trait signature is
+untouched, so no other crate in the workspace changed: the adapter absorbs the
+blocking-on-network detail itself.
 
-- No rustup default is configured; the working toolchain is `/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo` (1.100.1).
-- `cargo fetch` succeeds, and a **cold** `cargo test --workspace --no-run` on `main` finished in **~14 s** (353 MB target, exit 0). My first read of this said ">10 minutes" — that was wrong, because `cargo ... | tail && date` binds `&&` to `tail`'s status. I re-measured with the exit code captured before the timestamp.
-- The real cost is #103's own scope: the workspace's first HTTP/TLS/S3 dependency stack, a live gateway, and iterating nine provider-semantics rules — create-only `put` being the known risk the issue itself flags with a check-then-create fallback. With ~34 min left of a 3300 s step after triage, the only reachable end state was a pushed adapter whose nine rules had never run. That violates #103's own criterion and STRATEGY.md's "Testing is not optional" for a critical path.
+Verified, not asserted:
+All nine conformance rules ran and passed against a live SeaweedFS 4.59 gateway
+(checksum verified), twice - once through the script and once against a gateway
+started by hand. The reopen rule is the one worth naming: it passes silently if a
+backend claims it is not durable, so the claim here is explicit - the adapter
+does declare durability, and the passing branch is the one that writes, syncs,
+throws the client away and reads from a brand-new one. `cargo fmt --all
+-- --check` and `cargo clippy -- -D warnings` are clean, `cargo test --workspace`
+passes 316 tests, and in that provider-less CI shape the nine rules skip cleanly.
+One disclosed gap: the suite exercises the read-back on every create but cannot
+provoke a provider that returns different bytes, so that refusal is documented
+rather than tested.
 
-### Hand-off facts verified this pass (so the next run executes instead of re-deriving)
-- SeaweedFS 4.59 asset is **`linux_amd64.tar.gz`** — there is no `seaweedfs_4.59_` prefix; that URL returns 404. Confirmed HTTP 200, ~55 MB, with a `.md5` sidecar. `docker` and `podman` are both present as an alternative.
-- Sparse index: `ureq` 3.6.1 (blocking HTTP fits the unchanged synchronous `BlobBackend`), `roxmltree` 0.9.1 for S3 XML, `rust-s3` present — but re-read its newest version, since `sort_by(.vers)` is a string sort and reported 0.9.2 over the real 0.3x line. An `aws-sigv4`-style signer satisfies "no hand-rolled signing" more directly than assembling HMAC/SHA.
-- Dispatch as `external:ukiyo-p/ukiyo#103` with a full budget, warming the workspace build in the background while the adapter is written.
+What's next:
+#104 wires this suite into CI so provider semantics get checked on every pull
+request, and #88 becomes the *later* provider on an independent failure domain,
+which is the requirement this one deliberately does not claim to satisfy. Note
+for whoever merges: the review queue is now eight open bot PRs on this repo, and
+the workspace `Cargo.toml` member line overlaps with #100, #101 and #112 - a
+one-line conflict in whichever lands second.
 
-## Summary
-- **Built:** nothing. Both watched repos skipped cleanly; no PR opened, no notification (all-skip per §A11).
-- **Corrected:** the #103 rule-out recorded in three earlier runs today is refuted — the endpoint it demands is obtainable here via the SeaweedFS scaffolding the issue itself specifies, and ADR-0006 has human approval. #103 is buildable; it was skipped only for measured wall clock.
-- **Files modified:** `memory/logs/2026-12-30.md` — appended the fourth `### feature` block (run 52800298800) with the skip lines, the correction, and the verified hand-off facts. Only that file changed (`git status`: `M memory/logs/2026-12-30.md`); left for the workflow's commit step, not pushed.
-- **Follow-up for the operator:** #103 needs a dedicated run, not a sweep tail. The actual bottleneck on ukiyo is review, not work supply — 7 open bot PRs, all `BLOCKED` on CODEOWNER; #104 stays blocked behind #103.
+PR: https://github.com/ukiyo-p/ukiyo/pull/113
+
+🔗 https://github.com/ukiyo-p/ukiyo/pull/113

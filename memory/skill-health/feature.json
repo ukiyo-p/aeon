@@ -1,18 +1,11 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-30T17:28:16Z",
-  "quality_score": 4,
-  "assessment": "Shipped no PR (legit all-skip on a measured budget limit), but the report is unusually verifiable — aeon #90/PR #100 @13:18Z, all seven ukiyo issue→PR pairs, #103's verbatim 'ran and passed... not that they skipped' criterion, 'Dependencies: None', and ADR-0006 accepted/human_reviewed (macmiranda, 2026-12-29) all check out against live GitHub; only the 'all 7 mergeStateStatus=BLOCKED' claim conflicts with REST mergeable_state=clean and the SeaweedFS 4.59 asset URL was not confirmable from here.",
+  "last_analyzed": "2026-12-30T19:43:43Z",
+  "quality_score": 5,
+  "assessment": "Delivered the skill's job (built open issue #103 as PR ukiyo-p/ukiyo#113) with every checkable claim confirmed against the live repo: PR exists (6 files, +1218), paths/env vars (UKIYO_S3_*), rust-s3 sync-rustls-tls pin, SeaweedFS 4.59, exactly nine conformance rules, ADR-0006-s3-compatible-provider.md, and issues #104/#88/#100/#101/#112 plus 8 open bot PRs all match; honest about one untested refusal path and a Cargo.toml merge conflict.",
   "flags": [],
   "avg_score": 4.37,
   "history": [
-    {
-      "date": "2026-12-16",
-      "score": 5,
-      "ts": "2026-12-16T18:48:40Z",
-      "harness": "qwen",
-      "model": "qwen3.8-max"
-    },
     {
       "date": "2026-12-17",
       "score": 5,
@@ -203,6 +196,13 @@
       "date": "2026-12-30",
       "score": 4,
       "ts": "2026-12-30T17:28:16Z",
+      "harness": "qwen",
+      "model": "qwen3.8-flash"
+    },
+    {
+      "date": "2026-12-30",
+      "score": 5,
+      "ts": "2026-12-30T19:43:43Z",
       "harness": "qwen",
       "model": "qwen3.8-flash"
     }
