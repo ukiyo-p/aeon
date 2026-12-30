@@ -4,9 +4,9 @@
 
 | ID | Title | Severity | Category | Detected | Affected Skills |
 |----|-------|----------|----------|----------|-----------------|
-| ISS-001 | aeon-update sync run hits max_turns on concurrent open sync PR | medium | prompt-bug | 2026-12-29 | aeon-update, diel-cloud-update |
 
 ## Resolved
 
 | ID | Title | Severity | Fix PR | Resolved |
 |----|-------|----------|--------|----------|
+| ISS-001 | aeon-update sync run hits max_turns on concurrent open sync PR | medium | https://github.com/ukiyo-p/aeon/pull/83 | 2026-12-29 |
