@@ -1,87 +1,76 @@
-✅ Feature Built - ukiyo-p/ukiyo
+✅ Feature built: ukiyo catalog persistence
 
 **Feature Built - 2026-12-30 - ukiyo-p/ukiyo**
 
-The archive's first real storage provider
-Ukiyo can now put an archive copy on an object store. A new adapter talks to any
-S3-compatible service - AWS S3, Cloudflare R2, Wasabi, a self-hosted gateway -
-and it satisfies the same storage contract as the two adapters that already
-existed. Before this change the archive could only write copies to a local disk
-or to a simulation of one, so every durability promise in the product spec was
-being kept by a stand-in rather than by storage that lives somewhere else.
+The archive catalog finally has one place to live
+The archive keeps a catalog: who has an account, which devices are enrolled, which
+albums exist, which families share them, and which encrypted object each catalog entry
+points at. Until now nothing owned that state durably - `migrations/README.md` said
+"schema migrations will be added as the model stabilizes" and no component could read
+or write a catalog row. This adds the persistence boundary, the first two migrations,
+and a PostgreSQL backend, alongside an in-memory one, both held to the same 14 rules.
 
 Why this matters:
-The product spec was amended on 2026-12-29 to say the first storage provider is
-an S3-compatible object store, and that the local-filesystem and simulated
-backends are development and test adapters that do not count as it. Decision
-record ADR-0006 approved that, so what was left was pure implementation - and
-nothing owned it. Issue #103 named the work, and the PRD's own acceptance list
-calls a first provider adapter an acceptance item. Three earlier runs of this
-skill skipped #103 believing the conformance suite could not be run here; this
-run checked that premise, found it wrong, and built the thing.
+Issue #94 was filed because every queued feature needs a catalog and none of them owns
+one: #72 (accounts and authentication) must persist users, devices and sessions; #18 and
+#22 must persist albums and membership; #19 and #20 must persist object entries and
+their authorized metadata; #16 must enumerate the catalog for the inventory and recovery
+export. Without a boundary each of those would have invented its own storage and its own
+meaning of "immutable". The catalog domain model landed in `crates/archive-core` (#91,
+closed 2026-12-29), so #94's blocker was cleared and the work was genuinely unblocked.
+Worth noting for the run history: #94 had been skipped in four earlier passes on the
+grounds that the runner has no PostgreSQL and the acceptance criteria were unverifiable.
+That was wrong - PostgreSQL 16 server binaries and Docker are both present on these
+runners - so this run started a real cluster, applied the migrations to it, and ran the
+suite against it instead of shipping unverified storage code.
 
 What was built:
-- `crates/storage/adapters/s3/src/lib.rs`: the adapter itself. Configuration is
-  read from the environment (`UKIYO_S3_ENDPOINT`, `_BUCKET`, `_REGION`,
-  `_PREFIX`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`); a missing variable is
-  reported by name and never by value. Blobs are stored at
-  `{prefix}/{identifier}`, identifiers that cannot safely become a key are
-  refused rather than rewritten, and no operation can reach outside the prefix.
-- The create-only rule, enforced three ways: a `HEAD` so a blob that already
-  exists is refused without shipping a payload, a conditional `PUT`
-  (`If-None-Match: *`) so a provider rejects a racing create before the bytes
-  land, and a read-back that compares what was stored against what was sent. If
-  the stored bytes are not the ones this call wrote, the answer is "already
-  exists", never a success that counts a copy which is not there.
-- `sync` states honestly what an object store offers: there is no client-side
-  flush, so it confirms the provider's own commit point. A credential failure
-  never quotes the provider's response, because those responses print the access
-  key id and error reasons end up in operational records.
-- `tests/conformance.rs`: all nine storage-contract rules, one test each, each in
-  its own key prefix. With no object store configured they print a skip and the
-  suite stays green for CI and forks; configured but unreachable, they fail, so a
-  run that tested nothing cannot read as a pass.
-- `scripts/local-s3.sh`: one command that downloads a pinned SeaweedFS release,
-  verifies the checksum the release publishes, starts a real S3 gateway on
-  loopback, makes a throwaway bucket with generated test-only credentials, runs
-  the nine rules, and cleans up. No account, no Docker, free ports picked
-  automatically.
-- `README.md`: its role as the first production provider, configuration, the
-  durability claim, read-after-write behaviour, cost and egress, and the limits.
+- `crates/catalog/catalog-store`: the `CatalogStore` trait - create-only inserts for user,
+  device, family, vault, album and object, membership event appends, identity reads,
+  album listings, a user's reachable objects, and keyset-paginated enumeration in
+  ascending identity order (the pagination #16's export pages over). The rules both
+  backends must obey live here as shared functions, so an adapter cannot quietly define
+  its own meaning for "immutable" or "can this user see it".
+- `crates/catalog/catalog-contract`: 14 conformance rules in the same shape as the
+  existing `storage_contract` crate, plus `reference::InMemoryCatalog`. Handles built
+  from one catalog share stored state, so a reopened handle must serve reads from what
+  is stored rather than from the process that wrote it.
+- `crates/catalog/adapters/postgres`: `PostgresCatalog`, a migration runner, a
+  `catalog_migrate` binary (`apply` / `reverse` / `status`) and a read-only `introspect`
+  module. Connecting to a database with an empty migration ledger fails with
+  `NotMigrated` rather than writing into an unmigrated schema.
+- `migrations/0001_catalog_identities`: the catalog tables, identity CHECK regexes, the
+  exactly-one-owner-context rule for albums, foreign keys, and a membership-event check
+  that admits exactly the three change shapes the domain has.
+- `migrations/0002_object_identity_immutability`: triggers that refuse any UPDATE of a
+  written object row, so immutability holds for writers that never call this crate.
+- `migrations/README.md`: the stub replaced with layout, runner ownership, how to run
+  and reverse, how to add one, and the shape rules a new migration must keep.
+- `.github/workflows/cargo-test.yml`: a `catalog-postgres` job with a `postgres:16`
+  service that applies migrations from empty, runs the suite, then reverses and
+  re-applies.
 
 How it works:
-Signing, HTTP and XML parsing are deliberately not written here - PRD Security
-rules out custom cryptography, so the adapter leans on `rust-s3`, which signs
-with `hmac` and `sha2`. It is pulled in with only the `sync` and
-`sync-rustls-tls` features and default features off, which matters because `sync`
-keeps `tokio`, `reqwest` and `hyper` out of a workspace that has no async runtime
-and `sync-rustls-tls` gives encrypted endpoints without OpenSSL. The only other
-addition is the `http` crate, needed purely to build the header set carrying the
-conditional-write precondition. The synchronous `BlobBackend` trait signature is
-untouched, so no other crate in the workspace changed: the adapter absorbs the
-blocking-on-network detail itself.
-
-Verified, not asserted:
-All nine conformance rules ran and passed against a live SeaweedFS 4.59 gateway
-(checksum verified), twice - once through the script and once against a gateway
-started by hand. The reopen rule is the one worth naming: it passes silently if a
-backend claims it is not durable, so the claim here is explicit - the adapter
-does declare durability, and the passing branch is the one that writes, syncs,
-throws the client away and reads from a brand-new one. `cargo fmt --all
--- --check` and `cargo clippy -- -D warnings` are clean, `cargo test --workspace`
-passes 316 tests, and in that provider-less CI shape the nine rules skip cleanly.
-One disclosed gap: the suite exercises the read-back on every create but cannot
-provoke a provider that returns different bytes, so that refusal is documented
-rather than tested.
+Membership is stored only as its append-only event log and read back by replaying it, so
+there is no mutable "who is in this family" row that could drift from the history that
+created it. Validation judges the joined log rather than the batch in hand, which is what
+makes an append that would leave a membership with no opening grant, a second grant over
+a live record, or any change after a revocation fail before a byte is written - and it
+returns the record the log projects to, so callers never hold a view the history does not
+justify. The guarantees the catalog relies on are stated in the schema, not only in Rust:
+identity columns are CHECK-bound to the qualified `u1:usr:…` form `archive_core` writes,
+so the database itself refuses a wrong-kind identifier, and `tests/migrations.rs` asserts
+over `information_schema` that every catalog column is text or an integer - no binary or
+JSON column exists to put plaintext media or key material in. The workspace stays
+synchronous: the adapter owns one tokio runtime per handle purely to drive
+`tokio-postgres`, and queries are hand-written rather than an ORM, because `sqlx` would
+want the database at compile time and an ORM would sit between the domain types and the
+CHECK constraints that mirror them.
 
 What's next:
-#104 wires this suite into CI so provider semantics get checked on every pull
-request, and #88 becomes the *later* provider on an independent failure domain,
-which is the requirement this one deliberately does not claim to satisfy. Note
-for whoever merges: the review queue is now eight open bot PRs on this repo, and
-the workspace `Cargo.toml` member line overlaps with #100, #101 and #112 - a
-one-line conflict in whichever lands second.
+#72, #18 and #19 can now build on `CatalogStore` instead of inventing storage, and #16's
+export can page over `enumerate_objects`. Two limits are named in the PR: the adapter
+connects without TLS, so a network-reachable deployment needs a TLS backend on
+`tokio-postgres` first, and listing does two selects per entry where a join would do.
 
-PR: https://github.com/ukiyo-p/ukiyo/pull/113
-
-🔗 https://github.com/ukiyo-p/ukiyo/pull/113
+PR: https://github.com/ukiyo-p/ukiyo/pull/114

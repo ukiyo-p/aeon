@@ -1,18 +1,11 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-30T19:43:43Z",
+  "last_analyzed": "2026-12-30T22:00:01Z",
   "quality_score": 5,
-  "assessment": "Delivered the skill's job (built open issue #103 as PR ukiyo-p/ukiyo#113) with every checkable claim confirmed against the live repo: PR exists (6 files, +1218), paths/env vars (UKIYO_S3_*), rust-s3 sync-rustls-tls pin, SeaweedFS 4.59, exactly nine conformance rules, ADR-0006-s3-compatible-provider.md, and issues #104/#88/#100/#101/#112 plus 8 open bot PRs all match; honest about one untested refusal path and a Cargo.toml merge conflict.",
+  "assessment": "Fully verified against GitHub: PR ukiyo-p/ukiyo#114 exists (21 files, +3813) with every claimed crate, both migrations and the postgres:16 CI job, whose 'Catalog persistence (PostgreSQL)' check run reports success; issue #94 is open with the exact title, #91 closed 2026-12-29, and the four prior #94 skips are in memory/logs, which this run corrected by actually starting a cluster - substantive, well-structured, and falsifiable-but-true throughout.",
   "flags": [],
   "avg_score": 4.37,
   "history": [
-    {
-      "date": "2026-12-17",
-      "score": 5,
-      "ts": "2026-12-17T14:09:39Z",
-      "harness": "qwen",
-      "model": "qwen3.8-max"
-    },
     {
       "date": "2026-12-18",
       "score": 5,
@@ -203,6 +196,13 @@
       "date": "2026-12-30",
       "score": 5,
       "ts": "2026-12-30T19:43:43Z",
+      "harness": "qwen",
+      "model": "qwen3.8-flash"
+    },
+    {
+      "date": "2026-12-30",
+      "score": 5,
+      "ts": "2026-12-30T22:00:01Z",
       "harness": "qwen",
       "model": "qwen3.8-flash"
     }
