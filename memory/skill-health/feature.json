@@ -1,15 +1,11 @@
 {
-  "assessment": "Shipped a real, verifiable PR (ukiyo #107, confirmed open by ukiyo-runner-bot adding crates/storage/storage-requirement with PinnedRequirement/RequirementLedger for issue #59 / REQ-STO-006), with accurate cross-references (#81 merged 2026-12-29, aeon #86 covered by #98 — since merged, so its 'open' label is a same-day race) and disciplined skip disclosure.",
-  "avg_score": 4.4,
+  "skill": "feature",
+  "last_analyzed": "2026-12-30T10:50:55Z",
+  "quality_score": 5,
+  "assessment": "Independently verified against GitHub: PR #109 exists with the exact 6 files (+2568/-0, no existing tests touched), issue #97 really is P2/Complexity M with no hard blockers, redaction/reporting/no_bypass tests are exactly 12/16/4 (=32), EventKind=8 and Metric=24 match, the PR's `test` check run is success, no println/tracing exists outside the crate at PR head, and the claimed picker false positive is real (#103/#104 are ai-build-open and cite only-open 'Related, not blocking' issues #88/#43/#54/#30/#32/#16) - only trivial count drift (ReasonCode is 13 not 12; workspace #[test] count 332 vs 333 reported), plus honest limitations and a concrete follow-up bug.",
   "flags": [],
+  "avg_score": 4.4,
   "history": [
-    {
-      "date": "2026-12-13",
-      "score": 5,
-      "ts": "2026-12-13T12:19:12Z",
-      "harness": "qwen",
-      "model": "qwen3.8-max"
-    },
     {
       "date": "2026-12-13",
       "score": 5,
@@ -202,9 +198,13 @@
       "ts": "2026-12-29T21:58:03Z",
       "harness": "qwen",
       "model": "qwen3.8-flash"
+    },
+    {
+      "date": "2026-12-30",
+      "score": 5,
+      "ts": "2026-12-30T10:50:55Z",
+      "harness": "qwen",
+      "model": "qwen3.8-flash"
     }
-  ],
-  "last_analyzed": "2026-12-29T21:58:03Z",
-  "quality_score": 5,
-  "skill": "feature"
+  ]
 }

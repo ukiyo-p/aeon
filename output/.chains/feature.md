@@ -1,79 +1,29 @@
-ℹ️ ukiyo: durability requirements can no longer be quietly relaxed (#59 → PR #107)
+✅ Feature Built - ukiyo-p/ukiyo #109
 
-**Feature Built - 2026-12-29 - ukiyo-p/ukiyo**
+**Feature Built - 2026-12-30 - ukiyo-p/ukiyo**
 
-Pinned durability requirements (issue #59, REQ-STO-006)
+**A redaction chokepoint for observability (`crates/observability`)**
 
-Ukiyo promises each archived object a certain number of verified copies, on a
-certain spread of failure domains, in certain storage classes. Until now nothing
-guaranteed that promise survived the pipeline. Any stage that was handed the
-durability requirement could quietly build an easier version of it, and the
-archive would then report itself healthy because the weaker number was met. This
-adds the piece that holds the requirement in one place and refuses to be talked
-out of it: a requirement is pinned to a blob, and the only way it changes is a
-revision-checked action that records the prior value, the new value, and who said
-why.
+Every service and worker now has exactly one way to say anything: a single component that emits structured log lines, metrics and trace context, built so that a record physically cannot carry plaintext, key material, encrypted envelope bytes or the sensitive metadata the design document says the server must never see. A service cannot write a log line on its own, and if it tries, the build fails.
 
 Why this matters:
-The PRD states REQ-STO-006 as "deficits visible; requirements never silently
-relaxed", and initial acceptance says a failure never reduces the verified replica
-count. Deficit visibility was already built (issue #13, and the scrub gate that
-merged today in #81); the enforcement half was the gap, and `StoragePolicy` was a
-plain struct with public fields handed straight to the planner, the repair pass,
-the drain and the scheduler. The new test proves the hole was real, not
-hypothetical: `plan()` handed a requirement of one copy for a blob held to two
-returns `satisfied: true`, lists the blob as already converged, and schedules
-nothing at all.
+`docs/architecture/overview.md` requires that "observability must exclude plaintext, secrets and sensitive metadata", and `metadata-exposure.md` goes further - it names the exact leak risk: `JobEvent::Failed { reason }` is an unconstrained `String` that gets written into a durable, append-only journal. Until today the requirement lived only in prose, enforced by reviewer attention, and no component emitted anything at all, so every service that comes next would have invented its own `format!` call. This came from open GitHub issue #97 (low-s tier, P2, complexity M, no blockers). It turns a documented rule into a type, before the three services that would break it exist.
 
 What was built:
-- `crates/storage/storage-requirement/src/lib.rs`: `PinnedRequirement` with
-  private fields, so the only requirement a caller can touch is a clone and
-  mutating it changes nothing the ledger remembers.
-- `RequirementLedger`: `pin`, `change`, `evaluate`, `evaluate_for`, `outstanding`,
-  `is_met`, `verify`, `replay`.
-- `evaluate_for` is the gate: a stage measured against the recorded requirement,
-  or a harder one, is fine; a stage that shows up with an easier one gets an
-  explicit refusal naming every axis it dropped.
-- `ChangeAuthorization` and `RequirementRecord`: a blank reason or a blank author
-  is refused before a change can even be built, and every authorized change
-  appends an ordered, append-only record carrying prior value, new value,
-  direction, reason, author and time.
-- `outstanding`: obligations are recomputed from snapshot facts on every call, and
-  no field anywhere can be written "satisfied", so a paused scheduler, a withheld
-  quarantine, a draining resource or a retirement leaves the same deficit visible.
-- `verify` / `replay`: a restored trail is not trusted because it exists. A gap, a
-  repeated revision, a `prior` that does not chain, or a double pin is refused,
-  because a trail with a hole in it is indistinguishable from a deleted relaxation.
-- `crates/storage/storage-requirement/tests/stages.rs`: six tests driving the real
-  `plan`, `apply_gated_scrub`, `plan_repairs`, `commit_repair`, `mark_draining`,
-  `plan_drain`, `retire_resource` and `admit` entry points.
+- `crates/observability/src/lib.rs`: `Observer` (the emitter), `Draft` (the builder that ends at one chokepoint), `Record::line` (the only log formatter in the workspace), `Sink`/`Clock` traits, `StdoutSink`, `Recorder`, `TraceContext`, plus the closed vocabularies - 8 event kinds, 24 metric names, `Label` projections of the real domain enums, and 12 `ReasonCode` causes. Seven domain reports: `report_policy`, `report_scrub`, `report_gated_scrub`, `report_repairs`, `report_journal`, `report_migration_step`, `report_migration_progress`.
+- `tests/redaction.rs` (12 tests): every text-accepting slot is offered a passphrase, a 256-bit key as hex, a base64 envelope, a plaintext media path, a PEM header and a 4 KB string. Each is refused, or emitted without the text.
+- `tests/reporting.rs` (16 tests): the PRD's metric families reported from the real types - verified replicas against policy, open deficits, job outcomes, scrub results, migration progress - and the trace link from an orchestrator run into the jobs it dispatches.
+- `tests/no_bypass.rs` (4 tests): fails the build when any file outside the crate mentions `println!`/`eprintln!`/`print!`/`dbg!`/`stdout`/`stderr`/`tracing::`/`log::*`, when a manifest declares a logger dependency, or when the crate grows a second stream writer.
+- `Cargo.toml`: one `members` line. Nothing else in the repo was touched.
 
 How it works:
-Relaxation is judged by difficulty of satisfying the requirement rather than by
-field equality, across all three axes: a lower minimum count, a dropped required
-failure-domain kind, and a wider storage-class allowance. That last one runs the
-opposite way from intuition - removing `allowed_classes` is a relaxation, because
-`None` means every class counts again and a copy the operator excluded starts
-closing the deficit. An axis that got easier makes the whole candidate a
-relaxation even if another got harder, so a change that drops the count while
-adding a domain kind cannot pass as "stronger overall". Satisfaction is never
-caller-supplied: the ledger evaluates the blob's own copies through
-`storage_policy::evaluate`, so two copies on one resource still count as one
-location, matching what #79 landed. The work is strictly additive - no existing
-crate file is edited, no `docs/**` file is touched, and the crate adds no external
-dependency. Verified with `cargo test -p storage_requirement` (24 pass),
-`cargo test --workspace` (325 pass / 0 fail across 40 suites), `cargo fmt --all
---check` and `cargo clippy ... -- -D warnings` clean. Each guard was then disabled
-one at a time to confirm the tests actually catch it, and restored.
+There is no constructor that takes "a name and a string". Field names come from enums, so a caller cannot name a field after a user-visible title. Identifiers are shape-checked - refused if empty, over 96 bytes, containing a byte outside `[A-Za-z0-9_.:-]` (a path, a filename with a space, a base64 envelope, a PEM header), or an unbroken run of 32+ hex characters, which is how a key or a content digest shows up when someone logs it "as an id". A reason is classified into a code and its original sentence dropped, with `reason_bytes` kept so a reader can tell a terse code from a swallowed paragraph. A payload contributes its length only - no function formats bytes into a record. If any slot carries something unrepresentable, the whole record is dropped rather than written with a hole, and the drop is counted in `Observer::refusals`, so a service that has gone quietly blind is detectable. Two REQ-STO-006 details matter: `report_policy` writes `replica_deficit` on every call including a compliant one, and an unmeasured value renders as `"unmeasured"` rather than `0` - "no deficit" and "not measured" cannot be confused. Trace ids derive from the run's own token plus a per-parent counter (`run-7` to `run-7.s1`), so a dispatched job's records name the span that scheduled them and a fault-injection scenario can assert on them without a random source.
+
+Verified: `cargo test -p observability` 32 pass; `cargo test --workspace` **333 pass, 0 fail** across 44 suites (32 are the new crate, no existing test modified); `cargo fmt --all --check` clean; `cargo clippy --no-deps -p observability --all-targets -- -D warnings` clean. Both guards were proven load-bearing by mutation and reverted before the commit. No new dependency, no `docs/**` file touched (so no OKF `human_reviewed` reset). CI on the PR is green.
+
+Honest limits, stated in the PR body too: shape-based refusal stops the documented failure mode, not a caller who deliberately hides a secret in a short alphanumeric job id; the bypass lint is textual, so a deliberately obfuscated writer would slip past it; and #97's adoption across the API shell, the storage orchestrator and the replication worker lands with those services - PR #100's `services/replication-worker` formats no output of its own, so nothing breaks when it merges.
 
 What's next:
-The four stages still accept `&StoragePolicy`, so the follow-up is the mechanical
-signature migration to the pinned handle, per crate - disclosed in the PR body
-rather than bundled here. No production path on `main` derives a weaker policy
-today, so nothing is left broken in the meantime.
+Adoption is #97's remaining slice - the replication worker in PR #100 is the first caller. The `ai-build` issues #103/#104 stay excluded by the candidate picker on a false positive (its "Related, not blocking" bullets parse as open blockers), which is worth filing as a `feature-pick-issue.sh` bug.
 
-PR: https://github.com/ukiyo-p/ukiyo/pull/107
-
-Also this run: `ukiyo-p/aeon` was skipped. Its only eligible open issue, #86 (mise
-for local dev environments), is already covered by open PR
-https://github.com/ukiyo-p/aeon/pull/98.
+PR: https://github.com/ukiyo-p/ukiyo/pull/109
