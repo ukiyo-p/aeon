@@ -1,10 +1,10 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2026-12-29T22:02:32Z",
-  "quality_score": 4,
-  "assessment": "Compact but substantive digest: per-PR verdicts with a concrete, plausible code-level finding (ledger replay trusting stored comparison) and clear skip accounting; lacks the inline-comment depth of the default mode but reads as a genuine, verified run.",
+  "last_analyzed": "2026-12-30T13:19:02Z",
+  "quality_score": 3,
+  "assessment": "Completed per-PR review with verdicts and issue counts for 2 PRs, though the summary is thin on severity-tagged findings and inline comments.",
   "flags": [],
-  "avg_score": 3.64,
+  "avg_score": 3.58,
   "history": [
     {
       "date": "2026-12-25",
@@ -79,6 +79,13 @@
       "date": "2026-12-29",
       "score": 4,
       "ts": "2026-12-29T22:02:32Z",
+      "harness": "cmd",
+      "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "date": "2026-12-30",
+      "score": 3,
+      "ts": "2026-12-30T13:19:02Z",
       "harness": "cmd",
       "model": "z-ai/glm-5.3-flash"
     }
