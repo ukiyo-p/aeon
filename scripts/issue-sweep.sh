@@ -166,6 +166,47 @@ function clean(text) {
   return String(text).replace(/\s+/g, " ").trim();
 }
 
+const ISSUE_URL = String.raw`https?://(?:www\.)?github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(?:issues|pull)/(\d+)(?![\w/#?])`;
+const REF = String.raw`(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#\d+`;
+const REF_LIST = String.raw`${REF}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*[&/]\s*|\s+)${REF})*`;
+
+function shortRef(target, n) {
+  return !target || target.toLowerCase() === repo.toLowerCase() ? "#" + n : target + "#" + n;
+}
+
+function refsIn(text) {
+  const re = /(?:^|[^\w/.&#-])(?:([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+))?#(\d+)\b/g;
+  return [...text.replace(/(#\d+)\//g, "$1 ").matchAll(re)].map((m) => shortRef(m[1], m[2]));
+}
+
+// GitHub links #N by itself, so a URL for the same issue is dropped.
+function shortRefs(text) {
+  return text
+    .replace(new RegExp(String.raw`\[([^\]]*)\]\(${ISSUE_URL}\)`, "g"), (_, label, r, n) => {
+      const ref = shortRef(r, n);
+      return !label || new RegExp(`^${REF}$`).test(label) ? ref : `${label} (${ref})`;
+    })
+    .replace(new RegExp(String.raw`<(${ISSUE_URL})>`, "g"), "$1")
+    .replace(new RegExp(ISSUE_URL, "g"), (_, r, n) => shortRef(r, n))
+    .replace(new RegExp(String.raw`(${REF})\s*(?:[-–—:]\s*)?(?:\((${REF})\)|(${REF}))`, "g"), (all, first, wrapped, next) =>
+      refsIn(first)[0] === refsIn(wrapped || next)[0] ? first : all);
+}
+
+// "blocked by #N" names a blocker; every other ref in the item is related.
+// A bare #N in MEMORY.md may belong to any repo, so it is not listed there.
+function splitRefs(source, text) {
+  const blockers = new Set();
+  const re = new RegExp(String.raw`(?<!\bnot\s)\b(?:blocked\s+by|depends\s+on|dependent\s+on)[:\s]+(${REF_LIST})`, "gi");
+  for (const m of text.matchAll(re)) for (const ref of refsIn(m[1])) blockers.add(ref);
+  const shared = source.startsWith("memory/");
+  const related = new Set(refsIn(text).filter((ref) => !blockers.has(ref) && !(shared && ref.startsWith("#"))));
+  return { blockers: [...blockers], related: [...related] };
+}
+
+function refSection(refs) {
+  return refs.length ? refs.map((ref) => "- " + ref) : ["None."];
+}
+
 const items = [];
 
 function add(source, text) {
@@ -175,6 +216,8 @@ function add(source, text) {
   if (covers(title)) return;
   if (items.some((it) => words(it.title).join(" ") === words(title).join(" "))) return;
   const effort = effortOf(title);
+  const change = shortRefs(title);
+  const { blockers, related } = splitRefs(source, change);
   const body = [
     "Source: " + source,
     "",
@@ -183,7 +226,7 @@ function add(source, text) {
     "",
     "## What to change",
     "",
-    title,
+    change,
     "",
     "## Acceptance criteria",
     "",
@@ -192,11 +235,11 @@ function add(source, text) {
     "",
     "## Dependencies",
     "",
-    "None.",
+    ...refSection(blockers),
     "",
     "## Related",
     "",
-    "None.",
+    ...refSection(related),
     "",
     "Filed by scripts/issue-sweep.sh from " + source + " for " + repo + ".",
   ].join("\n");

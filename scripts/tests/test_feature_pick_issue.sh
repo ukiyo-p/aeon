@@ -118,50 +118,120 @@ list "$(issue 1 'Effort: L' ai-build)" "$(issue 2 'Effort: S' ai-build)" \
   "$(issue 5 'Complexity: S' ai-build)" "$(issue 6 '' 'effort:XXL' ai-build)"
 want "4:ai-build:M 3:ai-build:S 2:ai-build:S 5:ai-build:S 1:ai-build:L 6:ai-build:XXL" "order within a tier"
 
-# Blockers come only from ## Dependencies (or a legacy Dependencies: line).
-# Refs under Related / Unblocks / prose outside that section do not count.
-# The blocked label still excludes an issue.
+# an issue waits only while a blocker is still open
 list "$(issue 1 'Complexity: L')" \
-  "$(issue 2 'Blocked by #1' ai-build)" \
-  "$(issue 3 'Blocked by #40' ai-build)" \
+  "$(issue 2 $'## Dependencies\nBlocked by #1' ai-build)" \
+  "$(issue 3 $'## Dependencies\nBlocked by #40' ai-build)" \
   "$(issue 4 'Dependencies: Blocked by #40 (a) https://github.com/acme/demo/issues/40 and #1 (b).' ai-build)" \
   "$(issue 5 'Dependencies: Blocked by #40 https://github.com/acme/demo/issues/40. Related: #1' ai-build)" \
   "$(issue 6 'Dependencies: Storage policy: #1 https://github.com/acme/demo/issues/1.' ai-build)" \
   "$(issue 7 'Dependencies: None. Unblocks #1' ai-build)" \
   "$(issue 8 'Coordinates with, but is not blocked by #1' ai-build)" \
   "$(issue 9 $'## Dependencies\n- #1\n' ai-build)" \
-  "$(issue 10 $'## Dependencies\nDepends on other/repo#5\n' ai-build)" \
+  "$(issue 10 $'## Dependencies\nDepends on other/repo#5' ai-build)" \
   "$(issue 11 '' ai-build blocked)" \
-  "$(issue 12 $'Complexity: S\nBlocked by #1')"
-want "2:ai-build:unknown 3:ai-build:unknown 5:ai-build:unknown 6:ai-build:unknown 7:ai-build:unknown 8:ai-build:unknown 12:low-s:S" "blockers"
+  "$(issue 12 $'Complexity: S\n## Dependencies\n- #1')"
+want "3:ai-build:unknown 5:ai-build:unknown 7:ai-build:unknown 8:ai-build:unknown" "blockers"
 
-# ## Related (and legacy Related, not blocking: inside Dependencies) never block.
-# ukiyo#103 shape: No hard blockers + related list → eligible.
-# ukiyo#104 shape: Blocked by #103 inside Dependencies → blocked while #103 is open.
-UKIYO103=$'Priority: P1\nEffort: L\n\n## Rationale\n\nSee #88 https://github.com/ukiyo-p/ukiyo/issues/88 in prose.\n\n## Dependencies\n\nNo hard blockers. Assumption: does not wait on #28 https://github.com/ukiyo-p/ukiyo/issues/28 or #46 https://github.com/ukiyo-p/ukiyo/issues/46.\n\nRelated, not blocking:\n- #88 https://github.com/ukiyo-p/ukiyo/issues/88\n- #43 https://github.com/ukiyo-p/ukiyo/issues/43\n- #54 https://github.com/ukiyo-p/ukiyo/issues/54\n- #30 https://github.com/ukiyo-p/ukiyo/issues/30\n- #32 https://github.com/ukiyo-p/ukiyo/issues/32\n- #16 https://github.com/ukiyo-p/ukiyo/issues/16\n- #96 https://github.com/ukiyo-p/ukiyo/issues/96\n\nUnblocks: CI follow-up and #88.\n'
-UKIYO104=$'Priority: P1\nEffort: M\n\n## Dependencies\n\nBlocked by #103 https://github.com/ukiyo-p/ukiyo/issues/103 (the S3-compatible first-provider adapter).\n\nRelated, not blocking:\n- #46 https://github.com/ukiyo-p/ukiyo/issues/46\n- #30 https://github.com/ukiyo-p/ukiyo/issues/30\n- #28 https://github.com/ukiyo-p/ukiyo/issues/28\n- #88 https://github.com/ukiyo-p/ukiyo/issues/88\n'
-list "$(issue 103 "$UKIYO103" ai-build)" \
-  "$(issue 104 "$UKIYO104" ai-build)" \
-  "$(issue 28 'Complexity: L')" \
-  "$(issue 30 'Complexity: L')" \
-  "$(issue 32 'Complexity: L')" \
-  "$(issue 16 'Complexity: L')" \
-  "$(issue 43 'Complexity: L')" \
-  "$(issue 46 'Complexity: L')" \
-  "$(issue 54 'Complexity: L')" \
-  "$(issue 88 'Complexity: L')" \
-  "$(issue 96 'Complexity: L')"
-want "103:ai-build:L" "ukiyo#103 eligible; #104 blocked by #103"
+# expect_pick <blocked|free> <body>: #1 is open, #40 is closed
+OPEN_BLOCKER=$(issue 1 'Complexity: L')
+expect_pick() {
+  list "$OPEN_BLOCKER" "$(issue 2 "$2" ai-build)"
+  case $1 in
+  blocked) want "" "should block: $2" ;;
+  free) want "2:ai-build:unknown" "should not block: $2" ;;
+  esac
+}
+deps() { expect_pick "$1" "$(printf '## Dependencies\n\n%s\n' "$2")"; }
 
-# New canonical shape: ## Dependencies blockers block; ## Related does not;
-# cross-repo refs under Dependencies always block (cannot verify open state).
-list "$(issue 1 'Complexity: L')" \
-  "$(issue 20 $'## Dependencies\nBlocked by #1\n\n## Related\n- #1\n' ai-build)" \
-  "$(issue 21 $'## Dependencies\nNone.\n\n## Related\n- #1\n' ai-build)" \
-  "$(issue 22 $'## Dependencies\n- #1\n\n## Related\n- #99\n' ai-build)" \
-  "$(issue 23 $'## Dependencies\nBlocked by other/repo#9\n' ai-build)" \
-  "$(issue 24 $'## Related\n- #1\n' ai-build)"
-want "21:ai-build:unknown 24:ai-build:unknown" "Dependencies vs Related vs cross-repo"
+# blockers listed under ## Dependencies
+deps blocked '#1'
+deps blocked '#40, #1'
+deps blocked '- [ ] #1'
+deps blocked '1. #1 - the schema'
+deps blocked '- **#1** schema'
+deps blocked '- Schema work: #1'
+deps blocked $'Blocked by:\n- #1'
+deps blocked $'### Hard blockers\n- #1'
+deps blocked '- https://github.com/acme/demo/issues/1'
+deps blocked '- [#1](https://github.com/acme/demo/issues/1)'
+deps blocked 'Blocked by #40. Depends on #1.'
+deps blocked $'Related: #40\nBlocked by #1'
+expect_pick blocked $'### Dependencies:\r\n- #1\r\n'
+expect_pick blocked $'**Dependencies:**\n- #1'
+expect_pick blocked '**Dependencies**: #1'
+
+# refs outside ## Dependencies never block
+expect_pick free 'Blocked by #1'
+expect_pick free $'## Rationale\nThis depends on #1.'
+expect_pick free $'## Related\n- #1'
+expect_pick free $'## Related\nBlocked by #1'
+expect_pick free $'```\n## Dependencies\n- #1\n```'
+deps free $'- #40\n\n## Related\n- #1'
+deps free $'None.\n\n## Related\n- #1'
+deps free $'- #40\n\n---\n- #1'
+
+# non-blocking prose inside ## Dependencies
+deps free 'None. It is consumed by #1.'
+deps free 'No open prerequisite - #1 is done.'
+deps free $'No hard blockers.\n- #1'
+deps free '_No response_'
+deps free $'Related, not blocking:\n- #1'
+deps free $'**Related issues:**\n- #1'
+deps free $'### Related\n- #1'
+deps free $'Coordinates with, but is not blocked by:\n- #1'
+deps free '- #1 (not blocking)'
+deps free 'Assumption, not a hard block: land after #1.'
+deps free 'Unblocks: #1'
+deps free '- #40, unblocks #1'
+deps free 'Blocked by #40. Supports #1.'
+expect_pick free 'Dependencies: #40; related: #1'
+
+# cross-repo blockers always block; cross-repo refs elsewhere do not
+deps blocked '- other/repo#5'
+deps blocked 'other/repo#5'
+deps blocked '- https://github.com/other/repo/issues/5'
+deps blocked '- [#40](https://github.com/other/repo/issues/40)'
+deps free '- Acme/Demo#40'
+deps free $'- #40\n## Related\n- other/repo#5'
+
+# ukiyo#103 and ukiyo#104 shapes, with same-repo refs and repeated URLs
+U=https://github.com/acme/demo/issues
+UKIYO103="Priority: P1
+
+## Rationale
+That work is unowned. See #88.
+
+## Dependencies
+
+No hard blockers. Assumption, stated because the dependency is ambiguous: \`crates/storage/storage-contract\` already exists on \`main\`, so this issue does not wait on #28 $U/28 or #46 $U/46 - it plugs into the harness.
+
+Related, not blocking:
+- #88 $U/88 - the later provider on an independent failure domain (see the flag above).
+- #43 $U/43 (PR #100 in flight) - the replication worker drives copies onto this resource.
+- #96 $U/96 - the storage-orchestrator loop that plans onto it.
+
+Unblocks: CI execution of the provider conformance suite, and gives #88 a concrete first domain.
+"
+UKIYO104="Priority: P1
+
+## Rationale
+#103 $U/103 requires the conformance tests to skip cleanly.
+
+## Dependencies
+
+Blocked by #103 $U/103 (the S3-compatible first-provider adapter): there is nothing to point CI at until the adapter exists.
+
+Related, not blocking:
+- #46 $U/46 - contract suite in CI for the reference backends.
+- #88 $U/88 - a later provider will need the same CI pattern.
+"
+related=("$(issue 28 'Complexity: L')" "$(issue 43 'Complexity: L')" "$(issue 46 'Complexity: L')" \
+  "$(issue 88 'Complexity: L')" "$(issue 96 'Complexity: L')" "$(issue 100 'Complexity: L')")
+list "${related[@]}" "$(issue 103 "$UKIYO103" ai-build)" "$(issue 104 "$UKIYO104" ai-build)"
+want "103:ai-build:unknown" "ukiyo#103 is eligible and ukiyo#104 waits for it"
+list "${related[@]}" "$(issue 104 "$UKIYO104" ai-build)"
+want "104:ai-build:unknown" "ukiyo#104 is eligible once #103 closes"
 
 # closed issues and pull requests are never candidates
 printf '%s\n' "$(issue 1 '' ai-build | jq -c '.state = "CLOSED"')" \

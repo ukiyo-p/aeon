@@ -14,11 +14,11 @@
 # Effort comes from size:<S|M|L|XL|XXL> and effort:<S|M|L|XL|XXL>
 # labels, or from the issue body when neither is present. When several
 # values are declared, the highest wins.
-# An issue is left out while any hard blocker named under ## Dependencies
-# (or a legacy Dependencies: line) is still open, or while it carries the
-# blocked label. Refs under ## Related, "Related, not blocking:", Unblocks:,
-# or elsewhere in the body do not count. Within a tier, higher priority
-# comes first, then lower effort, then the older issue.
+# An issue is left out while it carries the blocked label or while any
+# blocker under its "## Dependencies" heading (or in an older
+# "Dependencies:" field) is still open. Refs elsewhere in the body, such as
+# "## Related", never block. Within a tier, higher priority comes first,
+# then lower effort, then the older issue.
 set -euo pipefail
 
 LIMIT=1000
@@ -83,47 +83,93 @@ candidates=$(printf '%s' "$issues" | jq -c --arg repo "$repo" '
   def priority:
     [ text | field("priority")[] | select(test("^p[0-3]$")) | ascii_upcase ] | min // "unknown";
 
-  # The rest of the sentence that starts here.
-  def sentence: capture("^(?<s>(?:[^.\\n]|\\.(?!\\s|$))*)").s;
+  def ref_re: "(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+";
+
+  # GitHub issue and PR URLs become owner/repo#N, so one form is left to read.
+  def plain_refs:
+    gsub("\\[[^\\]\\n]*\\]\\(<?https?://(?:www\\.)?github\\.com/(?<r>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(?:issues|pull)/(?<n>[0-9]+)[^)\\s]*>?\\)"; "\(.r)#\(.n)")
+    | gsub("(?:https?://)?(?:www\\.)?github\\.com/(?<r>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(?:issues|pull)/(?<n>[0-9]+)(?:[#?/][^\\s)>]*[^\\s)>.,;])?"; "\(.r)#\(.n)");
 
   def refs:
     [ match("(?<r>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#(?<n>[0-9]+)"; "g")
-      | {repo: (.captures[0].string // $repo), number: (.captures[1].string | tonumber)} ],
-    [ match("github\\.com/(?<r>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(?:issues|pull)/(?<n>[0-9]+)"; "g")
-      | {repo: .captures[0].string, number: (.captures[1].string | tonumber)} ];
+      | {repo: (.captures[0].string // $repo), number: (.captures[1].string | tonumber)} ];
 
-  # Only ## Dependencies (until the next ## heading) and a legacy
-  # Dependencies: line feed blockers. Soft tails inside that section
-  # ("Related, not blocking:", "## Related", "Unblocks:") are cut first so
-  # related bullets never count. "None" / "No hard blockers" means empty.
+  def heading_level: (capture("^ {0,3}(?<h>#{1,6})[ \\t]").h | length) // 0;
+  def is_item: test("^[ \\t]*(?:[-*+]|[0-9]+[.)])[ \\t]");
+  def is_blank: test("^[ \\t]*$");
+
+  # A line without its heading, list, checkbox, or emphasis markers.
+  def bare:
+    sub("^[ \\t]*(?:#{1,6}[ \\t]+|(?:[-*+]|[0-9]+[.)])[ \\t]+)?(?:\\[[ xX]\\][ \\t]+)?"; "")
+    | gsub("\\*\\*|__|`"; "")
+    | sub("^[_*]+"; "") | sub("[_* \\t]+$"; "")
+    | gsub("[_*]+:|:[_*]+"; ":");
+
+  def is_deps_heading: bare | test("(?i)^dependenc(?:y|ies)[ \\t]*:?$");
+  def legacy_deps:
+    if (bare | test("(?i)^dependenc(?:y|ies)[ \\t]*:")) then bare | sub("^[^:]*:[ \\t]*"; "")
+    elif test("^[ \\t]*(?:\\*\\*|__)(?i:dependenc(?:y|ies))(?:\\*\\*|__)[ \\t]*$") then ""
+    else null end;
+
+  # Each Dependencies section as a list of lines. A heading runs to the next
+  # heading of the same or a higher level; a legacy "Dependencies:" field
+  # covers its own line, or the list below it when that line is empty.
   def deps_sections:
-    [ match("(?im)^#+[ \\t]*dependencies[ \\t]*\\n(?<sec>(?:(?!\\n#+[ \\t])[\\s\\S])*)"; "g")
-      | .captures[0].string ]
-    +
-    [ match("(?im)^[ \\t]*(?:[-*][ \\t]+)?\\**dependencies\\**[ \\t]*:\\**[ \\t]*(?<rest>[^\\n]*)"; "g")
-      | .captures[0].string ];
+    reduce (split("\n")[]) as $l ({fence: false, level: 0, list: false, out: []};
+      ($l | heading_level) as $lv
+      | if ($l | test("^[ \\t]*(?:```|~~~)")) then .fence |= not
+        elif .fence then .
+        elif $lv > 0 and .level > 0 and $lv > .level then .out[-1] += [$l]
+        elif $lv > 0 then
+          .list = false
+          | if ($l | is_deps_heading) then .level = $lv | .out += [[]] else .level = 0 end
+        elif .level > 0 then
+          if ($l | test("^ {0,3}(?:-{3,}|\\*{3,}|_{3,})[ \\t]*$")) then .level = 0 else .out[-1] += [$l] end
+        elif ($l | legacy_deps) != null then
+          ($l | legacy_deps) as $rest | .out += [[$rest]] | .list = ($rest | is_blank)
+        elif .list and ($l | is_item or is_blank) then .out[-1] += [$l]
+        else .list = false end)
+    | .out;
 
-  def trim_related:
-    sub("(?is)(?:^|\\n)[ \\t]*(?:#+[ \\t]*)?Related(?:[ \\t]*,?[ \\t]*not[ \\t]+blocking)?[ \\t]*:.*"; "")
-    | sub("(?is)(?:^|\\n)[ \\t]*(?:#+[ \\t]*)?Unblocks[ \\t]*:.*"; "");
+  def says_none:
+    test("(?i)^(?:there (?:are|is) )?(?:none|n/?a|nothing|_?no response|no(?: (?:hard|open|known|other|remaining|outstanding|direct|external|blocking))* (?:blockers?|dependenc(?:y|ies)|prerequisites?|pre-?reqs?))\\b");
 
-  def is_none_deps:
-    test("(?i)^\\s*(?:[-*]\\s+)?(?:\\*\\*)?(?:no(?:ne|\\s+hard\\s+blockers?)|n/?a|nothing)(?:\\*\\*)?\\b");
+  def says_unrelated:
+    test("(?i)^(?:related|relates|see also|unblocks?|unlocks?|blocks|enables|supports|feeds|builds? on|built on|coordinates? with|informs|assumptions?|notes?|optional|soft|downstream|dependents|consumed by|used by|informational|context)\\b");
+
+  def says_blocked:
+    test("(?i)^(?:(?:this|it)(?: (?:issue|task|work))? (?:is |still )*)?(?:hard )?(?:blocked (?:by|on)|depends? on|dependent on|blockers?|blocking|prerequisites?|pre-?reqs?|requires|dependenc(?:y|ies))\\b");
+
+  def denies_blocking:
+    test("(?i)\\b(?:(?:not|never|no longer|isn.t|aren.t) (?:a |an )?(?:hard )?(?:block(?:ed|ing|ers?)?|dependent|dependenc(?:y|ies)|prerequisites?)|(?:does not|do not|doesn.t|don.t|won.t|will not) (?:hard )?(?:block|depend|wait)|non[- ]?block(?:ing|ers?)|soft dependenc(?:y|ies)|(?:not|isn.t) a hard)\\b");
+
+  def sentences: [splits("(?<=[.!?])[ \\t]+") | select(is_blank | not)];
+
+  def before_aside:
+    sub("(?i)(?:\\b(?:related(?: (?:issues?|work|to))?|relates to|see also|unblocks?|unlocks?|blocks|but not|except|excluding)\\b[ \\t]*:?[ \\t]*(?:[A-Za-z ]{0,20})?(?=[A-Za-z0-9_./-]*#[0-9])|\\brelated[ \\t]*:).*$"; "");
+
+  def blocking_text:
+    sentences
+    | to_entries[]
+    | select(.key == 0 or (.value | says_blocked or test("^" + ref_re)))
+    | .value
+    | select(denies_blocking | not)
+    | before_aside;
+
+  # Lines count until one says there are none or opens a non-blocking list.
+  def section_blockers:
+    reduce (.[] | select(is_blank | not)) as $l ({on: true, out: []};
+      ($l | bare) as $b
+      | ($b | (sentences[0] // "")) as $first
+      | if ($first | says_none or says_unrelated) then .on = false
+        elif ($first | denies_blocking) then (if ($l | is_item) then . else .on = false end)
+        elif ($first | says_blocked) or ($l | heading_level) > 0 then .on = true | .out += [$b | blocking_text]
+        elif .on then .out += [$b | blocking_text]
+        else . end)
+    | .out[];
 
   def blockers:
-    text as $body
-    | [ ($body | deps_sections[])
-        | trim_related
-        | select(length > 0)
-        | select(is_none_deps | not)
-        | select(test("(?i)^\\s*(?:builds on|related)\\b") | not) ]
-    | [ .[] as $sec |
-        ($sec | [match("(?i)(?<!not )\\b(?:blocked[ \\t]+by|depends[ \\t]+on|dependent[ \\t]+on)\\b"; "g")][]
-          | $sec[(.offset + .length):] | sentence),
-        ($sec | split("\n")[]
-          | select(test("^[ \\t]*[-*][ \\t]+(?:\\*\\*)?(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+|^[ \\t]*[-*][ \\t]+https://github\\.com/"))
-          | select(test("(?i)not[ \\t]+blocking|does[ \\t]+not[ \\t]+wait") | not)) ]
-    | [ .[] | refs[] ];
+    [ text | plain_refs | deps_sections[] | section_blockers | refs[] ];
 
   def blocked($open):
     (label_names | index("blocked")) != null
