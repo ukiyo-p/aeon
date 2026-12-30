@@ -1,18 +1,11 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-30T15:49:50Z",
-  "quality_score": 5,
-  "assessment": "Every claim independently verified against the live repo: PR ukiyo-p/ukiyo#112 open (unmerged) closing issue #87 with the exact five files named, symbols RetentionPolicy/Refusal/release/restore/purge/cleanup_pass present, 12+8+14+5 = 39 janitor tests, path-only deps (no new external crate), CI 'test' check green, and the skip rationale (aeon#90 already covered by open PR#100) also checks out.",
+  "last_analyzed": "2026-12-30T17:28:16Z",
+  "quality_score": 4,
+  "assessment": "Shipped no PR (legit all-skip on a measured budget limit), but the report is unusually verifiable — aeon #90/PR #100 @13:18Z, all seven ukiyo issue→PR pairs, #103's verbatim 'ran and passed... not that they skipped' criterion, 'Dependencies: None', and ADR-0006 accepted/human_reviewed (macmiranda, 2026-12-29) all check out against live GitHub; only the 'all 7 mergeStateStatus=BLOCKED' claim conflicts with REST mergeable_state=clean and the SeaweedFS 4.59 asset URL was not confirmable from here.",
   "flags": [],
-  "avg_score": 4.4,
+  "avg_score": 4.37,
   "history": [
-    {
-      "date": "2026-12-15",
-      "score": 5,
-      "ts": "2026-12-15T14:48:28Z",
-      "harness": "qwen",
-      "model": "qwen3.8-max"
-    },
     {
       "date": "2026-12-16",
       "score": 5,
@@ -203,6 +196,13 @@
       "date": "2026-12-30",
       "score": 5,
       "ts": "2026-12-30T15:49:50Z",
+      "harness": "qwen",
+      "model": "qwen3.8-flash"
+    },
+    {
+      "date": "2026-12-30",
+      "score": 4,
+      "ts": "2026-12-30T17:28:16Z",
       "harness": "qwen",
       "model": "qwen3.8-flash"
     }
