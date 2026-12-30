@@ -86,3 +86,4 @@ GitHub reads and writes go through `gh`. The plan and file steps are `./scripts/
 - Do not invent an item that is not written in the newest repo-actions file or in "Next Priorities".
 - Cap a run at 25 new issues. Leave the rest for the next run and say so in the log.
 - Do not retire `feature --fix-issues`. That follow-up stays an operator decision.
+- Issue bodies use `## Dependencies` for hard blockers (or `None.`) and a separate `## Related` for non-blocking links. Same-repo refs are plain `#N`; cross-repo refs are `owner/repo#N`. Do not append the raw GitHub issue URL next to a `#N` ref — GitHub already linkifies it.

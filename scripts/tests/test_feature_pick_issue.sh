@@ -118,7 +118,9 @@ list "$(issue 1 'Effort: L' ai-build)" "$(issue 2 'Effort: S' ai-build)" \
   "$(issue 5 'Complexity: S' ai-build)" "$(issue 6 '' 'effort:XXL' ai-build)"
 want "4:ai-build:M 3:ai-build:S 2:ai-build:S 5:ai-build:S 1:ai-build:L 6:ai-build:XXL" "order within a tier"
 
-# an issue waits only while a blocker is still open
+# Blockers come only from ## Dependencies (or a legacy Dependencies: line).
+# Refs under Related / Unblocks / prose outside that section do not count.
+# The blocked label still excludes an issue.
 list "$(issue 1 'Complexity: L')" \
   "$(issue 2 'Blocked by #1' ai-build)" \
   "$(issue 3 'Blocked by #40' ai-build)" \
@@ -128,10 +130,38 @@ list "$(issue 1 'Complexity: L')" \
   "$(issue 7 'Dependencies: None. Unblocks #1' ai-build)" \
   "$(issue 8 'Coordinates with, but is not blocked by #1' ai-build)" \
   "$(issue 9 $'## Dependencies\n- #1\n' ai-build)" \
-  "$(issue 10 'Depends on other/repo#5' ai-build)" \
+  "$(issue 10 $'## Dependencies\nDepends on other/repo#5\n' ai-build)" \
   "$(issue 11 '' ai-build blocked)" \
   "$(issue 12 $'Complexity: S\nBlocked by #1')"
-want "3:ai-build:unknown 5:ai-build:unknown 7:ai-build:unknown 8:ai-build:unknown" "blockers"
+want "2:ai-build:unknown 3:ai-build:unknown 5:ai-build:unknown 6:ai-build:unknown 7:ai-build:unknown 8:ai-build:unknown 12:low-s:S" "blockers"
+
+# ## Related (and legacy Related, not blocking: inside Dependencies) never block.
+# ukiyo#103 shape: No hard blockers + related list → eligible.
+# ukiyo#104 shape: Blocked by #103 inside Dependencies → blocked while #103 is open.
+UKIYO103=$'Priority: P1\nEffort: L\n\n## Rationale\n\nSee #88 https://github.com/ukiyo-p/ukiyo/issues/88 in prose.\n\n## Dependencies\n\nNo hard blockers. Assumption: does not wait on #28 https://github.com/ukiyo-p/ukiyo/issues/28 or #46 https://github.com/ukiyo-p/ukiyo/issues/46.\n\nRelated, not blocking:\n- #88 https://github.com/ukiyo-p/ukiyo/issues/88\n- #43 https://github.com/ukiyo-p/ukiyo/issues/43\n- #54 https://github.com/ukiyo-p/ukiyo/issues/54\n- #30 https://github.com/ukiyo-p/ukiyo/issues/30\n- #32 https://github.com/ukiyo-p/ukiyo/issues/32\n- #16 https://github.com/ukiyo-p/ukiyo/issues/16\n- #96 https://github.com/ukiyo-p/ukiyo/issues/96\n\nUnblocks: CI follow-up and #88.\n'
+UKIYO104=$'Priority: P1\nEffort: M\n\n## Dependencies\n\nBlocked by #103 https://github.com/ukiyo-p/ukiyo/issues/103 (the S3-compatible first-provider adapter).\n\nRelated, not blocking:\n- #46 https://github.com/ukiyo-p/ukiyo/issues/46\n- #30 https://github.com/ukiyo-p/ukiyo/issues/30\n- #28 https://github.com/ukiyo-p/ukiyo/issues/28\n- #88 https://github.com/ukiyo-p/ukiyo/issues/88\n'
+list "$(issue 103 "$UKIYO103" ai-build)" \
+  "$(issue 104 "$UKIYO104" ai-build)" \
+  "$(issue 28 'Complexity: L')" \
+  "$(issue 30 'Complexity: L')" \
+  "$(issue 32 'Complexity: L')" \
+  "$(issue 16 'Complexity: L')" \
+  "$(issue 43 'Complexity: L')" \
+  "$(issue 46 'Complexity: L')" \
+  "$(issue 54 'Complexity: L')" \
+  "$(issue 88 'Complexity: L')" \
+  "$(issue 96 'Complexity: L')"
+want "103:ai-build:L" "ukiyo#103 eligible; #104 blocked by #103"
+
+# New canonical shape: ## Dependencies blockers block; ## Related does not;
+# cross-repo refs under Dependencies always block (cannot verify open state).
+list "$(issue 1 'Complexity: L')" \
+  "$(issue 20 $'## Dependencies\nBlocked by #1\n\n## Related\n- #1\n' ai-build)" \
+  "$(issue 21 $'## Dependencies\nNone.\n\n## Related\n- #1\n' ai-build)" \
+  "$(issue 22 $'## Dependencies\n- #1\n\n## Related\n- #99\n' ai-build)" \
+  "$(issue 23 $'## Dependencies\nBlocked by other/repo#9\n' ai-build)" \
+  "$(issue 24 $'## Related\n- #1\n' ai-build)"
+want "21:ai-build:unknown 24:ai-build:unknown" "Dependencies vs Related vs cross-repo"
 
 # closed issues and pull requests are never candidates
 printf '%s\n' "$(issue 1 '' ai-build | jq -c '.state = "CLOSED"')" \
@@ -174,6 +204,9 @@ has './scripts/feature-open-pr.sh covered'
 has './scripts/feature-open-pr.sh issue-open'
 has 'size:<S|M|L|XL|XXL>'
 has 'effort:<S|M|L|XL|XXL>'
+has '## Dependencies'
+has '## Related'
+has 'plain `#N`'
 lacks 'complexity:<' 'old complexity: label prefix'
 lacks 'Priority 2 - Code improvements' 'proactive external picks'
 lacks 'Audit what' 'dormant stale audit'
@@ -182,5 +215,14 @@ lacks 'unlabeled-s' 'old tier name'
 lacks 'still check repo-actions / MEMORY.md unless' 'default falling through to MEMORY/repo-actions'
 lacks 'restrict the pick to open issues only (skip repo-actions' 'inverted --fix-issues'
 [ "$(grep -c 'Closes #N' "$FEATURE")" -ge 4 ] || fail 'every branch must add Closes #N for an issue'
+
+# prd-issues documents the same Dependencies / Related shape and plain #N refs
+PRD="$ROOT/skills/prd-issues/SKILL.md"
+grep -Fq '## Dependencies' "$PRD" || fail "prd-issues missing ## Dependencies guidance"
+grep -Fq '## Related' "$PRD" || fail "prd-issues missing ## Related guidance"
+grep -Fq 'plain `#N`' "$PRD" || fail "prd-issues must require plain #N refs"
+if grep -Fq 'with the prerequisite issue URL when available' "$PRD"; then
+  fail "prd-issues still asks for duplicate issue URLs"
+fi
 
 echo "feature-pick-issue: ok"

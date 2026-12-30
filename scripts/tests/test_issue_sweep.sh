@@ -103,8 +103,13 @@ printf '%s' "$titles" | grep -q 'old idea' && fail "an older repo-actions file w
 printf '%s' "$titles" | grep -q 'retry loop' && fail "another repo's item was filed"
 printf '%s' "$titles" | grep -q 'Fleet is healthy' && fail "a status line was filed"
 grep -q -- '--state all' "$TEST_ARGS" || fail "must list open and closed issues"
-printf '%s' "$out" | jq -e '.[0].effort == "S" and (.[0].body | test("Source: output/articles/repo-actions-2026-12-01.md"))' >/dev/null \
-  || fail "plan item missing source or effort"
+printf '%s' "$out" | jq -e '
+  .[0].effort == "S"
+  and (.[0].body | test("Source: output/articles/repo-actions-2026-12-01.md"))
+  and (.[0].body | test("(?m)^## Dependencies"))
+  and (.[0].body | test("(?m)^## Related"))
+' >/dev/null \
+  || fail "plan item missing source, effort, or Dependencies/Related sections"
 
 # inherited color and TTY settings must not reach gh's --json output
 expect 0 env -u NO_COLOR GH_FORCE_TTY=0 CLICOLOR_FORCE=1 bash "$CHECK" plan "$TMP/root" acme/demo >/dev/null

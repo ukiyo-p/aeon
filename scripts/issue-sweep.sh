@@ -190,6 +190,14 @@ function add(source, text) {
     "- [ ] The change named above is implemented and covered by the repo's existing tests.",
     "- [ ] A repeated sweep does not file a second issue for the same change.",
     "",
+    "## Dependencies",
+    "",
+    "None.",
+    "",
+    "## Related",
+    "",
+    "None.",
+    "",
     "Filed by scripts/issue-sweep.sh from " + source + " for " + repo + ".",
   ].join("\n");
   items.push({ title: title.slice(0, 120), effort, source, body });

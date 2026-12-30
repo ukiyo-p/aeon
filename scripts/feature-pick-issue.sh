@@ -14,9 +14,11 @@
 # Effort comes from size:<S|M|L|XL|XXL> and effort:<S|M|L|XL|XXL>
 # labels, or from the issue body when neither is present. When several
 # values are declared, the highest wins.
-# An issue is left out while any issue it names as a blocker is still open.
-# Within a tier, higher priority comes first, then lower effort, then the
-# older issue.
+# An issue is left out while any hard blocker named under ## Dependencies
+# (or a legacy Dependencies: line) is still open, or while it carries the
+# blocked label. Refs under ## Related, "Related, not blocking:", Unblocks:,
+# or elsewhere in the body do not count. Within a tier, higher priority
+# comes first, then lower effort, then the older issue.
 set -euo pipefail
 
 LIMIT=1000
@@ -90,17 +92,37 @@ candidates=$(printf '%s' "$issues" | jq -c --arg repo "$repo" '
     [ match("github\\.com/(?<r>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(?:issues|pull)/(?<n>[0-9]+)"; "g")
       | {repo: .captures[0].string, number: (.captures[1].string | tonumber)} ];
 
+  # Only ## Dependencies (until the next ## heading) and a legacy
+  # Dependencies: line feed blockers. Soft tails inside that section
+  # ("Related, not blocking:", "## Related", "Unblocks:") are cut first so
+  # related bullets never count. "None" / "No hard blockers" means empty.
+  def deps_sections:
+    [ match("(?im)^#+[ \\t]*dependencies[ \\t]*\\n(?<sec>(?:(?!\\n#+[ \\t])[\\s\\S])*)"; "g")
+      | .captures[0].string ]
+    +
+    [ match("(?im)^[ \\t]*(?:[-*][ \\t]+)?\\**dependencies\\**[ \\t]*:\\**[ \\t]*(?<rest>[^\\n]*)"; "g")
+      | .captures[0].string ];
+
+  def trim_related:
+    sub("(?is)(?:^|\\n)[ \\t]*(?:#+[ \\t]*)?Related(?:[ \\t]*,?[ \\t]*not[ \\t]+blocking)?[ \\t]*:.*"; "")
+    | sub("(?is)(?:^|\\n)[ \\t]*(?:#+[ \\t]*)?Unblocks[ \\t]*:.*"; "");
+
+  def is_none_deps:
+    test("(?i)^\\s*(?:[-*]\\s+)?(?:\\*\\*)?(?:no(?:ne|\\s+hard\\s+blockers?)|n/?a|nothing)(?:\\*\\*)?\\b");
+
   def blockers:
     text as $body
-    | [ ($body | [match("(?i)(?<!not )\\b(?:blocked[ \\t]+by|depends[ \\t]+on|dependent[ \\t]+on)\\b"; "g")][]
-          | $body[(.offset + .length):] | sentence),
-        ($body | [match("(?im)^[ \\t]*(?:[-*][ \\t]+)?\\**dependencies\\**[ \\t]*:\\**[ \\t]*"; "g")][]
-          | $body[(.offset + .length):] | sentence
-          | select(test("(?i)^\\s*(none|n/a|no |builds on|related)|blocked[ \\t]+by|depends[ \\t]+on") | not)),
-        ($body | [match("(?im)^#+[ \\t]*dependencies[ \\t]*\\n(?<sec>(?:(?!\\n#+[ \\t])[\\s\\S])*)"; "g")][]
-          | .captures[0].string | split("\n")[]
-          | select(test("^[ \\t]*[-*][ \\t]+(#[0-9]+|https://github\\.com/)")))
-      ]
+    | [ ($body | deps_sections[])
+        | trim_related
+        | select(length > 0)
+        | select(is_none_deps | not)
+        | select(test("(?i)^\\s*(?:builds on|related)\\b") | not) ]
+    | [ .[] as $sec |
+        ($sec | [match("(?i)(?<!not )\\b(?:blocked[ \\t]+by|depends[ \\t]+on|dependent[ \\t]+on)\\b"; "g")][]
+          | $sec[(.offset + .length):] | sentence),
+        ($sec | split("\n")[]
+          | select(test("^[ \\t]*[-*][ \\t]+(?:\\*\\*)?(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+|^[ \\t]*[-*][ \\t]+https://github\\.com/"))
+          | select(test("(?i)not[ \\t]+blocking|does[ \\t]+not[ \\t]+wait") | not)) ]
     | [ .[] | refs[] ];
 
   def blocked($open):
