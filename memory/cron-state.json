@@ -64,13 +64,13 @@
   },
   "heartbeat": {
     "last_dispatch": "2026-12-30T12:15:21Z",
-    "last_status": "dispatched",
-    "last_success": "2026-12-29T20:17:44Z",
-    "total_runs": 31,
-    "total_successes": 28,
+    "last_status": "success",
+    "last_success": "2026-12-30T12:17:51Z",
+    "total_runs": 32,
+    "total_successes": 29,
     "total_failures": 3,
     "consecutive_failures": 0,
-    "success_rate": 0.9,
+    "success_rate": 0.91,
     "last_error": null,
     "last_failed": "2026-12-24T07:02:29Z"
   },
