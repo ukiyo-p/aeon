@@ -103,8 +103,35 @@ printf '%s' "$titles" | grep -q 'old idea' && fail "an older repo-actions file w
 printf '%s' "$titles" | grep -q 'retry loop' && fail "another repo's item was filed"
 printf '%s' "$titles" | grep -q 'Fleet is healthy' && fail "a status line was filed"
 grep -q -- '--state all' "$TEST_ARGS" || fail "must list open and closed issues"
-printf '%s' "$out" | jq -e '.[0].effort == "S" and (.[0].body | test("Source: output/articles/repo-actions-2026-12-01.md"))' >/dev/null \
-  || fail "plan item missing source or effort"
+printf '%s' "$out" | jq -e '
+  .[0].effort == "S"
+  and (.[0].body | test("Source: output/articles/repo-actions-2026-12-01.md"))
+  and (.[0].body | test("(?m)^## Dependencies"))
+  and (.[0].body | test("(?m)^## Related"))
+' >/dev/null \
+  || fail "plan item missing source, effort, or Dependencies/Related sections"
+
+printf '%s' "$out" | jq -e '.[0].body | contains("## Dependencies\n\nNone.\n\n## Related\n\nNone.\n")' >/dev/null \
+  || fail "an item without refs should declare no dependencies"
+
+# refs in an item are split into blockers and related issues, without URLs
+mkdir -p "$TMP/refs/output/articles" "$TMP/refs/memory"
+cat > "$TMP/refs/output/articles/repo-actions-2026-12-01.md" <<'EOF'
+## acme/demo
+
+- Add caching to `lib/cache.ts`, blocked by #4 https://github.com/acme/demo/issues/4 and other/lib#7; see [#5](https://github.com/acme/demo/pull/5) and https://github.com/acme/demo/issues/6.
+EOF
+cat > "$TMP/refs/memory/MEMORY.md" <<'EOF'
+## Next Priorities
+
+- Restore `bin/upload` on demo after #34, following other/lib#8.
+EOF
+out=$(expect 0 bash "$CHECK" plan "$TMP/refs" acme/demo)
+printf '%s' "$out" | jq -e '.[0].body | contains("blocked by #4 and other/lib#7; see #5 and #6.")
+  and contains("## Dependencies\n\n- #4\n- other/lib#7\n\n## Related\n\n- #5\n- #6\n")
+  and (contains("github.com") | not)' >/dev/null || fail "refs not split: $out"
+printf '%s' "$out" | jq -e '.[1].body | contains("## Dependencies\n\nNone.\n\n## Related\n\n- other/lib#8\n")' >/dev/null \
+  || fail "MEMORY refs not split: $out"
 
 # inherited color and TTY settings must not reach gh's --json output
 expect 0 env -u NO_COLOR GH_FORCE_TTY=0 CLICOLOR_FORCE=1 bash "$CHECK" plan "$TMP/root" acme/demo >/dev/null
@@ -167,5 +194,7 @@ has 'memory/MEMORY.md'
 has 'ISSUE_SWEEP_OK'
 has 'ISSUE_SWEEP_NONE'
 has 'Do not file a duplicate'
+has '## Dependencies'
+has '## Related'
 
 echo "issue-sweep: ok"

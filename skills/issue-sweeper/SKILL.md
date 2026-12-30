@@ -86,3 +86,4 @@ GitHub reads and writes go through `gh`. The plan and file steps are `./scripts/
 - Do not invent an item that is not written in the newest repo-actions file or in "Next Priorities".
 - Cap a run at 25 new issues. Leave the rest for the next run and say so in the log.
 - Do not retire `feature --fix-issues`. That follow-up stays an operator decision.
+- `issue-sweep.sh` writes the issue bodies. Issues the item says it is `blocked by` or `depends on` go under `## Dependencies`, other issues it mentions go under `## Related`, and an empty section says `None.` References are plain `#N` for the same repo and `owner/repo#N` for another repo, without the raw URL. A bare `#N` in `MEMORY.md` is not listed under `## Related`, because it may belong to another repo.

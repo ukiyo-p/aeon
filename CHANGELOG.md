@@ -25,6 +25,8 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **`feature` reads blockers only from an issue's `## Dependencies` section.** `scripts/feature-pick-issue.sh` treated related issues listed inside that section as blockers, so an issue that declared no hard blockers was never picked. References under `## Related` or elsewhere in the body no longer block. Older `Dependencies:` lines still count, and non-blocking remarks inside them are skipped. `prd-issues` and `issue-sweeper` now write separate `## Dependencies` and `## Related` sections and reference issues as `#N` or `owner/repo#N` without repeating the URL.
+
 - **The home run list keeps skill runs after CI fills the newest Actions page.** `listRuns` asked GitHub for the newest 30 workflow runs and then dropped CI, so a pull request could push every skill run out of that window. The setup checklist then showed First skill run as incomplete. The fetch now continues until the Diel Cloud filter has the requested number of runs, and the limit applies after that filter.
 
 - **`pr-review` resolves inline findings that are no longer blocking.** A pr-rework push or an operator commit could fix the code while the old `[ISSUE]` or `[CRITICAL]` thread stayed unresolved, and that open thread still blocked merge. After the current head has a trusted receipt, `scripts/pr-review-resolve.sh` closes those threads when the latest review no longer treats the finding as blocking.

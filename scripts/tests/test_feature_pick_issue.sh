@@ -120,18 +120,118 @@ want "4:ai-build:M 3:ai-build:S 2:ai-build:S 5:ai-build:S 1:ai-build:L 6:ai-buil
 
 # an issue waits only while a blocker is still open
 list "$(issue 1 'Complexity: L')" \
-  "$(issue 2 'Blocked by #1' ai-build)" \
-  "$(issue 3 'Blocked by #40' ai-build)" \
+  "$(issue 2 $'## Dependencies\nBlocked by #1' ai-build)" \
+  "$(issue 3 $'## Dependencies\nBlocked by #40' ai-build)" \
   "$(issue 4 'Dependencies: Blocked by #40 (a) https://github.com/acme/demo/issues/40 and #1 (b).' ai-build)" \
   "$(issue 5 'Dependencies: Blocked by #40 https://github.com/acme/demo/issues/40. Related: #1' ai-build)" \
   "$(issue 6 'Dependencies: Storage policy: #1 https://github.com/acme/demo/issues/1.' ai-build)" \
   "$(issue 7 'Dependencies: None. Unblocks #1' ai-build)" \
   "$(issue 8 'Coordinates with, but is not blocked by #1' ai-build)" \
   "$(issue 9 $'## Dependencies\n- #1\n' ai-build)" \
-  "$(issue 10 'Depends on other/repo#5' ai-build)" \
+  "$(issue 10 $'## Dependencies\nDepends on other/repo#5' ai-build)" \
   "$(issue 11 '' ai-build blocked)" \
-  "$(issue 12 $'Complexity: S\nBlocked by #1')"
+  "$(issue 12 $'Complexity: S\n## Dependencies\n- #1')"
 want "3:ai-build:unknown 5:ai-build:unknown 7:ai-build:unknown 8:ai-build:unknown" "blockers"
+
+# expect_pick <blocked|free> <body>: #1 is open, #40 is closed
+OPEN_BLOCKER=$(issue 1 'Complexity: L')
+expect_pick() {
+  list "$OPEN_BLOCKER" "$(issue 2 "$2" ai-build)"
+  case $1 in
+  blocked) want "" "should block: $2" ;;
+  free) want "2:ai-build:unknown" "should not block: $2" ;;
+  esac
+}
+deps() { expect_pick "$1" "$(printf '## Dependencies\n\n%s\n' "$2")"; }
+
+# blockers listed under ## Dependencies
+deps blocked '#1'
+deps blocked '#40, #1'
+deps blocked '- [ ] #1'
+deps blocked '1. #1 - the schema'
+deps blocked '- **#1** schema'
+deps blocked '- Schema work: #1'
+deps blocked $'Blocked by:\n- #1'
+deps blocked $'### Hard blockers\n- #1'
+deps blocked '- https://github.com/acme/demo/issues/1'
+deps blocked '- [#1](https://github.com/acme/demo/issues/1)'
+deps blocked 'Blocked by #40. Depends on #1.'
+deps blocked $'Related: #40\nBlocked by #1'
+expect_pick blocked $'### Dependencies:\r\n- #1\r\n'
+expect_pick blocked $'**Dependencies:**\n- #1'
+expect_pick blocked '**Dependencies**: #1'
+
+# refs outside ## Dependencies never block
+expect_pick free 'Blocked by #1'
+expect_pick free $'## Rationale\nThis depends on #1.'
+expect_pick free $'## Related\n- #1'
+expect_pick free $'## Related\nBlocked by #1'
+expect_pick free $'```\n## Dependencies\n- #1\n```'
+deps free $'- #40\n\n## Related\n- #1'
+deps free $'None.\n\n## Related\n- #1'
+deps free $'- #40\n\n---\n- #1'
+
+# non-blocking prose inside ## Dependencies
+deps free 'None. It is consumed by #1.'
+deps free 'No open prerequisite - #1 is done.'
+deps free $'No hard blockers.\n- #1'
+deps free '_No response_'
+deps free $'Related, not blocking:\n- #1'
+deps free $'**Related issues:**\n- #1'
+deps free $'### Related\n- #1'
+deps free $'Coordinates with, but is not blocked by:\n- #1'
+deps free '- #1 (not blocking)'
+deps free 'Assumption, not a hard block: land after #1.'
+deps free 'Unblocks: #1'
+deps free '- #40, unblocks #1'
+deps free 'Blocked by #40. Supports #1.'
+expect_pick free 'Dependencies: #40; related: #1'
+
+# cross-repo blockers always block; cross-repo refs elsewhere do not
+deps blocked '- other/repo#5'
+deps blocked 'other/repo#5'
+deps blocked '- https://github.com/other/repo/issues/5'
+deps blocked '- [#40](https://github.com/other/repo/issues/40)'
+deps free '- Acme/Demo#40'
+deps free $'- #40\n## Related\n- other/repo#5'
+
+# ukiyo#103 and ukiyo#104 shapes, with same-repo refs and repeated URLs
+U=https://github.com/acme/demo/issues
+UKIYO103="Priority: P1
+
+## Rationale
+That work is unowned. See #88.
+
+## Dependencies
+
+No hard blockers. Assumption, stated because the dependency is ambiguous: \`crates/storage/storage-contract\` already exists on \`main\`, so this issue does not wait on #28 $U/28 or #46 $U/46 - it plugs into the harness.
+
+Related, not blocking:
+- #88 $U/88 - the later provider on an independent failure domain (see the flag above).
+- #43 $U/43 (PR #100 in flight) - the replication worker drives copies onto this resource.
+- #96 $U/96 - the storage-orchestrator loop that plans onto it.
+
+Unblocks: CI execution of the provider conformance suite, and gives #88 a concrete first domain.
+"
+UKIYO104="Priority: P1
+
+## Rationale
+#103 $U/103 requires the conformance tests to skip cleanly.
+
+## Dependencies
+
+Blocked by #103 $U/103 (the S3-compatible first-provider adapter): there is nothing to point CI at until the adapter exists.
+
+Related, not blocking:
+- #46 $U/46 - contract suite in CI for the reference backends.
+- #88 $U/88 - a later provider will need the same CI pattern.
+"
+related=("$(issue 28 'Complexity: L')" "$(issue 43 'Complexity: L')" "$(issue 46 'Complexity: L')" \
+  "$(issue 88 'Complexity: L')" "$(issue 96 'Complexity: L')" "$(issue 100 'Complexity: L')")
+list "${related[@]}" "$(issue 103 "$UKIYO103" ai-build)" "$(issue 104 "$UKIYO104" ai-build)"
+want "103:ai-build:unknown" "ukiyo#103 is eligible and ukiyo#104 waits for it"
+list "${related[@]}" "$(issue 104 "$UKIYO104" ai-build)"
+want "104:ai-build:unknown" "ukiyo#104 is eligible once #103 closes"
 
 # closed issues and pull requests are never candidates
 printf '%s\n' "$(issue 1 '' ai-build | jq -c '.state = "CLOSED"')" \
@@ -174,6 +274,9 @@ has './scripts/feature-open-pr.sh covered'
 has './scripts/feature-open-pr.sh issue-open'
 has 'size:<S|M|L|XL|XXL>'
 has 'effort:<S|M|L|XL|XXL>'
+has '## Dependencies'
+has '## Related'
+has 'plain `#N`'
 lacks 'complexity:<' 'old complexity: label prefix'
 lacks 'Priority 2 - Code improvements' 'proactive external picks'
 lacks 'Audit what' 'dormant stale audit'
@@ -182,5 +285,14 @@ lacks 'unlabeled-s' 'old tier name'
 lacks 'still check repo-actions / MEMORY.md unless' 'default falling through to MEMORY/repo-actions'
 lacks 'restrict the pick to open issues only (skip repo-actions' 'inverted --fix-issues'
 [ "$(grep -c 'Closes #N' "$FEATURE")" -ge 4 ] || fail 'every branch must add Closes #N for an issue'
+
+# prd-issues documents the same Dependencies / Related shape and plain #N refs
+PRD="$ROOT/skills/prd-issues/SKILL.md"
+grep -Fq '## Dependencies' "$PRD" || fail "prd-issues missing ## Dependencies guidance"
+grep -Fq '## Related' "$PRD" || fail "prd-issues missing ## Related guidance"
+grep -Fq 'plain `#N`' "$PRD" || fail "prd-issues must require plain #N refs"
+if grep -Fq 'with the prerequisite issue URL when available' "$PRD"; then
+  fail "prd-issues still asks for duplicate issue URLs"
+fi
 
 echo "feature-pick-issue: ok"

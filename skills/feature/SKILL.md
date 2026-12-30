@@ -95,7 +95,13 @@ Walk issue candidates in the order printed:
 2. `low-s`: open issues rated `S` or `M` that have no labels other than `size:` or `effort:` labels.
 3. `unlabeled-unrated`: open issues with no labels and no declared effort. Take one only when you judge it **low effort**: small, clearly scoped, and unblocked, comparable to an `S` task. Skip it when in doubt.
 
-The script reads effort from `size:<S|M|L|XL|XXL>` and `effort:<S|M|L|XL|XXL>` labels, or from an `Effort:` / `Complexity:` field in the body when neither label is present. It leaves out issues whose blockers are still open, issues without `ai-build` that are rated `L`, `XL`, or `XXL`, issues without `ai-build` that carry any other label, and machine-managed threads. Reach low-effort fallbacks only after every `ai-build` candidate has been ruled out. Rule a candidate out when the open-PR check below says it is covered, or when it is blocked in a way the script cannot see. Log each ruled-out candidate and why.
+The script reads effort from `size:<S|M|L|XL|XXL>` and `effort:<S|M|L|XL|XXL>` labels, or from an `Effort:` / `Complexity:` field in the body when neither label is present. It leaves out issues whose blockers are still open, issues labelled `blocked`, issues without `ai-build` that are rated `L`, `XL`, or `XXL`, issues without `ai-build` that carry any other label, and machine-managed threads. Reach low-effort fallbacks only after every `ai-build` candidate has been ruled out. Rule a candidate out when the open-PR check below says it is covered, or when it is blocked in a way the script cannot see. Log each ruled-out candidate and why.
+
+**How blockers are read.** The script reads blockers only from the `## Dependencies` section of the issue body. Every issue referenced there (`#N`, `owner/repo#N`, or a GitHub issue URL) is a blocker, and a blocker in another repo always blocks because the script cannot see its state. References anywhere else in the body, including the `## Related` section, do not block. Do not rule a candidate out because of a related issue.
+
+Older issue bodies still work. A `Dependencies:` line is read the same way as the section. Inside either one, the script ignores what follows a statement that there are no blockers (`None.`, `No hard blockers.`) and any non-blocking list or remark (`Related, not blocking:`, `Unblocks:`, `not blocked by`).
+
+When you reference another issue in a PR body, write plain `#N` for the same repo and `owner/repo#N` for another repo. GitHub turns both into links, so leave out the raw URL.
 
 When the operator named a specific issue (`external:<owner/repo>#N`, or a `build:` issue URL / `owner/repo#N` / `#N`), build that issue whatever its labels or complexity, provided it is open. Do not substitute another issue. Explicit issue targets ignore `--fix-issues`.
 
