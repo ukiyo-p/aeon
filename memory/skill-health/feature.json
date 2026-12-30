@@ -1,18 +1,11 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-30T22:00:01Z",
+  "last_analyzed": "2026-12-30T22:37:15Z",
   "quality_score": 5,
-  "assessment": "Fully verified against GitHub: PR ukiyo-p/ukiyo#114 exists (21 files, +3813) with every claimed crate, both migrations and the postgres:16 CI job, whose 'Catalog persistence (PostgreSQL)' check run reports success; issue #94 is open with the exact title, #91 closed 2026-12-29, and the four prior #94 skips are in memory/logs, which this run corrected by actually starting a cluster - substantive, well-structured, and falsifiable-but-true throughout.",
+  "assessment": "Delivered a real, substantive ADR PR (#115: +94/-5, 2 files, do-not-merge label) for a verified open issue (#92), plus an independently confirmed governance finding — every cited ID, ruleset value, and PR size checked out against the live GitHub API.",
   "flags": [],
   "avg_score": 4.37,
   "history": [
-    {
-      "date": "2026-12-18",
-      "score": 5,
-      "ts": "2026-12-18T15:24:19Z",
-      "harness": "qwen",
-      "model": "qwen3.8-max"
-    },
     {
       "date": "2026-12-19",
       "score": 5,
@@ -203,6 +196,13 @@
       "date": "2026-12-30",
       "score": 5,
       "ts": "2026-12-30T22:00:01Z",
+      "harness": "qwen",
+      "model": "qwen3.8-flash"
+    },
+    {
+      "date": "2026-12-30",
+      "score": 5,
+      "ts": "2026-12-30T22:37:15Z",
       "harness": "qwen",
       "model": "qwen3.8-flash"
     }
