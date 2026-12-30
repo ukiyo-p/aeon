@@ -1,10 +1,10 @@
 {
   "skill": "github-monitor",
-  "last_analyzed": "2026-12-29T12:03:24Z",
+  "last_analyzed": "2026-12-30T09:47:34Z",
   "quality_score": 4,
-  "assessment": "Actionable combined GitHub digest with per-repo source status, concrete PR/issue links, idle times, and severity split; slightly truncated ('and 1 more') but verifiable and well-structured.",
+  "assessment": "Clean monitor run reporting 3 new issues with verifiable URLs, labels, effort tags, and timing across both repos, plus source health confirmation; concise and complete for a no-action-needed state.",
   "flags": [],
-  "avg_score": 3.13,
+  "avg_score": 3.22,
   "history": [
     {
       "date": "2026-12-08",
@@ -57,6 +57,13 @@
       "date": "2026-12-29",
       "score": 4,
       "ts": "2026-12-29T12:03:24Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2026-12-30",
+      "score": 4,
+      "ts": "2026-12-30T09:47:34Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }
