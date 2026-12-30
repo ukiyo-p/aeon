@@ -1658,14 +1658,21 @@ jobs:
         run: |
           SKILL="${{ steps.skill.outputs.name }}"
           mkdir -p output/.chains
-          # Save the notification message as a chain artifact
+          # The chain artifact is the run RESULT. A notification the skill sent is
+          # stored beside it, never in its place: "Capture skill output" used to
+          # prefer the pending notify file, so a skill that notified replaced the
+          # output the health scorer grades and the next chain step consumes with
+          # its operator message, and the two records drifted for good (issue #90).
           PENDING="${DIELCLOUD_PENDING_DIR:-${RUNNER_TEMP:-/tmp}/diel-cloud-pending}/.pending-${SKILL}.md"
-          if [ -f "$PENDING" ]; then
-            cp "$PENDING" "output/.chains/${SKILL}.md"
-          elif [ -f /tmp/skill-result.txt ] && [ -s /tmp/skill-result.txt ]; then
+          if [ -f /tmp/skill-result.txt ] && [ -s /tmp/skill-result.txt ]; then
             cp /tmp/skill-result.txt "output/.chains/${SKILL}.md"
+          elif [ -f "$PENDING" ]; then
+            cp "$PENDING" "output/.chains/${SKILL}.md"
           else
             echo "_No output captured._" > "output/.chains/${SKILL}.md"
+          fi
+          if [ -f "$PENDING" ]; then
+            cp "$PENDING" "output/.chains/${SKILL}.notify.md"
           fi
           echo "::notice::Skill output captured to output/.chains/${SKILL}.md ($(wc -c < "output/.chains/${SKILL}.md") bytes)"
 

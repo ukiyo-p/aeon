@@ -81,6 +81,30 @@ At the start of every task, read `memory/MEMORY.md` for high-level context and c
 
 After completing any task, append a log entry to `memory/logs/YYYY-MM-DD.md` under a `### <skill-name>` heading, as bullet points (the health loop parses this shape). **Exception: `mode: read-only` skills don't self-log** - the workflow appends that `### <skill-name>` entry for you from your final output (see Capability mode), so a self-written entry would be a duplicate.
 
+### The run-log envelope
+
+Both cases above go through **one writer**, `scripts/skill-log.sh`, so a log entry has the same shape no matter who called it. Write a skill's detail to a scratch file and append it with:
+
+```bash
+bash scripts/skill-log.sh append --skill <skill-name> --mode write --body-file /tmp/log-body.md
+```
+
+It appends exactly this envelope, then the body:
+
+```markdown
+### <skill-name>
+- time: 2026-12-30T09:46:12Z
+- run: <GITHUB_RUN_ID>
+- mode: write | read-only
+- status: <ONE_UPPERCASE_TOKEN>
+```
+
+- The **status token** names the run's outcome (`FEATURE_OK`, `PR_REVIEW_SKIP`, ...). Leave a bare token line in the body and the writer picks it up; a run that names none is recorded `RUN_UNSET` rather than inventing a success.
+- **One heading per entry**: the writer strips a `### <skill>` line from the body and refuses a second append for the same skill *and* the same run id, so self-logging and the read-only guard cannot both land.
+- `bash scripts/skill-log.sh verify --skill <name>` compares that run's three records - the log entry, `output/.chains/<name>.md` (the run result, kept as the chain artifact) and `output/.chains/<name>.notify.md` (the message sent, when there was one) - and exits non-zero when they disagree on the status token, the target count or the skip lines. `scripts/tests/test_skill_log.sh` runs it over the committed records.
+
+A run always writes the log entry and the captured output. It notifies only on signal.
+
 ### Memory structure
 - **`memory/MEMORY.md`** - Short index (under 8 KB, ~50 lines, no line over 300 chars): current goals, active topics, and pointers to topic files. A table of contents, not a dumping ground.
 - **`memory/topics/`** - Detailed notes by topic (e.g. `crypto.md`, `research.md`). When a topic outgrows a few lines in MEMORY.md, move it here and link.
