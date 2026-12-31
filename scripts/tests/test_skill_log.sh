@@ -260,42 +260,146 @@ out=$(run_capture '## Summary
   && pass "a quiet run writes no notify copy" \
   || bad "quiet run wrote a notify copy: $out"
 
-# --- the committed records of the core skills -----------------------------
+# --- the gate: #90.6 engaged over the committed records -------------------
 
-# Requirement 6 over real data: every core skill whose log entry already carries
-# an envelope must agree with the chain artifact committed for it. Skills that
-# have not been run through the writer yet are reported, not failed, so this
-# gate turns on per skill as they adopt it.
-checked=0
-legacy=""
-for chain in "$ROOT"/output/.chains/*.md; do
-  [ -e "$chain" ] || continue
-  name="$(basename "$chain" .md)"
-  [ "$name" = ".gitkeep" ] && continue
-  latest=""
-  for day in $(ls "$ROOT/memory/logs" 2>/dev/null | sort -r | head -4); do
-    candidate="$ROOT/memory/logs/$day"
-    if grep -q "^### ${name}\$" "$candidate" 2>/dev/null; then
-      latest="$candidate"
-      break
-    fi
-  done
-  [ -n "$latest" ] || continue
-  # "Carries an envelope" means the complete one, decided by the writer's own
-  # envelope field rather than by counting the first line: a pre-#90 entry can
-  # open with '- time:' and still have no '- run:' or '- status:' at all (the
-  # committed prd-issues record of 2026-12-30 is one), and comparing a status
-  # token against a record no writer ever produced is a false alarm, not a
-  # finding. Those names are listed so #90.6 can see what is left to migrate.
-  if bash "$WRITER" verify --skill "$name" --log "$latest" --field envelope >/dev/null 2>&1; then
-    bash "$WRITER" verify --skill "$name" --log "$latest" --chain "$chain" >/dev/null 2>&1 \
-      && { pass "committed records agree for $name"; checked=$((checked + 1)); } \
-      || bad "committed records disagree for $name"
-  else
-    legacy="$legacy $name"
-  fi
-done
-[ -n "$legacy" ] && echo "note - no full envelope yet, not compared:$legacy"
-[ "$checked" -eq 0 ] && echo "note - no core skill has an enveloped log entry yet; the gate is armed, not engaged"
+# The gate is the contract with teeth. It derives the core set from the
+# operator's own diel-cloud.yml (`enabled: true`) rather than a list copied into
+# this file, and it fails when a run's three records disagree or when a captured
+# run left no log entry at all. Before it existed, the committed-records loop
+# only *reported* disagreements, which is why this suite sat in
+# ci-lanes-exclude.txt: the gate was armed and never engaged.
+gate_out=$(bash "$WRITER" gate --root "$ROOT" 2>&1)
+gate_rc=$?
+[ "$gate_rc" -eq 0 ] && pass "gate: every enabled skill's committed records agree" \
+  || { bad "gate is red on the committed tree:"; printf '%s\n' "$gate_out" | sed 's/^/     /'; }
+printf '%s\n' "$gate_out" | grep -q '^GATE_ENGAGED compared=[1-9]' \
+  && pass "gate reports itself engaged with at least one skill compared" \
+  || bad "gate did not report engagement: $gate_out"
+printf '%s\n' "$gate_out" | grep -q '^gate: feature ok - log + chain + notify' \
+  && pass "gate reads all three records when a skill has them" \
+  || bad "feature was not compared against its notify copy: $gate_out"
+# A latest entry written before the writer existed is named, not failed: the
+# gate cannot hold a record to a shape it never produced, and a suite that stays
+# red until thirteen skills each run once is a suite someone excludes again.
+printf '%s\n' "$gate_out" | grep -q ' grandfathered - ' \
+  && pass "gate names pre-writer entries instead of hiding them" \
+  || bad "no grandfathered line: $gate_out"
+
+# --- the gate fails on each drift #90 exists to catch ---------------------
+
+FX="$TMP/gate"
+mkdir -p "$FX/memory/logs" "$FX/output/.chains"
+cat >"$FX/diel-cloud.yml" <<'CFG'
+skills:
+  alpha: { enabled: true, schedule: "0 0 * * *", var: "" }
+  beta: { enabled: false, schedule: "0 0 * * *", var: "" }
+CFG
+printf '## Summary\n- shipped ukiyo-p/ukiyo#120\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+
+fxlog() {
+  printf '%b' "$1" | bash "$WRITER" append --skill "${2:-alpha}" --mode write \
+    --run-id "$3" --log "$FX/memory/logs/2026-12-31.md" --body-file - >/dev/null 2>&1
+}
+fxgate() { bash "$WRITER" gate --root "$FX" 2>&1; }
+
+# A captured run that logged nothing is the drift the three records exist to
+# catch: the run happened and no file says so. The old loop skipped it in silence.
+out=$(fxgate)
+printf '%s' "$out" | grep -q '^gate: alpha FAIL a captured run left no log entry' \
+  && pass "gate fails when a chain artifact has no log entry" \
+  || bad "silent run missed: $out"
+printf '%s' "$out" | grep -q '^GATE_FAIL: alpha' \
+  && pass "gate names the failing skill in its verdict" || bad "no verdict: $out"
+# beta has a chain artifact of its own and no entry, and is not gated at all:
+# the core set is the enabled set, not every directory under skills/.
+printf 'BETA_OK\n' >"$FX/output/.chains/beta.md"
+out=$(fxgate)
+printf '%s' "$out" | grep -q 'beta' \
+  && bad "a disabled skill was gated: $out" \
+  || pass "gate takes the core set from the config, not from a copied list"
+
+# The log entry must carry the repos the run reported.
+fxlog 'ALPHA_OK\n- shipped a change\n' alpha 1
+out=$(fxgate)
+printf '%s' "$out" | grep -q 'chain names ukiyo-p/ukiyo' \
+  && pass "gate fails when the chain names a repo the log entry does not" \
+  || bad "undeclared target missed: $out"
+
+fxlog 'ALPHA_OK\n- ukiyo-p/ukiyo#120 shipped\n' alpha 2
+out=$(fxgate)
+printf '%s' "$out" | grep -q '^gate: alpha ok - log + chain' \
+  && pass "gate passes once the log entry carries the target" || bad "still red: $out"
+
+# Skills abbreviate a repo once the org is constant: heartbeat's entry writes
+# "aeon #102" where its captured output writes "ukiyo-p/aeon #118". The claim
+# stays exact and the evidence accepts the short form. Without this the gate is
+# red on records that agree, which is exactly how the last attempt landed in
+# ci-lanes-exclude.txt.
+fxlog 'ALPHA_OK\n- aeon #102 deduped\n' alpha 4
+printf '## Summary\n- shipped ukiyo-p/aeon#118\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+out=$(fxgate)
+printf '%s' "$out" | grep -q '^gate: alpha ok - log + chain' \
+  && pass "a repo evidenced only by its short form satisfies the claim" \
+  || bad "abbreviation rejected: $out"
+printf '## Summary\n- shipped ukiyo-p/ukiyo#120\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+fxlog 'ALPHA_OK\n- ukiyo-p/ukiyo#120 shipped\n' alpha 5
+
+# The notify message may be shorter than the log, never wider.
+printf 'alpha: done\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.notify.md"
+out=$(fxgate)
+printf '%s' "$out" | grep -q '^gate: alpha ok - log + chain + notify' \
+  && pass "a shortened notify message is not a disagreement" || bad "short notify failed: $out"
+printf 'alpha: also ukiyo-p/other#9\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.notify.md"
+out=$(fxgate)
+printf '%s' "$out" | grep -q 'notify names ukiyo-p/other' \
+  && pass "gate fails when the notify message claims a repo the log does not" \
+  || bad "notify overstatement missed: $out"
+
+# A different status token in the message the operator read is the loudest
+# disagreement there is, so it fails on its own.
+printf 'alpha: ukiyo-p/ukiyo#120 shipped\n\nALPHA_SKIP\n' >"$FX/output/.chains/alpha.notify.md"
+out=$(fxgate)
+printf '%s' "$out" | grep -q 'status token log=ALPHA_OK notify=ALPHA_SKIP' \
+  && pass "gate fails when the notify message reports a different outcome" \
+  || bad "status disagreement missed: $out"
+printf 'alpha: ukiyo-p/ukiyo#120 shipped\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.notify.md"
+
+# Skip lines the log never recorded.
+printf 'ALPHA_SKIP: ukiyo-p/other - blocked\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+out=$(fxgate)
+printf '%s' "$out" | grep -q 'skip lines log=0 chain=1' \
+  && pass "gate fails when the chain reports a skip the log entry omits" \
+  || bad "skip disagreement missed: $out"
+printf '## Summary\n- shipped ukiyo-p/ukiyo#120\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+
+# An entry with no run id was not written by the writer, so its shape is not the
+# writer's to enforce - but it is named, so #90.6 can see what is left.
+printf '\n### gamma\n- wrote a thing by hand\nGAMMA_OK\n' >>"$FX/memory/logs/2026-12-31.md"
+printf 'GAMMA_OK\n- ukiyo-p/ukiyo#1\n' >"$FX/output/.chains/gamma.md"
+sed -i -E 's/^skills:$/skills:\n  gamma: { enabled: true, schedule: "0 0 * * *", var: "" }/' "$FX/diel-cloud.yml"
+out=$(fxgate)
+printf '%s' "$out" | grep -q '^gate: gamma grandfathered' \
+  && pass "gate grandfathers an entry the writer never produced" || bad "grandfather missed: $out"
+printf '%s' "$out" | grep -q '^GATE_ENGAGED' \
+  || bad "a grandfathered entry must not fail the gate: $out"
+
+# A partial envelope - the writer ran, but a field went missing - is a real
+# regression and must fail, not be excused as legacy. Its own tree, so stripping
+# one field cannot disturb the cases above.
+FX2="$TMP/gate-partial"
+mkdir -p "$FX2/memory/logs" "$FX2/output/.chains"
+cat >"$FX2/diel-cloud.yml" <<'CFG'
+skills:
+  delta: { enabled: true, schedule: "0 0 * * *", var: "" }
+CFG
+printf 'DELTA_OK\n- ukiyo-p/ukiyo#2\n' >"$FX2/output/.chains/delta.md"
+printf '%b' '### delta\n- time: 2026-12-31T09:00:00Z\n- run: 7\n- status: DELTA_OK\n- ukiyo-p/ukiyo#2\n' \
+  >"$FX2/memory/logs/2026-12-31.md"
+out=$(bash "$WRITER" gate --root "$FX2" 2>&1)
+printf '%s' "$out" | grep -q "delta envelope log=missing '- mode:' required" \
+  && pass "gate fails on a partial envelope the writer did produce" \
+  || bad "partial envelope passed: $out"
+printf '%s' "$out" | grep -q '^GATE_FAIL: delta' \
+  && pass "a partial envelope is a failure, not a grandfathering" || bad "verdict wrong: $out"
 
 exit $fail

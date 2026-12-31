@@ -38,6 +38,17 @@
 #     is an unmigrated run, not a disagreement); exit 1 with one line per
 #     mismatch; exit 2 on bad arguments.
 #
+#   skill-log.sh gate [--root DIR] [--config FILE] [--log-dir DIR] [--chains DIR]
+#                     [--skill NAME]
+#     The three-record contract as a build gate (#90.6): runs verify over every
+#     ENABLED skill in diel-cloud.yml, so a core skill cannot leave a run with a
+#     captured output and no log entry, or with a log entry, chain artifact and
+#     notify message that disagree. An entry the writer never produced (no
+#     '- run:' line - it predates the writer) is reported as grandfathered and
+#     does not fail the gate, so the gate is engaged today and tightens itself as
+#     each skill's next run lands. exit 0 when nothing disagrees, 1 on any
+#     failure, 2 when the config or the log directory cannot be read.
+#
 # Both modes call this same script, which is the point: a write-mode skill calls
 # it, and diel-cloud.yml's read-only guard calls it for a run that cannot write.
 set -euo pipefail
@@ -45,6 +56,7 @@ set -euo pipefail
 usage() {
   echo "usage: $0 append --skill NAME [--mode M] [--status TOKEN] [--run-id ID] [--utc TS] [--body-file PATH|-] [--log-dir DIR] [--log FILE] [--stdout]" >&2
   echo "       $0 verify --skill NAME [--log FILE] [--chain FILE] [--notify FILE] [--field F]" >&2
+  echo "       $0 gate [--root DIR] [--config FILE] [--log-dir DIR] [--chains DIR] [--skill NAME]" >&2
   exit 2
 }
 
@@ -63,11 +75,15 @@ run_id="${GITHUB_RUN_ID:-local}"
 utc=""
 body_file=""
 log_dir="memory/logs"
+log_dir_given=0
 to_stdout=0
 log_file=""
 chain_file=""
 notify_file=""
 field="all"
+root=""
+config_file=""
+chains_dir=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -77,8 +93,11 @@ while [ $# -gt 0 ]; do
     --run-id) run_id="${2:-}"; shift 2 ;;
     --utc) utc="${2:-}"; shift 2 ;;
     --body-file) body_file="${2:-}"; shift 2 ;;
-    --log-dir) log_dir="${2:-}"; shift 2 ;;
+    --log-dir) log_dir="${2:-}"; log_dir_given=1; shift 2 ;;
     --log) log_file="${2:-}"; shift 2 ;;
+    --root) root="${2:-}"; shift 2 ;;
+    --config) config_file="${2:-}"; shift 2 ;;
+    --chains) chains_dir="${2:-}"; shift 2 ;;
     --chain) chain_file="${2:-}"; shift 2 ;;
     --notify) notify_file="${2:-}"; shift 2 ;;
     --field) field="${2:-}"; shift 2 ;;
@@ -87,7 +106,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ -n "$skill" ] || usage
+# append and verify name one run; gate sweeps the enabled set and takes
+# --skill only to narrow itself to a single skill.
+if [ "$cmd" != gate ] && [ -z "$skill" ]; then usage; fi
 case "$skill" in
   *[!a-zA-Z0-9._-]*) echo "skill-log: invalid skill name '$skill'" >&2; exit 2 ;;
 esac
@@ -123,16 +144,62 @@ derive_status() {
   scan_token "$1" RUN_UNSET
 }
 
-# owner/repo targets, deduped. Skips and headings are excluded so a record that
-# lists a target twice agrees with one that names it once.
+# The owner/repo set a record names, lower-cased and deduped. A target counts
+# only when the record ties it to an issue or a pull request - "owner/repo#7",
+# "owner/repo !7", or a "github.com/owner/repo/pull/7" URL - because that shape
+# does not arise from prose. Counting every "a/b" instead made "auth/identity",
+# "commits/pushes" and "created/modified" look like repositories, and a PR URL
+# contributed both "github.com/ukiyo-p" and "ukiyo/pull": the count measured
+# prose rather than repositories, so records that agreed could fail the gate and
+# a real disagreement could hide in the noise (#90.6).
+target_set() {
+  grep -ohE '(github\.com/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(pull|issues)/[0-9]+|[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+[ \t]*[#!][0-9]+' "$1" 2>/dev/null |
+    sed -E 's#^github\.com/##; s#/(pull|issues)/[0-9]+$##; s#[ \t]*[#!][0-9]+$##' |
+    tr '[:upper:]' '[:lower:]' | sort -u || true
+}
+
 count_targets() {
-  grep -ohE '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' "$1" 2>/dev/null |
-    grep -vE '^(output|memory|scripts|skills|docs|apps|crates|services|tests|\.github|src|bin|lib|infra)/' |
-    grep -vE '/'$'\t' | sort -u | wc -l | tr -d '[:space:]' || true
+  target_set "$1" | grep -c . || true
+}
+
+# True when the log entry evidences a repo the run reported, in any form a skill
+# actually writes: the full "owner/repo", or the bare repo name tied to an issue
+# ("aeon #102"), which is how a record abbreviates once the org is constant. The
+# claim side stays exact, so prose can never become a target to match; widening
+# only the evidence side can turn a failure into a pass, never the reverse.
+evidences_target() {
+  local block="$1" t="$2" short
+  grep -qF -- "$t" "$block" && return 0
+  short=$(printf '%s' "${t##*/}" | sed 's/[.]/[.]/g')
+  grep -qE "(^|[^A-Za-z0-9._-])${short}[ ]*[#!][0-9]" "$block" && return 0
+  return 1
+}
+
+# Targets $2 claims that $1 does not evidence, space separated. The log entry is
+# the record the next run greps to dedupe against, so a chain artifact or a
+# notify message may name fewer repos than it - never one more.
+extra_targets() {
+  local t out=""
+  while IFS= read -r t; do
+    [ -n "$t" ] || continue
+    evidences_target "$1" "$t" || out="$out $t"
+  done < <(target_set "$2")
+  printf '%s' "${out# }"
 }
 
 count_skips() {
   grep -cE '(_SKIP[: ]|SKIP[: ]|skipped)' "$1" 2>/dev/null || true
+}
+
+# The run's latest "### <skill>" entry, up to the next heading, from a log file.
+# Shared by verify and gate so both read the same record of a run.
+skill_block() {
+  awk -v s="### $1" '
+    $0 == s { block = $0 "\n"; grab = 1; next }
+    /^###[[:space:]]/ { grab = 0 }
+    grab { block = block $0 "\n" }
+    END { printf "%s", block }
+  ' "$2"
 }
 
 case "$cmd" in
@@ -235,15 +302,10 @@ verify)
 
   block="$(mktemp)"
   trap 'rm -f "$block"' EXIT
-  # Only the run's latest entry for this skill, up to the next heading. Earlier
-  # entries from other runs of the same day must not contribute status, targets
-  # or skip lines; keeping them made grep -m1 read the oldest status instead.
-  awk -v s="### $skill" '
-    $0 == s { block = $0 "\n"; grab = 1; next }
-    /^###[[:space:]]/ { grab = 0 }
-    grab { block = block $0 "\n" }
-    END { printf "%s", block }
-  ' "$log_file" >"$block"
+  # Only the run's latest entry for this skill: earlier entries from other runs
+  # of the same day must not contribute status, targets or skip lines, or
+  # grep -m1 reads the oldest status instead.
+  skill_block "$skill" "$log_file" >"$block"
   if [ ! -s "$block" ]; then
     echo "verify: $skill has no '### $skill' entry in $log_file" >&2
     exit 1
@@ -277,22 +339,37 @@ verify)
     fi
   fi
 
+  log_skips="$(count_skips "$block")"
+
   if [ "$field" = all ] || [ "$field" = targets ]; then
     if [ -f "$chain_file" ]; then
-      log_targets="$(count_targets "$block")"
-      chain_targets="$(count_targets "$chain_file")"
-      if [ "$chain_targets" -gt 0 ] && [ "$log_targets" -lt "$chain_targets" ]; then
-        report "$skill" "targets" "$log_targets" "chain=$chain_targets"
+      extra="$(extra_targets "$block" "$chain_file")"
+      if [ -n "$extra" ]; then
+        report "$skill" "targets" "$(count_targets "$block")" "chain names $extra"
+      fi
+    fi
+    # The notify message is the shortened record: #90.1 lets its wording be
+    # briefer, not its facts be bigger. A message naming a repo the log entry
+    # does not tells the operator about work no record shows.
+    if [ -n "$notify_file" ] && [ -f "$notify_file" ]; then
+      extra="$(extra_targets "$block" "$notify_file")"
+      if [ -n "$extra" ]; then
+        report "$skill" "targets" "$(count_targets "$block")" "notify names $extra"
       fi
     fi
   fi
 
   if [ "$field" = all ] || [ "$field" = skips ]; then
     if [ -f "$chain_file" ]; then
-      log_skips="$(count_skips "$block")"
       chain_skips="$(count_skips "$chain_file")"
-      if [ "$chain_skips" -gt 0 ] && [ "$log_skips" -eq 0 ]; then
+      if [ "$chain_skips" -gt "$log_skips" ]; then
         report "$skill" "skip lines" "$log_skips" "chain=$chain_skips"
+      fi
+    fi
+    if [ -n "$notify_file" ] && [ -f "$notify_file" ]; then
+      notify_skips="$(count_skips "$notify_file")"
+      if [ "$notify_skips" -gt "$log_skips" ]; then
+        report "$skill" "notify skip lines" "$notify_skips" "log=$log_skips"
       fi
     fi
   fi
@@ -302,6 +379,87 @@ verify)
     exit 0
   fi
   exit 1
+  ;;
+
+gate)
+  [ -n "$root" ] || root="."
+  [ -n "$config_file" ] || config_file="$root/diel-cloud.yml"
+  if [ "$log_dir_given" -eq 0 ]; then log_dir="$root/memory/logs"; fi
+  [ -n "$chains_dir" ] || chains_dir="$root/output/.chains"
+  [ -f "$config_file" ] || { echo "gate: cannot read $config_file" >&2; exit 2; }
+  [ -d "$log_dir" ] || { echo "gate: no log directory at $log_dir" >&2; exit 2; }
+
+  # The core set is the operator's own config, not a list copied into a test:
+  # a skill enabled or retired in diel-cloud.yml changes what is gated the
+  # moment it is committed, and the gate never drifts from what actually runs.
+  core=""
+  if [ -n "$skill" ]; then
+    core="$skill"
+  else
+    core=$(grep -E '^  [A-Za-z0-9._-]+: \{[^}]*enabled: true' "$config_file" |
+      sed -E 's/^  ([A-Za-z0-9._-]+):.*/\1/')
+  fi
+  [ -n "$core" ] || { echo "gate: no enabled skills in $config_file" >&2; exit 2; }
+
+  gblock="$(mktemp)"
+  trap 'rm -f "$gblock"' EXIT
+  compared=0
+  grandfathered=""
+  silent=""
+  failed=""
+  for name in $core; do
+    chain="$chains_dir/$name.md"
+    notify="$chains_dir/$name.notify.md"
+    latest=""
+    for day in $(ls "$log_dir" 2>/dev/null | sort -r); do
+      if grep -q "^### ${name}\$" "$log_dir/$day" 2>/dev/null; then
+        latest="$log_dir/$day"
+        break
+      fi
+    done
+    if [ ! -f "$chain" ] && [ -z "$latest" ]; then
+      silent="$silent $name"
+      continue
+    fi
+    # #90.5 says a quiet run still writes the log entry and the captured output.
+    # A chain artifact with no entry is that contract broken, and it is exactly
+    # the drift the three records exist to catch: the run happened, and nothing
+    # says so. The old loop skipped this case in silence.
+    if [ -f "$chain" ] && [ -z "$latest" ]; then
+      echo "gate: $name FAIL a captured run left no log entry (chain $chain)"
+      failed="$failed $name"
+      continue
+    fi
+    skill_block "$name" "$latest" >"$gblock"
+    if ! grep -qF -- '- run:' "$gblock"; then
+      echo "gate: $name grandfathered - the $(basename "$latest") entry predates the writer"
+      grandfathered="$grandfathered $name"
+      continue
+    fi
+    args=(--skill "$name" --log "$latest" --chain "$chain")
+    records="log + chain"
+    if [ -f "$notify" ]; then
+      args+=(--notify "$notify")
+      records="log + chain + notify"
+    fi
+    if ! [ -f "$chain" ]; then records="log only"; fi
+    if out=$(bash "$0" verify "${args[@]}" 2>&1); then
+      echo "gate: $name ok - $records from $(basename "$latest")"
+      compared=$((compared + 1))
+    else
+      echo "gate: $name FAIL - $records from $(basename "$latest")"
+      printf '%s\n' "$out" | sed 's/^/       /'
+      failed="$failed $name"
+    fi
+  done
+
+  echo "gate: $compared compared, $(printf '%s' "$grandfathered" | wc -w | tr -d ' ') grandfathered, $(printf '%s' "$silent" | wc -w | tr -d ' ') with no records"
+  if [ -n "$failed" ]; then
+    echo "GATE_FAIL:$failed"
+    exit 1
+  fi
+  echo "GATE_ENGAGED compared=$compared"
+  exit 0
   ;;
 
 *)
