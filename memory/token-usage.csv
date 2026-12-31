@@ -241,3 +241,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2026-12-31,auto-merge,deepseek/deepseek-v4.1-flash,67311,10777,1462272,0
 2026-12-31,skill-health,deepseek/deepseek-v4.1-flash,103205,6134,743680,0
 2026-12-31,feature,qwen3.8-flash,29007679,115221,28766384,0
+2026-12-31,self-improve,deepseek/deepseek-v4.1-flash,226564,60039,13522176,0
