@@ -138,5 +138,5 @@ Each hit → **warn**. Fix: change the Log-section heading (the instruction line
 
 ## Log
 
-This skill is `read-only`, so the workflow's read-only guard writes its `### diel-cloud-doctor` log entry from your captured output; a self-written entry would be a duplicate. Don't append to `memory/logs/` yourself - put this record in your **final output** as bullets: checks run, findings by severity (or `clean`), and whether a notification was sent.
+This skill is `read-only`, so the workflow's read-only guard logs its `### diel-cloud-doctor` entry from your captured output - by calling `scripts/skill-log.sh append --mode read-only`, so that entry carries the same envelope a write-mode run's does. A self-written entry would be a duplicate. Don't write to `memory/logs/` yourself - put this record in your **final output** as bullets: checks run, findings by severity (or `clean`), and whether a notification was sent.
 End-states: `DIELCLOUD_DOCTOR_CLEAN`, `DIELCLOUD_DOCTOR_FINDINGS`, `DIELCLOUD_DOCTOR_ERROR` (readers also accept the old spelling `AEON_DOCTOR_*`).

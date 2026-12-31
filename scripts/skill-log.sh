@@ -11,8 +11,12 @@
 #
 #   skill-log.sh append --skill <name> [--mode write|read-only] [--status TOKEN]
 #                       [--run-id ID] [--utc TS] [--body-file PATH|-]
-#                       [--log-dir DIR] [--stdout]
-#     Appends one envelope to <log-dir>/YYYY-MM-DD.md (default memory/logs):
+#                       [--log-dir DIR] [--log FILE] [--stdout]
+#     Appends one envelope to <log-dir>/YYYY-MM-DD.md (default memory/logs), or
+#     to FILE when --log names one - a caller that already resolved today's path
+#     (the workflow's read-only guard) must not resolve it a second time, or a
+#     run that crosses midnight gets its entry in a different file than it
+#     checked for a duplicate.
 #
 #       ### <skill>
 #       - time: 2026-12-30T09:46:12Z
@@ -39,7 +43,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 append --skill NAME [--mode M] [--status TOKEN] [--run-id ID] [--utc TS] [--body-file PATH|-] [--log-dir DIR] [--stdout]" >&2
+  echo "usage: $0 append --skill NAME [--mode M] [--status TOKEN] [--run-id ID] [--utc TS] [--body-file PATH|-] [--log-dir DIR] [--log FILE] [--stdout]" >&2
   echo "       $0 verify --skill NAME [--log FILE] [--chain FILE] [--notify FILE] [--field F]" >&2
   exit 2
 }
@@ -139,14 +143,17 @@ append)
   esac
 
   body=""
+  body_mine=0
   if [ -n "$body_file" ] && [ "$body_file" != "-" ]; then
     [ -f "$body_file" ] || { echo "skill-log: no such body file: $body_file" >&2; exit 2; }
     body="$body_file"
   elif [ "$body_file" = "-" ]; then
     body="$(mktemp)"
+    body_mine=1
     cat >"$body"
   else
     body="$(mktemp)"
+    body_mine=1
     : >"$body"
   fi
 
@@ -179,7 +186,13 @@ append)
     printf '\n'
   } >"$entry"
 
-  cleanup() { rm -f "$body" "$tmp" "$entry"; }
+  # Only the files this call created. A --body-file the caller named stays on
+  # disk: one body is often logged more than once, and deleting the caller's file
+  # made the next call fail with "no such body file".
+  cleanup() {
+    if [ "$body_mine" -eq 1 ]; then rm -f "$body"; fi
+    rm -f "$tmp" "$entry"
+  }
   trap cleanup EXIT
 
   if [ "$to_stdout" -eq 1 ]; then
@@ -188,8 +201,15 @@ append)
   fi
 
   [ -n "$log_dir" ] || log_dir="memory/logs"
-  mkdir -p "$log_dir"
-  log="${log_dir}/$(date -u +%Y-%m-%d).md"
+  if [ -n "$log_file" ]; then
+    # --log wins: the caller resolved today's file, so the duplicate check below
+    # and the write land on exactly the file it inspected.
+    log="$log_file"
+    mkdir -p "$(dirname "$log")"
+  else
+    mkdir -p "$log_dir"
+    log="${log_dir}/$(date -u +%Y-%m-%d).md"
+  fi
   if [ -f "$log" ] &&
     awk -v s="### $skill" -v r="- run: $run_id" '
       $0 == s { inblock = 1; next }

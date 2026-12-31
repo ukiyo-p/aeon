@@ -207,7 +207,7 @@ Reviewed N, skipped K (drafts: x, bots: y [same-model z1], dup-SHA: z, bot-revie
 
 If every PR was skipped, do not notify - just log.
 
-Log to `memory/logs/${today}.md` under the shared `### pr-review` heading with a mode discriminator:
+Log through the one writer: write the block below to a scratch file and run `bash scripts/skill-log.sh append --skill pr-review --mode write --body-file <file>`. It adds the `### pr-review` heading and the `- time:` / `- run:` / `- mode:` / `- status:` envelope, and refuses a second entry for this run id; never edit `memory/logs/${today}.md` directly. Include a mode discriminator:
 ```
 ### pr-review
 - **Mode**: review (per-PR deep review)
@@ -258,7 +258,7 @@ No new secrets. GitHub access via `gh` CLI (`GH_TOKEN`) per CLAUDE.md.
 Writes:
 - `output/articles/pr-merge-${today}.md` - full digest with one row per open PR, sortable by bucket + age (every non-error run, including `QUIET`)
 - `memory/topics/pr-merge-state.json` - prior-run snapshot (per-PR bucket + first_seen date + last_head_sha, used to suppress re-notification on the same head SHA)
-- `memory/logs/${today}.md` - one log block per run
+- `memory/logs/${today}.md` - one log block per run, written by `scripts/skill-log.sh`
 - Notification via `./notify` - only when ≥1 new PR appeared in a non-FAST_TRACK bucket since the last run, or a SKILL_BLOCK / CORE_REVIEW PR is present and operator has not been notified about it on this head SHA yet, or it's the first (baseline) run (see step 8)
 
 ## Steps
@@ -459,7 +459,7 @@ Write the message to a scratch file (e.g. `.pending-notify-temp/pr-review-survey
 
 ### 10. Log (SURVEY branch)
 
-Append to `memory/logs/${today}.md` under the shared `### pr-review` heading with a mode discriminator:
+Log through the one writer, as above: write the block below to a scratch file and run `bash scripts/skill-log.sh append --skill pr-review --mode write --body-file <file>` (it supplies the shared `### pr-review` heading and the envelope; never edit `memory/logs/${today}.md` directly). Include a mode discriminator:
 
 ```markdown
 ### pr-review

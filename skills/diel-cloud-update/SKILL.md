@@ -61,7 +61,7 @@ gh api "repos/<SELF>" --jq '.parent.full_name // empty'            # -> UPSTREAM
 
 `UPSTREAM` = `REPO_OVERRIDE`, else the parent, else `aeonfun/diel-cloud` when the parent is empty.
 
-If `UPSTREAM` == `SELF`, this instance **is** canon - there is nothing upstream to pull. Write status `DIELCLOUD_UPDATE_IS_UPSTREAM` to `memory/logs/${today}.md`, send **no** notification, and stop.
+If `UPSTREAM` == `SELF`, this instance **is** canon - there is nothing upstream to pull. Log status `DIELCLOUD_UPDATE_IS_UPSTREAM` through the writer (see **S10**), send **no** notification, and stop.
 
 ```bash
 gh api "repos/<UPSTREAM>" --jq '.default_branch'                    # -> UP_DEFAULT
@@ -271,7 +271,7 @@ Capture the PR URL; write it into `last_pr` in the branch's `memory/topics/diel-
 
 Stay on the PR branch and do not commit from here on: the post-run commit pushes the branch and records the log and other run state on `main`, while the state file stays in the branch. Do not check out `main` or touch the state file again.
 
-Append to `memory/logs/${today}.md` under `### diel-cloud-update`: status, `UPSTREAM`, `${BASE7}..${HEAD7}`, applied/conflict counts, PR URL (or `report`/`manual-only`), and `pending_conflicts` count.
+Log through the one writer: write the record to a scratch file and run `bash scripts/skill-log.sh append --skill diel-cloud-update --mode write --body-file <file>` (it supplies the `### diel-cloud-update` heading and the `- time:` / `- run:` / `- mode:` / `- status:` envelope; never edit `memory/logs/${today}.md` directly). Record status, `UPSTREAM`, `${BASE7}..${HEAD7}`, applied/conflict counts, PR URL (or `report`/`manual-only`), and `pending_conflicts` count.
 
 **Notify only on signal** via `./notify` - match `soul/` voice if present. Send when there is a PR, a report with changes, or a manual-only situation; stay silent for `IN_SYNC` / `BASELINE_SET`-with-nothing. Keep it ≤4000 chars:
 

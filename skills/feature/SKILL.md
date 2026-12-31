@@ -254,7 +254,7 @@ When step A3 picked an issue, put `Closes #N` in the body, then run the issue ch
 
 ### A9. Update memory
 
-Log what was built (per repo) to `memory/logs/${today}.md` under the consolidated `### feature` heading (see **Log** below). Include the repo name in every log line so per-repo history stays distinct.
+Log what was built (per repo) through the writer, under the consolidated `### feature` heading (see **Log** below). Include the repo name in every log line so per-repo history stays distinct.
 
 ### A10. Notify - one per successfully built feature (gated)
 
@@ -410,7 +410,7 @@ PR: [url]
 
 ### B9. Log
 
-Append to `memory/logs/${today}.md` under the consolidated `### feature` heading (see **Log** below).
+Log through the writer (see **Log** below).
 
 ---
 
@@ -505,15 +505,15 @@ Then: `./notify -f /tmp/repo-revive-notify.md`.
 
 ### C7. Log
 
-Append to `memory/logs/${today}.md` under the consolidated `### feature` heading (see **Log** below).
+Log through the writer (see **Log** below).
 
 ---
 
 ## Log
 
-Append **one** consolidated block under a single `### feature` heading in `memory/logs/${today}.md` (the health loop parses this shape). Start with a discriminator line naming the branch that ran, then the branch-specific bullets. Preserve every status code so per-branch history stays greppable.
+Build **one** consolidated block under a single `### feature` heading (the health loop parses this shape). Start with a discriminator line naming the branch that ran, then the branch-specific bullets. Preserve every status code so per-branch history stays greppable.
 
-This is a real file write, not a print: use the Write/Edit tool on `memory/logs/${today}.md` (create the file if missing) **before** ending the run. Every branch must write it - including an all-skip run (`FEATURE_SKIP` lines plus `FEATURE_OK`). Quoting the block in your final response is not the append; the health loop only reads the file. In the final `## Summary`, report only what actually happened: never claim a log entry was appended unless the file contains it, and never call an open PR merged (say it is open or already covering the issue).
+This is a real record, not a print: write the block to a scratch file and append it through the one writer - `bash scripts/skill-log.sh append --skill feature --mode write --body-file <file>` - run from the Diel Cloud repository root **before** ending the run. The writer supplies the `### feature` heading and the `- time:` / `- run:` / `- mode:` / `- status:` envelope, and refuses a second entry for the same run id. Do not use Write/Edit or a shell redirection on `memory/logs/${today}.md`; that is how entries drifted out of the shape `verify` and the health loop read. Every branch must log it - including an all-skip run (`FEATURE_SKIP` lines plus `FEATURE_OK`). Quoting the block in your final response is not the append; the health loop only reads the file. In the final `## Summary`, report only what actually happened: never claim a log entry was appended unless the file contains it, and never call an open PR merged (say it is open or already covering the issue).
 
 **Watched branch:**
 ```markdown

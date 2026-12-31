@@ -48,7 +48,7 @@ This skill is four focused views of the same GitHub surface. The combined monito
 
 **Selector examples:** `""` → monitor/all · `anza-xyz/agave` → monitor/one-repo · `issues` → issues/all · `issues org:anthropics` → issues/org · `releases` → releases/watch-list · `releases anthropics/claude-code,openai/openai-python` → releases/custom · `prs` → PR tracker.
 
-**Logging convention (all views):** every view appends to `memory/logs/${today}.md` under the single heading `### github-monitor`, and its **first bullet is a discriminator** naming the view that ran: `- view: <monitor|issues|releases|prs> (var="${var}")`. Keep the view-specific bullets exactly as described in each section - the identifiers/URLs they write are what the next run dedups against.
+**Logging convention (all views):** every view logs through the one writer - write its bullets to a scratch file and run `bash scripts/skill-log.sh append --skill github-monitor --mode write --body-file <file>`, which supplies the single `### github-monitor` heading plus the `- time:` / `- run:` / `- mode:` / `- status:` envelope. Never append to or edit `memory/logs/${today}.md` directly. The view's **first bullet is a discriminator** naming the view that ran: `- view: <monitor|issues|releases|prs> (var="${var}")`. Keep the view-specific bullets exactly as described in each section - the identifiers/URLs they write are what the next run dedups against.
 
 ---
 
@@ -166,7 +166,7 @@ sources: owner/repo=ok another/repo=gh_error(404)
 
 ### 5. Log
 
-Append to `memory/logs/${today}.md` under the `### github-monitor` heading (first bullet `- view: monitor (var="${var}")`):
+Log through the writer (see **Logging convention** above), under the `### github-monitor` heading (first bullet `- view: monitor (var="${var}")`):
 
 - Tier counts: `ACT_NOW=N REVIEW=N INFO=N`
 - Each surfaced item's stable identifier and tier (plain lines like `owner/repo#12 ACT_NOW`), so tomorrow's run can dedup and detect escalations.
@@ -238,7 +238,7 @@ Read the last 2 days of `memory/logs/` and extract any GitHub issue URLs already
    ```
    If P3 has more than 5 entries, collapse the tail to `+X more low-priority`.
 
-8. **Log** to `memory/logs/${today}.md` under the `### github-monitor` heading (first bullet `- view: issues (var="${var}")`):
+8. **Log** through the writer (see **Logging convention** above), under the `### github-monitor` heading (first bullet `- view: issues (var="${var}")`):
    - Scope used
    - Counts: `P0=<n> P1=<n> P2=<n> P3=<n>`
    - URLs (one per line, so the next run can dedup against this log)
@@ -388,7 +388,7 @@ Distinct end states:
 
 ### 8. Log
 
-Append to `memory/logs/${today}.md` under the `### github-monitor` heading (first bullet `- view: releases (var="${var}")`):
+Log through the writer (see **Logging convention** above), under the `### github-monitor` heading (first bullet `- view: releases (var="${var}")`):
 ```
 - Tiers: 🔴 A · 🟡 B · 🔵 C · ⚪ D
 - Reported: <owner/repo@tag>, ...
@@ -552,7 +552,7 @@ ${end}
 
 #### 7. Log
 
-Append to `memory/logs/${today}.md` under the `### github-monitor` heading (first bullet `- view: prs (var="${var}")`):
+Log through the writer (see **Logging convention** above), under the `### github-monitor` heading (first bullet `- view: prs (var="${var}")`):
 
 ```markdown
 - Author: ${AUTHOR}

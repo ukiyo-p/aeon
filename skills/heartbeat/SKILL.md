@@ -216,7 +216,7 @@ If nothing needs attention, log "HEARTBEAT_OK" (plus the overall status page ver
 
 If something needs attention:
 1. Write a single concise notification (grouped by priority as above) to a file such as `/tmp/heartbeat.md` and send it with `./notify -f /tmp/heartbeat.md`
-2. Log the findings and actions taken to memory/logs/${today}.md (under the shared `### heartbeat` heading - see [Log](#log) - with a `mode: ambient` discriminator line)
+2. Log the findings and actions taken through the writer (under the shared `### heartbeat` heading - see [Log](#log) - with a `mode: ambient` discriminator line)
 3. Log one line with the status-page verdict, e.g. `STATUS_PAGE=DEGRADED - wrote docs/status.md`
 
 ---
@@ -301,15 +301,15 @@ Style rules:
         "text": "<plain-text version>"
       }
       ```
-    - Log the `id` field from the Resend response to `memory/logs/${today}.md` for traceability
+    - Log the `id` field from the Resend response into the run record for traceability
     - If the key **is** set and Resend returns an error, log the full error body and fail loudly (do not silently continue) - a real send failure is a signal, an absent optional key is not
-- Append to `memory/logs/${today}.md` under the shared `### heartbeat` heading (see [Log](#log)) with a `mode: brief` discriminator line: timestamp, the 3 focus items (one line each), headline count, and any skills flagged from cron-state. This becomes tomorrow's "since yesterday" input.
+- Append through the writer (see [Log](#log)) under the shared `### heartbeat` heading, with a `mode: brief` discriminator line: timestamp, the 3 focus items (one line each), headline count, and any skills flagged from cron-state. This becomes tomorrow's "since yesterday" input.
 
 ---
 
 ## Log
 
-Both branches append to `memory/logs/${today}.md` under a **single `### heartbeat` heading** (the health loop parses this shape). Begin the entry with a discriminator line naming the branch that ran:
+Both branches log through the one writer: write the entry to a scratch file and run `bash scripts/skill-log.sh append --skill heartbeat --mode write --body-file <file>`, which supplies the **single `### heartbeat` heading** (the shape the health loop parses) plus the `- time:` / `- run:` / `- mode:` / `- status:` envelope. Never append to or edit `memory/logs/${today}.md` directly - a hand-built entry is how a run ends up with no status token. Begin the entry with a discriminator line naming the branch that ran:
 - `mode: ambient` - the default fleet check. Log the status-page verdict, e.g. `STATUS_PAGE=OK`, or `HEARTBEAT_OK · STATUS_PAGE=OK` when nothing needed attention; on findings, log the findings and actions taken plus the `STATUS_PAGE=…` line.
 - `mode: brief` - the priority brief. Log the timestamp, the 3 focus items (one line each), the headline count, and any skills flagged from cron-state.
 

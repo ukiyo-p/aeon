@@ -90,7 +90,7 @@ Group non-HEALTHY skills by shared `api_host` OR shared `last_error` signature. 
 
 ### 4. Reconcile with memory/issues/
 
-**Precondition guard:** only perform issue filing/resolution if `memory/issues/INDEX.md` already exists. If it is missing, the operator has not opted into the issue-tracker contract yet - log `SKILL_HEALTH_ISSUE_TRACKER_MISSING` to `memory/logs/${today}.md`, skip this entire step (and the reconciliation side of step 5), and continue with classification + notification only. Do **not** auto-create `INDEX.md`.
+**Precondition guard:** only perform issue filing/resolution if `memory/issues/INDEX.md` already exists. If it is missing, the operator has not opted into the issue-tracker contract yet - log `SKILL_HEALTH_ISSUE_TRACKER_MISSING` through the writer (step 13), skip this entire step (and the reconciliation side of step 5), and continue with classification + notification only. Do **not** auto-create `INDEX.md`.
 
 For each CRITICAL or FLAPPING skill, check if an issue with `status: open` or `status: fix-pending` already has this skill in `affected_skills` AND a matching `root_cause` signature:
 
@@ -191,14 +191,14 @@ Rules for formatting:
 ### 7. Notify and log
 
 - If the gate in step 5 said notify → `./notify "<report body>"`. Update `last_notified_at` in last-report.json to now.
-- If gate said skip → do not call `./notify`. Log to memory/logs/${today}.md:
+- If gate said skip → do not call `./notify`. Log through the writer (step 13):
   ```
   ### skill-health
   - view: health
   - SKILL_HEALTH_NOOP - state unchanged since <prev_run_at>, hash=<short>
   ```
 
-On notify, log to memory/logs/${today}.md:
+On notify, log through the writer (step 13):
 ```
 ### skill-health
 - view: health
@@ -244,7 +244,7 @@ With WINDOW_HOURS written in literally. A shell `>` redirect into a file is refu
 ```
 
 If the script fails (auth, rate limit, network error) or the JSON is empty:
-- Log `SKILL_ANALYTICS_NO_DATA - skill-runs returned empty (gh api / network error?)` to `memory/logs/${today}.md` (under the `### skill-health` heading, see step 13) and stop with **no notification**. A silent fleet view is correct on data-fetch failure - fall back rather than guess.
+- Log `SKILL_ANALYTICS_NO_DATA - skill-runs returned empty (gh api / network error?)` through the writer (under the `### skill-health` heading, see step 13) and stop with **no notification**. A silent fleet view is correct on data-fetch failure - fall back rather than guess.
 
 The script's JSON shape (see `scripts/skill-runs`):
 ```json
@@ -494,9 +494,9 @@ Full: output/articles/skill-analytics-${today}.md
 
 Keep the message body tight for signal. Drop the "Top by runs" line first if it runs long; flags are higher signal. (`./notify` auto-chunks, so length is about signal, not transport.)
 
-### 13. Log to `memory/logs/${today}.md`
+### 13. Log through the one writer
 
-Log under the shared `### skill-health` heading (the health loop parses this shape), with a `view: analytics` discriminator:
+Write the bullets below to a scratch file and run `bash scripts/skill-log.sh append --skill skill-health --mode write --body-file <file>` - it supplies the `### skill-health` heading and the `- time:` / `- run:` / `- mode:` / `- status:` envelope, and never edit `memory/logs/${today}.md` directly. Log under that heading (the health loop parses this shape), with a `view: analytics` discriminator:
 
 ```
 ### skill-health

@@ -2407,7 +2407,10 @@ jobs:
         run: |
           # read-only skills (mode: read-only) get no Write/Edit/git/gh, so they can't
           # mutate the repo. Three jobs here: (1) record the run-log entry on their
-          # behalf (they couldn't), (2) reuse the output "Capture skill output"
+          # behalf (they couldn't) - through scripts/skill-log.sh, the one writer
+          # #90 names, so a read-only entry carries the same envelope (- time:,
+          # - run:, - mode:, - status:) a write-mode entry does instead of a bare
+          # heading, (2) reuse the output "Capture skill output"
           # already staged so that entry carries the skill's real structured output
           # under the "### <skill>" heading CLAUDE.md's Log contract (and every
           # read-only skill's own SKILL.md) expects - a content-free/wrong-level
@@ -2421,11 +2424,11 @@ jobs:
           SKILL="${{ steps.skill.outputs.name }}"
           RUN_OUTCOME="${{ steps.run.outcome }}"
           TODAY=$(date -u +%Y-%m-%d)
-          mkdir -p memory/logs
           LOG="memory/logs/${TODAY}.md"
           CAPTURED="output/.chains/${SKILL}.md"
           RESULT=/tmp/skill-result.txt
           HEADING="^### ${SKILL}[[:space:]]*$"
+          GUARD_BODY=$(mktemp)
           # Never double-log: a stray self-written "### <skill>" entry from this
           # run (more such headings now than in the checked-out file) is kept as is.
           BEFORE=$(git show "HEAD:${LOG}" 2>/dev/null | grep -cE "$HEADING" || true)
@@ -2435,13 +2438,25 @@ jobs:
           elif [ "$RUN_OUTCOME" = "success" ] && [ -s "$CAPTURED" ] && [ "$(cat "$CAPTURED")" != "_No output captured._" ]; then
             # CAPTURED is the notify payload when the skill notified, so the final
             # output (where read-only skills put their log record) is appended too
-            # when it differs. Inner "### <skill>" lines are dropped: one heading.
-            { printf '\n### %s\n' "$SKILL"
-              { cat "$CAPTURED"; if [ -s "$RESULT" ] && ! cmp -s "$RESULT" "$CAPTURED"; then printf '\n'; cat "$RESULT"; fi; } | grep -vE "$HEADING" || true
-              printf '\n'; } >> "$LOG"
+            # when it differs. Only the body goes to the writer: it drops an inner
+            # "### <skill>" line itself, so one entry keeps one heading.
+            { cat "$CAPTURED"; if [ -s "$RESULT" ] && ! cmp -s "$RESULT" "$CAPTURED"; then printf '\n'; cat "$RESULT"; fi; } > "$GUARD_BODY"
+            bash scripts/skill-log.sh append --skill "$SKILL" --mode read-only --log "$LOG" --body-file "$GUARD_BODY" \
+              || echo "::warning::read-only guard: skill-log.sh appended no entry for $SKILL"
           else
-            printf '\n### %s\nRun outcome=%s at %s UTC - no output captured; nothing to log.\n' "$SKILL" "$RUN_OUTCOME" "$(date -u +%FT%TZ)" >> "$LOG"
+            # A failed or output-less run gets the same envelope, with an explicit
+            # status token: leaving it to the writer's token scan would record
+            # RUN_UNSET for a run whose outcome this step already knows.
+            printf 'Run outcome=%s at %s UTC - no output captured; nothing to log.\n' "$RUN_OUTCOME" "$(date -u +%FT%TZ)" > "$GUARD_BODY"
+            case "$RUN_OUTCOME" in
+              cancelled) GUARD_STATUS=RUN_CANCELLED ;;
+              failure) GUARD_STATUS=RUN_FAILURE ;;
+              *) GUARD_STATUS=RUN_NO_OUTPUT ;;
+            esac
+            bash scripts/skill-log.sh append --skill "$SKILL" --mode read-only --status "$GUARD_STATUS" --log "$LOG" --body-file "$GUARD_BODY" \
+              || echo "::warning::read-only guard: skill-log.sh appended no entry for $SKILL ($RUN_OUTCOME)"
           fi
+          rm -f "$GUARD_BODY"
           # Only paths that exist: one missing pathspec makes git checkout/clean
           # refuse the whole list (./aeon is the old launcher shim, ./diel-cloud the new one).
           CODE_PATHS=$(for p in skills .github apps/mcp-server apps/webhook apps/dashboard/app apps/dashboard/lib apps/dashboard/components scripts docs catalog bin *.md *.json *.yml diel-cloud aeon; do [ -e "$p" ] && printf '%s ' "$p"; done)
