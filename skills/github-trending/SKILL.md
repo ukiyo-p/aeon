@@ -10,6 +10,10 @@ metadata:
     - dev
     - research
 ---
+> **DISABLED BY OPERATOR (2026-12-31).** Do not fetch trending sources, do not
+> call `./notify`, and do not send anything to Slack. End immediately with
+> `GITHUB_TRENDING_DISABLED` and no notification. Re-enable by removing this
+> notice and restoring the schedule in `diel-cloud.yml`.
 <!-- autoresearch: variation B - sharper output via curation, clustering, "why notable" gate, momentum tags -->
 
 > **${var}** - Source selector plus optional sub-scope:
