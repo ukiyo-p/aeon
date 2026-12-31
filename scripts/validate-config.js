@@ -62,6 +62,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const NAMES_SH = path.join(ROOT, 'scripts', 'lib', 'names.sh');
@@ -802,101 +803,65 @@ function checkSkillKeys(lines) {
 //       key-file: skills/remotion/project/package-lock.json
 //       restore-keys: "true"
 //
-// readSkillHooks is the Node twin of fm_records in scripts/skill-hooks.sh, kept
-// in step deliberately: the runner honors a hook exactly when the gate accepts
-// it, so a declaration cannot pass CI and then no-op on the runner (or the
-// reverse). Both are scoped readers rather than a YAML dependency, which is the
-// cost ADR-0001 D2 records as accepted, and the reason #133 exists.
+// readSkillHooks is the Node half of the shared frontmatter reader: it shells out
+// to scripts/skill_frontmatter.py, the one parser #133 replaced the awk/JS pair
+// with. The runner honors a hook exactly when the gate accepts it because both now
+// ask the same question of the same code, so the agreement stops being a property
+// someone has to maintain by hand.
+//
+// The returned shape is unchanged - {pre, post, cache, errors} - because
+// analyzeSkillHooks below, scripts/validate-config.test.js and the runtime's own
+// cross-check all read it. HOOK_SCRIPT_RE and CACHE_ATTR_KEYS stay exported: they
+// are the contract the Python reader reproduces, pinned in test_skill_frontmatter.
 const HOOK_SCRIPT_RE = /^scripts\/[a-zA-Z0-9_./-]+\.sh$/;
 const CACHE_ATTR_KEYS = ['paths', 'salt', 'key-file', 'restore-keys'];
+const FRONTMATTER_READER = path.join(ROOT, 'scripts', 'skill_frontmatter.py');
+
+function readerProblem(err) {
+  const detail = String((err && (err.stderr || err.message)) || 'unknown error').trim();
+  return (
+    'the shared frontmatter reader could not run, so no hook declaration can be ' +
+    'validated (python3 and pyyaml==6.0.2 are required): ' +
+    detail.split('\n').slice(-1)[0]
+  );
+}
+
+function runReader(args, input) {
+  const out = execFileSync('python3', [FRONTMATTER_READER].concat(args), {
+    encoding: 'utf8',
+    cwd: ROOT,
+    input,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  return JSON.parse(out);
+}
+
+function fromReader(record) {
+  return {
+    pre: record.pre,
+    post: record.post,
+    cache: {
+      paths: record.cache.paths,
+      salt: record.cache.salt,
+      keyFile: record.cache['key-file'],
+      restoreKeys: record.cache['restore-keys'],
+    },
+    errors: record.errors,
+  };
+}
+
+// One process for the whole tree: the gate walks every skill, and a spawn per skill
+// would cost more than all the other invariants together.
+function readSkillHooksBatch(files) {
+  try {
+    return { records: runReader(['--json'].concat(files)).map(fromReader) };
+  } catch (err) {
+    return { problem: readerProblem(err) };
+  }
+}
 
 function readSkillHooks(content) {
-  const hooks = {
-    pre: [],
-    post: [],
-    cache: { paths: [], salt: '', keyFile: '', restoreKeys: '' },
-    errors: [],
-  };
-  const clean = (s) => s.replace(/[ \t]#.*$/, '').trim().replace(/^["']|["']$/g, '').trim();
-  const flowItems = (rest) => rest.replace(/^\[/, '').replace(/\].*$/, '').split(',').map(clean).filter(Boolean);
-  let open = false;
-  let inmeta = false;
-  let cur = '';
-  let curind = -1;
-  let cfield = '';
-
-  const beginKey = (txt, ind) => {
-    const key = txt.replace(/:.*/, '');
-    const rest = txt.replace(/^[^:]*:[ \t]*/, '');
-    cur = key;
-    curind = ind;
-    cfield = '';
-    if (key === 'cache') {
-      if (rest !== '') hooks.errors.push('cache: must be a map of attributes, not an inline value');
-      return;
-    }
-    if (rest === '') return; // a bare key: the block list follows
-    if (!rest.startsWith('[')) {
-      hooks.errors.push(key + ': must be a list of script paths (inline [a, b] or block - a)');
-      cur = '';
-      return;
-    }
-    flowItems(rest).forEach((v) => hooks[key].push(v));
-    cur = '';
-  };
-
-  for (const raw of String(content).split('\n')) {
-    const line = raw.replace(/\r$/, '');
-    if (!line.trim() || /^[ \t]*#/.test(line)) continue;
-    if (/^---[ \t]*$/.test(line)) {
-      if (!open) { open = true; continue; }
-      break; // the frontmatter block is over; the body is prose
-    }
-    if (!open) continue;
-    const ind = (line.match(/^[ \t]*/) || [''])[0].length;
-    const txt = line.slice(ind);
-
-    if (ind === 0) {
-      inmeta = false; cur = ''; cfield = ''; curind = -1;
-      if (/^metadata:[ \t]*$/.test(txt)) { inmeta = true; continue; }
-      if (/^(pre|post|cache):/.test(txt)) beginKey(txt, 0); // legacy top-level form
-      continue;
-    }
-    // A sibling key at or above the open block's indent closes it, so `cache:`
-    // cannot swallow the metadata keys written after it.
-    if (cur !== '' && ind <= curind && !txt.startsWith('-')) {
-      if (/^(pre|post|cache):/.test(txt)) { beginKey(txt, ind); continue; }
-      cur = ''; cfield = ''; continue;
-    }
-    if (inmeta && cur === '' && /^(pre|post|cache):/.test(txt)) { beginKey(txt, ind); continue; }
-    if (cur === '') continue;
-
-    if (/^-([ \t]|$)/.test(txt)) {
-      const v = clean(txt.slice(1));
-      if (!v) continue;
-      if (cur === 'cache') { if (cfield === 'paths') hooks.cache.paths.push(v); }
-      else hooks[cur].push(v);
-      continue;
-    }
-    if (cur === 'cache' && /^[A-Za-z][A-Za-z0-9_-]*:/.test(txt)) {
-      const key = txt.replace(/:.*/, '');
-      const rest = txt.replace(/^[^:]*:[ \t]*/, '');
-      cfield = key;
-      if (key === 'paths' && rest === '') continue;
-      if (rest.startsWith('[')) {
-        flowItems(rest).forEach((v) => hooks.cache.paths.push(v));
-        cfield = '';
-        continue;
-      }
-      const v = clean(rest);
-      if (key === 'paths') { if (v) hooks.cache.paths.push(v); }
-      else if (key === 'salt') hooks.cache.salt = v;
-      else if (key === 'key-file') hooks.cache.keyFile = v;
-      else if (key === 'restore-keys') hooks.cache.restoreKeys = v;
-      else hooks.errors.push('unknown metadata.cache key: ' + key + ' (allowed: ' + CACHE_ATTR_KEYS.join(', ') + ')');
-    }
-  }
-  return hooks;
+  return fromReader(runReader(['--json', '-'], content)[0]);
 }
 
 // skills.lock is the provenance record bin/install-skill-pack writes: a skill
@@ -924,6 +889,8 @@ function hookPathProblem(p) {
 }
 
 // Pure over the filesystem, so the unit test can point it at a fixture tree.
+// The frontmatter itself is parsed by scripts/skill_frontmatter.py - the same code
+// the runtime runs - in one batch call for the whole tree.
 function analyzeSkillHooks(skillsDir = SKILLS_DIR, root = ROOT, lockNames = skillLockNames()) {
   let entries;
   try { entries = fs.readdirSync(skillsDir, { withFileTypes: true }); } catch { return null; }
@@ -931,25 +898,38 @@ function analyzeSkillHooks(skillsDir = SKILLS_DIR, root = ROOT, lockNames = skil
   let declared = 0;
   let checked = 0;
 
+  const found = [];
   for (const ent of entries) {
     if (!ent.isDirectory()) continue;
-    let content;
-    try { content = fs.readFileSync(path.join(skillsDir, ent.name, 'SKILL.md'), 'utf8'); } catch { continue; }
-    const hooks = readSkillHooks(content);
+    const file = path.join(skillsDir, ent.name, 'SKILL.md');
+    let stat;
+    try { stat = fs.statSync(file); } catch { continue; }
+    if (stat.isFile()) found.push({ name: ent.name, file });
+  }
+  if (!found.length) return { problems, declared, checked };
+
+  const batch = readSkillHooksBatch(found.map((f) => f.file));
+  if (batch.problem) {
+    problems.push('FAIL: ' + batch.problem);
+    return { problems, declared, checked };
+  }
+
+  found.forEach((entry, index) => {
+    const hooks = batch.records[index];
     const c = hooks.cache;
     const hasHooks = hooks.pre.length > 0 || hooks.post.length > 0 || hooks.errors.length > 0
       || c.paths.length > 0 || c.salt !== '' || c.keyFile !== '' || c.restoreKeys !== '';
-    if (!hasHooks) continue;
+    if (!hasHooks) return;
     declared++;
-    const at = ent.name + ' (skills/' + ent.name + '/SKILL.md)';
+    const at = entry.name + ' (skills/' + entry.name + '/SKILL.md)';
 
     if (lockNames === 'unreadable') {
       problems.push('FAIL: skills.lock is not valid JSON, so a pack-declared hook cannot be told from a repo-owned one (' + at + ')');
-      continue;
+      return;
     }
-    if (lockNames && lockNames.has(ent.name)) {
+    if (lockNames && lockNames.has(entry.name)) {
       problems.push('FAIL: ' + at + ' is imported from a skill pack but declares metadata hooks; hooks are honored for repo-owned skills only (ADR-0001 D6)');
-      continue;
+      return;
     }
     hooks.errors.forEach((e) => problems.push('FAIL: ' + at + ' metadata: ' + e));
     for (const list of [hooks.pre, hooks.post]) {
@@ -972,7 +952,7 @@ function analyzeSkillHooks(skillsDir = SKILLS_DIR, root = ROOT, lockNames = skil
     if (c.paths.length === 0 && (c.salt !== '' || c.keyFile !== '' || c.restoreKeys !== '')) {
       problems.push('FAIL: ' + at + ' declares cache attributes but no cache paths, so the generic cache step would resolve an empty path and cache nothing');
     }
-  }
+  });
   return { problems, declared, checked };
 }
 
@@ -1014,4 +994,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { resolveConfigPath, resolveWorkflowPath, configNames, loadAliases, skillExists, analyzeCheckout, parseSteps, collectReactiveRefs, validateWhen, validateChainWhen, validateSchedule, dowToNumbers, collectSchedules, collectSkillEntries, analyzeSkillKeys, suggestSkillKey, readSkillHooks, analyzeSkillHooks, skillLockNames, hookPathProblem, HOOK_SCRIPT_RE, CACHE_ATTR_KEYS };
+module.exports = { resolveConfigPath, resolveWorkflowPath, configNames, loadAliases, skillExists, analyzeCheckout, parseSteps, collectReactiveRefs, validateWhen, validateChainWhen, validateSchedule, dowToNumbers, collectSchedules, collectSkillEntries, analyzeSkillKeys, suggestSkillKey, readSkillHooks, readSkillHooksBatch, analyzeSkillHooks, skillLockNames, hookPathProblem, HOOK_SCRIPT_RE, CACHE_ATTR_KEYS };

@@ -397,6 +397,24 @@ jobs:
         with:
           node-version: '24'
 
+      # scripts/skill_frontmatter.py (#133, ADR-0001 D2) is the one frontmatter parser
+      # both scripts/skill-hooks.sh and scripts/validate-config.js shell out to, and it
+      # needs PyYAML. Same guarded bootstrap as setup-commands.yml:56-59: the GitHub
+      # runner image already ships it, so this is a no-op there, and the pin only bites
+      # on a self-hosted runner that does not. Fail loudly if it is still missing.
+      - name: Ensure PyYAML (frontmatter reader)
+        if: steps.work.outputs.mode != ''
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          try:
+              import yaml
+          except ImportError:
+              os.system(sys.executable + " -m pip install --quiet pyyaml==6.0.2")
+              import yaml
+          print("pyyaml", yaml.__version__)
+          PY
+
       # ──────────────────────────────────────────────────────────────────────
       # Harness swap: resolve the harness HERE, not in "Run"
       #

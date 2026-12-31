@@ -65,106 +65,39 @@ usage() {
   exit 2
 }
 
-# --- the scoped frontmatter reader (ADR-0001 D2's accepted cost) -------------
+# --- the shared frontmatter reader (ADR-0001 D2, retired the scoped one in #133) --
 # fm_records <skill-md>
-#   Reads the three hook keys and their children, and nothing else, so the repo
-#   gains no YAML dependency in either language. Covers the surface the existing
-#   readers already cover - scripts/skill_mode.sh `_fm` (scalars) and
-#   scripts/skill_requires.sh (inline and block lists, top-level or nested under
-#   `metadata:`) - plus the one shape neither has: a map under `cache:` whose
-#   `paths` is a scalar OR a block list. CRLF, a `#` comment after a value, and
-#   surrounding quotes are stripped the same way `_fm` strips them.
+#   Delegates to scripts/skill_frontmatter.py, the one parser the runtime and
+#   scripts/validate-config.js now share. Keeping the TAB record contract here means
+#   every consumer below - declared, cmd_cache, cmd_check - is unchanged by the swap.
 #
 #   Emits TAB records for the consumers below to interpret and validate:
 #     pre<TAB><path> | post<TAB><path> | cache<TAB><key><TAB><value>
 #     cachepath<TAB><value> | bad<TAB><message>
+#
+#   A reader that could not run is reported as a `bad` record rather than as an
+#   empty declaration: "no hooks" and "could not tell" must not look the same, or a
+#   skill goes green having installed nothing (ADR-0001 D4).
+FM_READER="$ROOT/scripts/skill_frontmatter.py"
+
 fm_records() {
-  local f="$1"
+  local f="$1" out rc err
   [ -f "$f" ] || return 0
-  awk '
-    function clean(s) {
-      sub(/[ \t]#.*$/, "", s)
-      gsub(/^[ \t]+|[ \t]+$/, "", s)
-      gsub(/^["'\'']|["'\'']$/, "", s)
-      return s
-    }
-    # beginkey opens a hook block. An inline flow list is consumed here, so the
-    # block-list path below only ever sees `- item` lines.
-    function beginkey(t, i,   key, rest, s, n, parts, j, v) {
-      key = t; sub(/:.*/, "", key)
-      rest = t; sub(/^[^:]*:[ \t]*/, "", rest)
-      cur = key; curind = i; cfield = ""
-      if (key == "cache") {
-        if (rest != "") print "bad\tcache: must be a map of attributes, not an inline value"
-        return
-      }
-      if (rest == "") return                    # a bare key: the block list follows
-      if (rest !~ /^\[/) {
-        print "bad\t" key ": must be a list of script paths (inline [a, b] or block - a)"
-        cur = ""
-        return
-      }
-      s = rest; sub(/^\[[ \t]*/, "", s); sub(/[ \t]*\].*$/, "", s)
-      n = split(s, parts, ",")
-      for (j = 1; j <= n; j++) { v = clean(parts[j]); if (v != "") print key "\t" v }
-      cur = ""
-    }
-    {
-      line = $0
-      sub(/\r$/, "", line)
-      if (line ~ /^[ \t]*$/) next
-      if (line ~ /^[ \t]*#/) next
-
-      if (line ~ /^---[ \t]*$/) { if (!open) { open = 1; next } exit }
-      if (!open) next
-
-      match(line, /^[ \t]*/); ind = RLENGTH
-      txt = substr(line, ind + 1)
-
-      # A column-0 key ends the metadata block; it may itself be a legacy
-      # top-level hook key, which the older skills still use for mode:/requires:.
-      if (ind == 0) {
-        inmeta = 0; cur = ""; cfield = ""; curind = -1
-        if (txt ~ /^metadata:[ \t]*$/) { inmeta = 1; next }
-        if (txt ~ /^(pre|post|cache):/) beginkey(txt, 0)
-        next
-      }
-
-      # A sibling key at or above the open block indent closes it, so a `cache:`
-      # under `metadata:` cannot swallow the keys that follow it.
-      if (cur != "" && ind <= curind && txt !~ /^-/) {
-        if (txt ~ /^(pre|post|cache):/) { beginkey(txt, ind); next }
-        cur = ""; cfield = ""; next
-      }
-
-      if (inmeta && cur == "" && txt ~ /^(pre|post|cache):/) { beginkey(txt, ind); next }
-      if (cur == "") next
-
-      if (txt ~ /^-([ \t]|$)/) {
-        v = clean(substr(txt, 2))
-        if (v == "") next
-        if (cur == "cache") { if (cfield == "paths") print "cachepath\t" v }
-        else print cur "\t" v
-        next
-      }
-
-      if (cur == "cache" && txt ~ /^[A-Za-z][A-Za-z0-9_-]*:/) {
-        key = txt; sub(/:.*/, "", key)
-        rest = txt; sub(/^[^:]*:[ \t]*/, "", rest)
-        cfield = key; cind = ind
-        if (key == "paths" && rest == "") next
-        if (rest ~ /^\[/) {
-          s = rest; sub(/^\[[ \t]*/, "", s); sub(/[ \t]*\].*$/, "", s)
-          n = split(s, parts, ",")
-          for (i = 1; i <= n; i++) { v = clean(parts[i]); if (v != "") print "cachepath\t" v }
-          cfield = ""
-          next
-        }
-        print "cache\t" key "\t" clean(rest)
-        next
-      }
-    }
-  ' "$f"
+  if [ ! -f "$FM_READER" ]; then
+    printf 'bad\tthe shared frontmatter reader is missing from the checkout: %s\n' "$FM_READER"
+    return 0
+  fi
+  err="$(mktemp)" || { printf 'bad\tcannot stage the reader stderr\n'; return 0; }
+  out="$(python3 "$FM_READER" --records "$f" 2>"$err")"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    printf 'bad\tthe shared frontmatter reader failed (exit %s): %s\n' "$rc" "$(tr '\n' ' ' <"$err")"
+  elif [ -s "$err" ]; then
+    printf 'bad\tthe shared frontmatter reader warned: %s\n' "$(tr '\n' ' ' <"$err")"
+  fi
+  rm -f "$err"
+  [ -n "$out" ] && printf '%s\n' "$out"
+  return 0
 }
 
 # --- validation --------------------------------------------------------------
@@ -233,9 +166,25 @@ pack_imported() {
 # collect <skill-dir> -> the record stream, or nothing when the skill has no
 # SKILL.md. Callers decide whether an empty stream means "no hooks" (fine) or
 # "no skill" (also fine: the generic step runs for every skill).
+#
+# Memoised for the life of the process: one subcommand reads the same file through
+# has_declarations, declared and cmd_cache, and a second parser call could disagree
+# with the first if the file changed mid-step. One read per run is also what
+# ADR-0001 D2 asks for now that the read costs a process.
+FM_CACHE=""
 collect() {
-  local dir="$1"
-  fm_records "$ROOT/skills/$dir/SKILL.md"
+  local dir="$1" file stamp
+  file="$ROOT/skills/$dir/SKILL.md"
+  [ -f "$file" ] || return 0
+  if [ -z "$FM_CACHE" ]; then
+    FM_CACHE="$(mktemp -d)" || { fm_records "$file"; return 0; }
+    trap 'rm -rf "$FM_CACHE"' EXIT
+  fi
+  stamp="$FM_CACHE/${dir//[^A-Za-z0-9._-]/_}"
+  if [ ! -f "$stamp" ]; then
+    fm_records "$file" >"$stamp"
+  fi
+  cat "$stamp"
 }
 
 # has_declarations <skill-dir> -> 0 when the skill declares any hook surface at

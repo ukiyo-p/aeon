@@ -76,6 +76,7 @@
 2 | skill-health harness routing tests | bash scripts/tests/test_skill_health_routing.sh
 2 | memory-flush prep tests | python3 scripts/tests/test_memory_prep.py
 7 | validate-config unit tests | node --test scripts/validate-config.test.js
+7 | skill frontmatter reader unit tests | python3 scripts/tests/test_skill_frontmatter.py
 9 | validate-config diel-cloud.yml structural check | node scripts/validate-config.js
 8 | cron-due scheduler decision tests | bash scripts/tests/test_cron_due.sh
 6 | scheduler diel-cloud.yml parser tests | bash scripts/tests/test_parse_diel_cloud_config.sh
