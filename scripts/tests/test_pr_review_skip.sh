@@ -127,6 +127,14 @@ out=$(TEST_PR_JSON="$TEST_PR_JSON" PATH="$TMP/bin:$PATH" AEON_MODEL="$REVIEWER" 
   fail "live decide-pr same model: out='$out' rc=$rc"
 pass 'live decide-pr skips a PR this model already produced'
 
+TEST_PR_JSON=$(jq -cn --arg sha "$SHA" --arg body $'text\n\n<!-- aeon-model:'"$REVIEWER"' -->\n' \
+  '{draft:false,user:{login:"ukiyo-runner-bot[bot]"},head:{sha:$sha},labels:[],body:$body}')
+out=$(TEST_PR_JSON="$TEST_PR_JSON" PATH="$TMP/bin:$PATH" AEON_MODEL="$REVIEWER" \
+  bash "$SKIP" decide-pr "$TARGET") && rc=0 || rc=$?
+[ "$out" = 'skip:bot-same-model' ] && [ "$rc" -eq 1 ] ||
+  fail "old body marker: out='$out' rc=$rc"
+pass 'an old body marker still names the authoring model'
+
 set +e
 out=$(TEST_PR_FAIL=1 PATH="$TMP/bin:$PATH" AEON_MODEL="$REVIEWER" \
   bash "$SKIP" decide-pr "$TARGET" 2>/dev/null)

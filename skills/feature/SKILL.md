@@ -41,7 +41,7 @@ bounded repair pass authorized by a verified review decision. Fetch that exact P
 and fail closed unless it is still open and its current head SHA exactly matches
 the supplied SHA. Read the injected `pr-review` chain context, and require at least
 one `[CRITICAL]` or `[ISSUE]` finding in the review recorded at that SHA. A
-`needs-discussion` label stops this pass: a human has to talk first. Checkout the PR's existing head branch; do not create a new branch
+`need:discussion` label stops this pass: a human has to talk first. Checkout the PR's existing head branch; do not create a new branch
 or PR. Address only those actionable findings, run the repository's relevant tests,
 commit and push to the existing PR branch, then record the new head with
 `./scripts/handover.sh record <owner/repo#N> feature <new-head-sha> "$AEON_MODEL"`. If the target, SHA, review state, branch

@@ -78,6 +78,9 @@ expect 'needs-discussion stops pr-rework' skip:discussion 1 pr-rework 'needs-dis
 expect 'needs-discussion stops auto-merge' skip:needs-discussion 1 auto-merge "$SEEN,needs-discussion" approved
 expect 'needs-rework-x is not needs-rework' skip:no-current-decision 1 pr-rework 'needs-rework-x'
 
+expect 'need:rework asks pr-rework' rework:labeled 0 pr-rework 'need:rework'
+expect 'need:discussion stops auto-merge' skip:needs-discussion 1 auto-merge "$SEEN,need:discussion" approved
+
 # --- rows 4 and 5 -------------------------------------------------------------
 expect 'a draft is not reviewed' skip:draft 1 pr-review '' none 0 macmiranda true
 expect 'a draft is not merged' skip:draft 1 auto-merge "$SEEN" approved 0 macmiranda true
@@ -155,10 +158,10 @@ gh_run record "$TARGET" pr-review "$NEXT" >/dev/null
 [ "$(now)" = "bug,feature:commit:aaaaaaaaaaaa,$OLD" ] || fail "record without a model: $(now)"
 pass 'an unknown model leaves no stale model label'
 
-printf '%s\n' needs-rework needs-discussion > "$TMP/labels"
+printf '%s\n' need:rework Needs-Rework need:discussion > "$TMP/labels"
 gh_run answered "$TARGET"
-[ "$(now)" = needs-discussion ] || fail "answered: $(now)"
-pass 'answered clears only needs-rework'
+[ "$(now)" = need:discussion ] || fail "answered: $(now)"
+pass 'answered clears only the rework labels'
 
 review() { # login association state submitted [sha]
   jq -cn --arg l "$1" --arg a "$2" --arg s "$3" --arg t "$4" --arg c "${5:-$SHA}" \
@@ -184,5 +187,25 @@ state_is 'a comment does not lift a block' changes-requested \
 state_is 'a push invalidates an approval' none "$(review a MEMBER APPROVED 1 "$NEXT")"
 [ "$(REVIEWS='[]' gh_run state "$TARGET" "$SHA" | tail -1)" = 2 ] || fail 'unresolved threads across pages'
 pass 'unresolved threads are counted across pages'
+
+# --- interim: old receipts and markers ----------------------------------------
+receipt() { # login verdict [sha]
+  review "$1" NONE COMMENTED 1 | jq -c --arg b "**Verdict**: $2
+<!-- aeon-review:{\"schema\":1,\"target\":\"$TARGET\",\"sha\":\"${3:-$SHA}\",\"verdict\":\"$2\"} -->" '.body=$b'
+}
+state_is 'an old approve-ready receipt counts' approved "$(receipt "$BOT" approve-ready)"
+state_is 'an old blocked receipt blocks' changes-requested "$(receipt "$BOT" blocked)"
+state_is 'a stranger receipt is ignored' none "$(receipt mallory approve-ready)"
+state_is 'a receipt for another head is ignored' none "$(receipt "$BOT" approve-ready "$NEXT")"
+
+own() { review "$BOT" NONE COMMENTED 1 | jq -c --arg b "**Verdict**: $1" '.body=$b'; }
+own_is() { # label want author verdict
+  out=$(REVIEWS="[$(own "$4")]" gh_run state "$TARGET" "$SHA" "$3")
+  [ "${out%%$'\n'*}" = "$2" ] || fail "$1: $out"
+  pass "$1"
+}
+own_is 'a clean review on its own PR counts' approved "$BOT" approve-ready
+own_is 'a discussion review on its own PR does not' none "$BOT" discussion-needed
+own_is 'a clean comment on another PR does not' none macmiranda approve-ready
 
 echo 'handover tests passed'

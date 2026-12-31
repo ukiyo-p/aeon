@@ -63,13 +63,13 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
 
 - `isDraft: true`
 - title matches `^(WIP|\[WIP\]|Draft:)` (case-insensitive)
-- has label `no-review`, `do-not-merge`, `wip`, or `blocked`
+- has label `skip:review` or `skip:merge` (old names: `no-review`, `do-not-merge`, `wip`, `blocked`)
 - model and head eligibility. Ask the helper; it reads the PR's head, author, draft state and labels from GitHub and applies the shared handover table (do not re-implement these rules):
   ```bash
   ./scripts/pr-review-skip.sh decide-pr owner/repo#NUMBER
   ```
   stdout is `review:<reason>` or `skip:<reason>`. Exit `0` → review; exit `1` → skip with that reason; exit `2` → skip as `review-check-unavailable` and let the next run decide.
-  The table is in [docs/handover-labels.md](../../docs/handover-labels.md). A draft or external-bot PR is skipped. A bot PR is skipped as `skip:bot-same-model` when its `feature:model` or `pr-rework:model` label names this run's `$AEON_MODEL`; with neither label it is reviewable (`review:bot-unknown-model`), and an empty `$AEON_MODEL` cannot match. A human PR is `review:human`. Requested changes, unresolved threads, `needs-rework` and `needs-discussion` do not stop a review of a new head; when the operator named this PR, pass `explicit=true` (`decide-pr owner/repo#N "" true`) to re-review a blocked one.
+  The table is in [docs/handover-labels.md](../../docs/handover-labels.md). A draft or external-bot PR is skipped. A bot PR is skipped as `skip:bot-same-model` when its `feature:model` or `pr-rework:model` label names this run's `$AEON_MODEL`; with neither label it is reviewable (`review:bot-unknown-model`), and an empty `$AEON_MODEL` cannot match. A human PR is `review:human`. Requested changes, unresolved threads, `need:rework` and `need:discussion` do not stop a review of a new head; when the operator named this PR, pass `explicit=true` (`decide-pr owner/repo#N "" true`) to re-review a blocked one.
   A head with `pr-review:commit:<first-12-of-headRefOid>` stops the run (`skip:duplicate-sha`). A new head SHA (new commits, rebase, or force-push) is reviewable again. Comment-only `updatedAt` changes do not reopen review.
   `skip:duplicate-sha` still runs the thread cleanup in step 7. The current head is already reviewed, and an earlier inline finding may have been fixed since.
 - a bot reviewer (`coderabbitai`, `copilot-pull-request-reviewer`, `claude`) posted a review in the last 30 min - skip to avoid piling on. Check via:
@@ -162,7 +162,7 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    `pr-review:commit:<sha12>` and `pr-review:model:<model>`. `approve-ready` is
    posted as `APPROVE`, `blocked` as `REQUEST_CHANGES`, `discussion-needed` as
    `COMMENT`. Where GitHub refuses (this account's own PR), it posts `COMMENT` and
-   adds `needs-rework` to a blocked PR; report that the PR needs another approver.
+   adds `need:rework` to a blocked PR; an approve-ready own PR counts as approved.
    Only count success as reviewed. Exit 3 means skip (duplicate or changed
    head). Log other failures and let the next run check GitHub again.
 

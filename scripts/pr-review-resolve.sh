@@ -53,17 +53,18 @@ labels=$(gh_api "repos/$repo/issues/$number/labels?per_page=100" --jq '[.[].name
   exit 2
 }
 lc=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
-bound_to_head=$(commit_label pr-review "$sha")
-if ! label_present "$lc" "$bound_to_head"; then
-  echo "skip:no-current-decision"
-  exit 1
-fi
 
 # The finding paths come from the review text itself, which stays human-readable.
 reviews=$(gh_api --paginate "repos/$repo/pulls/$number/reviews" | jq -s 'add // []') || {
   echo "pr-review-resolve: could not read reviews for $target" >&2
   exit 2
 }
+# Interim: an old receipt is a decision too.
+receipt=$(legacy_receipt "$target" "$sha" "$reviews") || exit 2
+if ! label_present "$lc" "$(commit_label pr-review "$sha")" && [ -z "$receipt" ]; then
+  echo "skip:no-current-decision"
+  exit 1
+fi
 body=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
   def trusted:
     . == "ukiyo-runner-bot[bot]" or . == "ukiyo-runner-bot"

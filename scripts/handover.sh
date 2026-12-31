@@ -9,15 +9,21 @@
 #   <ns>:model:<slug>     the model it ran with
 # where <ns> is pr-review, pr-rework or feature. A PR carries at most one pair
 # per namespace. Skip conditions are rules computed from state, never labels.
-# needs-rework and needs-discussion stay as participant-set stops.
+# need:rework and need:discussion are participant-set stops.
+#
+# Interim, read only: the old <!-- aeon-review: --> receipts in review bodies and
+# <!-- aeon-model: --> markers in PR bodies still count. Nothing writes them.
 #
 # Exit codes are identical for every deciding subcommand: 0 = act, 1 = skip,
 # 2 = bad arguments or GitHub could not be read. A caller that cannot read the
 # state must not act on the PR.
 set -euo pipefail
 
-L_NEEDS_REWORK='needs-rework'
-L_NEEDS_DISCUSSION='needs-discussion'
+L_NEEDS_REWORK='need:rework'
+L_NEEDS_DISCUSSION='need:discussion'
+# Pre-rename names, still honoured.
+L_OLD_REWORK='needs-rework'
+L_OLD_DISCUSSION='needs-discussion'
 LABEL_COLOR='0969da'
 
 usage() {
@@ -25,7 +31,7 @@ usage() {
   echo "       $0 pr <owner/repo#pr> <consumer> [reviewer-model] [explicit]" >&2
   echo "       $0 record <owner/repo#pr> <pr-review|pr-rework|feature> <40-char-head-sha> [model-id]" >&2
   echo "       $0 answered <owner/repo#pr>" >&2
-  echo "       $0 labels <owner/repo#pr> | state <owner/repo#pr> <40-char-head-sha>" >&2
+  echo "       $0 labels <owner/repo#pr> | state <owner/repo#pr> <40-char-head-sha> [pr-author]" >&2
   echo "       $0 model-label <namespace> <model-id> | commit-label <namespace> <sha> | is-external-bot <login>" >&2
   echo "consumers: pr-review, pr-rework, auto-merge, feature" >&2
   exit 64
@@ -126,6 +132,14 @@ label_present() { # padded-csv label
   return 1
 }
 
+wants_rework() { # padded-csv
+  label_present "$1" "$L_NEEDS_REWORK" || label_present "$1" "$L_OLD_REWORK"
+}
+
+wants_discussion() { # padded-csv
+  label_present "$1" "$L_NEEDS_DISCUSSION" || label_present "$1" "$L_OLD_DISCUSSION"
+}
+
 has_namespace_label() { # padded-csv namespace kind
   case "$1" in
     *,"$2:$3:"*) return 0 ;;
@@ -189,7 +203,7 @@ decide() {
       pr-rework)
         # pr-rework already pushed this head; threads it answered stay open until
         # pr-review looks again. Only a fresh change request reopens the work.
-        if [ "$review" != changes-requested ] && ! label_present "$lc" "$L_NEEDS_REWORK" &&
+        if [ "$review" != changes-requested ] && ! wants_rework "$lc" &&
            label_present "$lc" "$(commit_label pr-rework "$sha")"; then
           printf 'skip:awaiting-review\n'
           return 1
@@ -201,7 +215,7 @@ decide() {
   fi
 
   # Row 2 - rework requested by label.
-  if [ -z "$pending" ] && label_present "$lc" "$L_NEEDS_REWORK"; then
+  if [ -z "$pending" ] && wants_rework "$lc"; then
     case "$consumer" in
       pr-review) ;;
       pr-rework) pending='rework:labeled' ;;
@@ -210,7 +224,7 @@ decide() {
   fi
 
   # Row 3 - something a human is expected to discuss.
-  if [ -z "$pending" ] && label_present "$lc" "$L_NEEDS_DISCUSSION"; then
+  if [ -z "$pending" ] && wants_discussion "$lc"; then
     case "$consumer" in
       pr-review) ;;
       pr-rework) printf 'skip:discussion\n'; return 1 ;;
@@ -348,31 +362,64 @@ record() { # target namespace sha [model-id]
 answered() { # target
   validate_target "$1" || return 2
   split_target "$1"
-  local existing
+  local existing line
   existing=$(current_labels "$REPO" "$NUMBER") || return 2
-  if grep -qixF "$L_NEEDS_REWORK" <<< "$existing"; then
-    remove_label "$REPO" "$NUMBER" "$L_NEEDS_REWORK" || return 2
-  fi
+  while IFS= read -r line; do
+    case "$(printf '%s' "$line" | tr '[:upper:]' '[:lower:]')" in
+      "$L_NEEDS_REWORK"|"$L_OLD_REWORK") remove_label "$REPO" "$NUMBER" "$line" || return 2 ;;
+    esac
+  done <<< "$existing"
+}
+
+# Every review on the PR, all pages merged into one array.
+fetch_pr_reviews() { # target
+  split_target "$1"
+  gh_api --paginate "repos/$REPO/pulls/$NUMBER/reviews" | jq -s 'add // []'
+}
+
+# Interim: the verdict of the latest old-style receipt an agent identity left for
+# this target at this head, or nothing.
+legacy_receipt() { # target sha reviews-json
+  printf '%s' "$3" | jq -r --arg target "$1" --arg sha "$2" '
+    [ .[]
+      | select(.user.login | IN("ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework"))
+      | . as $review
+      | (.body // "") | split("\n")[] | rtrimstr("\r")
+      | select(test("^<!-- aeon-review:\\{.*\\} -->$"))
+      | sub("^<!-- aeon-review:"; "") | sub(" -->$"; "") | fromjson?
+      | select(.target == $target and .sha == $sha)
+      | {at: $review.submitted_at, verdict} ]
+    | sort_by(.at) | last | .verdict // empty
+  '
 }
 
 # approved | changes-requested | none, at exactly this head. Each reviewer's
 # latest non-comment review counts. Anyone can block; only someone with write
 # access or an agent identity can approve, so a passing stranger on a public
 # repo cannot make a PR mergeable.
-review_state() { # target sha
-  local reviews
-  split_target "$1"
-  reviews=$(gh_api --paginate "repos/$REPO/pulls/$NUMBER/reviews" | jq -s 'add // []') || return 2
-  printf '%s' "$reviews" | jq -r --arg sha "$2" '
-    def may_approve:
-      (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
-      or (.user.login | IN("ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework"));
-    [ .[] | select(.commit_id == $sha)
-      | select(.state | IN("APPROVED", "CHANGES_REQUESTED", "DISMISSED")) ]
+#
+# GitHub will not let an agent approve its own PR. The ruleset does not require
+# that approval of it, so an agent's approve-ready review on its own PR counts.
+review_state() { # target sha [pr-author]
+  local reviews receipt
+  reviews=$(fetch_pr_reviews "$1") || return 2
+  receipt=$(legacy_receipt "$1" "$2" "$reviews") || return 2
+  printf '%s' "$reviews" | jq -r --arg sha "$2" --arg author "${3:-}" --arg receipt "$receipt" '
+    def agent: .user.login | IN("ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework");
+    def may_approve: (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) or agent;
+    [ .[] | select(.commit_id == $sha) ] as $head
+    | [ $head[] | select(.state | IN("APPROVED", "CHANGES_REQUESTED", "DISMISSED")) ]
     | group_by(.user.login)
-    | map(sort_by(.submitted_at) | last)
-    | if any(.[]; .state == "CHANGES_REQUESTED") then "changes-requested"
-      elif any(.[]; .state == "APPROVED" and may_approve) then "approved"
+    | map(sort_by(.submitted_at) | last) as $latest
+    | ([ $head[]
+         | select(agent and .user.login == $author and .state == "COMMENTED")
+         | select((.body // "") | test("(^|\n)\\*\\*Verdict\\*\\*:")) ]
+       | sort_by(.submitted_at) | last
+       | (.body // "") | test("(^|\n)\\*\\*Verdict\\*\\*:[ \t]*approve-ready")) as $own_clean
+    | if any($latest[]; .state == "CHANGES_REQUESTED")
+         or ($receipt | IN("blocked", "discussion-needed")) then "changes-requested"
+      elif any($latest[]; .state == "APPROVED" and may_approve)
+         or $receipt == "approve-ready" or $own_clean then "approved"
       else "none" end
   '
 }
@@ -425,8 +472,8 @@ pr_decide() { # target consumer [reviewer-model] [explicit]
   draft=$(printf '%s' "$pr" | jq -r '.draft // false')
   labels=$(printf '%s' "$pr" | jq -r '[.labels[]?.name] | join(",")')
   validate_sha "$sha" || return 2
-  local review unresolved
-  review=$(review_state "$target" "$sha") || {
+  local review unresolved reviews receipt lc marker
+  review=$(review_state "$target" "$sha" "$author") || {
     echo "handover: could not read reviews on $target" >&2
     return 2
   }
@@ -434,6 +481,20 @@ pr_decide() { # target consumer [reviewer-model] [explicit]
     echo "handover: could not read review threads on $target" >&2
     return 2
   }
+  # Interim: an old receipt marks the head reviewed, and an old body marker
+  # names the authoring model when no label does.
+  reviews=$(fetch_pr_reviews "$target") || return 2
+  receipt=$(legacy_receipt "$target" "$sha" "$reviews") || return 2
+  [ -z "$receipt" ] || labels="$labels,$(commit_label pr-review "$sha")"
+  lc=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
+  if ! has_namespace_label "$lc" feature model && ! has_namespace_label "$lc" pr-rework model; then
+    marker=$(printf '%s' "$pr" | jq -r '
+      [(.body // "") | match("<!--\\s*aeon-model:([^>]*?)\\s*-->"; "g") | .captures[0].string | ltrimstr(" ")]
+      | last // empty') || return 2
+    if [ -n "$marker" ] && marker=$(model_label feature "$marker"); then
+      labels="$labels,$marker"
+    fi
+  fi
   decide "$consumer" "$target" "$sha" "$author" "$draft" "$labels" "$review" "$unresolved" "$reviewer" "$explicit"
 }
 
@@ -460,9 +521,9 @@ main() {
       pr_labels_csv "$2"
       ;;
     state)
-      [ "$#" -eq 3 ] || usage
+      [ "$#" -ge 3 ] && [ "$#" -le 4 ] || usage
       validate_target "$2" && validate_sha "$3" || return 2
-      review_state "$2" "$3" && unresolved_threads "$2"
+      review_state "$2" "$3" "${4:-}" && unresolved_threads "$2"
       ;;
     model-label)
       [ "$#" -eq 3 ] || usage

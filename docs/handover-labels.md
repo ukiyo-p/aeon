@@ -46,8 +46,16 @@ pair and creates the labels on demand. `<slug>` is the model id lowercased, with
 characters outside `[a-z0-9._-]` collapsed to `-`. A slug that would exceed
 GitHub's 50-character label limit is truncated and given a short hash.
 
-`needs-rework` and `needs-discussion` are participant labels. They do not expire on
-a push.
+Participant labels say what a PR needs or what to leave alone. They do not expire
+on a push.
+
+| Label | Meaning | Old names still accepted |
+|---|---|---|
+| `need:rework` | a fix is wanted | `needs-rework` |
+| `need:discussion` | a human has to talk first | `needs-discussion` |
+| `need:review` | do not merge before a human review | `needs-review` |
+| `skip:review` | `pr-review` leaves it alone | `no-review` |
+| `skip:merge` | neither reviewed nor merged by automation | `do-not-merge`, `wip`, `hold`, `blocked` |
 
 ## Precedence
 
@@ -56,8 +64,8 @@ First match wins.
 | # | Condition | `pr-review` | `pr-rework` | `auto-merge` / `feature` |
 |---|---|---|---|---|
 | 1 | changes requested at head, or an unresolved thread | `review:explicit-request` if requested, else continue | `rework:blocked` | `skip:blocked` |
-| 2 | `needs-rework` | continue | `rework:labeled` | `skip:needs-rework` |
-| 3 | `needs-discussion` | continue | `skip:discussion` | `skip:needs-discussion` |
+| 2 | `need:rework` | continue | `rework:labeled` | `skip:needs-rework` |
+| 3 | `need:discussion` | continue | `skip:discussion` | `skip:needs-discussion` |
 | 4 | draft | `skip:draft` | `skip:draft` | `skip:draft` |
 | 5 | external bot author | `skip:external-bot:<login>` | `skip:external-bot:<login>` | `skip:external-bot:<login>` |
 | 6 | bot PR written by this run's model | `skip:bot-same-model` | - | - |
@@ -77,7 +85,7 @@ Notes on the rows:
 - `pr-rework` answers `skip:awaiting-review` when threads are still unresolved but
   `pr-rework:commit` already names the head, so it does not rework its own push
   again before `pr-review` has looked. A change request at that head or a
-  `needs-rework` label still asks for work.
+  `need:rework` label still asks for work.
 
 Exit codes: `0` act, `1` skip, `2` the state could not be read. A consumer that
 gets `2` must not act.
@@ -89,15 +97,21 @@ gets `2` must not act.
 
 GitHub does not let an account approve or request changes on its own PR, and can
 forbid the Actions token from approving. The review is then posted as `COMMENT`,
-and a blocked one also gets `needs-rework`. **Such a PR cannot pass `auto-merge`
-until another identity or a human approves it.**
+and a blocked one also gets `need:rework`. The `main` ruleset does not require an
+approval from the agent, so its `approve-ready` comment review on its own PR, at
+the current head, counts as approved. On anyone else's PR a comment never does.
 
 ## Permissions
 
 Posting reviews needs `pull-requests: write`; labels need `issues: write`.
 
-## Migration
+## Interim: old receipts
 
-PRs opened before this contract may carry `<!-- aeon-review:... -->` or
-`<!-- aeon-model:... -->`. Nothing reads them: such a PR is unreviewed, and its
-model unknown, until a skill records it.
+Until the migration is finished, old annotations are still **read**. Nothing
+writes them.
+
+- `<!-- aeon-review:{...} -->` in an agent identity's review, for this PR and head,
+  marks the head reviewed. `approve-ready` counts as approved; `blocked` and
+  `discussion-needed` count as changes requested.
+- `<!-- aeon-model:X -->` in a PR body names the authoring model when there is no
+  `feature:model` or `pr-rework:model` label.

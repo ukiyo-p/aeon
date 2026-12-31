@@ -29,10 +29,10 @@ A PR merges only when every one of the following holds:
 - **Not a fork**: `isCrossRepository == false` (fork CI can be tampered with).
 - **Not draft**: `isDraft == false`.
 - **Not already queued**: `autoMergeRequest == null` (avoid fighting GitHub's native auto-merge if a human enabled it) and the PR is not already in a merge queue (`mergeQueueEntry == null`, checked in step 2b).
-- **No opt-out label**: none of {`do-not-merge`, `wip`, `hold`, `needs-review`, `blocked`} present.
+- **No opt-out label**: none of {`skip:merge`, `need:review`} present, nor their old names {`do-not-merge`, `wip`, `hold`, `needs-review`, `blocked`}.
 - **Mergeable state**: the confirmed `mergeStateStatus` from step 2 is `CLEAN` (this is stricter than `mergeable == "MERGEABLE"` - CLEAN additionally requires branch-protection gates to be satisfied). The value in `gh pr list` is not this gate.
 - **Reviews**: `reviewDecision != "CHANGES_REQUESTED"`.
-- **Native review gate**: an `APPROVED` review at **the current head SHA**, no `CHANGES_REQUESTED` at that head, no unresolved review thread, a `pr-review:commit:<sha12>` label for that head, and no `needs-rework` / `needs-discussion` label. A push invalidates the earlier approval.
+- **Native review gate**: an approval at **the current head SHA** (an `APPROVED` review, or an agent's `approve-ready` review on its own PR), no `CHANGES_REQUESTED` at that head, no unresolved review thread, a `pr-review:commit:<sha12>` label for that head, and no `need:rework` / `need:discussion` label. A push invalidates the earlier approval.
 - **Checks**: every entry in `statusCheckRollup` has `conclusion` in `{SUCCESS, NEUTRAL, SKIPPED}`. Any `FAILURE`, `TIMED_OUT`, `CANCELLED`, `PENDING`, or `null` conclusion disqualifies the PR.
 - **Retry cap**: this PR has been attempted fewer than 3 times. A PR that has hit `MERGE_FAIL` three times across runs is paused - repeated failure on a CLEAN-looking PR usually means something subtle (a required check that didn't surface, branch-protection drift, token scope drift). Surface it and stop looping.
 
@@ -147,7 +147,7 @@ A PR merges only when every one of the following holds:
 
 - Never decide `mergeStateStatus` from `gh pr list` or a repository-wide pull request query. Confirm each PR with `./scripts/auto-merge-state.sh`.
 - Never merge a PR whose author is not allowlisted, even if every other gate is green.
-- Never merge a PR without an approval at its current head, or with requested changes, an unresolved thread, `needs-rework` or `needs-discussion`, even if `mergeStateStatus` is `CLEAN`.
+- Never merge a PR without an approval at its current head, or with requested changes, an unresolved thread, `need:rework` or `need:discussion`, even if `mergeStateStatus` is `CLEAN`.
 - Never bypass the size cap without the explicit `auto-merge-large` label (set by a human, not a bot).
 - Never auto-retry a `MERGE_FAIL` within the same run - if the first merge attempt fails, log and move on.
 - After 3 failed attempts across runs, stop retrying that PR. Surface it once via the retry-cap notification and let the operator investigate.

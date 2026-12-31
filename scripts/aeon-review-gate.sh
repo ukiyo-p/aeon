@@ -12,7 +12,7 @@
 # External bots (dependabot[bot], renovate[bot], aikido-autofix[bot], ...) stay
 # out of pr-rework. Human authors remain reworkable.
 #
-# `needs-rework` asks for a rework whatever the last review said. It does not
+# `need:rework` asks for a rework whatever the last review said. It does not
 # override the draft or external-bot skips.
 set -euo pipefail
 

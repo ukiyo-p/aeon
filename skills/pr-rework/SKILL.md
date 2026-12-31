@@ -16,7 +16,7 @@ metadata:
 ---
 > **${var}** - Target scope. Accepts `owner/repo`, `owner/repo#N`, or empty (all watched repos). Use `dry-run` prefix to only diagnose without pushing fixes (e.g. `dry-run:owner/repo`).
 
-Open PRs accumulate review findings but nothing automatically addresses them. This skill closes that loop: it finds open PRs with requested changes, unresolved review threads or a `needs-rework` label, reads the findings, and pushes fixes to the existing PR branch.
+Open PRs accumulate review findings but nothing automatically addresses them. This skill closes that loop: it finds open PRs with requested changes, unresolved review threads or a `need:rework` label, reads the findings, and pushes fixes to the existing PR branch.
 
 ## Why a separate skill from `feature repair:`
 
@@ -52,9 +52,9 @@ Do not re-implement the eligibility rules. Ask the helper (it reads the PR's hea
 stdout is `rework:blocked`, `rework:labeled` or `skip:<reason>`. Exit `0` → rework; exit `1` → skip with that reason; exit `2` → skip as `handover-unavailable` and let the next run decide.
 
 - `rework:blocked` - `CHANGES_REQUESTED` at the current head, or an unresolved review thread, from any participant
-- `rework:labeled` - the `needs-rework` label
+- `rework:labeled` - the `need:rework` label (or `needs-rework`)
 - `skip:draft`, `skip:external-bot:<login>` - never reworked, whatever else is true. Agent identities (`ukiyo-runner-bot[bot]`, `app/ukiyo-runner-bot`, `github-actions[bot]`) are not external bots; `dependabot[bot]` and friends are
-- `skip:discussion` - `needs-discussion` is for a human
+- `skip:discussion` - `need:discussion` is for a human
 - `skip:awaiting-review` - this skill already pushed this head
 - `skip:approve-ready`, `skip:no-current-decision` - nothing asks for a change
 
@@ -67,7 +67,7 @@ Gather them from:
 - for `rework:labeled`, comments from humans, especially those posted after the label was applied:
   ```bash
   gh api repos/owner/repo/issues/NUMBER/events \
-    --jq '.[] | select(.event == "labeled" and .label.name == "needs-rework") | .created_at'
+    --jq '.[] | select(.event == "labeled" and (.label.name == "need:rework" or .label.name == "needs-rework")) | .created_at'
   ```
   and the PR's own diff, when the label carries no comment
 
@@ -102,7 +102,7 @@ Wire git auth in the clone before committing: the workspace checkout's identity 
 Read each finding and its "why it matters" context. Address the findings:
 - `[CRITICAL]` - must fix: correctness break, security hole, data loss, API break, regression
 - `[ISSUE]` - should fix: likely bug, missing edge case, wrong behavior
-- `needs-rework` label - fix what the operator pointed at (see step 2); do not guess beyond it
+- `need:rework` label - fix what the operator pointed at (see step 2); do not guess beyond it
 
 Run the repository's relevant tests **inside the clone**. Commit and push there:
 
@@ -165,9 +165,9 @@ Use `gh` CLI for all GitHub operations - it handles auth internally. Use `git pu
 ## Constraints
 
 - **Never** push directly to `main`. Always push to the existing PR branch.
-- **Never** rework external-bot PRs (`dependabot[bot]`, `renovate[bot]`, and other non-agent `[bot]` / `app/` authors). Those route to `auto-merge` - even when labeled `needs-rework`.
+- **Never** rework external-bot PRs (`dependabot[bot]`, `renovate[bot]`, and other non-agent `[bot]` / `app/` authors). Those route to `auto-merge` - even when labeled `need:rework`.
 - **Do** rework `ukiyo-runner-bot[bot]` (and `app/ukiyo-runner-bot` / `github-actions[bot]`) PRs the gate answers `rework:` for.
-- **Never** rework a draft PR, `needs-rework` label or not.
+- **Never** rework a draft PR, `need:rework` label or not.
 - **Never** invent findings. If step 2 finds no concrete defect, skip as `skip:labeled-no-findings` and leave the label for the operator.
 - **Record the run only after a fix is pushed**, and never in dry-run mode.
 - **One pass per run.** This skill addresses findings once; it does not loop or recursively dispatch itself.

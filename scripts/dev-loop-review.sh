@@ -4,7 +4,7 @@
 # The review carries human-readable `- [CRITICAL]` / `- [ISSUE]` lines and is
 # posted with the native state that matches them: APPROVE, REQUEST_CHANGES or
 # COMMENT. GitHub refuses the first two on the account's own PR; the review is
-# then posted as COMMENT, and a blocked one also gets `needs-rework`. The
+# then posted as COMMENT, and a blocked one also gets `need:rework`. The
 # pr-review:commit / pr-review:model labels record what ran.
 set -euo pipefail
 
@@ -46,10 +46,6 @@ parse_body() {
     echo "dev-loop review: review body file is missing: $body_file" >&2
     return 1
   }
-  if grep -qF '<!-- aeon-review:' "$body_file"; then
-    echo "dev-loop review: hidden review receipts are retired; the verdict is the review state" >&2
-    return 1
-  fi
 
   local critical issue claimed derived
   critical=$(grep -Ec '^- \[CRITICAL\] ' "$body_file" || true)
@@ -129,8 +125,12 @@ reviewed() {
   labels=$(commit_label pr-review "$sha") || return 2
   csv=$(pr_labels_csv "$target") || return 2
   if ! label_present ",$(printf '%s' "$csv" | tr '[:upper:]' '[:lower:]')," "$labels"; then
-    echo 0
-    return 1
+    local all
+    all=$(fetch_reviews "$repo" "$number") || return 2
+    if [ -z "$(legacy_receipt "$target" "$sha" "$all")" ]; then
+      echo 0
+      return 1
+    fi
   fi
   actor=$(review_actor) || return 2
   count=$(fetch_reviews "$repo" "$number" 2>/dev/null |
@@ -240,7 +240,7 @@ verify_handover() {
   }
   state=$(review_state "$target" "$sha") || return 2
   if [ "$verdict" = blocked ] && [ "$state" != changes-requested ] &&
-     ! label_present "$labels" "$L_NEEDS_REWORK"; then
+     ! wants_rework "$labels"; then
     echo "dev-loop review: blocked verdict is not blocking on $target" >&2
     return 1
   fi
