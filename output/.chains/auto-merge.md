@@ -1,13 +1,9 @@
-Ran auto-merge across both watched repos:
+✅ Auto Merge
 
-**Result: 0 merged, 0 queued, 0 qualified (10 considered)**
+**Auto Merge - 2026-12-31**
+Queued 3 PR(s) on ukiyo-p/ukiyo:
+- #100: feat: run replication plans as journaled copies (+1840/-1, by app/ukiyo-runner-bot) - queued for main; still open, waiting to merge into the base branch
+- #106: feat: define the versioned protocol wire contract (+1762/-1, by app/ukiyo-runner-bot) - queued for main; still open, waiting to merge into the base branch
+- #107: feat: pin durability requirements so no stage can quietly relax them (+1526/-0, by app/ukiyo-runner-bot) - queued for main; still open, waiting to merge into the base branch
 
-- `ukiyo-p/ukiyo`: 9 open PRs (#100, #101, #106, #107, #109, #111, #112, #113, #114), all allowlisted bot authors, checks green, non-draft, non-fork — but all are `mergeStateStatus=BLOCKED` (confirmed per-PR) and every one is over the 500-line size cap with no `auto-merge-large` label.
-- `ukiyo-p/aeon`: PR #100 is `mergeStateStatus=CLEAN` with all checks green, but 570 lines with no `auto-merge-large` label → `SKIP:size-cap:570-lines`.
-- No PRs in a merge queue; no retry-cap hits; no notification sent (silence per skill on a no-op run).
-- Updated `memory/topics/auto-merge-state.json` (dropped stale `ukiyo-p/ukiyo#79` entry, refreshed `last_run`, `jq empty` validated) and appended the `### auto-merge` entry to `memory/logs/2026-12-31.md`.
-
-## Summary
-- Modified: `memory/topics/auto-merge-state.json`
-- Created: `memory/logs/2026-12-31.md`
-- Follow-up: the size cap is the binding gate on all 10 open PRs; if any should merge into `main`, a human needs to apply the `auto-merge-large` label (ukiyo PRs are also still `BLOCKED` on branch protection).
+Note: ukiyo-p/ukiyo has a merge queue enabled, so `gh pr merge --delete-branch` is rejected by GitHub; squash merge was issued without it. #109 is also qualified but held for the next run by the per-run cap of 3.
