@@ -2480,6 +2480,15 @@ jobs:
           git clean -fd -- $CODE_PATHS 2>/dev/null || true
           echo "read-only guard: logged run + reverted code/config writes for $SKILL"
 
+      - name: Three-record gate
+        # #90.6: fail the run when the skill's log entry, captured output and
+        # notify copy disagree on the required facts, or when a captured run
+        # left no log entry at all. After Capture skill output and the read-only
+        # guard so all three records of this run exist. Grandfathered pre-writer
+        # entries are reported, not failed, so adoption tightens on next run.
+        if: ${{ !cancelled() && steps.work.outputs.mode != '' }}
+        run: bash scripts/skill-log.sh gate --root .
+
       - name: Commit read-only failure log
         # Deliberately its own narrow step rather than widening "Commit
         # results" to always()/!cancelled(): that step does `git add -A` for

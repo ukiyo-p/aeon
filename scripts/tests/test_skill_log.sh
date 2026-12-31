@@ -398,6 +398,22 @@ rm -f "$TODAY_LOG"
   && bad "guard warns and succeeds when the writer fails" \
   || pass "guard fails when the writer appends no entry"
 
+# --- the gate is wired into the runner and the CI path filter -------------
+# Without a workflow step the gate runs only in a test suite; without these
+# paths a cron auto-commit that changes only run records never triggers CI.
+awk '
+  /^      - name: Three-record gate$/ { step = 1; next }
+  step && /^      - name:/ { exit }
+  step { print }
+' "$WORKFLOW" | grep -q 'bash scripts/skill-log.sh gate --root .' \
+  && pass "runner workflow runs the three-record gate after capture and guard" \
+  || bad "no three-record gate step in $WORKFLOW"
+CI_WF="$ROOT/.github/workflows/ci-tests.yml"
+[ "$(grep -c "'memory/logs/\*\*'" "$CI_WF")" -eq 2 ] &&
+[ "$(grep -c "'output/.chains/\*\*'" "$CI_WF")" -eq 2 ] \
+  && pass "ci-tests triggers on run-record paths for both PR and push" \
+  || bad "ci-tests.yml path filter misses run records"
+
 # --- the gate: #90.6 engaged over the committed records -------------------
 
 # The gate is the contract with teeth. It derives the core set from the
