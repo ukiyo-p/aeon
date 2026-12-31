@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# aeon-review receipt gates: auto-merge blocks on blocked / discussion-needed
-# at the current head; pr-rework reworks ukiyo-runner-bot PRs and still skips
-# external bots. Stale SHAs and superseded approve-ready receipts are covered,
-# as is the needs-rework label overriding an approve-ready or missing receipt.
+# The handover gates for pr-rework and auto-merge, decided from the labels on the
+# PR: needs-rework outranks an approval, handover:disagreement outranks everything,
+# a decision only counts while its handover:head:<sha12> names the current head,
+# and a PR with no decision at this head is neither merged nor reworked.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -13,30 +13,17 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 SHA=0123456789abcdef0123456789abcdef01234567
-OLD=ffffffffffffffffffffffffffffffffffffffff
 TARGET=acme/demo#42
+HEAD='handover:head:0123456789ab'
+OLD_HEAD='handover:head:ffffffffffff'
+APPROVED="$HEAD,handover:approved"
+REVIEWER=deepseek/deepseek-v4.1-flash
+REVIEWER_SLUG=deepseek-deepseek-v4.1-flash
 
 fail() { echo "FAIL - $1" >&2; exit 1; }
 pass() { echo "ok   - $1"; }
 
-receipt_body() {
-  local sha="$1" verdict="$2" critical="$3" issues="$4"
-  printf '**Verdict**: %s\n<!-- aeon-review:{"schema":1,"target":"%s","sha":"%s","verdict":"%s","critical":%s,"issues":%s} -->' \
-    "$verdict" "$TARGET" "$sha" "$verdict" "$critical" "$issues"
-}
-
-review_json() {
-  local login="$1" sha="$2" verdict="$3" critical="$4" issues="$5" submitted="$6"
-  jq -cn --arg login "$login" --arg sha "$sha" --arg body "$(receipt_body "$sha" "$verdict" "$critical" "$issues")" \
-    --arg submitted "$submitted" \
-    '{user:{login:$login},commit_id:$sha,submitted_at:$submitted,body:$body}'
-}
-
-write_reviews() {
-  jq -s '.' "$@" > "$TMP/reviews.json"
-}
-
-expect_gate() {
+expect_gate() { # cmd want_out want_rc label args...
   local cmd="$1" want_out="$2" want_rc="$3" label="$4"
   shift 4
   local out rc=0
@@ -46,32 +33,41 @@ expect_gate() {
   pass "$label"
 }
 
-# --- skill contract ----------------------------------------------------------
+# --- the skills read labels, not annotations ---------------------------------
 grep -Fq './scripts/aeon-review-gate.sh rework-pr' "$REWORK_SKILL" ||
   fail 'pr-rework skill does not call scripts/aeon-review-gate.sh rework-pr'
 grep -Fq './scripts/aeon-review-gate.sh auto-merge-pr' "$MERGE_SKILL" ||
   fail 'auto-merge skill does not call scripts/aeon-review-gate.sh auto-merge-pr'
-if grep -Fq 'Never rework bot-authored PRs' "$REWORK_SKILL"; then
-  fail 'pr-rework skill still skips every bot-authored PR'
-fi
-if grep -Fq 'Author is a bot (`[bot]` in login)' "$REWORK_SKILL"; then
-  fail 'pr-rework skill still skips every [bot] author'
-fi
+grep -Fq 'rework:labeled' "$REWORK_SKILL" ||
+  fail 'pr-rework skill does not document the rework:labeled gate output'
+grep -Fq 'SKIP:handover:' "$MERGE_SKILL" ||
+  fail 'auto-merge skill does not report skips as SKIP:handover:<reason>'
+grep -Fq 'handover:disagreement' "$MERGE_SKILL" ||
+  fail 'auto-merge skill does not name the disagreement veto'
+grep -Fq 'handover:disagreement' "$REWORK_SKILL" ||
+  fail 'pr-rework skill does not name the disagreement veto'
+grep -Fq 'needs-rework' "$REWORK_SKILL" ||
+  fail 'pr-rework skill does not document the needs-rework label'
 grep -Fq 'ukiyo-runner-bot[bot]' "$REWORK_SKILL" ||
   fail 'pr-rework skill does not name ukiyo-runner-bot[bot] as reworkable'
 grep -Fq 'dependabot[bot]' "$REWORK_SKILL" ||
   fail 'pr-rework skill does not name dependabot[bot] as skipped'
-grep -Fq 'needs-rework' "$REWORK_SKILL" ||
-  fail 'pr-rework skill does not document the needs-rework label'
-grep -Fq 'rework:labeled' "$REWORK_SKILL" ||
-  fail 'pr-rework skill does not document the rework:labeled gate output'
-grep -Fq 'SKIP:aeon-review:blocked' "$MERGE_SKILL" ||
-  fail 'auto-merge skill does not document SKIP:aeon-review:blocked'
-grep -Fq 'SKIP:aeon-review:discussion-needed' "$MERGE_SKILL" ||
-  fail 'auto-merge skill does not document SKIP:aeon-review:discussion-needed'
-pass 'skills delegate receipt and author gates to the helper'
+grep -Fq './scripts/handover.sh apply' "$REWORK_SKILL" ||
+  fail 'pr-rework skill does not reset the labels through the shared writer'
+for skill in "$REWORK_SKILL" "$MERGE_SKILL"; do
+  if grep -Fq 'aeon-review:' "$skill"; then
+    fail "$(basename "$(dirname "$skill")") skill still reads the aeon-review annotation"
+  fi
+done
+if grep -Fq 'rework:unresolved' "$REWORK_SKILL"; then
+  fail 'pr-rework skill still documents the retired rework:unresolved token'
+fi
+if grep -Fq 'Never rework bot-authored PRs' "$REWORK_SKILL"; then
+  fail 'pr-rework skill still skips every bot-authored PR'
+fi
+pass 'skills delegate the handover to the shared label contract'
 
-# --- author classification ---------------------------------------------------
+# --- author classification (unchanged by the label scheme) -------------------
 expect_gate rework-author 'rework:agent-bot' 0 'ukiyo-runner-bot[bot] is an agent identity' \
   'ukiyo-runner-bot[bot]'
 expect_gate rework-author 'rework:agent-bot' 0 'app/ukiyo-runner-bot is an agent identity' \
@@ -86,157 +82,79 @@ expect_gate rework-author 'skip:external-bot:renovate[bot]' 1 'renovate[bot] is 
 expect_gate rework-author 'skip:external-bot:aikido-autofix[bot]' 1 'aikido-autofix[bot] is skipped' \
   'aikido-autofix[bot]'
 
-# --- auto-merge receipt gate -------------------------------------------------
-printf '%s\n' '[]' > "$TMP/reviews.json"
-expect_gate auto-merge 'MERGE' 0 'no receipt at the current head does not block auto-merge' \
-  "$TARGET" "$SHA" "$TMP/reviews.json"
+# --- auto-merge: only an approval bound to this head is eligible -------------
+expect_gate auto-merge 'skip:no-current-decision' 1 \
+  'a PR with no decision at the current head is not merged' \
+  "$TARGET" "$SHA" 'macmiranda' false ''
+expect_gate auto-merge 'eligible' 0 'approved at the current head is mergeable' \
+  "$TARGET" "$SHA" 'macmiranda' false "$APPROVED"
+expect_gate auto-merge 'skip:no-current-decision' 1 \
+  'an approval bound to an older head does not merge the new one' \
+  "$TARGET" "$SHA" 'macmiranda' false "$OLD_HEAD,handover:approved"
+expect_gate auto-merge 'skip:no-current-decision' 1 \
+  'a head label with no approval is not mergeable' \
+  "$TARGET" "$SHA" 'macmiranda' false "$HEAD,needs-rework-x"
+expect_gate auto-merge 'skip:needs-rework' 1 \
+  'needs-rework blocks the merge even over an approval at head' \
+  "$TARGET" "$SHA" 'macmiranda' false "$APPROVED,needs-rework"
+expect_gate auto-merge 'skip:needs-discussion' 1 \
+  'needs-discussion blocks the merge even over an approval at head' \
+  "$TARGET" "$SHA" 'macmiranda' false "$APPROVED,needs-discussion"
+expect_gate auto-merge 'skip:disagreement' 1 \
+  'a disagreement vetoes an approval bound to this head' \
+  "$TARGET" "$SHA" 'macmiranda' false "handover:disagreement,$APPROVED"
+expect_gate auto-merge 'skip:draft' 1 'a draft is not merged' \
+  "$TARGET" "$SHA" 'macmiranda' true "$APPROVED"
+expect_gate auto-merge 'skip:external-bot:dependabot[bot]' 1 \
+  "dependabot[bot]'s PR is not merged by this skill" \
+  "$TARGET" "$SHA" 'dependabot[bot]' false "$APPROVED"
+expect_gate auto-merge 'skip:bot-same-model' 1 \
+  'a model does not auto-merge the PR it wrote' \
+  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$APPROVED,handover:model:$REVIEWER_SLUG" "$REVIEWER"
+expect_gate auto-merge 'eligible' 0 \
+  'a different model writes the PR this one merges' \
+  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$APPROVED,handover:model:grok-4.7" "$REVIEWER"
+expect_gate auto-merge 'skip:needs-rework' 1 \
+  'needs-rework matches case-insensitively among other labels' \
+  "$TARGET" "$SHA" 'macmiranda' false "bug,Needs-Rework,$APPROVED"
 
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'approve-ready' 0 0 '2026-12-25T10:00:00Z')
-expect_gate auto-merge 'MERGE' 0 'approve-ready at the current head does not block auto-merge' \
-  "$TARGET" "$SHA" "$TMP/reviews.json"
-
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'blocked' 1 0 '2026-12-25T10:00:00Z')
-expect_gate auto-merge 'SKIP:aeon-review:blocked' 1 'blocked at the current head skips auto-merge' \
-  "$TARGET" "$SHA" "$TMP/reviews.json"
-
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'discussion-needed' 0 1 '2026-12-25T10:00:00Z')
-expect_gate auto-merge 'SKIP:aeon-review:discussion-needed' 1 \
-  'discussion-needed at the current head skips auto-merge' \
-  "$TARGET" "$SHA" "$TMP/reviews.json"
-
-write_reviews <(review_json 'github-actions[bot]' "$SHA" 'blocked' 1 0 '2026-12-25T10:00:00Z')
-expect_gate auto-merge 'SKIP:aeon-review:blocked' 1 \
-  'github-actions[bot] blocked receipt skips auto-merge' \
-  "$TARGET" "$SHA" "$TMP/reviews.json"
-
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$OLD" 'blocked' 1 0 '2026-12-24T10:00:00Z')
-expect_gate auto-merge 'MERGE' 0 'stale blocked receipt from an older SHA does not block auto-merge' \
-  "$TARGET" "$SHA" "$TMP/reviews.json"
-
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$OLD" 'discussion-needed' 0 1 '2026-12-24T10:00:00Z')
-expect_gate auto-merge 'MERGE' 0 \
-  'stale discussion-needed receipt from an older SHA does not block auto-merge' \
-  "$TARGET" "$SHA" "$TMP/reviews.json"
-
-write_reviews \
-  <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'blocked' 1 0 '2026-12-25T10:00:00Z') \
-  <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'approve-ready' 0 0 '2026-12-25T11:00:00Z')
-expect_gate auto-merge 'MERGE' 0 \
-  'later approve-ready at the same SHA supersedes an earlier blocked receipt' \
-  "$TARGET" "$SHA" "$TMP/reviews.json"
-
-write_reviews \
-  <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'approve-ready' 0 0 '2026-12-25T10:00:00Z') \
-  <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'discussion-needed' 0 1 '2026-12-25T11:00:00Z')
-expect_gate auto-merge 'SKIP:aeon-review:discussion-needed' 1 \
-  'later discussion-needed at the same SHA supersedes an earlier approve-ready receipt' \
-  "$TARGET" "$SHA" "$TMP/reviews.json"
-
-write_reviews \
-  <(review_json 'ukiyo-runner-bot[bot]' "$OLD" 'blocked' 1 0 '2026-12-24T10:00:00Z') \
-  <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'approve-ready' 0 0 '2026-12-25T10:00:00Z')
-expect_gate auto-merge 'MERGE' 0 \
-  'approve-ready at the current head wins over a stale blocked receipt' \
-  "$TARGET" "$SHA" "$TMP/reviews.json"
-
-write_reviews <(review_json 'someone-else' "$SHA" 'blocked' 1 0 '2026-12-25T10:00:00Z')
-expect_gate auto-merge 'MERGE' 0 'untrusted blocked receipt does not block auto-merge' \
-  "$TARGET" "$SHA" "$TMP/reviews.json"
-
-# --- pr-rework eligibility ---------------------------------------------------
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'discussion-needed' 0 1 '2026-12-25T10:00:00Z')
-expect_gate rework 'rework:unresolved' 0 \
-  'ukiyo-runner-bot[bot] PR with discussion-needed at head is reworkable' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json"
-expect_gate rework 'rework:unresolved' 0 \
-  'app/ukiyo-runner-bot PR with discussion-needed at head is reworkable' \
-  "$TARGET" "$SHA" 'app/ukiyo-runner-bot' false "$TMP/reviews.json"
-expect_gate rework 'rework:unresolved' 0 \
-  'human PR with discussion-needed at head stays reworkable' \
-  "$TARGET" "$SHA" 'macmiranda' false "$TMP/reviews.json"
-
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'blocked' 1 0 '2026-12-25T10:00:00Z')
-expect_gate rework 'rework:unresolved' 0 \
-  'ukiyo-runner-bot[bot] PR with blocked at head is reworkable' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json"
-
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'discussion-needed' 0 1 '2026-12-25T10:00:00Z')
-expect_gate rework 'skip:external-bot:dependabot[bot]' 1 \
-  'dependabot[bot] PR with unresolved findings is still skipped' \
-  "$TARGET" "$SHA" 'dependabot[bot]' false "$TMP/reviews.json"
-expect_gate rework 'skip:external-bot:renovate[bot]' 1 \
-  'renovate[bot] PR with unresolved findings is still skipped' \
-  "$TARGET" "$SHA" 'renovate[bot]' false "$TMP/reviews.json"
-
-expect_gate rework 'skip:draft' 1 'draft ukiyo-runner-bot[bot] PR is skipped' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' true "$TMP/reviews.json"
-
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'approve-ready' 0 0 '2026-12-25T10:00:00Z')
-expect_gate rework 'skip:approve-ready' 1 \
-  'ukiyo-runner-bot[bot] PR already approve-ready at head is skipped' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json"
-
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$OLD" 'blocked' 1 0 '2026-12-24T10:00:00Z')
-expect_gate rework 'skip:no-current-receipt' 1 \
-  'stale blocked receipt does not make a ukiyo-runner-bot[bot] PR reworkable' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json"
-
-write_reviews \
-  <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'blocked' 1 0 '2026-12-25T10:00:00Z') \
-  <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'approve-ready' 0 0 '2026-12-25T11:00:00Z')
-expect_gate rework 'skip:approve-ready' 1 \
-  'superseding approve-ready at the same SHA skips rework' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json"
-
-write_reviews \
-  <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'approve-ready' 0 0 '2026-12-25T10:00:00Z') \
-  <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'blocked' 1 0 '2026-12-25T11:00:00Z')
-expect_gate rework 'rework:unresolved' 0 \
-  'later blocked receipt at the same SHA reopens rework' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json"
-
-printf '%s\n' '[]' > "$TMP/reviews.json"
-expect_gate rework 'skip:no-current-receipt' 1 \
-  'ukiyo-runner-bot[bot] PR with no receipt is not reworked' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json"
-
-# --- needs-rework label ------------------------------------------------------
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'approve-ready' 0 0 '2026-12-25T10:00:00Z')
+# --- pr-rework: the label asks, the veto stops -------------------------------
+expect_gate rework 'skip:no-current-decision' 1 \
+  'a PR with no decision at the current head is not reworked' \
+  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false ''
 expect_gate rework 'rework:labeled' 0 \
-  'needs-rework label overrides an approve-ready receipt at head' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json" 'needs-rework'
-
-printf '%s\n' '[]' > "$TMP/reviews.json"
+  'needs-rework with no head label is an operator ask and is reworked' \
+  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false 'needs-rework'
 expect_gate rework 'rework:labeled' 0 \
-  'needs-rework label reworks a PR with no receipt' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json" 'needs-rework'
+  'needs-rework overrides an approval at head' \
+  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$APPROVED,needs-rework"
 expect_gate rework 'rework:labeled' 0 \
-  'needs-rework label reworks a human PR with no receipt' \
-  "$TARGET" "$SHA" 'macmiranda' false "$TMP/reviews.json" 'needs-rework'
-
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'blocked' 1 0 '2026-12-25T10:00:00Z')
-expect_gate rework 'rework:unresolved' 0 \
-  'unresolved receipt findings win over the label as the rework reason' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json" 'needs-rework'
-
-expect_gate rework 'skip:external-bot:dependabot[bot]' 1 \
-  'needs-rework label does not override the external-bot skip' \
-  "$TARGET" "$SHA" 'dependabot[bot]' false "$TMP/reviews.json" 'needs-rework'
-
-expect_gate rework 'skip:draft' 1 \
-  'needs-rework label does not override the draft skip' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' true "$TMP/reviews.json" 'needs-rework'
-
-write_reviews <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'approve-ready' 0 0 '2026-12-25T10:00:00Z')
-expect_gate rework 'skip:approve-ready' 1 \
-  'an unrelated label does not override an approve-ready receipt' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json" 'needs-discussion'
-expect_gate rework 'skip:approve-ready' 1 \
-  'needs-rework-x does not match the needs-rework label' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json" 'needs-rework-x'
+  'needs-rework on a human PR is reworked' \
+  "$TARGET" "$SHA" 'macmiranda' false 'needs-rework'
 expect_gate rework 'rework:labeled' 0 \
   'needs-rework matches case-insensitively among other labels' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$TMP/reviews.json" 'bug,Needs-Rework,enhancement'
+  "$TARGET" "$SHA" 'macmiranda' false 'bug,Needs-Rework,enhancement'
+expect_gate rework 'skip:no-current-decision' 1 \
+  'needs-rework-x does not match the needs-rework label' \
+  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false 'needs-rework-x'
+expect_gate rework 'skip:disagreement' 1 \
+  'a disagreement stops the rework, needs-rework label or not' \
+  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false 'needs-rework,handover:disagreement'
+expect_gate rework 'skip:draft' 1 \
+  'a draft is not reworked, needs-rework label or not' \
+  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' true 'needs-rework'
+expect_gate rework 'skip:external-bot:dependabot[bot]' 1 \
+  'needs-rework does not override the external-bot skip' \
+  "$TARGET" "$SHA" 'dependabot[bot]' false 'needs-rework'
+expect_gate rework 'skip:discussion' 1 \
+  'needs-discussion is for a human, not an auto-fix' \
+  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$HEAD,needs-discussion"
+expect_gate rework 'skip:approve-ready' 1 \
+  'a PR already approved at this head is not reworked' \
+  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$APPROVED"
+expect_gate rework 'skip:no-current-decision' 1 \
+  'an approval bound to an older head does not make the new head reworkable' \
+  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$OLD_HEAD,handover:approved"
 
 # --- live GitHub lookups -----------------------------------------------------
 mkdir -p "$TMP/bin"
@@ -247,68 +165,81 @@ if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/pulls/42' ]; then
   printf '%s\n' "${TEST_PR_JSON}"
   exit 0
 fi
-if [ "$1" = api ] && [ "$2" = --paginate ] && [ "$3" = 'repos/acme/demo/pulls/42/reviews' ]; then
-  [ -n "${TEST_REVIEWS_FAIL:-}" ] && exit 1
-  printf '%s\n' "${TEST_REVIEWS:-[]}"
+if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/issues/42/labels?per_page=100' ]; then
+  [ -n "${TEST_LABELS_FAIL:-}" ] && exit 1
+  printf '%s\n' "${TEST_LABELS-}"
   exit 0
 fi
 exit 1
 STUB
 chmod +x "$TMP/bin/gh"
 
-TEST_PR_JSON=$(jq -cn --arg sha "$SHA" \
-  '{draft:false,user:{login:"ukiyo-runner-bot[bot]"},head:{sha:$sha}}')
-TEST_REVIEWS=$(jq -s '.' <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'discussion-needed' 0 1 '2026-12-25T10:00:00Z'))
-out=$(TEST_PR_JSON="$TEST_PR_JSON" TEST_REVIEWS="$TEST_REVIEWS" PATH="$TMP/bin:$PATH" \
-  bash "$GATE" auto-merge-pr "$TARGET") && rc=0 || rc=$?
-[ "$out" = 'SKIP:aeon-review:discussion-needed' ] && [ "$rc" -eq 1 ] ||
-  fail "live auto-merge-pr: out='$out' rc=$rc"
-pass 'live auto-merge-pr blocks discussion-needed at the current head'
+live() { # label want_out want_rc pr-json args...
+  local label="$1" want_out="$2" want_rc="$3" labels_json="$4"
+  shift 4
+  local out rc=0
+  out=$(TEST_PR_JSON="$labels_json" PATH="$TMP/bin:$PATH" AEON_MODEL="$REVIEWER" \
+    bash "$GATE" "$@") || rc=$?
+  [ "$out" = "$want_out" ] && [ "$rc" -eq "$want_rc" ] ||
+    fail "live $label: out='$out' rc=$rc, want '$want_out' rc=$want_rc"
+  pass "live $label"
+}
 
-out=$(TEST_PR_JSON="$TEST_PR_JSON" TEST_REVIEWS="$TEST_REVIEWS" PATH="$TMP/bin:$PATH" \
-  bash "$GATE" rework-pr "$TARGET") && rc=0 || rc=$?
-[ "$out" = 'rework:unresolved' ] && [ "$rc" -eq 0 ] ||
-  fail "live rework-pr: out='$out' rc=$rc"
-pass 'live rework-pr reworks a ukiyo-runner-bot[bot] PR with unresolved findings'
+pr_json() { # author labels...
+  local author="$1"
+  shift
+  local names='[]'
+  [ "$#" -gt 0 ] && names="$(printf '%s\n' "$@" | jq -R . | jq -s '[.[] | {name:.}]')"
+  jq -cn --arg sha "$SHA" --arg login "$author" --argjson labels "$names" \
+    '{draft:false,user:{login:$login},head:{sha:$sha},labels:$labels}'
+}
 
-TEST_PR_JSON=$(jq -cn --arg sha "$SHA" \
-  '{draft:false,user:{login:"dependabot[bot]"},head:{sha:$sha}}')
-out=$(TEST_PR_JSON="$TEST_PR_JSON" TEST_REVIEWS="$TEST_REVIEWS" PATH="$TMP/bin:$PATH" \
-  bash "$GATE" rework-pr "$TARGET") && rc=0 || rc=$?
-[ "$out" = 'skip:external-bot:dependabot[bot]' ] && [ "$rc" -eq 1 ] ||
-  fail "live rework-pr dependabot: out='$out' rc=$rc"
-pass 'live rework-pr still skips dependabot[bot]'
+live 'auto-merge-pr blocks a needs-rework label over an approval' skip:needs-rework 1 \
+  "$(pr_json 'ukiyo-runner-bot[bot]' 'needs-rework' 'handover:approved' "$HEAD")" \
+  auto-merge-pr "$TARGET"
+live 'auto-merge-pr merges an approval bound to the current head' eligible 0 \
+  "$(pr_json 'macmiranda' 'handover:approved' "$HEAD")" \
+  auto-merge-pr "$TARGET"
+live 'auto-merge-pr refuses a PR with no decision at this head' skip:no-current-decision 1 \
+  "$(pr_json 'macmiranda' 'handover:approved' "$OLD_HEAD")" \
+  auto-merge-pr "$TARGET"
+live 'auto-merge-pr honours a disagreement veto' skip:disagreement 1 \
+  "$(pr_json 'macmiranda' 'handover:disagreement' 'handover:approved' "$HEAD")" \
+  auto-merge-pr "$TARGET"
+live 'rework-pr reworks a needs-rework PR that is approve-ready' rework:labeled 0 \
+  "$(pr_json 'ukiyo-runner-bot[bot]' 'needs-rework' 'handover:approved' "$HEAD")" \
+  rework-pr "$TARGET"
+live 'rework-pr still skips dependabot[bot]' skip:external-bot:dependabot[bot] 1 \
+  "$(pr_json 'dependabot[bot]' 'needs-rework')" \
+  rework-pr "$TARGET"
+live 'rework-pr skips a PR with no decision at this head' skip:no-current-decision 1 \
+  "$(pr_json 'ukiyo-runner-bot[bot]')" \
+  rework-pr "$TARGET"
+live 'review-pr reports the reason it reviews' review:bot-unknown-model 0 \
+  "$(pr_json 'ukiyo-runner-bot[bot]')" \
+  review-pr "$TARGET"
+live 'review-pr skips a PR this model already wrote' skip:bot-same-model 1 \
+  "$(pr_json 'ukiyo-runner-bot[bot]' "handover:model:$REVIEWER_SLUG")" \
+  review-pr "$TARGET"
 
-TEST_REVIEWS_APPROVED=$(jq -s '.' <(review_json 'ukiyo-runner-bot[bot]' "$SHA" 'approve-ready' 0 0 '2026-12-25T10:00:00Z'))
-TEST_PR_JSON=$(jq -cn --arg sha "$SHA" \
-  '{draft:false,user:{login:"ukiyo-runner-bot[bot]"},head:{sha:$sha},labels:[{name:"needs-rework"}]}')
-out=$(TEST_PR_JSON="$TEST_PR_JSON" TEST_REVIEWS="$TEST_REVIEWS_APPROVED" PATH="$TMP/bin:$PATH" \
-  bash "$GATE" rework-pr "$TARGET") && rc=0 || rc=$?
-[ "$out" = 'rework:labeled' ] && [ "$rc" -eq 0 ] ||
-  fail "live rework-pr labeled: out='$out' rc=$rc"
-pass 'live rework-pr reworks a needs-rework-labeled PR that is approve-ready'
+two_labels=$(printf 'handover:approved\n%s' "$HEAD")
+out=$(TEST_LABELS="$two_labels" PATH="$TMP/bin:$PATH" \
+  bash "$GATE" labels "$TARGET") || fail 'labels lookup failed'
+[ "$out" = "handover:approved,$HEAD" ] || fail "labels csv: got '$out'"
+pass 'the labels subcommand prints the PR labels as a csv'
 
-TEST_PR_JSON=$(jq -cn --arg sha "$SHA" \
-  '{draft:false,user:{login:"dependabot[bot]"},head:{sha:$sha},labels:[{name:"needs-rework"}]}')
-out=$(TEST_PR_JSON="$TEST_PR_JSON" TEST_REVIEWS="$TEST_REVIEWS_APPROVED" PATH="$TMP/bin:$PATH" \
-  bash "$GATE" rework-pr "$TARGET") && rc=0 || rc=$?
-[ "$out" = 'skip:external-bot:dependabot[bot]' ] && [ "$rc" -eq 1 ] ||
-  fail "live rework-pr labeled dependabot: out='$out' rc=$rc"
-pass 'live rework-pr skips a needs-rework-labeled external-bot PR'
+set +e
+TEST_LABELS_FAIL=1 PATH="$TMP/bin:$PATH" bash "$GATE" labels "$TARGET" >/dev/null 2>&1
+rc=$?
+set -e
+[ "$rc" -eq 2 ] || fail "unreadable labels must exit 2, got $rc"
+pass 'unreadable labels fail closed instead of reporting an empty set'
 
 set +e
 TEST_PR_FAIL=1 PATH="$TMP/bin:$PATH" bash "$GATE" auto-merge-pr "$TARGET" >/dev/null 2>&1
 rc=$?
 set -e
 [ "$rc" -eq 2 ] || fail "unreadable PR must exit 2, got $rc"
-pass 'unreadable PR fails closed'
-
-set +e
-TEST_PR_JSON=$(jq -cn --arg sha "$SHA" '{draft:false,user:{login:"ukiyo-runner-bot[bot]"},head:{sha:$sha}}') \
-  TEST_REVIEWS_FAIL=1 PATH="$TMP/bin:$PATH" bash "$GATE" auto-merge-pr "$TARGET" >/dev/null 2>&1
-rc=$?
-set -e
-[ "$rc" -eq 2 ] || fail "unreadable reviews must exit 2, got $rc"
-pass 'unreadable reviews fail closed'
+pass 'an unreadable PR fails closed instead of merging blind'
 
 echo 'aeon-review gate tests passed'

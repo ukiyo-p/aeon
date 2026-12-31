@@ -1,275 +1,323 @@
 #!/usr/bin/env bash
+# The review leg of dev-loop: the verdict is derived from the findings in the
+# body, posted as a COMMENT review, and recorded on the PR as visible labels
+# bound to the reviewed head. Nothing reads or writes a hidden annotation.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 CHECK="$ROOT/scripts/dev-loop-review.sh"
 SKILL="$ROOT/skills/pr-review/SKILL.md"
 TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
 SHA=0123456789abcdef0123456789abcdef01234567
+NEXT=ffffffffffffffffffffffffffffffffffffffff
 TARGET=acme/demo#42
+HEAD='handover:head:0123456789ab'
+OLD_HEAD='handover:head:ffffffffffff'
 
-grep -Fq 'The captured final output must include, for every reviewed PR, the same' "$SKILL"
-grep -Fq 'the notification gate uses the verdict lines' "$SKILL"
+fail() { echo "FAIL - $1" >&2; exit 1; }
+pass() { echo "ok   - $1"; }
 
-write_body() {
-  printf '%s\n' "$@" > "$TMP/body.md"
+write_body() { printf '%s\n' "$@" > "$TMP/body.md"; }
+
+# --- the skill posts reviews and labels, not receipts ------------------------
+grep -Fq './scripts/dev-loop-review.sh submit' "$SKILL" ||
+  fail 'pr-review skill does not submit through scripts/dev-loop-review.sh'
+grep -Fq 'The captured final output must include, for every reviewed PR, the same' "$SKILL" ||
+  fail 'pr-review skill dropped the per-PR verdict lines'
+grep -Fq 'the notification gate uses the verdict' "$SKILL" ||
+  fail 'pr-review skill no longer says what consumes the verdict lines'
+if grep -Fq 'aeon-review:' "$SKILL"; then
+  fail 'pr-review skill still writes a hidden review receipt'
+fi
+pass 'the skill contract is submit-then-label'
+
+# --- parse: the verdict is a function of the findings ------------------------
+parse() { bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md"; }
+
+expect_parse() { # label jq-filter
+  local label="$1" filter="$2" out
+  out=$(parse) || fail "$label: parse failed"
+  jq -e "$filter" <<<"$out" >/dev/null || fail "$label: $out"
+  pass "$label"
 }
 
-write_body \
-  '**Verdict**: approve-ready - no blockers.' \
-  '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"0123456789abcdef0123456789abcdef01234567","verdict":"approve-ready","critical":0,"issues":0} -->'
-jq -e '.verdict == "approve-ready" and .actionable == false' \
-  <<<"$(bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md")" >/dev/null
+reject_parse() { # label
+  local label="$1"
+  if parse >/dev/null 2>&1; then fail "$label: parse accepted the body"; fi
+  pass "$label"
+}
+
+write_body '**Verdict**: approve-ready - no blockers.'
+expect_parse 'a body with no findings is approve-ready' \
+  '.verdict == "approve-ready" and .actionable == false and .critical == 0'
 
 write_body \
   '**Verdict**: discussion-needed' \
-  '- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.' \
-  '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"0123456789abcdef0123456789abcdef01234567","verdict":"discussion-needed","critical":0,"issues":1} -->'
-jq -e '.verdict == "discussion-needed" and .actionable == true and .issues == 1' \
-  <<<"$(bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md")" >/dev/null
+  '- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.'
+expect_parse 'one issue is discussion-needed' \
+  '.verdict == "discussion-needed" and .actionable == true and .issues == 1'
 
 write_body \
   '**Verdict**: blocked' \
   '- [CRITICAL] src/auth.ts:7 - requests bypass authorization.' \
-  '- [ISSUE] src/auth.ts:30 - the error path loses context.' \
-  '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"0123456789abcdef0123456789abcdef01234567","verdict":"blocked","critical":1,"issues":1} -->'
-jq -e '.verdict == "blocked" and .actionable == true and .critical == 1' \
-  <<<"$(bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md")" >/dev/null
+  '- [ISSUE] src/auth.ts:30 - the error path loses context.'
+expect_parse 'a critical outranks the issues' \
+  '.verdict == "blocked" and .critical == 1 and .issues == 1'
 
-# Existing prose-only reviews are deliberately not accepted as routing evidence.
-write_body '**Verdict**: discussion-needed' '- [ISSUE] src/a.ts:1 - broken.'
-if bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md"; then
-  echo 'unmarked review unexpectedly verified' >&2
-  exit 1
-fi
+write_body '- [ISSUE] src/a.ts:1 - broken.'
+expect_parse 'a verdict line is optional, the findings decide' '.verdict == "discussion-needed"'
 
-# The receipt cannot claim fewer findings than the posted review contains.
-write_body \
-  '**Verdict**: discussion-needed' \
-  '- [ISSUE] src/a.ts:1 - first.' \
-  '- [ISSUE] src/b.ts:2 - second.' \
-  '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"0123456789abcdef0123456789abcdef01234567","verdict":"discussion-needed","critical":0,"issues":1} -->'
-if bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md"; then
-  echo 'mismatched finding count unexpectedly verified' >&2
-  exit 1
-fi
-
-# One valid receipt plus any second malformed marker is still ambiguous.
 write_body \
   '**Verdict**: approve-ready - no blockers.' \
-  '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"0123456789abcdef0123456789abcdef01234567","verdict":"approve-ready","critical":0,"issues":0} -->' \
-  '<!-- aeon-review:not-json -->'
-if bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md"; then
-  echo 'valid receipt plus malformed marker unexpectedly verified' >&2
-  exit 1
-fi
+  '- [CRITICAL] src/auth.ts:7 - requests bypass authorization.'
+reject_parse 'a verdict line cannot contradict the findings'
 
-# A valid receipt for a different commit cannot authorize work on this SHA.
-write_body '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"ffffffffffffffffffffffffffffffffffffffff","verdict":"approve-ready","critical":0,"issues":0} -->'
-if bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md"; then
-  echo 'wrong-sha review unexpectedly verified' >&2
-  exit 1
-fi
+write_body \
+  '**Verdict**: approve-ready' \
+  '<!-- aeon-review:{"schema":1,"target":"acme/demo#42","sha":"0123456789abcdef0123456789abcdef01234567","verdict":"approve-ready","critical":0,"issues":0} -->'
+reject_parse 'a hidden review receipt is refused outright'
 
-# Verify reads the authenticated actor's review at the expected GitHub commit.
+if bash "$CHECK" parse "$TARGET" 'not-a-sha' "$TMP/body.md" >/dev/null 2>&1; then
+  fail 'a malformed sha must not parse'
+fi
+pass 'a malformed sha is refused'
+
+if bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/no-such-file.md" >/dev/null 2>&1; then
+  fail 'a missing body file must not parse'
+fi
+pass 'a missing body file is refused'
+
+# --- the gh stub: labels are the state ---------------------------------------
 mkdir -p "$TMP/bin"
+: > "$TMP/labels.txt"
 cat > "$TMP/bin/gh" <<'STUB'
 #!/usr/bin/env bash
+# Minimal gh api stand-in. The PR's labels live in $TEST_LABELS so the label
+# transitions are observable, and every call is logged for the assertions.
+printf '%s\n' "$*" >> "${TEST_CALLS:-/dev/null}"
+ep=''
+for a in "$@"; do case "$a" in repos/*) ep="$a" ;; esac; done
+method=GET
+prev=''
+for a in "$@"; do
+  case "$prev" in -X|--method) method="$a" ;; esac
+  prev="$a"
+done
 if [ "$1 $2" = 'api user' ]; then
-  # Neither the Actions GITHUB_TOKEN nor a GitHub App installation token can
-  # read /user: gh prints the API error body on stdout and the 403 on stderr.
-  if [ -n "${TEST_USER_403:-}" ]; then
+  [ -n "${TEST_USER_403:-}" ] && {
     printf '%s' '{"message":"Resource not accessible by integration","status":"403"}'
     echo 'gh: Resource not accessible by integration (HTTP 403)' >&2
     exit 1
-  fi
-  if [ -n "${TEST_USER_FAIL:-}" ]; then
-    echo 'error connecting to api.github.com' >&2
-    exit 1
-  fi
+  }
+  [ -n "${TEST_USER_FAIL:-}" ] && { echo 'error connecting to api.github.com' >&2; exit 1; }
   printf '%s\n' aeonframework
   exit 0
 fi
 if [ "$1" = auth ] && [ "$2" = status ]; then
-  # gh reports the logged-in account on stderr, not stdout.
   [ -n "${TEST_AUTH_STATUS:-}" ] || exit 1
   printf '%s\n' "$TEST_AUTH_STATUS" >&2
   exit 0
 fi
-if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/pulls/42' ]; then
-  printf '%s\n' "${TEST_HEAD_SHA:-0123456789abcdef0123456789abcdef01234567}"
-  exit 0
-fi
-if [ "$*" = 'api repos/acme/demo/pulls/42/reviews --method POST --input - --jq .html_url' ]; then
-  cat > "$TEST_POST"
-  exit 0
-fi
-if [ "$1" = api ] && [ "$2" = --paginate ] && [ "$3" = 'repos/acme/demo/pulls/42/reviews' ]; then
-  [ -n "${TEST_REVIEWS_FAIL:-}" ] && exit 1
-  if [ -n "${TEST_REVIEWS:-}" ]; then printf '%s\n' "$TEST_REVIEWS"; exit 0; fi
-  set -- api 'repos/acme/demo/pulls/42/reviews'
-fi
-if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/pulls/42/reviews' ]; then
-  printf '%s\n' '[{"user":{"login":"someone-else"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"<!-- aeon-review:{\"schema\":1,\"target\":\"acme/demo#42\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\",\"verdict\":\"blocked\",\"critical\":1,\"issues\":0} -->"},{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: discussion-needed\n- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.\n<!-- aeon-review:{\"schema\":1,\"target\":\"acme/demo#42\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\",\"verdict\":\"discussion-needed\",\"critical\":0,\"issues\":1} -->"}]'
-  exit 0
-fi
+case "$ep:$method" in
+  'repos/acme/demo/pulls/42:GET')
+    printf '%s\n' "${TEST_HEAD_SHA:-0123456789abcdef0123456789abcdef01234567}"
+    exit 0
+    ;;
+  'repos/acme/demo/pulls/42/reviews:POST')
+    cat > "${TEST_POST:?no post target}"
+    printf 'https://github.com/acme/demo/pull/42#discussion_r1\n'
+    exit 0
+    ;;
+  'repos/acme/demo/pulls/42/reviews:GET')
+    [ -n "${TEST_REVIEWS_FAIL:-}" ] && exit 1
+    printf '%s\n' "${TEST_REVIEWS:-[]}"
+    exit 0
+    ;;
+  'repos/acme/demo/issues/42/labels?per_page=100:GET')
+    [ -n "${TEST_LABELS_FAIL:-}" ] && exit 1
+    cat "${TEST_LABELS:?no label state}"
+    exit 0
+    ;;
+  'repos/acme/demo/issues/42/labels:POST')
+    jq -r '.labels[]' >> "${TEST_LABELS:?no label state}"
+    exit 0
+    ;;
+  'repos/acme/demo/labels:POST')
+    exit 0
+    ;;
+esac
+case "$ep:$method" in
+  'repos/acme/demo/issues/42/labels/'*:DELETE)
+    name=${ep#repos/acme/demo/issues/42/labels/}
+    name=$(printf '%s' "$name" | sed 's/%3A/:/g')
+    grep -vxF "$name" "${TEST_LABELS:?no label state}" > "${TEST_LABELS}.keep" || true
+    mv "${TEST_LABELS}.keep" "$TEST_LABELS"
+    exit 0
+    ;;
+esac
 exit 1
 STUB
 chmod +x "$TMP/bin/gh"
-jq -e '.verdict == "discussion-needed" and .actionable == true' \
-  <<<"$(PATH="$TMP/bin:$PATH" bash "$CHECK" verify "$TARGET" "$SHA")" >/dev/null
-PATH="$TMP/bin:$PATH" bash "$CHECK" body "$TARGET" "$SHA" > "$TMP/verified-body.md"
-grep -Fq -- '- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.' "$TMP/verified-body.md"
-grep -Fq '<!-- aeon-review:{"schema":1,"target":"acme/demo#42"' "$TMP/verified-body.md"
 
-if TEST_HEAD_SHA=ffffffffffffffffffffffffffffffffffffffff \
-  PATH="$TMP/bin:$PATH" bash "$CHECK" verify "$TARGET" "$SHA"; then
-  echo 'review unexpectedly verified after PR head changed' >&2
-  exit 1
-fi
+set_labels() { printf '%s\n' "$@" > "$TMP/labels.txt"; }
+has_label() { grep -qxF "$1" "$TMP/labels.txt"; }
+run() { TEST_LABELS="$TMP/labels.txt" TEST_CALLS="$TMP/calls.txt" PATH="$TMP/bin:$PATH" bash "$CHECK" "$@"; }
 
-# First run posts inline findings and a SHA-bound marker together. A rerun
-# must skip even if another run finished between discovery and submission.
-(
-  export PATH="$TMP/bin:$PATH" TEST_POST="$TMP/post.json" TEST_REVIEWS='[]'
-  echo '[{"path":"src/cache.ts","line":19,"side":"RIGHT","body":"[ISSUE] stale entries"}]' > "$TMP/comments.json"
-  submit() {
-    bash "$CHECK" submit "$TARGET" "$SHA" "$TMP/verified-body.md" "$@"
-  }
-  submit "$TMP/comments.json"
-  jq -e --arg sha "$SHA" --rawfile body "$TMP/verified-body.md" '
-    .event == "COMMENT" and .commit_id == $sha and .body == $body and .comments[0].line == 19
-  ' "$TEST_POST" >/dev/null
-  TEST_REVIEWS=$(jq '[. + {user:{login:"aeonframework"}}]' "$TEST_POST")
-  TEST_POST="$TMP/repeat.json"
-  rc=0
-  submit || rc=$?
-  [ "$rc" = 3 ] && [ ! -e "$TEST_POST" ] || exit 1
-  # A new head is eligible despite the prior receipt.
-  next_sha=ffffffffffffffffffffffffffffffffffffffff
-  sed "s/$SHA/$next_sha/g" "$TMP/verified-body.md" > "$TMP/updated.md"
-  TEST_HEAD_SHA="$next_sha" TEST_POST="$TMP/updated.json" \
-    bash "$CHECK" submit "$TARGET" "$next_sha" "$TMP/updated.md"
-  jq -e --arg sha "$next_sha" '.commit_id == $sha and .comments == []' "$TMP/updated.json" >/dev/null
-  TEST_REVIEWS='[]'
-  rc=0
-  TEST_HEAD_SHA=ffffffffffffffffffffffffffffffffffffffff submit || rc=$?
-  [ "$rc" = 3 ] && [ ! -e "$TEST_POST" ] || exit 1
-  rc=0
-  TEST_REVIEWS_FAIL=1 submit || rc=$?
-  [ "$rc" = 2 ] && [ ! -e "$TEST_POST" ] || exit 1
-)
+# --- reviewed: the head label answers, not the agent's memory ----------------
+set_labels 'handover:review-requested'
+out=$(run reviewed "$TARGET" "$SHA" 2>/dev/null) && rc=0 || rc=$?
+[ "$rc" = 1 ] && [ "$out" = 0 ] || fail "undecided head: rc=$rc out=$out, want 1/0"
+pass 'a head with no decision label is not yet reviewed'
 
-# reviewed: pr-review asks GitHub, not its logs, whether it already reviewed this commit.
-out=$(PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") || { echo 'reviewed missed an existing receipt' >&2; exit 1; }
-[ "$out" = 1 ] || { echo "reviewed counted $out, want 1 (another account's receipt must not count)" >&2; exit 1; }
-set +e
-out=$(PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" ffffffffffffffffffffffffffffffffffffffff 2>/dev/null); rc=$?
-set -e
-[ "$rc" = 1 ] && [ "$out" = 0 ] || { echo "reviewed at another commit: rc=$rc out=$out" >&2; exit 1; }
-# a review with no body (approve without a comment) is not a receipt and must not crash the count
-set +e
-out=$(TEST_REVIEWS='[{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":null}]' \
-  PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA" 2>/dev/null); rc=$?
-set -e
-[ "$rc" = 1 ] && [ "$out" = 0 ] || { echo "null-body review: rc=$rc out=$out" >&2; exit 1; }
-set +e
-TEST_REVIEWS_FAIL=1 PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA" >/dev/null 2>&1; rc=$?
-set -e
-[ "$rc" = 2 ] || { echo "unreadable reviews must exit 2, got $rc" >&2; exit 1; }
+set_labels "$HEAD" 'handover:approved'
+out=$(TEST_REVIEWS='[{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: approve-ready"}]' \
+  run reviewed "$TARGET" "$SHA" 2>/dev/null) && rc=0 || rc=$?
+[ "$rc" = 0 ] && [ "$out" = 1 ] || fail "decided head: rc=$rc out=$out, want 0/1"
+pass 'a decision bound to this head is not reviewed twice'
 
-# On the GITHUB_TOKEN fallback (no GH_GLOBAL) /user is 403 and `gh auth status`
-# has no answer in this stub, so the run reviews as github-actions[bot]: count
-# that account's receipts instead of skipping forever.
-BOT_RECEIPT='[{"user":{"login":"github-actions[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"<!-- aeon-review:{} -->"},{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"<!-- aeon-review:{} -->"}]'
-out=$(TEST_USER_403=1 TEST_REVIEWS="$BOT_RECEIPT" PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
-  { echo 'reviewed on GITHUB_TOKEN missed the github-actions[bot] receipt' >&2; exit 1; }
-[ "$out" = 1 ] || { echo "reviewed on GITHUB_TOKEN counted $out, want 1" >&2; exit 1; }
-set +e
-out=$(TEST_USER_403=1 PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA" 2>/dev/null); rc=$?
-set -e
-[ "$rc" = 1 ] && [ "$out" = 0 ] || { echo "GITHUB_TOKEN with no bot receipt: rc=$rc out=$out, want 1/0" >&2; exit 1; }
-# Any other /user failure is not guessed at: counting the wrong login could post a second review.
-set +e
-TEST_USER_FAIL=1 PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA" >/dev/null 2>&1; rc=$?
-set -e
-[ "$rc" = 2 ] || { echo "unresolvable actor must exit 2, got $rc" >&2; exit 1; }
+out=$(run reviewed "$TARGET" "$NEXT" 2>/dev/null) && rc=0 || rc=$?
+[ "$rc" = 1 ] && [ "$out" = 0 ] || fail "pushed head: rc=$rc out=$out, want 1/0"
+pass 'a push makes the new head reviewable again, with no cleanup'
 
-# A GitHub App installation token cannot read /user either, but it does not
-# review as github-actions[bot]: it reviews as "<app-slug>[bot]". Guessing the
-# Actions bot there counts nobody's receipts, so `reviewed` answers "not yet"
-# for a commit this account already receipted and a second review gets posted.
+set_labels "$OLD_HEAD" 'handover:approved'
+out=$(run reviewed "$TARGET" "$SHA" 2>/dev/null) && rc=0 || rc=$?
+[ "$rc" = 1 ] && [ "$out" = 0 ] || fail "stale head label: rc=$rc out=$out, want 1/0"
+pass 'a decision bound to an older head does not count'
+
+set +e
+out=$(TEST_LABELS="$TMP/labels.txt" TEST_LABELS_FAIL=1 PATH="$TMP/bin:$PATH" \
+  bash "$CHECK" reviewed "$TARGET" "$SHA" 2>/dev/null); rc=$?
+set -e
+[ "$rc" = 2 ] || fail "unreadable labels must exit 2, got $rc"
+pass 'unreadable labels are reported as unknown, never as undecided'
+
+# --- submit: one review, then the labels -------------------------------------
+write_body \
+  '**Verdict**: discussion-needed' \
+  '- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.'
+echo '[{"path":"src/cache.ts","line":19,"side":"RIGHT","body":"stale entries"}]' > "$TMP/comments.json"
+
+set_labels 'handover:review-requested' 'bug'
+: > "$TMP/calls.txt"
+TEST_POST="$TMP/post.json" run submit "$TARGET" "$SHA" "$TMP/body.md" "$TMP/comments.json" >/dev/null 2> "$TMP/submit.err" ||
+  fail "submit failed: $(cat "$TMP/submit.err")"
+jq -e --arg sha "$SHA" --rawfile body "$TMP/body.md" '
+  .event == "COMMENT" and .commit_id == $sha and .body == $body and .comments[0].line == 19
+' "$TMP/post.json" >/dev/null || fail "posted payload: $(cat "$TMP/post.json")"
+has_label 'needs-discussion' || fail 'a discussion verdict did not label needs-discussion'
+has_label "$HEAD" || fail 'the decision is not bound to the reviewed head'
+has_label 'handover:review-requested' && fail 'the review request was left in place'
+has_label 'bug' || fail 'submit dropped an unrelated label'
+pass 'a discussion verdict labels needs-discussion at this head'
+
+rc=0
+TEST_POST="$TMP/second.json" run submit "$TARGET" "$SHA" "$TMP/body.md" "$TMP/comments.json" >/dev/null 2>&1 || rc=$?
+[ "$rc" = 3 ] || fail "a rerun at the same head must exit 3, got $rc"
+[ -e "$TMP/second.json" ] && fail 'the rerun posted a second review'
+pass 'a rerun at the same head is refused'
+
+rm -f "$TMP/next.json"
+sed "s/$SHA/$NEXT/g" "$TMP/body.md" > "$TMP/next-body.md"
+set_labels 'needs-discussion' "$HEAD"
+TEST_HEAD_SHA="$NEXT" TEST_POST="$TMP/next.json" \
+  run submit "$TARGET" "$NEXT" "$TMP/next-body.md" >/dev/null 2> "$TMP/next.err" ||
+  fail "a new head must be reviewable: $(cat "$TMP/next.err")"
+jq -e --arg sha "$NEXT" '.commit_id == $sha and .comments == []' "$TMP/next.json" >/dev/null ||
+  fail 'the new-head review was not bound to the new sha'
+has_label "$HEAD" && fail 'the new head dropped the old decision'
+pass 'a review at a new head records a new decision'
+
+rm -f "$TMP/moved.json"
+set_labels 'handover:review-requested'
+rc=0
+TEST_HEAD_SHA="$NEXT" TEST_POST="$TMP/moved.json" \
+  run submit "$TARGET" "$SHA" "$TMP/body.md" >/dev/null 2>&1 || rc=$?
+[ "$rc" = 3 ] || fail "a head that moved under the run must exit 3, got $rc"
+[ -e "$TMP/moved.json" ] && fail 'a review was posted for a head that no longer exists'
+pass 'submit refuses to review a head that moved'
+
+rc=0
+set_labels 'handover:review-requested'
+TEST_LABELS_FAIL=1 TEST_POST="$TMP/blind.json" \
+  run submit "$TARGET" "$SHA" "$TMP/body.md" >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || fail "unreadable labels must exit 2, got $rc"
+[ -e "$TMP/blind.json" ] && fail 'a review was posted without reading the state'
+pass 'submit fails closed when the label state cannot be read'
+
+# --- verify: the labels must say what the findings say -----------------------
+APPROVE_REVIEWS='[{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: approve-ready - no blockers."}]'
+write_body '**Verdict**: approve-ready - no blockers.'
+set_labels "$HEAD" 'handover:approved'
+out=$(TEST_REVIEWS="$APPROVE_REVIEWS" run verify "$TARGET" "$SHA" 2>/dev/null) ||
+  fail 'verify rejected a matching approval'
+jq -e '.verdict == "approve-ready"' <<<"$out" >/dev/null || fail "verify output: $out"
+pass 'verify accepts an approval recorded at this head'
+
+set_labels "$HEAD" 'handover:approved' 'needs-rework'
+TEST_REVIEWS="$APPROVE_REVIEWS" run verify "$TARGET" "$SHA" >/dev/null 2>&1 &&
+  fail 'an approval survived a needs-rework label'
+pass 'verify refuses an approval that still carries a stop label'
+
+set_labels "$OLD_HEAD" 'handover:approved'
+TEST_REVIEWS="$APPROVE_REVIEWS" run verify "$TARGET" "$SHA" >/dev/null 2>&1 &&
+  fail 'verify accepted a decision bound to another head'
+pass 'verify refuses a decision bound to an older head'
+
+set_labels 'handover:approved'
+TEST_REVIEWS="$APPROVE_REVIEWS" run verify "$TARGET" "$SHA" >/dev/null 2>&1 &&
+  fail 'verify accepted an unbound approval'
+pass 'verify refuses an approval that is not bound to any head'
+
+# --- body and the actor behind it --------------------------------------------
+write_body \
+  '**Verdict**: discussion-needed' \
+  '- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.'
+set_labels "$HEAD" 'needs-discussion'
+DISCUSS_REVIEWS='[{"user":{"login":"someone-else"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: blocked\n- [CRITICAL] src/x.ts:1 - nope."},{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: discussion-needed\n- [ISSUE] src/cache.ts:19 - stale entries survive invalidation."}]'
+out=$(TEST_REVIEWS="$DISCUSS_REVIEWS" run body "$TARGET" "$SHA" 2>/dev/null) ||
+  fail 'body could not read the review back'
+grep -Fq -- '- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.' <<<"$out" ||
+  fail "body returned the wrong review: $out"
+grep -Fq 'someone-else' <<<"$out" && fail 'body returned another account review'
+pass 'body returns this account review at this head'
+
+out=$(TEST_REVIEWS="$DISCUSS_REVIEWS" run verify "$TARGET" "$SHA" 2>/dev/null) ||
+  fail 'verify could not read the review back'
+jq -e '.verdict == "discussion-needed" and .issues == 1' <<<"$out" >/dev/null ||
+  fail "verify from the posted body: $out"
+pass 'verify derives the verdict from the posted findings'
+
+# The actor behind the count. A PAT answers /user; the Actions token and an App
+# installation token do not, so the login comes from `gh auth status`.
 APP_STATUS='github.com
   ✓ Logged in to github.com account ukiyo-runner-bot[bot] (GH_TOKEN)
   - Active account: true
   - Git operations protocol: https'
-APP_RECEIPT='[{"user":{"login":"ukiyo-runner-bot[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"<!-- aeon-review:{} -->"}]'
-out=$(TEST_USER_403=1 TEST_AUTH_STATUS="$APP_STATUS" TEST_REVIEWS="$APP_RECEIPT" \
-  PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
-  { echo 'reviewed on an App token missed the app bot receipt' >&2; exit 1; }
-[ "$out" = 1 ] || { echo "reviewed on an App token counted $out, want 1" >&2; exit 1; }
+BOT_REVIEWS='[{"user":{"login":"ukiyo-runner-bot[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: approve-ready"}]'
+set_labels "$HEAD" 'handover:approved'
+out=$(TEST_USER_403=1 TEST_AUTH_STATUS="$APP_STATUS" TEST_REVIEWS="$BOT_REVIEWS" run reviewed "$TARGET" "$SHA" 2>/dev/null) &&
+  rc=0 || rc=$?
+[ "$rc" = 0 ] && [ "$out" = 1 ] || fail "app token actor: rc=$rc out=$out, want 0/1"
+pass 'an App token resolves its own bot login instead of guessing'
 
-# A failure that is not a 403 stays unguessed even when auth status would answer:
-# a network error must not be read as "review as this account".
-set +e
-TEST_USER_FAIL=1 TEST_AUTH_STATUS="$APP_STATUS" PATH="$TMP/bin:$PATH" \
-  bash "$CHECK" reviewed "$TARGET" "$SHA" >/dev/null 2>&1; rc=$?
-set -e
-[ "$rc" = 2 ] || { echo "non-403 failure with a readable auth status must exit 2, got $rc" >&2; exit 1; }
+rc=0
+out=$(TEST_USER_403=1 TEST_REVIEWS="$BOT_REVIEWS" run reviewed "$TARGET" "$SHA" 2>/dev/null) || rc=$?
+[ "$rc" = 0 ] && [ "$out" = 0 ] || fail "no auth status: rc=$rc out=$out, want 0/0"
+pass 'a token that cannot be identified counts nobody else review'
 
-# The same wrong guess breaks the dev-loop gate from the other side: `verify`
-# reads back the receipt a repair pass is authorized by, finds none, and the
-# review this account submitted cannot authorize its own repair.
-APP_VERIFIED='[{"user":{"login":"ukiyo-runner-bot[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: discussion-needed\n- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.\n<!-- aeon-review:{\"schema\":1,\"target\":\"acme/demo#42\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\",\"verdict\":\"discussion-needed\",\"critical\":0,\"issues\":1} -->"}]'
-jq -e '.verdict == "discussion-needed" and .issues == 1' \
-  <<<"$(TEST_USER_403=1 TEST_AUTH_STATUS="$APP_STATUS" TEST_REVIEWS="$APP_VERIFIED" \
-    PATH="$TMP/bin:$PATH" bash "$CHECK" verify "$TARGET" "$SHA")" >/dev/null ||
-  { echo 'verify could not read back the receipt this App account posted' >&2; exit 1; }
+rc=0
+out=$(TEST_USER_FAIL=1 TEST_AUTH_STATUS="$APP_STATUS" TEST_REVIEWS="$BOT_REVIEWS" \
+  run reviewed "$TARGET" "$SHA" 2>/dev/null) || rc=$?
+[ "$rc" = 2 ] || fail "a non-403 /user failure must exit 2, got $rc"
+pass 'a network failure is not guessed at'
 
-# A plain Actions token answers auth status as well, and it really is
-# github-actions[bot]: resolving through auth status must keep counting it.
-ACTIONS_STATUS='github.com
-  ✓ Logged in to github.com account github-actions[bot] (GITHUB_TOKEN)
-  - Active account: true'
-out=$(TEST_USER_403=1 TEST_AUTH_STATUS="$ACTIONS_STATUS" TEST_REVIEWS="$BOT_RECEIPT" \
-  PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
-  { echo 'reviewed on an Actions token missed the github-actions[bot] receipt' >&2; exit 1; }
-[ "$out" = 1 ] || { echo "reviewed on an Actions token counted $out, want 1" >&2; exit 1; }
+TEST_USER_403=1 TEST_AUTH_STATUS="$APP_STATUS" run reviewed "$TARGET" "$SHA" 2> "$TMP/actor.log" >/dev/null || true
+grep -Fq 'counting reviews as ukiyo-runner-bot[bot]' "$TMP/actor.log" ||
+  fail "the actor is not reported: $(cat "$TMP/actor.log")"
+pass 'the login the count used is written to the log'
 
-# Several accounts logged in: the active one posts the reviews, not the first.
-TWO_ACCOUNTS='github.com
-  ✓ Logged in to github.com account someone-else (GH_TOKEN)
-  - Active account: false
-  ✓ Logged in to github.com account aeon-app[bot] (GH_TOKEN)
-  - Active account: true'
-ACTIVE_RECEIPT='[{"user":{"login":"aeon-app[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"<!-- aeon-review:{} -->"}]'
-out=$(TEST_USER_403=1 TEST_AUTH_STATUS="$TWO_ACCOUNTS" TEST_REVIEWS="$ACTIVE_RECEIPT" \
-  PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
-  { echo 'reviewed did not resolve the active account' >&2; exit 1; }
-[ "$out" = 1 ] || { echo "active account counted $out, want 1" >&2; exit 1; }
-
-# /user readable is still the authoritative answer, whatever auth status says.
-out=$(TEST_AUTH_STATUS="$APP_STATUS" PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
-  { echo 'reviewed with a readable /user missed its own receipt' >&2; exit 1; }
-[ "$out" = 1 ] || { echo "readable /user counted $out, want 1" >&2; exit 1; }
-
-# An auth status that yields no login must not put that value in the receipt
-# filter: a login that matches nothing answers "not reviewed" to everything.
-GARBAGE_STATUS='github.com
-  ✓ Logged in to github.com account {"message":"Resource not accessible"} (GH_TOKEN)
-  - Active account: true'
-out=$(TEST_USER_403=1 TEST_AUTH_STATUS="$GARBAGE_STATUS" TEST_REVIEWS="$BOT_RECEIPT" \
-  PATH="$TMP/bin:$PATH" bash "$CHECK" reviewed "$TARGET" "$SHA") ||
-  { echo 'an unparseable auth status lost the documented fallback' >&2; exit 1; }
-[ "$out" = 1 ] || { echo "unparseable auth status counted $out, want 1" >&2; exit 1; }
-
-# The login the filter settled on is reported, so a blind count shows in the log.
-TEST_USER_403=1 TEST_AUTH_STATUS="$APP_STATUS" PATH="$TMP/bin:$PATH" \
-  bash "$CHECK" reviewed "$TARGET" "$SHA" 2>"$TMP/actor.log" >/dev/null || true
-grep -q 'counting receipts as ukiyo-runner-bot\[bot\]' "$TMP/actor.log" ||
-  { echo "actor not reported: $(cat "$TMP/actor.log")" >&2; exit 1; }
-
-# The gate reads every page of reviews, like `reviewed`: a receipt on page 2 still counts.
+# Every page of reviews counts, like the gate.
 mkdir -p "$TMP/pages"
 cat > "$TMP/pages/gh" <<'STUB'
 #!/usr/bin/env bash
@@ -277,16 +325,20 @@ if [ "$1 $2" = 'api user' ]; then printf '%s\n' aeonframework; exit 0; fi
 if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/pulls/42' ]; then
   printf '%s\n' 0123456789abcdef0123456789abcdef01234567; exit 0
 fi
+if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/issues/42/labels?per_page=100' ]; then
+  printf '%s\n' 'handover:head:0123456789ab' 'handover:approved'; exit 0
+fi
 if [ "$1" = api ] && [ "$2" = --paginate ] && [ "$3" = 'repos/acme/demo/pulls/42/reviews' ]; then
   printf '%s\n' '[{"user":{"login":"someone-else"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"lgtm"}]'
-  printf '%s\n' '[{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: approve-ready\n<!-- aeon-review:{\"schema\":1,\"target\":\"acme/demo#42\",\"sha\":\"0123456789abcdef0123456789abcdef01234567\",\"verdict\":\"approve-ready\",\"critical\":0,\"issues\":0} -->"}]'
+  printf '%s\n' '[{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: approve-ready - no blockers."}]'
   exit 0
 fi
 exit 1
 STUB
 chmod +x "$TMP/pages/gh"
-jq -e '.verdict == "approve-ready"' \
-  <<<"$(PATH="$TMP/pages:$PATH" bash "$CHECK" verify "$TARGET" "$SHA")" >/dev/null ||
-  { echo 'gate missed a receipt on the second page of reviews' >&2; exit 1; }
+out=$(TEST_LABELS="$TMP/labels.txt" PATH="$TMP/pages:$PATH" bash "$CHECK" verify "$TARGET" "$SHA" 2>/dev/null) ||
+  fail 'verify missed a review on the second page'
+jq -e '.verdict == "approve-ready"' <<<"$out" >/dev/null || fail "paged verify: $out"
+pass 'verify reads every page of reviews'
 
 echo 'dev-loop review contract tests passed'

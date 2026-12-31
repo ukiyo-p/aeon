@@ -4,12 +4,19 @@
 # while the old thread stays unresolved, and an unresolved thread still blocks
 # merge when the base branch requires review-thread resolution.
 #
+# Whether the head is still blocking is read from the PR's handover labels
+# (scripts/handover.sh), not from a hidden comment in a review body.
+#
 # usage: pr-review-resolve.sh <owner/repo#pr> <40-char-head-sha>
 # stdout: resolved <n>, then one "resolved <thread-id> <path>" line per thread
 # exit 0: lookup succeeded (n may be 0)
-# exit 1: no trusted receipt at this head, so nothing is resolved
+# exit 1: no handover decision at this head, so nothing is resolved
 # exit 2: bad arguments, head mismatch, or GitHub lookup/mutation failed
 set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/handover.sh
+source "$HERE/handover.sh"
 
 usage() {
   echo "usage: $0 <owner/repo#pr> <40-char-head-sha>" >&2
@@ -40,45 +47,56 @@ if [ "$head" != "$sha" ]; then
   exit 2
 fi
 
+labels=$(gh_api "repos/$repo/issues/$number/labels?per_page=100" --jq '[.[].name] | join(",")') || {
+  echo "pr-review-resolve: could not read labels on $target" >&2
+  exit 2
+}
+lc=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
+bound_to_head=$(head_label "$sha")
+
+# Row 1 first: a participant's veto is not something this run may clear.
+if label_present "$lc" "$L_DISAGREEMENT"; then
+  echo "skip:disagreement"
+  exit 1
+fi
+if ! label_present "$lc" "$bound_to_head"; then
+  echo "skip:no-current-decision"
+  exit 1
+fi
+if label_present "$lc" "$L_NEEDS_REWORK"; then
+  verdict='blocked'
+elif label_present "$lc" "$L_NEEDS_DISCUSSION"; then
+  verdict='discussion-needed'
+elif label_present "$lc" "$L_APPROVED"; then
+  verdict='approve-ready'
+else
+  echo "skip:no-current-decision"
+  exit 1
+fi
+
+# The finding paths come from the review text itself, which stays human-readable.
 reviews=$(gh_api --paginate "repos/$repo/pulls/$number/reviews" | jq -s 'add // []') || {
   echo "pr-review-resolve: could not read reviews for $target" >&2
   exit 2
 }
-
-receipt=$(printf '%s' "$reviews" | jq -c --arg target "$target" --arg sha "$sha" '
+body=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
   def trusted:
     . == "ukiyo-runner-bot[bot]" or . == "ukiyo-runner-bot"
     or . == "github-actions[bot]" or . == "aeonframework";
-  def receipt_line:
-    (.body // "")
-    | split("\n")
-    | map(select(test("^<!-- aeon-review:\\{.*\\} -->$")))
-    | last;
-  [
-    .[]
+  [ .[]
     | select(.user.login | trusted)
-    | . as $review
-    | (receipt_line) as $line
-    | select($line != null)
-    | ($line | sub("^<!-- aeon-review:"; "") | sub(" -->$"; "") | fromjson?) as $parsed
-    | select($parsed != null and $parsed.schema == 1 and $parsed.target == $target and $parsed.sha == $sha)
-    | {submitted_at: $review.submitted_at, verdict: $parsed.verdict, body: $review.body}
+    | select(.commit_id == $sha)
+    | {submitted_at, body: (.body // "")}
   ]
   | sort_by(.submitted_at)
   | last // empty
+  | .body
 ') || {
-  echo "pr-review-resolve: could not parse receipts for $target" >&2
+  echo "pr-review-resolve: could not parse reviews for $target" >&2
   exit 2
 }
-
-if [ -z "$receipt" ]; then
-  echo "skip:no-current-receipt"
-  exit 1
-fi
-
-verdict=$(printf '%s' "$receipt" | jq -r '.verdict')
-body=$(printf '%s' "$receipt" | jq -r '.body')
 cited_paths=$(printf '%s\n' "$body" | sed -nE 's/^- \[(CRITICAL|ISSUE)\] ([^[:space:]]+):[0-9]+.*/\2/p' | jq -R . | jq -s 'unique')
+
 
 threads='[]'
 cursor=''

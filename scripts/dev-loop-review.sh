@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
 # Verify the review leg of dev-loop from GitHub state, not agent prose.
+#
+# A review is a normal COMMENT review carrying human-readable
+# `- [CRITICAL]` / `- [ISSUE]` lines. The handover decision it produces lives on
+# the PR as labels (scripts/handover.sh), so every participant can see and
+# contest it and a later push invalidates it deterministically. Nothing here
+# writes or reads a hidden annotation.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib/actor.sh
 source "$HERE/lib/actor.sh"
+# shellcheck source=scripts/handover.sh
+source "$HERE/handover.sh"
 
 usage() {
   echo "usage: $0 parse|submit <owner/repo#pr> <40-char-head-sha> <review-body-file> [comments.json] | verify|body|reviewed <owner/repo#pr> <40-char-head-sha>" >&2
@@ -19,67 +27,55 @@ validate_target() {
   }
 }
 
-parse_body() {
-  local target="$1" sha="$2" body_file="$3"
-  validate_target "$target" || return $?
+validate_head_sha() {
+  local sha="${1:-}"
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
     echo "dev-loop review: expected sha must be 40 lowercase hex characters" >&2
     return 2
   }
+}
+
+# The verdict is a function of the findings, so a run cannot post findings and
+# claim a different verdict. A `**Verdict**:` line is still allowed - it is what
+# a human reads first - but it has to agree with the counts.
+parse_body() {
+  local target="$1" sha="$2" body_file="$3"
+  validate_target "$target" || return $?
+  validate_head_sha "$sha" || return $?
   [ -f "$body_file" ] || {
     echo "dev-loop review: review body file is missing: $body_file" >&2
     return 1
   }
-
-  local marker_count receipts receipt_count receipt critical_count issue_count verdict
-  marker_count=$(grep -oF '<!-- aeon-review:' "$body_file" | wc -l | tr -d ' ' || true)
-  [ "$marker_count" -eq 1 ] || {
-    echo "dev-loop review: expected exactly one review marker, found $marker_count" >&2
-    return 1
-  }
-  receipts=$(grep -E '^<!-- aeon-review:\{.*\} -->$' "$body_file" || true)
-  receipt_count=$(printf '%s\n' "$receipts" | sed '/^$/d' | wc -l | tr -d ' ')
-  [ "$receipt_count" -eq 1 ] || {
-    echo "dev-loop review: expected exactly one review receipt, found $receipt_count" >&2
-    return 1
-  }
-
-  receipt=${receipts#<!-- aeon-review:}
-  receipt=${receipt% -->}
-  if ! printf '%s' "$receipt" | jq -e \
-    --arg target "$target" --arg sha "$sha" '
-      type == "object" and
-      keys == ["critical", "issues", "schema", "sha", "target", "verdict"] and
-      .schema == 1 and .target == $target and .sha == $sha and
-      (.verdict == "approve-ready" or .verdict == "discussion-needed" or .verdict == "blocked") and
-      (.critical | type == "number" and floor == . and . >= 0) and
-      (.issues | type == "number" and floor == . and . >= 0) and
-      (if .verdict == "approve-ready" then .critical == 0 and .issues == 0
-       elif .verdict == "discussion-needed" then .critical == 0 and .issues > 0
-       else .critical > 0 end)
-    ' >/dev/null 2>&1; then
-    echo "dev-loop review: malformed or inconsistent review receipt" >&2
+  if grep -qF '<!-- aeon-review:' "$body_file"; then
+    echo "dev-loop review: hidden review receipts are retired; state the verdict with labels" >&2
     return 1
   fi
 
-  critical_count=$(grep -Ec '^- \[CRITICAL\] ' "$body_file" || true)
-  issue_count=$(grep -Ec '^- \[ISSUE\] ' "$body_file" || true)
-  if [ "$critical_count" -ne "$(printf '%s' "$receipt" | jq -r '.critical')" ] ||
-     [ "$issue_count" -ne "$(printf '%s' "$receipt" | jq -r '.issues')" ]; then
-    echo "dev-loop review: receipt counts do not match posted findings" >&2
+  local critical issue claimed derived
+  critical=$(grep -Ec '^- \[CRITICAL\] ' "$body_file" || true)
+  issue=$(grep -Ec '^- \[ISSUE\] ' "$body_file" || true)
+  if [ "$critical" -gt 0 ]; then
+    derived='blocked'
+  elif [ "$issue" -gt 0 ]; then
+    derived='discussion-needed'
+  else
+    derived='approve-ready'
+  fi
+
+  # The verdict line is prose a human reads first, so compare only the verdict
+  # token: "approve-ready - no blockers." claims approve-ready.
+  claimed=$(grep -m1 -E '^\*\*Verdict\*\*:' "$body_file" |
+    sed -E 's/^\*\*Verdict\*\*:[[:space:]]*//; s/[[:space:]].*$//; s/^[*`]+//; s/[*`.,:]+$//' |
+    tr '[:upper:]' '[:lower:]' || true)
+  if [ -n "$claimed" ] && [ "$claimed" != "$derived" ]; then
+    echo "dev-loop review: verdict line '$claimed' contradicts $critical critical / $issue issue findings" >&2
     return 1
   fi
 
-  verdict=$(printf '%s' "$receipt" | jq -r '.verdict')
-  jq -cn --arg target "$target" --arg sha "$sha" --arg verdict "$verdict" \
-    --argjson critical "$critical_count" --argjson issues "$issue_count" \
-    '{schema:1,target:$target,sha:$sha,verdict:$verdict,critical:$critical,issues:$issues,actionable:($critical > 0 or $issues > 0)}'
+  jq -cn --arg target "$target" --arg sha "$sha" --arg verdict "$derived" \
+    --argjson critical "$critical" --argjson issues "$issue" \
+    '{target:$target,sha:$sha,verdict:$verdict,critical:$critical,issues:$issues,actionable:($critical > 0 or $issues > 0)}'
 }
-
-# The receipt filter the dev-loop gate counts, shared with `reviewed` so the
-# gate and pr-review's own dedup can never disagree about what counts.
-# shellcheck disable=SC2016 # $actor and $sha are jq variables, bound with --arg
-RECEIPTS='[.[] | select(.user.login == $actor and .commit_id == $sha) | .body // empty | select(contains("<!-- aeon-review:"))]'
 
 # valid_login and auth_status_login are in scripts/lib/actor.sh.
 
@@ -87,9 +83,9 @@ RECEIPTS='[.[] | select(.user.login == $actor and .commit_id == $sha) | .body //
 # The Actions GITHUB_TOKEN cannot (HTTP 403) and reviews as github-actions[bot],
 # the same fallback scripts/state_store.sh trusts. A GitHub App installation
 # token cannot read /user either, but it does not review as github-actions[bot]:
-# it reviews as "<app-slug>[bot]". Guessing there counts nobody's receipts, so
-# `reviewed` answers 0 for a commit this account already receipted - pr-review
-# re-reviews it - and `verify` cannot find the receipt it was asked to read, so
+# it reviews as "<app-slug>[bot]". Guessing there counts nobody's reviews, so
+# `reviewed` answers 0 for a commit this account already reviewed - pr-review
+# re-reviews it - and `verify` cannot find the review it was asked to read, so
 # the dev-loop gate rejects a review it just submitted. `gh auth status` answers
 # the same question without /user and names an App bot correctly; a plain
 # Actions token still resolves to github-actions[bot] through it. Any other
@@ -108,7 +104,7 @@ review_actor() {
     echo "dev-loop review: could not determine review actor" >&2
     return 1
   fi
-  echo "dev-loop review: counting receipts as $login" >&2
+  echo "dev-loop review: counting reviews as $login" >&2
   printf '%s\n' "$login"
 }
 
@@ -118,40 +114,53 @@ fetch_reviews() {
   gh api --paginate "repos/$1/pulls/$2/reviews" | jq -s 'add // []'
 }
 
-# reviewed: does GitHub already hold a receipt-bearing review from this account
-# at this exact commit? Prints the count. exit 0 = yes (do not review again),
-# 1 = no, 2 = could not tell (treat as reviewed and skip this run).
-receipt_count() {
-  local target="$1" sha="$2" repo number actor count
-  validate_target "$target" || return 2
-  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
-    echo "dev-loop review: expected sha must be 40 lowercase hex characters" >&2
-    return 2
-  }
-  repo=${target%#*}
-  number=${target##*#}
-  actor=$(review_actor) || return 2
-  count=$(fetch_reviews "$repo" "$number" 2>/dev/null |
-    jq -r --arg actor "$actor" --arg sha "$sha" "$RECEIPTS | length") || {
-    echo "dev-loop review: could not read reviews on $target" >&2
-    return 2
-  }
-  echo "$count"
-  [ "$count" -ge 1 ]
+# shellcheck disable=SC2016 # $actor and $sha are jq variables, bound with --arg
+REVIEWS_AT_HEAD='[.[] | select(.user.login == $actor and .commit_id == $sha)]'
+
+# The labels this account may assert. A decision recorded for another head is
+# stale by construction, so a push needs no cleanup to take effect.
+labels_for() { # target
+  local target="$1"
+  pr_labels_csv "$target" || return 2
 }
 
-# Submit findings and the marker together, bound to the reviewed revision.
+# reviewed: has the current head already been decided, by anyone? Prints the
+# count of reviews this account posted at that head, for the log line.
+# exit 0 = decided (do not review again), 1 = not decided, 2 = could not tell.
+reviewed() {
+  local target="$1" sha="$2" repo number labels csv count actor
+  validate_target "$target" || return 2
+  validate_head_sha "$sha" || return 2
+  repo=${target%#*}
+  number=${target##*#}
+  labels=$(head_label "$sha") || return 2
+  csv=$(labels_for "$target") || return 2
+  if ! label_present ",$(printf '%s' "$csv" | tr '[:upper:]' '[:lower:]')," "$labels"; then
+    echo 0
+    return 1
+  fi
+  actor=$(review_actor) || return 2
+  count=$(fetch_reviews "$repo" "$number" 2>/dev/null |
+    jq -r --arg actor "$actor" --arg sha "$sha" "$REVIEWS_AT_HEAD | length") || count=0
+  echo "${count:-0}"
+  return 0
+}
+
+# Submit findings and the handover labels together, bound to the reviewed head.
 submit_review() {
   local target="$1" sha="$2" body="$3" comments="${4:-/dev/null}"
-  local endpoint="repos/${target%#*}/pulls/${target##*#}" head rc
-  parse_body "$target" "$sha" "$body" >/dev/null
-  head=$(gh api "$endpoint" --jq .head.sha)
+  local endpoint="repos/${target%#*}/pulls/${target##*#}" head decision verdict rc
+  decision=$(parse_body "$target" "$sha" "$body") || return $?
+  head=$(gh api "$endpoint" --jq .head.sha) || {
+    echo "dev-loop review: could not read head of $target" >&2
+    return 2
+  }
   if [ "$head" != "$sha" ]; then
     echo "dev-loop review: head changed, skipping $target" >&2
     return 3
   fi
-  if receipt_count "$target" "$sha" >/dev/null; then
-    echo "dev-loop review: already reviewed $target at $sha" >&2
+  if reviewed "$target" "$sha" >/dev/null; then
+    echo "dev-loop review: already decided at $target $sha" >&2
     return 3
   else
     rc=$?
@@ -159,16 +168,26 @@ submit_review() {
   fi
   jq -n --arg sha "$sha" --rawfile body "$body" --slurpfile inline "$comments" '
     {commit_id: $sha, event: "COMMENT", body: $body, comments: ($inline[0] // [])}
-  ' | gh api "$endpoint/reviews" --method POST --input - --jq .html_url
+  ' | gh api "$endpoint/reviews" --method POST --input - --jq .html_url || return 2
+
+  verdict=$(printf '%s' "$decision" | jq -r '.verdict')
+  case "$verdict" in
+    approve-ready) apply_transition "$target" approved "$sha" >/dev/null ;;
+    discussion-needed) apply_transition "$target" discussion "$sha" >/dev/null ;;
+    blocked) apply_transition "$target" blocked "$sha" >/dev/null ;;
+  esac || {
+    echo "dev-loop review: review posted on $target but the handover labels were not applied" >&2
+    return 2
+  }
+  printf 'dev-loop review: %s recorded on %s at %s\n' "$verdict" "$target" "${sha:0:12}" >&2
 }
 
+# The review this account posted at this exact head, plus the label state that
+# must agree with it.
 fetch_verified_body() {
   local target="$1" sha="$2" repo number actor current_sha reviews count
   validate_target "$target" || return $?
-  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
-    echo "dev-loop review: expected sha must be 40 lowercase hex characters" >&2
-    return 2
-  }
+  validate_head_sha "$sha" || return $?
   repo=${target%#*}
   number=${target##*#}
   actor=$(review_actor) || return 1
@@ -179,12 +198,44 @@ fetch_verified_body() {
   }
   reviews=$(mktemp)
   fetch_reviews "$repo" "$number" > "$reviews"
-  count=$(jq -r --arg actor "$actor" --arg sha "$sha" "$RECEIPTS | length" "$reviews")
+  count=$(jq -r --arg actor "$actor" --arg sha "$sha" "$REVIEWS_AT_HEAD | length" "$reviews")
   [ "$count" -eq 1 ] || {
-    echo "dev-loop review: expected exactly one receipt-bearing GitHub review, found $count" >&2
+    echo "dev-loop review: expected exactly one review from $actor at $sha, found $count" >&2
     return 1
   }
-  jq -r --arg actor "$actor" --arg sha "$sha" "${RECEIPTS}[0]" "$reviews"
+  jq -r --arg actor "$actor" --arg sha "$sha" "${REVIEWS_AT_HEAD}[0].body" "$reviews"
+}
+
+# verify asserts the visible state matches the findings: the decision label is
+# present, it is bound to this head, and no stop label contradicts the verdict.
+verify_handover() {
+  local target="$1" sha="$2" body_file="$3"
+  local decision verdict labels head want
+  decision=$(parse_body "$target" "$sha" "$body_file") || return $?
+  verdict=$(printf '%s' "$decision" | jq -r '.verdict')
+  labels=$(labels_for "$target") || return 2
+  labels=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
+  head=$(head_label "$sha")
+
+  case "$verdict" in
+    approve-ready) want="$L_APPROVED" ;;
+    discussion-needed) want="$L_NEEDS_DISCUSSION" ;;
+    blocked) want="$L_NEEDS_REWORK" ;;
+  esac
+  label_present "$labels" "$head" || {
+    echo "dev-loop review: no handover decision is bound to head ${sha:0:12} on $target" >&2
+    return 1
+  }
+  label_present "$labels" "$want" || {
+    echo "dev-loop review: verdict $verdict is not recorded on $target (missing $want)" >&2
+    return 1
+  }
+  if [ "$verdict" = approve-ready ] &&
+     { label_present "$labels" "$L_NEEDS_REWORK" || label_present "$labels" "$L_NEEDS_DISCUSSION"; }; then
+    echo "dev-loop review: $target is approve-ready at head but still carries a stop label" >&2
+    return 1
+  fi
+  printf '%s\n' "$decision"
 }
 
 case "${1:-}" in
@@ -198,7 +249,7 @@ case "${1:-}" in
     ;;
   reviewed)
     [ "$#" -eq 3 ] || usage
-    receipt_count "$2" "$3"
+    reviewed "$2" "$3"
     ;;
   verify|body)
     [ "$#" -eq 3 ] || usage
@@ -206,11 +257,10 @@ case "${1:-}" in
     sha="$3"
     bodies=$(mktemp)
     fetch_verified_body "$target" "$sha" > "$bodies"
-    parse_body "$target" "$sha" "$bodies" >/dev/null
     if [ "$1" = body ]; then
       cat "$bodies"
     else
-      parse_body "$target" "$sha" "$bodies"
+      verify_handover "$target" "$sha" "$bodies"
     fi
     ;;
   *) usage ;;

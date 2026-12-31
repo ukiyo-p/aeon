@@ -24,12 +24,29 @@ case "$1 $2" in
   "api user") echo '{"message":"Resource not accessible by integration"}'; exit 1 ;;
   "auth status") printf 'Logged in to github.com account runner[bot] (GH_TOKEN)\n- Active account: true\n' >&2 ;;
   "api -X")
-    [ -z "${FAIL_PATCH:-}" ] || exit 1
-    key=$(tr '/' '_' <<<"$4")
-    cp "$6" "$STUB/patch_$key" ;;
+    case "$3" in
+      PATCH)
+        [ -z "${FAIL_PATCH:-}" ] || exit 1
+        key=$(tr '/' '_' <<<"$4")
+        cp "$6" "$STUB/patch_$key" ;;
+      POST)
+        # ensure_label creates the name in the repo; the issue endpoint attaches it.
+        if [[ "$4" == */issues/*/labels ]]; then
+          printf '%s %s\n' "$4" "${6#labels\[\]=}" >> "$STUB/labelled"
+        else
+          printf '%s %s\n' "$4" "${6#name=}" >> "$STUB/created"
+        fi ;;
+      DELETE)
+        printf '%s\n' "$4" >> "$STUB/deleted" ;;
+    esac ;;
   api\ repos/*/actions/runs/*)
     [ "${GH_TOKEN:-}" = run-reader ] || exit 1
     echo 2026-12-28T10:00:00Z ;;
+  api\ repos/*/issues/*/labels\?*)
+    key=$(printf '%s' "$2" | sed -E 's#^repos/##; s#/issues/#_#; s#/labels\?.*##; s#/#_#g')
+    f="$STUB/labels_$key"
+    [ -f "$f" ] || exit 1
+    cat "$f" ;;
   api\ repos/*/pulls\?*)
     repo=${2#repos/}; repo=${repo%%/pulls*}
     f="$STUB/list_$(tr '/' '_' <<<"$repo")"
@@ -46,6 +63,10 @@ pr() {  # pr NUMBER AUTHOR CREATED BODY
 }
 list() { jq -s . > "$STUB/list_$(tr '/' '_' <<<"$1")"; }
 patched() { jq -r .body "$STUB/patch_repos_$1" 2>/dev/null; }
+setlabels() { printf '%s\n' "$3" > "$STUB/labels_$(tr '/' '_' <<<"$1")_$2"; }
+watched() { printf '# Watched Repos\n- ukiyo-p/ukiyo\n\n## Trusted Authors\n- app/runner\n' > "$WS/memory/watched-repos.md"; }
+labelled() { grep -F "$1 $2" "$STUB/labelled" 2>/dev/null | head -1; }
+deleted() { grep -F "$1" "$STUB/deleted" 2>/dev/null | head -1; }
 NEW=2026-12-28T10:20:00Z
 OLD=2026-12-27T10:20:00Z
 
@@ -115,6 +136,55 @@ reset
 out=$(cd "$WS" && env -u GITHUB_SHA -u AEON_MARKER_SINCE -u RUN_READ_TOKEN PATH="$TMP/bin:$PATH" GH_TOKEN=app \
   GITHUB_REPOSITORY=ukiyo-p/aeon GITHUB_RUN_ID=42 SKILL_NAME=feature bash "$SCRIPT" auto grok-4.7 2>&1); rc=$?
 { [ "$rc" = 0 ] && grep -q "::warning::" <<<"$out" && ! grep -q pulls "$STUB/calls"; }; check "an unknown run start rewrites nothing" $?
+
+# --- the handover:model: label is rewritten too ------------------------------
+# The feature skill no longer stamps a body marker; it applies the label. A run
+# on `auto` therefore has to move the placeholder label, not just the body.
+reset
+watched
+pr 20 'runner[bot]' "$NEW" 'no marker, label only' | list ukiyo-p/ukiyo
+setlabels ukiyo-p/ukiyo 20 'bug,handover:model:auto'
+run auto grok-4.7
+{ [ "$(labelled ukiyo-p/ukiyo/issues/20/labels handover:model:grok-4.7)" ]; }; check "replaces the auto model label" $?
+{ [ "$(deleted repos/ukiyo-p/ukiyo/issues/20/labels/handover%3Amodel%3Aauto)" ]; }; check "retires the auto model label" $?
+{ [ "$(deleted repos/ukiyo-p/ukiyo/labels/handover%3Amodel%3Agrok-4.7)" ] || [ "$(grep -F 'repos/ukiyo-p/ukiyo/labels -f name=handover:model:grok-4.7' "$STUB/calls")" ]; }; check "creates the label in the repo before using it" $?
+{ [ "$(patches)" = 0 ]; }; check "leaves a body with no marker alone" $?
+
+reset
+watched
+pr 21 'runner[bot]' "$NEW" 'no marker' | list ukiyo-p/ukiyo
+setlabels ukiyo-p/ukiyo 21 'handover:model:grok-4.6'
+run auto grok-4.7
+{ [ -z "$(labelled ukiyo-p/ukiyo/issues/21/labels handover:model:grok-4.7)" ]; }; check "leaves a concrete model label alone" $?
+
+reset
+watched
+pr 22 'runner[bot]' "$NEW" 'no marker' | list ukiyo-p/ukiyo
+setlabels ukiyo-p/ukiyo 22 'HANDOVER:MODEL:AUTO'
+run auto 'DeepSeek/DeepSeek-V4.1-Flash'
+{ [ "$(labelled ukiyo-p/ukiyo/issues/22/labels handover:model:deepseek-deepseek-v4.1-flash)" ]; }; check "normalises the effective model to a label slug" $?
+
+reset
+watched
+pr 23 'runner[bot]' "$NEW" $'summary\n\n<!-- aeon-model:auto -->' | list ukiyo-p/ukiyo
+setlabels ukiyo-p/ukiyo 23 'handover:model:auto'
+run auto grok-4.7
+{ [ "$(patched ukiyo-p_ukiyo_pulls_23)" = "$(printf "summary\n\n<!-- aeon-model:grok-4.7 -->")" ]; }; check "migrates a legacy marker body" $?
+{ [ "$(labelled ukiyo-p/ukiyo/issues/23/labels handover:model:grok-4.7)" ]; }; check "and records the label beside it" $?
+
+reset
+watched
+pr 24 'someone' "$NEW" 'no marker' | list ukiyo-p/ukiyo
+setlabels ukiyo-p/ukiyo 24 'handover:model:auto'
+run auto grok-4.7
+{ [ -z "$(labelled ukiyo-p/ukiyo/issues/24/labels handover:model:grok-4.7)" ]; }; check "does not relabel another author PR" $?
+
+reset
+watched
+pr 25 'runner[bot]' "$NEW" 'no marker' | list ukiyo-p/ukiyo
+run auto grok-4.7
+{ [ "$(grep -c 'issues/25/labels' "$STUB/calls")" = 1 ]; }; check "tries the labels once per PR" $?
+{ [ -z "$(labelled ukiyo-p/ukiyo/issues/25/labels handover:model:grok-4.7)" ]; }; check "an unreadable label set is skipped, not guessed" $?
 
 for wf in diel-cloud.yml aeon.yml; do
   # The rename shim only forwards a dispatch. The rewrite step lives on the runner.
