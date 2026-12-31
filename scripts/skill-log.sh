@@ -162,14 +162,27 @@ count_targets() {
   target_set "$1" | grep -c . || true
 }
 
-# Targets $2 names that $1 does not, space separated. The log entry is the
-# record the operator dedupes against, so a chain artifact or a notify message
-# may name fewer repos than it - never one more.
+# True when the log entry evidences a repo the run reported, in any form a skill
+# actually writes: the full "owner/repo", or the bare repo name tied to an issue
+# ("aeon #102"), which is how a record abbreviates once the org is constant. The
+# claim side stays exact, so prose can never become a target to match; widening
+# only the evidence side can turn a failure into a pass, never the reverse.
+evidences_target() {
+  local block="$1" t="$2" short
+  grep -qF -- "$t" "$block" && return 0
+  short=$(printf '%s' "${t##*/}" | sed 's/[.]/[.]/g')
+  grep -qE "(^|[^A-Za-z0-9._-])${short}[ ]*[#!][0-9]" "$block" && return 0
+  return 1
+}
+
+# Targets $2 claims that $1 does not evidence, space separated. The log entry is
+# the record the next run greps to dedupe against, so a chain artifact or a
+# notify message may name fewer repos than it - never one more.
 extra_targets() {
   local t out=""
   while IFS= read -r t; do
     [ -n "$t" ] || continue
-    target_set "$1" | grep -qxF "$t" || out="$out $t"
+    evidences_target "$1" "$t" || out="$out $t"
   done < <(target_set "$2")
   printf '%s' "${out# }"
 }

@@ -330,6 +330,20 @@ out=$(fxgate)
 printf '%s' "$out" | grep -q '^gate: alpha ok - log + chain' \
   && pass "gate passes once the log entry carries the target" || bad "still red: $out"
 
+# Skills abbreviate a repo once the org is constant: heartbeat's entry writes
+# "aeon #102" where its captured output writes "ukiyo-p/aeon #118". The claim
+# stays exact and the evidence accepts the short form. Without this the gate is
+# red on records that agree, which is exactly how the last attempt landed in
+# ci-lanes-exclude.txt.
+fxlog 'ALPHA_OK\n- aeon #102 deduped\n' alpha 4
+printf '## Summary\n- shipped ukiyo-p/aeon#118\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+out=$(fxgate)
+printf '%s' "$out" | grep -q '^gate: alpha ok - log + chain' \
+  && pass "a repo evidenced only by its short form satisfies the claim" \
+  || bad "abbreviation rejected: $out"
+printf '## Summary\n- shipped ukiyo-p/ukiyo#120\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+fxlog 'ALPHA_OK\n- ukiyo-p/ukiyo#120 shipped\n' alpha 5
+
 # The notify message may be shorter than the log, never wider.
 printf 'alpha: done\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.notify.md"
 out=$(fxgate)
