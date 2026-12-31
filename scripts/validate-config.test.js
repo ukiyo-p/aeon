@@ -849,9 +849,14 @@ test('analyzeSkillHooks: a bundled copy with no skills directory reports itself 
   assert.equal(analyzeSkillHooks(path.join(missing, 'skills'), missing, null), null);
 });
 
-test('the shipped repo declares no hooks yet, so check 8 is inert on main', () => {
+test('the shipped repo declares the #112 hooks and invariant 8 accepts every one', () => {
   const r = analyzeSkillHooks();
   assert.notEqual(r, null);
-  assert.equal(r.declared, 0);
+  // #112 extracted the 15 conditional steps into declarations, so this repo is no
+  // longer the inert case. Both counts are asserted rather than "non-zero": a
+  // ninth skill, or a hook path added or dropped, is a deliberate edit here, in
+  // step with the parity table in scripts/tests/test_skill_hook_scripts.sh.
+  assert.equal(r.declared, 8);
+  assert.equal(r.checked, 12);
   assert.deepEqual(r.problems, []);
 });
