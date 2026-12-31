@@ -15,6 +15,7 @@
 10 | telegram router tests | bash scripts/tests/test_telegram_route.sh
 1 | idea-pipeline dev-loop offer contract tests | bash scripts/tests/test_idea_pipeline_dev_loop_offer.sh
 6 | capability mode tests | bash scripts/tests/test_skill_mode.sh
+6 | skill frontmatter hook runtime tests | bash scripts/tests/test_skill_hooks.sh
 10 | read-only notify + claude denial warning tests | bash scripts/tests/test_readonly_notify.sh
 4 | vuln-scanner status contract tests | python3 scripts/tests/test_vuln_scanner_status.py
 5 | read-only guard run-log tests | bash scripts/tests/test_readonly_guard_log.sh

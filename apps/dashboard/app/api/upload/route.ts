@@ -12,7 +12,7 @@ import { errorResponse, syncFields } from '@/lib/http'
 import { isRecord, slugify } from '@/lib/utils'
 import { assertSkillDestPath, deriveSkillName, isOsJunk } from '@/lib/skill-upload'
 import { addSkillToConfig } from '@/lib/config'
-import { setFrontmatterCategory, SKILL_CATEGORIES } from '@/lib/frontmatter'
+import { setFrontmatterCategory, declaredHookKeys, SKILL_CATEGORIES } from '@/lib/frontmatter'
 import type { UploadFile } from '@/lib/types'
 
 function detectSecretsFromContent(content: string): string[] {
@@ -106,6 +106,24 @@ export async function POST(request: Request) {
       const destPath = assertSkillDestPath(skillName, relativePath)
       if (!destPath) {
         return NextResponse.json({ error: `Invalid file path: ${JSON.stringify(relativePath)}` }, { status: 400 })
+      }
+
+      // ADR-0001 D6: metadata.pre/post/cache grants root-capable shell on the
+      // operator's runner, which is a larger reach than any field a pack can set
+      // today, and the integrity gate does not cover it. Rejected here, before
+      // any file is written, rather than ignored later.
+      if (relativePath === 'SKILL.md') {
+        const hooks = declaredHookKeys(file.content)
+        if (hooks.length > 0) {
+          return NextResponse.json(
+            {
+              error:
+                `SKILL.md declares ${hooks.map(h => `metadata.${h}`).join(', ')}. ` +
+                'Frontmatter hooks are honored for repo-owned skills only, so an uploaded skill cannot use them.',
+            },
+            { status: 400 },
+          )
+        }
       }
 
       // Stamp the chosen category onto the skill's SKILL.md frontmatter.

@@ -15,8 +15,21 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const {
-  analyzeCheckout, resolveWorkflowPath, collectReactiveRefs, validateWhen, validateChainWhen, validateSchedule, dowToNumbers, collectSchedules, collectSkillEntries, analyzeSkillKeys, suggestSkillKey,
+  analyzeCheckout, resolveWorkflowPath, collectReactiveRefs, validateWhen, validateChainWhen, validateSchedule, dowToNumbers, collectSchedules, collectSkillEntries, analyzeSkillKeys, suggestSkillKey, readSkillHooks, analyzeSkillHooks, skillLockNames,
 } = require('./validate-config.js');
+
+// Build a throwaway skills tree so analyzeSkillHooks can be pointed at fixtures
+// instead of the repo's 96 real skills.
+const hookTree = (skills, lock) => {
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vc-hooks-'));
+  for (const [name, body] of Object.entries(skills)) {
+    fs.mkdirSync(path.join(root, 'skills', name), { recursive: true });
+    fs.writeFileSync(path.join(root, 'skills', name, 'SKILL.md'), `---\nname: ${name}\n${body}\n---\nbody\n`);
+  }
+  fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
+  if (lock) fs.writeFileSync(path.join(root, 'skills.lock'), lock);
+  return root;
+};
 
 // The shipped root config, through the same resolver the validator uses
 // (diel-cloud.yml upstream; legacy aeon.yml on a fork that still has it).
@@ -663,4 +676,148 @@ test('resolveWorkflowPath: diel-cloud.yml when present, else legacy aeon.yml', (
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// --- check 8: SKILL.md frontmatter hooks (ADR-0001, #111) --------------------
+
+test('readSkillHooks: block list, inline list, legacy top-level and CRLF all parse', () => {
+  assert.deepEqual(readSkillHooks('---\nmetadata:\n  pre:\n    - scripts/a.sh\n    - scripts/b.sh\n---\n').pre, ['scripts/a.sh', 'scripts/b.sh']);
+  assert.deepEqual(readSkillHooks('---\nmetadata:\n  pre: [scripts/a.sh, scripts/b.sh]\n---\n').pre, ['scripts/a.sh', 'scripts/b.sh']);
+  assert.deepEqual(readSkillHooks('---\npre:\n  - scripts/a.sh\n---\n').pre, ['scripts/a.sh']);
+  assert.deepEqual(readSkillHooks('---\r\nmetadata:\r\n  pre:\r\n    - scripts/a.sh\r\n---\r\n').pre, ['scripts/a.sh']);
+  assert.deepEqual(readSkillHooks('---\nmetadata:\n  pre: []\n---\n').pre, []);
+});
+
+test('readSkillHooks: an inline comment and surrounding quotes are stripped from a hook', () => {
+  const h = readSkillHooks('---\nmetadata:\n  pre:\n    - scripts/a.sh  # needs forge\n    - "scripts/b.sh"\n---\n');
+  assert.deepEqual(h.pre, ['scripts/a.sh', 'scripts/b.sh']);
+});
+
+test('readSkillHooks: pre and post are read independently', () => {
+  const h = readSkillHooks('---\nmetadata:\n  pre:\n    - scripts/a.sh\n  post:\n    - scripts/z.sh\n---\n');
+  assert.deepEqual(h.pre, ['scripts/a.sh']);
+  assert.deepEqual(h.post, ['scripts/z.sh']);
+});
+
+test('readSkillHooks: a cache map reads scalar, block and inline paths, and closes on a sibling key', () => {
+  const scalar = readSkillHooks('---\nmetadata:\n  cache:\n    paths: ~/.foundry\n    salt: v2\n    key-file: x/package-lock.json\n    restore-keys: "true"\n---\n');
+  assert.deepEqual(scalar.cache.paths, ['~/.foundry']);
+  assert.equal(scalar.cache.salt, 'v2');
+  assert.equal(scalar.cache.keyFile, 'x/package-lock.json');
+  assert.equal(scalar.cache.restoreKeys, 'true');
+  const block = readSkillHooks('---\nmetadata:\n  cache:\n    paths:\n      - ~/a\n      - ~/b\n---\n');
+  assert.deepEqual(block.cache.paths, ['~/a', '~/b']);
+  // The mode: line is a sibling of cache:, so it must not be read as one more
+  // cache attribute and the map must not swallow what follows it.
+  const sibling = readSkillHooks('---\nmetadata:\n  cache:\n    paths: ~/a\n  mode: read-only\n  pre:\n    - scripts/a.sh\n---\n');
+  assert.deepEqual(sibling.cache.paths, ['~/a']);
+  assert.equal(sibling.cache.salt, '');
+  assert.deepEqual(sibling.pre, ['scripts/a.sh']);
+});
+
+test('readSkillHooks: a scalar pre: is an error, not a one-item list', () => {
+  const h = readSkillHooks('---\nmetadata:\n  pre: scripts/a.sh\n---\n');
+  assert.deepEqual(h.pre, []);
+  assert.match(h.errors[0], /must be a list/);
+});
+
+test('readSkillHooks: an unknown cache attribute is reported, not dropped', () => {
+  const h = readSkillHooks('---\nmetadata:\n  cache:\n    paths: ~/a\n    max-size: 1GB\n---\n');
+  assert.match(h.errors.join(' '), /unknown metadata.cache key: max-size/);
+});
+
+test('readSkillHooks: nothing outside the frontmatter block is read', () => {
+  const h = readSkillHooks('---\nname: x\n---\n\nSome prose:\n\npre:\n  - scripts/evil.sh\n');
+  assert.deepEqual(h.pre, []);
+});
+
+test('analyzeSkillHooks: a repo-owned hook whose script exists passes', () => {
+  const root = hookTree({ good: 'metadata:\n  pre:\n    - scripts/ok.sh\n  post:\n    - scripts/ok.sh' });
+  try {
+    fs.writeFileSync(path.join(root, 'scripts', 'ok.sh'), '#!/usr/bin/env bash\nexit 0\n');
+    const r = analyzeSkillHooks(path.join(root, 'skills'), root, null);
+    assert.deepEqual(r.problems, []);
+    assert.equal(r.declared, 1);
+    assert.equal(r.checked, 2);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('analyzeSkillHooks: a missing script, inline shell, traversal and an expression each fail', () => {
+  const cases = [
+    ['metadata:\n  pre:\n    - scripts/gone.sh', /missing from the checkout/],
+    ['metadata:\n  pre:\n    - echo hi', /no inline shell/],
+    ['metadata:\n  pre:\n    - scripts/../../etc/x.sh', /cannot traverse/],
+    ['metadata:\n  pre:\n    - scripts/${{ runner.os }}.sh', /cannot carry a GitHub expression/],
+    ['metadata:\n  pre:\n    - https://evil.example/x.sh', /no remote URL/],
+    ['metadata:\n  pre: scripts/ok.sh', /must be a list/],
+  ];
+  for (const [body, want] of cases) {
+    const root = hookTree({ bad: body });
+    try {
+      fs.writeFileSync(path.join(root, 'scripts', 'ok.sh'), '#!/usr/bin/env bash\nexit 0\n');
+      const r = analyzeSkillHooks(path.join(root, 'skills'), root, null);
+      assert.equal(r.problems.length, 1, `expected one problem for: ${body}`);
+      assert.match(r.problems[0], want);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('analyzeSkillHooks: a pack-declared hook fails, and an unreadable skills.lock fails closed', () => {
+  const lock = '[{"skill_name":"packed","source_repo":"someone/else"}]';
+  const root = hookTree({ packed: 'metadata:\n  pre:\n    - scripts/ok.sh' }, lock);
+  try {
+    fs.writeFileSync(path.join(root, 'scripts', 'ok.sh'), '#!/usr/bin/env bash\nexit 0\n');
+    const r = analyzeSkillHooks(path.join(root, 'skills'), root, skillLockNames(root));
+    assert.equal(r.problems.length, 1);
+    assert.match(r.problems[0], /repo-owned skills only/);
+    // A pack skill that declares nothing must not trip the gate at all: the
+    // generic step runs for every skill, so a false positive fails every run.
+    const quiet = hookTree({ packed: 'category: dev' }, lock);
+    try {
+      assert.equal(analyzeSkillHooks(path.join(quiet, 'skills'), quiet, skillLockNames(quiet)).problems.length, 0);
+    } finally {
+      fs.rmSync(quiet, { recursive: true, force: true });
+    }
+    const broken = hookTree({ any: 'metadata:\n  pre:\n    - scripts/ok.sh' }, 'not json');
+    try {
+      assert.match(analyzeSkillHooks(path.join(broken, 'skills'), broken, skillLockNames(broken)).problems[0], /not valid JSON/);
+    } finally {
+      fs.rmSync(broken, { recursive: true, force: true });
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('analyzeSkillHooks: cache attributes with no paths, and a bad key-file, each fail', () => {
+  const root = hookTree({
+    noPaths: 'metadata:\n  cache:\n    salt: v1',
+    badKey: 'metadata:\n  cache:\n    paths: ~/a\n    key-file: ../outside.lock',
+    missingKey: 'metadata:\n  cache:\n    paths: ~/a\n    key-file: nope/package-lock.json',
+  });
+  try {
+    const r = analyzeSkillHooks(path.join(root, 'skills'), root, null);
+    assert.equal(r.problems.length, 3);
+    assert.match(r.problems.join('\n'), /no cache paths/);
+    assert.match(r.problems.join('\n'), /plain repo-relative path/);
+    assert.match(r.problems.join('\n'), /key-file is missing/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('analyzeSkillHooks: a bundled copy with no skills directory reports itself instead of failing', () => {
+  const missing = path.join(require('os').tmpdir(), 'vc-definitely-not-here');
+  assert.equal(analyzeSkillHooks(path.join(missing, 'skills'), missing, null), null);
+});
+
+test('the shipped repo declares no hooks yet, so check 8 is inert on main', () => {
+  const r = analyzeSkillHooks();
+  assert.notEqual(r, null);
+  assert.equal(r.declared, 0);
+  assert.deepEqual(r.problems, []);
 });

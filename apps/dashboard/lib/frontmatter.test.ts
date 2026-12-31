@@ -6,7 +6,7 @@
 import { describe, it } from "node:test";
 import { strict as assert } from "node:assert";
 
-import { parseFrontmatter, setFrontmatterCategory } from "./frontmatter";
+import { parseFrontmatter, setFrontmatterCategory, declaredHookKeys } from "./frontmatter";
 
 // ── parseFrontmatter ─────────────────────────────────────────────────
 
@@ -324,5 +324,71 @@ describe("frontmatter parsing on hostile input", () => {
       { key: "XAI_API_KEY", optional: false },
       { key: "COINGECKO_API_KEY", optional: true },
     ]);
+  });
+});
+
+// -- declaredHookKeys ---------------------------------------------------------
+// ADR-0001 D6: an uploaded skill cannot declare metadata.pre/post/cache, because
+// a hook is root-capable shell on the operator's runner, outside the read-only
+// tier. The upload route rejects on this list, so a miss here is a bypass and a
+// false positive is an upload that cannot be explained.
+
+describe("declaredHookKeys", () => {
+  it("finds nothing in a normal skill", () => {
+    const content = `---
+name: Article
+description: Long-form writing
+category: content
+requires: [XAI_API_KEY]
+tags: [writing]
+---
+
+Body text mentioning pre: or cache: in prose should not count.
+`;
+    assert.deepEqual(declaredHookKeys(content), []);
+  });
+
+  it("finds a block-form pre under metadata", () => {
+    const content = `---
+name: Vuln Scanner
+metadata:
+  pre:
+    - scripts/install-foundry.sh
+  post:
+    - scripts/verify.sh
+---
+body`;
+    assert.deepEqual(declaredHookKeys(content), ["pre", "post"]);
+  });
+
+  it("finds the cache map and a legacy top-level hook key", () => {
+    assert.deepEqual(declaredHookKeys("---\nname: x\nmetadata:\n  cache:\n    paths: ~/.foundry\n---\nbody"), [
+      "cache",
+    ]);
+    assert.deepEqual(declaredHookKeys("---\nname: x\npre:\n  - scripts/a.sh\n---\nbody"), ["pre"]);
+  });
+
+  it("does not read past the closing fence into the body", () => {
+    const content = `---
+name: x
+---
+
+pre:
+  - scripts/evil.sh
+`;
+    assert.deepEqual(declaredHookKeys(content), []);
+  });
+
+  it("catches an inline flow list and an indented comment line", () => {
+    assert.deepEqual(declaredHookKeys("---\nname: x\nmetadata:\n  pre: [scripts/a.sh]\n---\nbody"), ["pre"]);
+    assert.deepEqual(declaredHookKeys("---\nname: x\nmetadata:\n  # pre: commented out\n---\nbody"), []);
+  });
+
+  it("returns each key once", () => {
+    assert.deepEqual(declaredHookKeys("---\nname: x\npre:\n  - a\nmetadata:\n  pre:\n    - b\n---\nbody"), ["pre"]);
+  });
+
+  it("treats a missing frontmatter block as no hooks", () => {
+    assert.deepEqual(declaredHookKeys("just a markdown file"), []);
   });
 });

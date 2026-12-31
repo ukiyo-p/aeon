@@ -131,6 +131,25 @@ export function parseFrontmatter(content: string): Frontmatter {
   return { name, category, description, varHint, tags, requires, mcp }
 }
 
+// ADR-0001 D6: a frontmatter hook is a workflow step with the runner's full
+// shell, outside `mode: read-only` enforcement, so it is honored for repo-owned
+// skills only. An upload is by definition a skill from somewhere else, so an
+// upload that declares one is rejected rather than silently ignored at run time.
+//
+// This is a key scan, not a parse, on purpose. The rule is "no hooks from a
+// pack", and a rule that only fires when the `cache:` map parses correctly is a
+// rule that can be evaded by writing the map in a form the reader does not
+// understand. Any line that opens one of the three keys counts.
+export function declaredHookKeys(content: string): string[] {
+  const block = matchFrontmatter(content)?.body ?? ''
+  const found = new Set<string>()
+  for (const line of block.split('\n')) {
+    const m = /^[ \t]*(pre|post|cache):/.exec(line)
+    if (m) found.add(m[1])
+  }
+  return [...found]
+}
+
 // Extract a frontmatter list value (`key:`) as trimmed string items. Handles
 // both the inline flow form `key: [a, b]` and the block form (`key:` on its own
 // line followed by `- item` lines), at any indentation - so the Agent Skills
