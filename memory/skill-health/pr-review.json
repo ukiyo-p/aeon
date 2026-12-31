@@ -1,13 +1,10 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2026-12-30T19:21:15Z",
-  "quality_score": 2,
-  "assessment": "Terse summary lists five approve-ready PRs but contains no review substance - no findings, severity tags, diffs, or verdicts - so it is fluent but unverifiable against the skill's deep-review job.",
-  "flags": [
-    "low_quality",
-    "unverifiable_claim"
-  ],
-  "avg_score": 3.46,
+  "last_analyzed": "2026-12-31T13:32:22Z",
+  "quality_score": 4,
+  "assessment": "Substantive per-PR review across 8 PRs with severity-tagged findings (specific file:line issues), SHA-anchored receipts, clear verdicts, and documented skip/rebase handling; verifiable and actionable, just short of 5 due to terse per-PR finding detail.",
+  "flags": [],
+  "avg_score": 3.5,
   "history": [
     {
       "date": "2026-12-25",
@@ -96,6 +93,13 @@
       "date": "2026-12-30",
       "score": 2,
       "ts": "2026-12-30T19:21:15Z",
+      "harness": "cmd",
+      "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "date": "2026-12-31",
+      "score": 4,
+      "ts": "2026-12-31T13:32:22Z",
       "harness": "cmd",
       "model": "z-ai/glm-5.3-flash"
     }
