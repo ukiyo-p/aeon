@@ -1,39 +1,35 @@
-## Feature — watched sweep (var empty) — 2026-12-31
+Run complete. Both watched repos resolved; the mutation check passed, the branch is pushed, CI is green, and the run is logged and notified.
 
-Swept both watched repos from `memory/watched-repos.md` (`ukiyo-p/ukiyo`, `ukiyo-p/aeon`). One PR shipped, one repo skipped with a logged hand-off.
+## Watched-branch outcome
 
-### ukiyo-p/ukiyo — shipped: operator protection view and repair lever
+**ukiyo-p/ukiyo — no PR.** All 11 open `ai-build` candidates ruled out with evidence, not preference:
 
-**Pick:** open issue [#74](https://github.com/ukiyo-p/ukiyo/issues/74) (tier `low-s`, P2, complexity M, no labels). It became eligible only this morning: its `## Dependencies` blockers #59 and #43 closed when PRs #107 and #100 merged, so `feature-pick-issue.sh` returned it for the first time. `feature-open-pr.sh covered ukiyo-p/ukiyo feat/operator-protection-status 74` → exit 1 (nothing covered it).
+| Issue | Disposition |
+|---|---|
+| #103, #39, #87, #94, #16, #97, #74 | already covered by open PRs #113, #111, #112, #114, #101, #109, #119 (`feature-open-pr.sh covered` exit 0 for #103 and #74; #119 landed 11:58Z today) |
+| #44, #28, #30 | already satisfied on `main` — 26 quarantine hits in `crates/storage/storage-integrity/src/lib.rs`, the `storage-contract` harness and `adapters/local-fs/tests/failure-injection.rs` all exist |
+| #18 | still an **Open decision** in `docs/architecture/metadata-exposure.md:107` — STRATEGY bars unapproved architecture |
 
-**PR:** https://github.com/ukiyo-p/ukiyo/pull/119 — open, `mergeable=MERGEABLE`, `mergeStateStatus=BLOCKED` (CODEOWNER), +2494/-0, 1 commit (`98f0cd2`). `Closes #74` verified: `issue-open` exits 0.
+**ukiyo-p/aeon — built and shipped.** https://github.com/ukiyo-p/aeon/pull/119 (branch `ai/engage-three-record-gate`, `Closes #107` verified linked, 2 commits, 6 files, +326/−62, `MERGEABLE`, all four checks pass on head `c2500d4d`).
 
-**What it does.** Five crates already produce the facts an operator needs — deficits (`storage-requirement`), withheld quarantines (`storage-integrity`), drain deadlines (`storage-migration`), held-back copies (`storage-scheduler`, `storage-replication`). Nothing reconciled them. `crates/storage/storage-operator` assembles one view: per-blob standing, per-copy counting, resource inventory, drain/migration progress, owed repair, and a deterministic `render()` for the future CLI or dashboard (#95, #73 are stubs).
+Issue #107 (#90.6) asks for a gate that fails when a core skill's three records disagree. The decisive evidence for picking it was the exclusion note itself: `scripts/tests/ci-lanes-exclude.txt` parked `test_skill_log.sh` with "committed-records gate fails on pre-existing self-improve chain-artifact drift (targets log=5 chain=7)" — but that drift was already fixed by #101. The gate was armed and never engaged, and the real blocker was `count_targets` matching every `a/b`, so `auth/identity` and half a PR URL counted as repositories.
 
-Two findings belong to no subsystem and were invisible before: `Gap::Unclaimed` (a short blob that no restore action, planned copy or held copy names — nothing in flight will close it) and `Gap::Unpinned` (copies with no requirement pinned, which `RequirementLedger::outstanding` cannot see because it iterates pinned blobs only).
+What shipped:
+- `skill-log.sh gate` — runs the contract over every **enabled** skill read from `diel-cloud.yml`; FAIL on a chain artifact with no log entry, grandfather entries with no `- run:`, else full log+chain+notify comparison.
+- Anchored target rule — a repo counts only when tied to an issue/PR (`o/r#N`, `o/r !N`, or a pull URL); `verify` compares target **sets**, not counts.
+- `evidences_target` — the log may satisfy a claim in short form (`aeon #102` for `ukiyo-p/aeon`). Only the evidence side widens, so prose can never become a target and a failure can never be manufactured.
+- 17 gate assertions over the committed tree plus two fixture trees; the suite is back in ci-tests lane 3.
 
-**Design load-bearing to review:**
-- It measures, never relays. A plan's `satisfied` flag cannot mark a still-short object healthy; `StatusError::ScrubNotApplied` refuses a scrub report whose corrupt findings the measured snapshot doesn't carry (added mid-build when the suite caught that contradiction — it rendered one copy as both counted and corrupt).
-- Repair is inert. `trigger_repairs` returns the same list `proposed_repairs` shows, gated on `Grant::Repair`; an `Observe` requester is refused by name; a blank principal cannot be a requester at all. Nothing is written, so the next read is the only record.
-- Disclosure gate: control-escaped (a reason cannot forge a `repair:` line), bounded to 200 chars, key-shaped runs replaced and **counted**, `-----BEGIN` fields replaced whole, names containing key words withheld (whole-word match, so `feedback`/`monkey` pass). Capability names and failure-domain *values* are never surfaced — only counted.
+Building it surfaced a real disagreement on new `main`: heartbeat's log names `aeon #102` where its chain names `ukiyo-p/aeon #118`. That was resolved by the short-form rule rather than by loosening the gate.
 
-**Verification:** `cargo test -p storage_operator` 27 pass (7 unit + 20 integration); `cargo test --workspace` 396 pass, 0 fail; `cargo fmt --all --check` clean; `cargo clippy --no-deps -p storage_operator --all-targets -- -D warnings` clean. Two guards mutation-tested and reverted: disabling the key-material name refusal fails `a_capability_name_and_a_domain_value_are_never_surfaced`; disabling the scrub check fails `a_scrub_whose_findings_were_never_applied_is_refused`. Strictly additive — no existing crate file edited (all are owned by open PRs #101/#109/#111–#114), no `docs/**` touched so no OKF `human_reviewed` reset, `Cargo.lock` left uncommitted.
-
-### ukiyo-p/aeon — skipped
-
-`feature-pick-issue.sh` returns 13 `ai-build` candidates and aeon has one open PR (#116, unrelated), so this is not a coverage skip — it is wall clock. Walking in order:
-
-- **#109** ruled out: its own body states "Decisions required before implementation… per STRATEGY.md, sign off on (1) the `metadata.pre/post/cache` schema, (2) `uses:` handling…" — building it is an unapproved architecture decision. #111–#115 are that chain's implementation phases, gated on #110's sign-off.
-- **#110** (the ADR that produces the decision) is buildable but was left: it is a second unreviewed architecture proposal landing while seven ukiyo PRs and aeon #116 already wait on a human.
-- **#90** ruled out: the umbrella whose units are #102/#103/#104/#106/#107; PR #100 merged 10:58Z and shipped its writer.
-- **#104** ruled out as already satisfied: all three capture assertions in `scripts/tests/test_skill_log.sh` pass against `diel-cloud.yml`'s `Capture skill output` step — including the one its body records as failing on main.
-- **#102** is genuinely open (`covered … feat/skill-log-fact-parity 102` → exit 1) and is the next run's first job: its criteria are "update core skills and the runner so all three records agree", and `grep skill-log.sh skills/*/SKILL.md` returns zero of 89 files — every skill still hand-writes its log entry. That is visible as live drift: `verify --skill prd-issues` fails on `memory/logs/2026-12-30.md` (has `- time:`, missing `- run:`/`- status:`, mode `create (…)`), and `test_skill_log.sh` FAILs on main for the same reason. A parity gate over a 13-file skill conversion plus the workflow that dispatches this agent did not fit the 25 minutes left after the ukiyo build; the 2026-12-29 pass declined the same job on the same grounds.
+Verification: 52 assertions, exit 0; `GATE_ENGAGED compared=3` (feature, self-improve, heartbeat) with 10 grandfathered; three mutations proven load-bearing then reverted (loose regex reddens the committed tree, reproducing the original exclusion cause); `run_ci_lane.sh --check` reports 119 suites in 10 lanes, 5 excluded; `shellcheck -x -S warning` clean; `gen-agents-md.js --check` green.
 
 ## Summary
 
-- Read `memory/MEMORY.md`, today's and the last 7 days of `memory/logs/`, `memory/watched-repos.md`; ran the repair/`build:` interceptions (no `var` supplied → watched branch).
-- **Shipped** ukiyo-p/ukiyo #74 as PR [#119](https://github.com/ukiyo-p/ukiyo/pull/119) (new crate `storage-operator`, 27 tests, workspace green). Open, not merged — CODEOWNER review required.
-- **Skipped** ukiyo-p/aeon with the per-candidate reasons above; hand-off recorded to start next run at #102.
-- **Logged** one consolidated `### feature` block in `memory/logs/2026-12-31.md` via `scripts/skill-log.sh` (status `FEATURE_OK`); `skill-log.sh verify --skill feature` reports the records agree.
-- **Notified** once, rich per-repo message for the shipped PR (`./notify -f`, queued `b811be29`). No notification for the skipped repo, per §A10.
-- Follow-ups for the operator: review throughput is the binding constraint (7 open bot PRs on ukiyo, all `BLOCKED`; #119 is +2494 lines so auto-merge will gate it on `SKIP:size-cap`), and aeon PR #116 should merge so future runs stop rediscovering the fresh-clone git-identity/`gh auth setup-git` prerequisites this run needed again.
+- **ukiyo-p/ukiyo** — FEATURE_SKIP: ukiyo-p/ukiyo - no buildable issue (7 covered by open PRs, 3 already satisfied on main, #18 needs human architecture sign-off). No notification sent.
+- **ukiyo-p/aeon** — built #107, PR https://github.com/ukiyo-p/aeon/pull/119 open and green. Not merged; a human still needs to review it.
+- Files changed (in the PR): `scripts/skill-log.sh`, `scripts/tests/test_skill_log.sh`, `scripts/tests/ci-lanes.txt`, `scripts/tests/ci-lanes-exclude.txt`, `CLAUDE.md`, `AGENTS.md`.
+- Logged through the writer: `### feature` at `memory/logs/2026-12-31.md:100`, run `52960815929`, status `FEATURE_OK`.
+- Notified once, for the shipped PR, via `./notify -f` (queued `a7fb6ce8`).
+- Assumed no `aeon-dispatch` marker was owed: `AEON_DISPATCH_ID` unset, `DIELCLOUD_DISPATCH_ID` empty, and the run prompt carried no correlation ID. PR bodies end with `<!-- aeon-model:qwen/qwen3.8-flash -->`.
+- Open follow-up: the 10 grandfathered skills fall under the gate as each runs; watch whether any trips a genuine disagreement on first comparison.
