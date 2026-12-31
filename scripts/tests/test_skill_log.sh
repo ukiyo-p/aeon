@@ -206,6 +206,53 @@ out=$(bash "$WRITER" verify --skill pr-review --log "$MULTI_LOG" --chain "$TMP/m
 [ $? -eq 0 ] && pass "verify agrees when the latest entry has no targets to count" \
   || bad "verify failed on target-free records: $out"
 
+# --- #90.1 fact parity: counts and specific skip claims -------------------
+# Status-token parity alone misses a chain that changes a count or swaps a
+# skipped item while keeping the same number of SKIP lines.
+FACT_LOG="$TMP/fact-log.md"
+printf '# log\n' >"$FACT_LOG"
+bash "$WRITER" append --skill fleet-check --run-id 77 --utc 2026-12-30T10:00:00Z --stdout \
+  --body-file - <<'BODY' >>"$FACT_LOG"
+- swept 3 repos, filed 2 PRs
+- FLEET_SKIP: ukiyo-p/ukiyo #103 - covered by PR #111
+FLEET_OK
+BODY
+cat >"$TMP/fact-chain.md" <<'BODY'
+- swept 3 repos, filed 2 PRs
+- FLEET_SKIP: ukiyo-p/ukiyo #103 - already covered
+FLEET_OK
+BODY
+cat >"$TMP/fact-notify.md" <<'BODY'
+3 repos, 2 PRs; ukiyo-p/ukiyo #103 skipped
+FLEET_OK
+BODY
+bash "$WRITER" verify --skill fleet-check --field facts --log "$FACT_LOG" \
+  --chain "$TMP/fact-chain.md" --notify "$TMP/fact-notify.md" >/dev/null 2>&1 \
+  && pass "fact parity accepts shorter notify wording with the same facts" \
+  || bad "fact parity rejected agreeing records"
+
+printf -- '- swept 4 repos, filed 2 PRs\n- FLEET_SKIP: ukiyo-p/ukiyo #103\nFLEET_OK\n' >"$TMP/fact-chain.md"
+out=$(bash "$WRITER" verify --skill fleet-check --field facts --log "$FACT_LOG" \
+  --chain "$TMP/fact-chain.md" 2>&1)
+printf '%s' "$out" | grep -q 'count fact log=chain=4 repos' \
+  && pass "fact parity fails on a count the log does not back" \
+  || bad "count drift missed: $out"
+
+printf -- '- swept 3 repos, filed 2 PRs\n- FLEET_SKIP: ukiyo-p/ukiyo #74 - skipped\nFLEET_OK\n' >"$TMP/fact-chain.md"
+out=$(bash "$WRITER" verify --skill fleet-check --field facts --log "$FACT_LOG" \
+  --chain "$TMP/fact-chain.md" 2>&1)
+printf '%s' "$out" | grep -q 'skip claims log=chain names .*#74' \
+  && pass "fact parity fails when a SKIP line names a different item" \
+  || bad "skip-claim swap missed: $out"
+
+printf 'FLEET_SKIP: ukiyo-p/ukiyo #103 - covered by PR #111\nFLEET_OK\n' >"$TMP/fact-chain.md"
+printf '4 repos shipped\nFLEET_OK\n' >"$TMP/fact-notify.md"
+out=$(bash "$WRITER" verify --skill fleet-check --field facts --log "$FACT_LOG" \
+  --chain "$TMP/fact-chain.md" --notify "$TMP/fact-notify.md" 2>&1)
+printf '%s' "$out" | grep -q 'count fact log=notify=4 repos' \
+  && pass "fact parity checks count facts in the notify copy too" \
+  || bad "notify count drift missed: $out"
+
 # --- the capture step keeps the run result as the chain artifact ----------
 
 . "$ROOT/scripts/tests/lib/runner-paths.sh"
