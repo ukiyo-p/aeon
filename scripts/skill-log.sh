@@ -409,6 +409,25 @@ verify)
     fi
   fi
 
+  # #90.6: all three records must belong to the same run. When capture was
+  # skipped after a failed Run step, the checkout still holds the previous run's
+  # chain/notify; comparing those against a new log entry yields bogus count
+  # mismatches instead of naming the stale records. Opt-in so local/synthetic
+  # fixtures that deliberately pair different run ids stay usable.
+  log_run="$(grep -m1 -E '^- run:' "$block" | sed 's/^- run:[[:space:]]*//' || true)"
+  if [ "${SKILL_LOG_REQUIRE_SAME_RUN:-0}" = 1 ] &&
+     { [ "$field" = all ] || [ "$field" = envelope ] || [ "$field" = facts ]; }; then
+    for pair in "chain:$chain_file" "notify:$notify_file"; do
+      label="${pair%%:*}"
+      rec="${pair#*:}"
+      [ -n "$rec" ] && [ -f "$rec" ] || continue
+      rec_run="$(grep -m1 -E '^- run:' "$rec" | sed 's/^- run:[[:space:]]*//' || true)"
+      if [ -n "$log_run" ] && [ -n "$rec_run" ] && [ "$log_run" != "$rec_run" ]; then
+        report "$skill" "run id" "$log_run" "$label=$rec_run"
+      fi
+    done
+  fi
+
   log_status="$(grep -m1 -E '^- status:' "$block" | sed 's/^- status:[[:space:]]*//' || true)"
   if [ "$field" = all ] || [ "$field" = status ]; then
     if [ -f "$chain_file" ]; then

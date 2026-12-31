@@ -2492,7 +2492,7 @@ jobs:
         # guard so all three records of this run exist. Grandfathered pre-writer
         # entries are reported, not failed, so adoption tightens on next run.
         if: ${{ !cancelled() && steps.work.outputs.mode != '' }}
-        run: bash scripts/skill-log.sh gate --root .
+        run: SKILL_LOG_REQUIRE_SAME_RUN=1 bash scripts/skill-log.sh gate --root .
 
       - name: Commit read-only failure log
         # Deliberately its own narrow step rather than widening "Commit
