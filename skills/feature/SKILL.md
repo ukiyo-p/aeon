@@ -157,6 +157,10 @@ When the PR body says `Closes #N`, check the claim before reporting it:
 
 Exit `0` means #N is a real, open issue. Exit `1` prints what it is instead (`closed`, `pull-request`, `missing`): remove the `Closes #N` line with `gh pr edit`, say in the PR body which issue the change relates to, log `FEATURE_ISSUE_MISMATCH: <repo>#N <state>`, and name the mismatch in the notification rather than claiming the issue is fixed. Exit `2`: leave the PR as is and log `FEATURE_ISSUE_UNCHECKED: <repo>#N`.
 
+## Git auth in a fresh clone
+
+The workspace checkout's commit identity and credential helper do not travel to a clone made by `gh repo clone` (or `gh pr checkout` in a throwaway clone). Before the first commit or push there, run `gh auth setup-git` once, then set that clone's identity - `git -C <clone> config user.name <name>` and `git -C <clone> config user.email <email>`, matching the repo's existing bot author (see its recent commits). Without them `git commit` fails with "Author identity unknown" and `git push` hangs on a credential prompt until the call times out; give `git push` `GIT_TERMINAL_PROMPT=0` so any remaining gap fails fast instead of hanging.
+
 ## §A - Watched branch (build a feature on every watched repo)
 
 Runs when `${var}` is empty or `watched[:<feature-spec>]`. Ships **one PR per watched repo** in a single run.

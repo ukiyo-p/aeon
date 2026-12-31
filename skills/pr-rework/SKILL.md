@@ -111,6 +111,8 @@ gh repo clone owner/repo "$WORK/repo" -- --depth=50
 
 Note: `gh pr checkout` has no `-C` option - run it inside a subshell, and use `git -C "$WORK/repo"` for git commands after the checkout.
 
+Wire git auth in the clone before committing: the workspace checkout's identity and credential helper do not apply to a fresh clone. Run `gh auth setup-git` once, set the clone's identity with `git -C "$WORK/repo" config user.name <name>` and `git -C "$WORK/repo" config user.email <email>` (match the repo's existing bot author), and run the push with `GIT_TERMINAL_PROMPT=0` set so a missing helper fails fast instead of hanging on a credential prompt.
+
 Read each finding and its "why it matters" context. Address the findings:
 - `[CRITICAL]` - must fix: correctness break, security hole, data loss, API break, regression
 - `[ISSUE]` - should fix: likely bug, missing edge case, wrong behavior
