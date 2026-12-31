@@ -17,6 +17,16 @@ metadata:
     - onchain_writes
     - writes_external_host
     - sends_notifications
+  # Hooks (ADR-0001, #109). Inert until #113 lands the generic steps; today these
+  # bodies run as steps 28 and 29. install-foundry.sh replaces the foundry action
+  # whose step comment records a rate-limited install that left a deploy run green
+  # with no toolchain, and it fails closed for the same reason.
+  pre:
+    - scripts/install-foundry.sh
+    - scripts/stage-deploy-uni-hook.sh
+  cache:
+    paths: ~/.foundry
+    salt: v1
 ---
 
 > **${var}** - the hook brief. Grammar: `[arm:][template:<name>] [chain:<name>] <brief>`
