@@ -362,7 +362,9 @@ body`;
   });
 
   it("finds the cache map and a legacy top-level hook key", () => {
-    assert.deepEqual(declaredHookKeys("---\nname: x\nmetadata:\n  cache:\n    paths: ~/.foundry\n---\nbody"), ["cache"]);
+    assert.deepEqual(declaredHookKeys("---\nname: x\nmetadata:\n  cache:\n    paths: ~/.foundry\n---\nbody"), [
+      "cache",
+    ]);
     assert.deepEqual(declaredHookKeys("---\nname: x\npre:\n  - scripts/a.sh\n---\nbody"), ["pre"]);
   });
 

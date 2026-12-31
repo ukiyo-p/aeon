@@ -118,7 +118,7 @@ export async function POST(request: Request) {
           return NextResponse.json(
             {
               error:
-                `SKILL.md declares ${hooks.map((h) => `metadata.${h}`).join(', ')}. ` +
+                `SKILL.md declares ${hooks.map(h => `metadata.${h}`).join(', ')}. ` +
                 'Frontmatter hooks are honored for repo-owned skills only, so an uploaded skill cannot use them.',
             },
             { status: 400 },
