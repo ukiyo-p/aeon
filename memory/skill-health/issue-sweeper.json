@@ -1,10 +1,10 @@
 {
   "skill": "issue-sweeper",
-  "last_analyzed": "2026-12-30T20:31:59Z",
+  "last_analyzed": "2026-12-31T20:31:51Z",
   "quality_score": 3,
-  "assessment": "Legitimate no-op sweep: both watched repos planned empty with explicit source checks, dedup against aeon#72, and clear summary; adequate but minimal and no concrete filings.",
+  "assessment": "Legitimate no-op sweep: plan returned ISSUE_SWEEP_NONE (exit 1) for both watched repos, with clear reasoning that no repo-actions articles existed and MEMORY.md candidates were already covered; note minor internal inconsistency between the logged RUN_UNSET token and the claimed ISSUE_SWEEP_OK status, but no invented facts or URLs.",
   "flags": [],
-  "avg_score": 3.5,
+  "avg_score": 3.44,
   "history": [
     {
       "date": "2026-12-28",
@@ -59,6 +59,13 @@
       "date": "2026-12-30",
       "score": 3,
       "ts": "2026-12-30T20:31:59Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2026-12-31",
+      "score": 3,
+      "ts": "2026-12-31T20:31:51Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }

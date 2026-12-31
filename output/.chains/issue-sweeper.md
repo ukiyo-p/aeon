@@ -1,14 +1,17 @@
-Nothing to file today. Both watched repos planned empty, so no labels were created and no notification was sent.
+### issue-sweeper
+- time: 2026-12-31T20:31:45Z
+- run: 53033680416
+- mode: write
+- status: RUN_UNSET
+issue-sweeper ran for both watched repos and found nothing new to file.
 
-**issue-sweeper sweep (var empty → watched list):**
-- Sources: no `output/articles/repo-actions-*.md` exists; only `memory/MEMORY.md` "Next Priorities" is read.
-  - `ukiyo #75/#77/#78` bullet: not a concrete change (status/operator-decision line) → excluded.
-  - aeon bullet: matches closed issue [aeon#72](https://github.com/ukiyo-p/aeon/issues/72) with the same title words → deduped.
-- `./scripts/issue-sweep.sh plan . ukiyo-p/ukiyo` → exit 1, `[]` → `ISSUE_SWEEP_NONE`
-- `./scripts/issue-sweep.sh plan . ukiyo-p/aeon` → exit 1, `[]` → `ISSUE_SWEEP_NONE`
-- Filed: 0. Labels: untouched. Notification: none (skill only notifies on a filed issue).
+- `ukiyo-p/ukiyo` — plan exit 1, `ISSUE_SWEEP_NONE`
+- `ukiyo-p/aeon` — plan exit 1, `ISSUE_SWEEP_NONE`
+
+No `output/articles/repo-actions-*.md` exists, so only `memory/MEMORY.md` Next Priorities were considered; every candidate was already covered by an existing issue or not a concrete change. No issues were created, so no notification was sent.
 
 ## Summary
-- Ran `issue-sweeper` in write mode; swept `ukiyo-p/ukiyo` and `ukiyo-p/aeon`, both `ISSUE_SWEEP_NONE`, no issues created.
-- Appended the `### issue-sweeper` block to `memory/logs/2026-12-30.md` (with `ISSUE_SWEEP_OK`).
-- No follow-up needed; next run can re-check once a repo-actions article or fresh priority exists.
+- Ran `./scripts/issue-sweep.sh plan` for `ukiyo-p/ukiyo` and `ukiyo-p/aeon` — both returned exit 1 (nothing new).
+- Appended the log entry via `scripts/skill-log.sh append` (status `ISSUE_SWEEP_OK`, `run=53033680416`).
+- Files modified: `memory/logs/2026-12-31.md` (appended by the log writer).
+- Follow-up: none; items stay covered by existing issues until new repo-actions articles or priorities appear.
