@@ -176,6 +176,23 @@ printf '%s' "$out" | grep -q 'skip lines' \
   && pass "verify fails when the chain skipped work the log does not record" \
   || bad "skip disagreement missed: $out"
 
+# Prose 'skipped' in a captured final output is not a skip line.
+printf '%s\n' \
+  'PR_REVIEW_OK' \
+  '- No `needs-rework` label on any open PR, so no label was removed. Nothing was skipped as draft, external-bot, stale SHA or labeled-no-findings.' \
+  '- `gh pr checkout` skipped again in favour of `git fetch origin refs/heads/<branch>`' \
+  >"$TMP/chain-body.md"
+bo PR_REVIEW_OK "$TMP/chain-body.md"
+out=$(bash "$WRITER" verify --field skips --skill pr-review --log "$LOG" --chain "$CHAIN" 2>&1)
+[ $? -eq 0 ] && pass "verify ignores prose 'skipped' mentions in captured output" \
+  || bad "prose 'skipped' failed skip parity: $out"
+printf 'PR_REVIEW_SKIP: ukiyo-p/ukiyo - stale\nPR_REVIEW_OK\n' >"$TMP/chain-body.md"
+bo PR_REVIEW_OK "$TMP/chain-body.md"
+out=$(bash "$WRITER" verify --field skips --skill pr-review --log "$LOG" --chain "$CHAIN" 2>&1)
+printf '%s' "$out" | grep -q 'skip lines' \
+  && pass "verify still fails on a real SKIP line the log omits" \
+  || bad "real skip line missed: $out"
+
 printf 'PR_REVIEW_OK\n- ukiyo-p/ukiyo #107 reviewed\n- ukiyo-p/aeon #42 reviewed\n' >"$TMP/chain-body.md"
 bo PR_REVIEW_OK "$TMP/chain-body.md"
 out=$(bash "$WRITER" verify --skill pr-review --log "$LOG" --chain "$TMP/absent.md" 2>&1)

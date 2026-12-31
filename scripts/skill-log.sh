@@ -202,7 +202,11 @@ extra_targets() {
 }
 
 count_skips() {
-  grep -cE '(_SKIP[: ]|SKIP[: ]|skipped)' "$1" 2>/dev/null || true
+  # Structured skip lines only: '- Skipped: 5 ...' or '<SKILL>_SKIP: ...'.
+  # Prose mentions like 'Nothing was skipped as draft' or '`gh pr checkout`
+  # skipped again' are not skip records and must not fail skip parity
+  # (pr-rework run 52979896084).
+  grep -cE '^[*#[:space:]>_-]*([A-Z][A-Z0-9_]*SKIP[: ]|Skipped:)' "$1" 2>/dev/null || true
 }
 
 # #90.1 fact parity: a count is a fact, not wording. Every "<N> <unit>" claim
