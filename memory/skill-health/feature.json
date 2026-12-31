@@ -1,18 +1,11 @@
 {
   "skill": "feature",
-  "last_analyzed": "2026-12-30T22:37:15Z",
+  "last_analyzed": "2026-12-31T11:37:46Z",
   "quality_score": 5,
-  "assessment": "Delivered a real, substantive ADR PR (#115: +94/-5, 2 files, do-not-merge label) for a verified open issue (#92), plus an independently confirmed governance finding — every cited ID, ruleset value, and PR size checked out against the live GitHub API.",
+  "assessment": "Every load-bearing claim spot-checked verified against live GitHub and the local repo (aeon #108 open/CLEAN/2 commits/19 files/+212-55 with all 17 checks success incl. 9 harness smokes; ukiyo #118 merged by macmiranda at 11:25:49Z as 026e508, 1 file +156; ruleset 28335391 does read require_code_owner_review:true and required_review_thread_resolution:true; ci-lanes.txt has exactly 123 suite lines with no workflow referencing it; 1e9cc64e 'remove ci test from upstream' dated 2026-12-08; test_skill_log.sh really fails at main with 29 ok/1 FAIL/exit 1 on prd-issues; the ### feature log envelope is present and the cited read-only entries are bare), and the run ships substantive domain reasoning plus actionable operator findings.",
   "flags": [],
   "avg_score": 4.37,
   "history": [
-    {
-      "date": "2026-12-19",
-      "score": 5,
-      "ts": "2026-12-19T14:52:01Z",
-      "harness": "qwen",
-      "model": "qwen3.8-max"
-    },
     {
       "date": "2026-12-19",
       "score": 5,
@@ -203,6 +196,13 @@
       "date": "2026-12-30",
       "score": 5,
       "ts": "2026-12-30T22:37:15Z",
+      "harness": "qwen",
+      "model": "qwen3.8-flash"
+    },
+    {
+      "date": "2026-12-31",
+      "score": 5,
+      "ts": "2026-12-31T11:37:46Z",
       "harness": "qwen",
       "model": "qwen3.8-flash"
     }
