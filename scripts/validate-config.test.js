@@ -225,12 +225,21 @@ test('validateWhen: rejects malformed / unsupported conditions', () => {
   assert.equal(validateWhen(''), false);
 });
 
-// The live config ships the reactive examples commented out, so it must parse to
-// zero references (and therefore never fail the reactive check).
-test('the live config has no uncommented reactive references', () => {
-  const lines = fs.readFileSync(CONFIG_PATH, 'utf8').split('\n');
+// Commented reactive examples are ignored; uncommented refs are collected.
+// This fork enables reactive rules in diel-cloud.yml, so do not assert the
+// live config is empty - pin the parser on a synthetic fixture instead.
+test('collectReactiveRefs: ignores commented examples and collects live refs', () => {
+  const lines = [
+    'reactive:',
+    '  # ignored:',
+    '  heartbeat:',
+    '    trigger:',
+    '      - { on: score, when: "score > 5" }',
+  ];
   const r = collectReactiveRefs(lines);
-  assert.equal(r.targets.length, 0, 'unexpected uncommented reactive target(s)');
+  assert.deepEqual(r.targets.map((t) => t.name), ['heartbeat']);
+  assert.deepEqual(r.sources.map((s) => s.name), ['score']);
+  assert.deepEqual(r.conditions.map((c) => c.when), ['score > 5']);
 });
 
 // --- Check 5: chain when: expression syntax ---

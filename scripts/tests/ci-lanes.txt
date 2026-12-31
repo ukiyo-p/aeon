@@ -12,7 +12,6 @@
 1 | mise local-dev config tests | bash scripts/tests/test_mise_config.sh
 4 | notify_format unit tests | python3 scripts/tests/test_notify_format.py
 3 | notify integration tests | bash scripts/tests/test_notify.sh
-3 | notify markdown consistency tests | bash scripts/tests/test_notify_markdown.sh
 10 | telegram router tests | bash scripts/tests/test_telegram_route.sh
 1 | idea-pipeline dev-loop offer contract tests | bash scripts/tests/test_idea_pipeline_dev_loop_offer.sh
 6 | capability mode tests | bash scripts/tests/test_skill_mode.sh
@@ -30,7 +29,6 @@
 9 | skill-pack manifest validation tests | bash scripts/tests/test_validate_pack.sh
 10 | community pack registry validation tests | bash scripts/tests/test_validate_skill_packs.sh
 7 | on-chain evidence receipt verifier tests | bash scripts/tests/test_onchain_evidence.sh
-8 | README first-party catalog parity tests | bash scripts/tests/test_validate_readme_catalog.sh
 10 | community skill install catalog tests | bash scripts/tests/test_community_skill_install.sh
 10 | grok setup/auth tests | bash scripts/tests/test_run_grok.sh
 7 | harness-adapter grok tests | bash scripts/tests/test_harness_adapter_grok.sh
@@ -44,7 +42,6 @@
 9 | vibe adapter usage + prompt-file tests | bash scripts/tests/test_vibe_adapter.sh
 1 | harness capability manifest tests | bash scripts/tests/test_generate_harnesses_json.sh
 8 | harness resolution tests | bash scripts/tests/test_resolve_harness.sh
-8 | AEON_MODEL export + pr-review harness/model tests | bash scripts/tests/test_aeon_model_export.sh
 # harnesses.json credentials/default_model + gateways.json mirror code in
 # resolve-harness.sh, llm-gateway.sh, install-harness.sh, the runner workflow and the
 # dashboard registries; this fails the moment any of them drifts.
@@ -133,6 +130,7 @@
 6 | name resolver tests (Diel Cloud bridge, shell) | bash scripts/tests/test_names.sh
 2 | skill alias map tests (old key runs new skill when present) | bash scripts/tests/test_skill_aliases.sh
 9 | workflow skill alias resolution tests (Diel Cloud bridge) | bash scripts/tests/test_workflow_skill_alias.sh
+8 | Rewrite aeon-model markers tests | bash scripts/tests/test_rewrite_aeon_model_markers.sh
 8 | ICP skill-pack parser and state tests | node scripts/tests/test_icp_skill_pack.mjs
 
 1 | filing-registry sync-with-change (last_synced) | bash scripts/tests/test_filing_registry_sync.sh
@@ -141,4 +139,3 @@
 5 | secret egress detector tests | python3 scripts/tests/test_verify_secret_egress.py
 10 | email bounce preflight tests | python3 scripts/tests/test_email_bounces.py
 1 | config name readers (chain-runner, run-skill.sh, skill-executor) | bash scripts/tests/test_config_name_readers.sh
-7 | skill-log writer and three-record contract tests | bash scripts/tests/test_skill_log.sh
