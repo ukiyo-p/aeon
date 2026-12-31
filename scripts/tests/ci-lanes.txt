@@ -139,4 +139,3 @@
 5 | secret egress detector tests | python3 scripts/tests/test_verify_secret_egress.py
 10 | email bounce preflight tests | python3 scripts/tests/test_email_bounces.py
 1 | config name readers (chain-runner, run-skill.sh, skill-executor) | bash scripts/tests/test_config_name_readers.sh
-7 | skill-log writer and three-record contract tests | bash scripts/tests/test_skill_log.sh
