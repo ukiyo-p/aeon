@@ -147,13 +147,73 @@ OUT="$(bash "$H" cache cache4 2>&1)"; rc=$?
 [ $rc -ne 0 ] && case "$OUT" in *'key-file is missing'*) pass "a missing key-file fails closed" ;; *) bad "a missing key-file (got: $OUT)" ;; esac || bad "a missing key-file fails closed"
 
 # --- step outputs ------------------------------------------------------------
+# Tiny mirror of GitHub runner's EnvFileKeyValuePairs heredoc parser: a stray
+# delimiter line reaches `Invalid format '...'` and fails the whole step.
+parse_gha_output() {
+  python3 - "$1" <<'PY'
+import sys
+text = open(sys.argv[1]).read()
+i = 0
+out = {}
+def readline():
+    global i
+    if i >= len(text):
+        return None, None
+    j = text.find('\n', i)
+    if j < 0:
+        return text[i:], None
+    res = text[i:j], '\n'
+    i = j + 1
+    return res
+line, nl = readline()
+while line is not None:
+    if line == '':
+        line, nl = readline()
+        continue
+    eq, hd = line.find('='), line.find('<<')
+    if eq >= 0 and (hd < 0 or eq < hd):
+        k, v = line.split('=', 1)
+        out[k] = v
+    elif hd >= 0 and (eq < 0 or hd < eq):
+        k, d = line.split('<<', 1)
+        buf = []
+        t, nl = readline()
+        while t != d:
+            assert t is not None, "matching delimiter not found"
+            assert nl is not None, "EOF marker missing new line"
+            buf.append(t)
+            t, nl = readline()
+        out[k] = '\n'.join(buf)
+    else:
+        raise SystemExit("Invalid format '%s'" % line)
+    line, nl = readline()
+for k, v in out.items():
+    print('%s=%s' % (k, v.replace('\n', '\\n')))
+PY
+}
+
 mkdir -p "$T/skills/cache5"
 printf -- '---\nname: c5\nmetadata:\n  cache:\n    paths:\n      - ~/a\n      - ~/b\n    salt: v2\n---\nbody\n' > "$T/skills/cache5/SKILL.md"
 : > "$T/gha_output"
 GITHUB_OUTPUT="$T/gha_output" bash "$H" cache cache5 >/dev/null
-grep -q '^path<<__SKILL_HOOKS_path__$' "$T/gha_output" && grep -q '^__SKILL_HOOKS_path__$' "$T/gha_output" \
-  && pass "a multi-line path is written with the delimiter form" || bad "a multi-line path is written with the delimiter form"
+[ ! -s "$T/gha_output" ] && pass "cache stays out of GITHUB_OUTPUT unless the cache step opts in" \
+  || bad "cache wrote to GITHUB_OUTPUT without SKILL_HOOKS_EMIT_OUTPUT=1"
+GITHUB_OUTPUT="$T/gha_output" SKILL_HOOKS_EMIT_OUTPUT=1 bash "$H" cache cache5 >/dev/null
+OUT=$(parse_gha_output "$T/gha_output") && pass "a multi-line path is written with a parseable delimiter form" \
+  || bad "a multi-line path failed the runner parser: $(cat "$T/gha_output")"
+printf '%s\n' "$OUT" | grep -qF 'path=~/a\n~/b' \
+  && pass "a multi-line path value round-trips intact" || bad "multi-line path value changed: $OUT"
 grep -q '^key=cache5-Linux-X64-v2$' "$T/gha_output" && pass "a scalar output uses the plain name=value form" || bad "a scalar output uses the plain name=value form"
+
+# A value containing the old fixed delimiter line must not close the heredoc
+# early and leave a stray line for the runner to reject.
+printf -- '---\nname: c5b\nmetadata:\n  cache:\n    paths:\n      - ~/a\n      - __SKILL_HOOKS_path__\n    salt: v2\n---\nbody\n' > "$T/skills/cache5/SKILL.md"
+: > "$T/gha_output"
+GITHUB_OUTPUT="$T/gha_output" SKILL_HOOKS_EMIT_OUTPUT=1 bash "$H" cache cache5 >/dev/null
+OUT=$(parse_gha_output "$T/gha_output") && pass "a value holding the old fixed delimiter still parses cleanly" \
+  || bad "fixed delimiter collision failed the runner parser: $(cat "$T/gha_output")"
+printf '%s\n' "$OUT" | grep -qF 'path=~/a\n__SKILL_HOOKS_path__' \
+  && pass "the colliding delimiter line survives as a path value" || bad "delimiter line lost from value: $OUT"
 
 # --- execution ---------------------------------------------------------------
 mk exec 'metadata:
