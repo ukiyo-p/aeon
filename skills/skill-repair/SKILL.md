@@ -238,8 +238,7 @@ Verify: workflow_dispatch skill={name}
 
 ## 10. Log
 
-Append to `memory/logs/${today}.md`:
-
+Write the block below to a scratch file and append it through the one writer, `bash scripts/skill-log.sh append --skill skill-repair --mode write --body-file <file>` (it supplies the `### skill-repair` heading and the `- time:` / `- run:` / `- mode:` / `- status:` envelope; never edit `memory/logs/${today}.md` directly):
 ```markdown
 ### skill-repair
 - Exit: {EXIT_CODE}

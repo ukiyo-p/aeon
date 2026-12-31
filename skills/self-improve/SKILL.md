@@ -168,7 +168,7 @@ Read `memory/MEMORY.md` for context and goals. Read ALL `memory/logs/` entries f
 
 ## Log
 
-After completing the run, append a log entry to `memory/logs/${today}.md` under a single `### self-improve` heading, with a discriminator line naming the mode that ran:
+After completing the run, log through the one writer: write the entry to a scratch file and run `bash scripts/skill-log.sh append --skill self-improve --mode write --body-file <file>`, which supplies the single `### self-improve` heading and the `- time:` / `- run:` / `- mode:` / `- status:` envelope. Never append to `memory/logs/${today}.md` directly. Include a discriminator line naming the mode that ran:
 
 ```
 ### self-improve

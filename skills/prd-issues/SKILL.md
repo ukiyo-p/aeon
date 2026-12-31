@@ -61,7 +61,7 @@ Today is ${today}. For each watched repo, find and read its PRD documents, ident
 
    When a prerequisite issue has already been created, replace its temporary ID with its `#N` reference. A failed issue creation stops filing for that repo; report which items succeeded and which remain, without retrying successful creates. Continue with other watched repos. Do not edit, close, assign, or label existing issues. The limit of 25 new issues applies across the whole run. If the plan has zero new issues after dedupe, report that and skip creation.
 
-7. **Log and notify.** Append to `memory/logs/${today}.md` under `### prd-issues`, recording repo, PRD source, planned/created/skipped counts, issue URLs, and any partial failure. If issues were created or a partial failure needs attention, send one concise summary with `./notify -f /tmp/prd-issues-summary.md`. A clean zero-new-issues run is returned in the skill output and does not send a separate notification.
+7. **Log and notify.** Log through the one writer: write the record to a scratch file and run `bash scripts/skill-log.sh append --skill prd-issues --mode write --body-file <file>` (it supplies the `### prd-issues` heading and the envelope; never edit `memory/logs/${today}.md` directly), recording repo, PRD source, planned/created/skipped counts, issue URLs, and any partial failure. If issues were created or a partial failure needs attention, send one concise summary with `./notify -f /tmp/prd-issues-summary.md`. A clean zero-new-issues run is returned in the skill output and does not send a separate notification.
 
 ## Network note
 

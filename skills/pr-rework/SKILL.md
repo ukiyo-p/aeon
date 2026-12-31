@@ -141,7 +141,7 @@ If `${var}` starts with `dry-run:`, skip step 3 entirely. Just log which PRs hav
 
 ### 5. Log
 
-Append to `memory/logs/${today}.md`:
+Append through the one writer: write the block below to a scratch file and run `bash scripts/skill-log.sh append --skill pr-rework --mode write --body-file <file>`. It adds the `### pr-rework` heading and the `- time:` / `- run:` / `- mode:` / `- status:` envelope; never edit `memory/logs/${today}.md` directly.
 
 ```markdown
 ### pr-rework

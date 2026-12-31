@@ -40,7 +40,7 @@ If `soul/` files exist, read them before writing any notification or output to m
 
 At the start of every task, read `memory/MEMORY.md` for high-level context and check `memory/logs/` for recent activity. Before notifying, scan the last ~3 days of `memory/logs/` and drop anything already reported - don't re-report the same signal.
 
-After completing any task, append a log entry to `memory/logs/YYYY-MM-DD.md` under a `### <skill-name>` heading, as bullet points (the health loop parses this shape). **Exception: `mode: read-only` skills don't self-log** - the workflow appends that `### <skill-name>` entry for you from your final output (see Capability mode), so a self-written entry would be a duplicate.
+After completing any task, log an entry under a `### <skill-name>` heading, as bullet points (the health loop parses this shape) - **through the writer**, `bash scripts/skill-log.sh append` (see the run-log envelope below). Never edit or append to a `memory/logs/YYYY-MM-DD.md` file directly. **Exception: `mode: read-only` skills don't self-log** - the workflow appends that `### <skill-name>` entry for you from your final output (see Capability mode), so a self-written entry would be a duplicate.
 
 ### The run-log envelope
 
@@ -62,6 +62,7 @@ It appends exactly this envelope, then the body:
 
 - The **status token** names the run's outcome (`FEATURE_OK`, `PR_REVIEW_SKIP`, ...). Leave a bare token line in the body and the writer picks it up; a run that names none is recorded `RUN_UNSET` rather than inventing a success.
 - **One heading per entry**: the writer strips a `### <skill>` line from the body and refuses a second append for the same skill *and* the same run id, so self-logging and the read-only guard cannot both land.
+- **Nothing else writes a run record.** Not a `Write`/`Edit` on today's log, not a shell redirection, not a `printf '### ...' >>`. Every entry below that heading line arrived from a hand-built shape, which is why one skill's record carried a run id and another's did not, and why read-only entries had no envelope at all. The writer keeps the caller's `--body-file` on disk, so logging twice in one run is allowed and deduped by run id, not by deleting the body.
 - `bash scripts/skill-log.sh verify --skill <name>` compares that run's three records - the log entry, `output/.chains/<name>.md` (the run result, kept as the chain artifact) and `output/.chains/<name>.notify.md` (the message sent, when there was one) - and exits non-zero when they disagree on the status token, the target count or the skip lines. `scripts/tests/test_skill_log.sh` runs it over the committed records.
 
 A run always writes the log entry and the captured output. It notifies only on signal.
@@ -100,7 +101,7 @@ When consolidating memory (reflect), move detail into topic files rather than cr
 
 Your available tools depend on your skill's frontmatter `mode:` (default `write`):
 - **`write`** - full toolset, including `Write`/`Edit`/`Bash(git:*)`/`Bash(gh:*)`/`python`.
-- **`read-only`** - repo-mutation tools (`Write`, `Edit`, `Bash(git:*)`, `Bash(gh:*)`, python) are **stripped from `--allowedTools`**, and the OS sandbox write-locks the workspace, so you cannot mutate code or config, call `gh` (even `gh api` GETs), or commit. The two state dirs are the exception: **`memory/` and `output/` stay writable** (via a shell redirection or `node` from an allowed command) for run state and artifacts. Produce your result via your **final message** (the run's captured output) and `./notify`: after the run the workflow persists that output to `output/.chains/` and **appends the `### <skill>` entry to `memory/logs/` on your behalf**, so put the log record in your final output and do not append it yourself. Fetch GitHub data with WebFetch/curl against `api.github.com`. Writes outside `memory/` and `output/` are reverted after the run, so don't rely on them.
+- **`read-only`** - repo-mutation tools (`Write`, `Edit`, `Bash(git:*)`, `Bash(gh:*)`, python) are **stripped from `--allowedTools`**, and the OS sandbox write-locks the workspace, so you cannot mutate code or config, call `gh` (even `gh api` GETs), or commit. The two state dirs are the exception: **`memory/` and `output/` stay writable** (via a shell redirection or `node` from an allowed command) for run state and artifacts. Produce your result via your **final message** (the run's captured output) and `./notify`: after the run the workflow persists that output to `output/.chains/` and **appends the `### <skill>` entry to `memory/logs/` on your behalf** - by calling `scripts/skill-log.sh append --mode read-only`, the one writer, so the entry carries the same envelope a write-mode run's does, so put the log record in your final output and do not append it yourself. Fetch GitHub data with WebFetch/curl against `api.github.com`. Writes outside `memory/` and `output/` are reverted after the run, so don't rely on them.
 
 ## Skill Chaining
 

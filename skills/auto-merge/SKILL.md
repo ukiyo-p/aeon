@@ -129,7 +129,7 @@ A PR merges only when every one of the following holds:
 
 6. **Persist state** - write the updated `memory/topics/auto-merge-state.json`. Update `last_run` to current timestamp. Validate with `jq empty`; on failure restore from a `.bak` written before this run.
 
-7. **Log to memory/logs/${today}.md** under an `### auto-merge` heading:
+7. **Log through the one writer** - write the bullets below to a scratch file and run `bash scripts/skill-log.sh append --skill auto-merge --mode write --body-file <file>`, which supplies the `### auto-merge` heading and the `- time:` / `- run:` / `- mode:` / `- status:` envelope. Never append to `memory/logs/${today}.md` yourself:
    - `Mode`: live | dry-run
    - `Repo(s)`: list
    - `Merged`: `#N title @author +A-D SHA` per line, confirmed `MERGED` by GitHub
