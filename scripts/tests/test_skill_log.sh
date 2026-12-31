@@ -349,6 +349,55 @@ out=$(run_capture '' '')
   && pass "a silent run still writes an enveloped chain artifact" \
   || bad "silent capture wrong: $out"
 
+# --- #90.5 quiet-run end-to-end (capture + read-only guard) -------------
+# A quiet read-only run produces no result and no notify payload, yet the
+# chain artifact and the log entry both exist, and the run sends no message.
+awk '
+  /^      - name: Read-only capability guard$/ { step = 1; next }
+  step && /^      - name:/ { exit }
+  step && !on && /^          SKILL=/ { on = 1 }
+  on { print }
+' "$WORKFLOW" | sed 's/^          //' >"$TMP/guard.sh"
+grep -q 'skill-log.sh append' "$TMP/guard.sh" \
+  && pass "read-only guard step extracted from $WORKFLOW" \
+  || bad "guard extraction drifted"
+
+GD="$TMP/quiet-guard"
+mkdir -p "$GD/memory/logs" "$GD/output/.chains" "$GD/skills" "$GD/.github" "$GD/scripts" "$GD/docs" "$GD/bin"
+for d in skills .github scripts docs bin; do : >"$GD/$d/.keep"; done
+(
+  cd "$GD" || exit 1
+  git init -q
+  git add skills .github scripts docs bin
+  git -c user.name=test -c user.email=test@example.com commit -q -m init
+)
+sed "s|\${{ steps.skill.outputs.name }}|heartbeat|g; s|\${{ steps.run.outcome }}|success|g; \
+  s|scripts/skill-log.sh|$WRITER|g" "$TMP/guard.sh" >"$GD/guard.sh"
+captured RUN_NO_OUTPUT '_No output captured._' >"$GD/output/.chains/heartbeat.md"
+(
+  cd "$GD" || exit 1
+  GITHUB_RUN_ID=4242 bash guard.sh
+) >"$GD/stdout" 2>&1
+QRC=$?
+[ "$QRC" -eq 0 ] && pass "quiet read-only guard exits 0" || bad "quiet guard failed: $(cat "$GD/stdout")"
+TODAY_LOG="$GD/memory/logs/$(date -u +%Y-%m-%d).md"
+[ "$(grep -c '^### heartbeat$' "$TODAY_LOG" 2>/dev/null)" -eq 1 ] \
+  && pass "quiet run still writes a log entry" || bad "quiet run wrote no log entry"
+for line in '- run: 4242' '- mode: read-only' '- status: RUN_NO_OUTPUT'; do
+  grep -qF -- "$line" "$TODAY_LOG" \
+    && pass "quiet run log carries '$line'" || bad "quiet log missing '$line'"
+done
+grep -qF '_No output captured._' "$GD/output/.chains/heartbeat.md" \
+  && pass "quiet run still writes the captured output" \
+  || bad "quiet run wrote no chain artifact"
+[ ! -f "$GD/output/.chains/heartbeat.notify.md" ] \
+  && pass "quiet run sends no notify copy" || bad "quiet run wrote a notify copy"
+# A writer failure must fail the guard, not downgrade to a warning.
+rm -f "$TODAY_LOG"
+( cd "$GD" && GITHUB_RUN_ID=4242 bash <(sed "s|$WRITER|false|g" "$GD/guard.sh") ) >"$GD/fail-stdout" 2>&1 \
+  && bad "guard warns and succeeds when the writer fails" \
+  || pass "guard fails when the writer appends no entry"
+
 # --- the gate: #90.6 engaged over the committed records -------------------
 
 # The gate is the contract with teeth. It derives the core set from the
