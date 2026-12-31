@@ -1,4 +1,9 @@
-**PR Review - 2026-12-31** — reviewed 8, skipped 4 (dup-SHA: 4).
+### pr-review
+- time: 2026-12-31T13:31:52Z
+- run: 52971297833
+- mode: write
+- status: PR_REVIEW_OK
+**PR Review - 2026-12-31** — 8 reviewed (dup-SHA: 4).
 
 ukiyo-p/ukiyo:
 - **Verdict**: discussion-needed — #119 (1 issue: base64url secrets escape the disclosure gate), #114 (1 issue: membership appends validated outside the transaction)
@@ -19,7 +24,7 @@ Receipts posted to GitHub:
 <!-- aeon-review:{"schema":1,"target":"ukiyo-p/aeon#125","sha":"c58142fd68eb0f25aace7aad3adacfdd49fb965f","verdict":"approve-ready","critical":0,"issues":0} -->
 
 ## Summary
-- Reviewed 8 PRs across both watched repos; 4 ukiyo PRs (#101, #109, #111, #112) skipped as dup-SHA; skip decisions all via `./scripts/pr-review-skip.sh decide` (model check then GitHub receipt per head SHA). Thread cleanup resolved 0 across all 12.
+- 8 reviewed across both watched repos; 4 ukiyo PRs (#101, #109, #111, #112) skipped as dup-SHA; skip decisions all via `./scripts/pr-review-skip.sh decide` (model check then GitHub receipt per head SHA). Thread cleanup resolved 0 across all 12.
 - Findings: [ISSUE] `storage-operator/src/lib.rs:255` — the key-shape test's alphabet disagrees with `replace_key_runs`' (no `-`/`_`, no plain base64 without symbols), so base64url secrets/JWT segments pass into `render()` unredacted. [ISSUE] `catalog/adapters/postgres/src/lib.rs:464` — `append_membership_events` validates the joined log outside the write transaction, so two concurrent legal appends can commit a joined log that no longer replays, permanently unreadable.
 - #114 was over the 3000-line cap (3816 additions): top-5 largest-delta files reviewed; the files API omitted patches, so heads were read via the contents API. The four aeon stacked PRs were rebased mid-run; each was re-read and resubmitted at its fresh SHA after the helper refused the stale head.
 - Files: notifications and review bodies written to the session scratchpad only. Notification sent (queued f368540e); log entry appended via `scripts/skill-log.sh` to `memory/logs/2026-12-31.md` (run 52971297833, PR_REVIEW_OK).
