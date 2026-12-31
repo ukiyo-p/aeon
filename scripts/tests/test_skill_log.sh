@@ -134,6 +134,37 @@ printf '%s' "$out" | grep -q 'envelope' \
   && pass "verify flags an entry that predates the envelope" \
   || bad "envelope check silent: $out"
 
+# A day's log can hold several runs of the same skill; verify must compare
+# only the latest '### <skill>' entry, not the oldest status via grep -m1.
+MULTI_LOG="$TMP/multi-log.md"
+printf '# log\n' >"$MULTI_LOG"
+bash "$WRITER" append --skill pr-review --run-id 1 --utc 2026-12-30T10:00:00Z --stdout \
+  --body-file - <<'BODY' >>"$MULTI_LOG"
+- ukiyo-p/ukiyo #107 reviewed
+OLD_STATUS
+BODY
+bash "$WRITER" append --skill pr-review --run-id 2 --utc 2026-12-30T11:00:00Z --stdout \
+  --body-file - <<'BODY' >>"$MULTI_LOG"
+- ukiyo-p/ukiyo #107 reviewed
+- ukiyo-p/aeon #42 reviewed
+NEW_STATUS
+BODY
+printf 'NEW_STATUS\n- ukiyo-p/ukiyo #107 issue\n- ukiyo-p/aeon #42 clean\n' >"$TMP/multi-chain.md"
+out=$(bash "$WRITER" verify --skill pr-review --log "$MULTI_LOG" --chain "$TMP/multi-chain.md" 2>&1)
+[ $? -eq 0 ] && pass "verify checks the latest entry when a day has multiple runs" \
+  || bad "verify used an earlier entry: $out"
+
+printf 'OLD_STATUS\n' >"$TMP/multi-chain-old.md"
+out=$(bash "$WRITER" verify --skill pr-review --log "$MULTI_LOG" --chain "$TMP/multi-chain-old.md" 2>&1)
+printf '%s' "$out" | grep -q 'status token log=NEW_STATUS chain=OLD_STATUS' \
+  && pass "verify rejects a chain matching only an older entry" \
+  || bad "stale-entry disagreement missed: $out"
+
+printf 'NEW_STATUS\n' >"$TMP/multi-chain-bare.md"
+out=$(bash "$WRITER" verify --skill pr-review --log "$MULTI_LOG" --chain "$TMP/multi-chain-bare.md" 2>&1)
+[ $? -eq 0 ] && pass "verify agrees when the latest entry has no targets to count" \
+  || bad "verify failed on target-free records: $out"
+
 # --- the capture step keeps the run result as the chain artifact ----------
 
 . "$ROOT/scripts/tests/lib/runner-paths.sh"

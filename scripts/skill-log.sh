@@ -124,7 +124,7 @@ derive_status() {
 count_targets() {
   grep -ohE '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' "$1" 2>/dev/null |
     grep -vE '^(output|memory|scripts|skills|docs|apps|crates|services|tests|\.github|src|bin|lib|infra)/' |
-    grep -vE '/'$'\t' | sort -u | wc -l | tr -d '[:space:]'
+    grep -vE '/'$'\t' | sort -u | wc -l | tr -d '[:space:]' || true
 }
 
 count_skips() {
@@ -215,11 +215,14 @@ verify)
 
   block="$(mktemp)"
   trap 'rm -f "$block"' EXIT
-  # The run's latest entry for this skill, up to the next heading.
+  # Only the run's latest entry for this skill, up to the next heading. Earlier
+  # entries from other runs of the same day must not contribute status, targets
+  # or skip lines; keeping them made grep -m1 read the oldest status instead.
   awk -v s="### $skill" '
-    $0 == s { grab = 1 }
-    grab && $0 != s && /^###[[:space:]]/ { grab = 0 }
-    grab { print }
+    $0 == s { block = $0 "\n"; grab = 1; next }
+    /^###[[:space:]]/ { grab = 0 }
+    grab { block = block $0 "\n" }
+    END { printf "%s", block }
   ' "$log_file" >"$block"
   if [ ! -s "$block" ]; then
     echo "verify: $skill has no '### $skill' entry in $log_file" >&2
