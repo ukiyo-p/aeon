@@ -308,12 +308,12 @@ run_capture() {
   [ -n "${2:-}" ] && printf '%s' "$2" >"$pending/.pending-heartbeat.md"
   local result="$dir/skill-result.txt"
   if [ -n "${1:-}" ]; then printf '%s' "$1" >"$result"; else result="/nonexistent-$RANDOM"; fi
-  sed "s|\${{ steps.skill.outputs.name }}|heartbeat|g; s|\${{ steps.work.outputs.mode }}|write|g; \
+  sed "s|\${{ steps.skill.outputs.name }}|heartbeat|g; \
     s|scripts/skill-log.sh|$WRITER|g; s|/tmp/skill-result.txt|$result|g; \
     s|--run-id \"\$RUN_ID\"|--run-id 4242 --utc 2026-12-30T09:46:12Z|g" "$TMP/capture.sh" >"$dir/capture.sh"
   (
     cd "$dir" || exit 1
-    GITHUB_RUN_ID=4242 DIELCLOUD_PENDING_DIR="$pending" bash capture.sh
+    SKILL_MODE=write GITHUB_RUN_ID=4242 DIELCLOUD_PENDING_DIR="$pending" bash capture.sh
   ) >"$dir/stdout" 2>&1
   printf '%s' "$(cat "$dir/output/.chains/heartbeat.md" 2>/dev/null)"
   printf '|%s' "$(cat "$dir/output/.chains/heartbeat.notify.md" 2>/dev/null)"
@@ -348,6 +348,32 @@ out=$(run_capture '' '')
 [ "$out" = "$(captured RUN_NO_OUTPUT '_No output captured._')|" ] \
   && pass "a silent run still writes an enveloped chain artifact" \
   || bad "silent capture wrong: $out"
+
+# --- #90.2 capture envelope mode comes from the capability tier -----------
+# steps.work.outputs.mode is only the 'skill' presence flag; passing it to
+# skill-log.sh header fails every capture with mode='skill'. Execute the real
+# capture step with SKILL_MODE=write and no result to prove the envelope lands.
+awk '
+  /^      - name: Capture skill output$/ { step = 1; next }
+  step && /^      - name:/ { exit }
+  step && !on && /^          SKILL=/ { on = 1 }
+  on { print }
+' "$WORKFLOW" | sed 's/^          //' >"$TMP/capture.sh"
+! grep -q '^MODE=.*steps.work.outputs.mode' "$TMP/capture.sh" \
+  && pass "capture step does not use the work presence flag as a capability mode" \
+  || bad "capture step still assigns MODE from steps.work.outputs.mode"
+CD="$TMP/capture"
+mkdir -p "$CD/output/.chains"
+sed "s|\${{ steps.skill.outputs.name }}|heartbeat|g; \
+  s|scripts/skill-log.sh|$WRITER|g" "$TMP/capture.sh" >"$CD/capture.sh"
+(
+  cd "$CD" || exit 1
+  SKILL_MODE=write GITHUB_RUN_ID=4242 bash capture.sh
+) >"$CD/stdout" 2>&1 && pass "capture step succeeds with SKILL_MODE=write" \
+  || bad "capture step failed: $(cat "$CD/stdout")"
+grep -qF -- '- mode: write' "$CD/output/.chains/heartbeat.md" \
+  && pass "captured chain artifact carries the real write mode" \
+  || bad "captured chain artifact has no write mode"
 
 # --- #90.5 quiet-run end-to-end (capture + read-only guard) -------------
 # A quiet read-only run produces no result and no notify payload, yet the
