@@ -1,3 +1,8 @@
+### feature
+- time: 2026-12-31T13:26:09Z
+- run: 52971304450
+- mode: write
+- status: FEATURE_OK
 ℹ️ Feature Built - ukiyo-p/aeon - ADR-0001 skill frontmatter hooks
 
 **Feature Built - 2026-12-31 - ukiyo-p/aeon**
