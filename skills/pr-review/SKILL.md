@@ -191,12 +191,30 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
 
 ## Notify and log (REVIEW branch)
 
-The captured final output must include the same `**Verdict**` line and exact
-`<!-- aeon-review:{...} -->` receipt posted to GitHub for every reviewed PR.
-Do not replace them with a generic "review posted" summary. The chain consumes
-the receipt, and the notification gate uses the verdict line as its signal.
+### Required final output (captured stdout)
 
-Send **one** combined message per run via `./notify`:
+The captured final output must include, for every reviewed PR, the same
+`**Verdict**` line and exact `<!-- aeon-review:{...} -->` receipt posted to
+GitHub, copied verbatim from the posted review:
+
+```text
+**Verdict**: approve-ready - no blockers.
+<!-- aeon-review:{"schema":1,"target":"owner/repo#N","sha":"<headRefOid>","verdict":"approve-ready","critical":0,"issues":0} -->
+```
+
+Use the discussion-needed / blocked form with its findings bullets when that is
+the posted verdict. A PR with no findings still needs its `**Verdict**:` line
+and receipt. Do not replace them with a generic "review posted" summary: the
+chain consumes the receipts, and the notification gate uses the verdict lines.
+Skipped PRs get a one-line skip reason, not a receipt.
+
+Before ending the run, self-check your final message: every reviewed PR appears
+with a `**Verdict**:` line and a receipt. Never use the `./notify` body below
+(`**PR Review - ${today}** ...`) as your final output - it is not a review
+record and carries no receipts.
+
+Send **one** combined message per run via `./notify` (the notification channel
+only - not the captured output):
 ```
 **PR Review - ${today}**
 Reviewed N, skipped K (drafts: x, bots: y [same-model z1], dup-SHA: z, bot-reviewed-recently: w).
