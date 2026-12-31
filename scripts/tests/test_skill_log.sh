@@ -18,6 +18,13 @@ bad() { echo "FAIL - $1"; fail=1; }
 
 app() { bash "$WRITER" append --log-dir "$TMP/logs" "$@"; }
 
+# Write a chain/notify record through the same envelope header the capture step
+# uses (#90.2): $1=path $2=skill $3=status $4=body-file
+hdr() {
+  bash "$WRITER" header --skill "$2" --mode write --run-id 1 \
+    --utc 2026-12-30T10:00:00Z --status "$3" --body-file "$4" >"$1"
+}
+
 # --- envelope -------------------------------------------------------------
 
 out=$(bash "$WRITER" append --skill heartbeat --mode read-only --status HEARTBEAT_OK \
@@ -146,25 +153,31 @@ bash "$WRITER" append --skill pr-review --run-id 1 --utc 2026-12-30T10:00:00Z --
 - ukiyo-p/aeon #42 reviewed
 PR_REVIEW_OK
 BODY
-printf 'pr-review: ukiyo-p/ukiyo - 2 reviewed\nPR_REVIEW_OK\n' >"$NOTIFY"
-printf 'PR_REVIEW_OK\n- ukiyo-p/ukiyo #107 issue\n- ukiyo-p/aeon #42 clean\n' >"$CHAIN"
+printf 'pr-review: ukiyo-p/ukiyo - 2 reviewed\nPR_REVIEW_OK\n' >"$TMP/notify-body.md"
+hdr "$NOTIFY" pr-review PR_REVIEW_OK "$TMP/notify-body.md"
+printf 'PR_REVIEW_OK\n- ukiyo-p/ukiyo #107 issue\n- ukiyo-p/aeon #42 clean\n' >"$TMP/chain-body.md"
+hdr "$CHAIN" pr-review PR_REVIEW_OK "$TMP/chain-body.md"
 bash "$WRITER" verify --skill pr-review --log "$LOG" --chain "$CHAIN" --notify "$NOTIFY" \
   >/dev/null 2>&1 && pass "verify passes when the records agree" \
   || bad "verify rejected agreeing records"
+bo() { hdr "$CHAIN" pr-review "$1" "$2"; }
 
-printf 'FEATURE_OK\n- reviewed ukiyo-p/ukiyo\n' >"$CHAIN"
+printf 'FEATURE_OK\n- reviewed ukiyo-p/ukiyo\n' >"$TMP/chain-body.md"
+bo FEATURE_OK "$TMP/chain-body.md"
 out=$(bash "$WRITER" verify --skill pr-review --log "$LOG" --chain "$CHAIN" 2>&1)
 printf '%s' "$out" | grep -q 'status token' \
   && pass "verify fails when the chain output names a different status" \
   || bad "status disagreement missed: $out"
 
-printf 'PR_REVIEW_SKIP: ukiyo-p/ukiyo - checks failing\nPR_REVIEW_SKIP: ukiyo-p/aeon - stale\nPR_REVIEW_OK\n- ukiyo-p/ukiyo\n- ukiyo-p/aeon\n' >"$CHAIN"
+printf 'PR_REVIEW_SKIP: ukiyo-p/ukiyo - checks failing\nPR_REVIEW_SKIP: ukiyo-p/aeon - stale\nPR_REVIEW_OK\n- ukiyo-p/ukiyo\n- ukiyo-p/aeon\n' >"$TMP/chain-body.md"
+bo PR_REVIEW_OK "$TMP/chain-body.md"
 out=$(bash "$WRITER" verify --skill pr-review --log "$LOG" --chain "$CHAIN" 2>&1)
 printf '%s' "$out" | grep -q 'skip lines' \
   && pass "verify fails when the chain skipped work the log does not record" \
   || bad "skip disagreement missed: $out"
 
-printf 'PR_REVIEW_OK\n- ukiyo-p/ukiyo #107 reviewed\n- ukiyo-p/aeon #42 reviewed\n' >"$CHAIN"
+printf 'PR_REVIEW_OK\n- ukiyo-p/ukiyo #107 reviewed\n- ukiyo-p/aeon #42 reviewed\n' >"$TMP/chain-body.md"
+bo PR_REVIEW_OK "$TMP/chain-body.md"
 out=$(bash "$WRITER" verify --skill pr-review --log "$LOG" --chain "$TMP/absent.md" 2>&1)
 [ $? -eq 0 ] && pass "verify skips a run with no chain artifact" \
   || bad "verify failed on a missing chain: $out"
@@ -190,21 +203,39 @@ bash "$WRITER" append --skill pr-review --run-id 2 --utc 2026-12-30T11:00:00Z --
 - ukiyo-p/aeon #42 reviewed
 NEW_STATUS
 BODY
-printf 'NEW_STATUS\n- ukiyo-p/ukiyo #107 issue\n- ukiyo-p/aeon #42 clean\n' >"$TMP/multi-chain.md"
+printf 'NEW_STATUS\n- ukiyo-p/ukiyo #107 issue\n- ukiyo-p/aeon #42 clean\n' >"$TMP/chain-body.md"
+hdr "$TMP/multi-chain.md" pr-review NEW_STATUS "$TMP/chain-body.md"
 out=$(bash "$WRITER" verify --skill pr-review --log "$MULTI_LOG" --chain "$TMP/multi-chain.md" 2>&1)
 [ $? -eq 0 ] && pass "verify checks the latest entry when a day has multiple runs" \
   || bad "verify used an earlier entry: $out"
 
-printf 'OLD_STATUS\n' >"$TMP/multi-chain-old.md"
+printf 'OLD_STATUS\n' >"$TMP/chain-body.md"
+hdr "$TMP/multi-chain-old.md" pr-review OLD_STATUS "$TMP/chain-body.md"
 out=$(bash "$WRITER" verify --skill pr-review --log "$MULTI_LOG" --chain "$TMP/multi-chain-old.md" 2>&1)
 printf '%s' "$out" | grep -q 'status token log=NEW_STATUS chain=OLD_STATUS' \
   && pass "verify rejects a chain matching only an older entry" \
   || bad "stale-entry disagreement missed: $out"
 
-printf 'NEW_STATUS\n' >"$TMP/multi-chain-bare.md"
+printf 'NEW_STATUS\n' >"$TMP/chain-body.md"
+hdr "$TMP/multi-chain-bare.md" pr-review NEW_STATUS "$TMP/chain-body.md"
 out=$(bash "$WRITER" verify --skill pr-review --log "$MULTI_LOG" --chain "$TMP/multi-chain-bare.md" 2>&1)
 [ $? -eq 0 ] && pass "verify agrees when the latest entry has no targets to count" \
   || bad "verify failed on target-free records: $out"
+
+# #90.2: the envelope check applies to chain and notify records as well as
+# the log entry. A bare chain artifact with no - run: is not a valid record.
+printf 'PR_REVIEW_OK\n' >"$TMP/bare-chain.md"
+out=$(bash "$WRITER" verify --skill pr-review --field envelope --log "$LOG" \
+  --chain "$TMP/bare-chain.md" 2>&1)
+printf '%s' "$out" | grep -q 'chain missing' \
+  && pass "verify requires the envelope on the chain artifact" \
+  || bad "bare chain passed the envelope check: $out"
+printf 'pr-review: ukiyo-p/ukiyo\n' >"$TMP/bare-notify.md"
+out=$(bash "$WRITER" verify --skill pr-review --field envelope --log "$LOG" \
+  --notify "$TMP/bare-notify.md" 2>&1)
+printf '%s' "$out" | grep -q 'notify missing' \
+  && pass "verify requires the envelope on the notify copy" \
+  || bad "bare notify passed the envelope check: $out"
 
 # --- #90.1 fact parity: counts and specific skip claims -------------------
 # Status-token parity alone misses a chain that changes a count or swaps a
@@ -277,35 +308,46 @@ run_capture() {
   [ -n "${2:-}" ] && printf '%s' "$2" >"$pending/.pending-heartbeat.md"
   local result="$dir/skill-result.txt"
   if [ -n "${1:-}" ]; then printf '%s' "$1" >"$result"; else result="/nonexistent-$RANDOM"; fi
-  sed "s|\${{ steps.skill.outputs.name }}|heartbeat|g; s|/tmp/skill-result.txt|$result|g" "$TMP/capture.sh" >"$dir/capture.sh"
+  sed "s|\${{ steps.skill.outputs.name }}|heartbeat|g; s|\${{ steps.work.outputs.mode }}|write|g; \
+    s|scripts/skill-log.sh|$WRITER|g; s|/tmp/skill-result.txt|$result|g; \
+    s|--run-id \"\$RUN_ID\"|--run-id 4242 --utc 2026-12-30T09:46:12Z|g" "$TMP/capture.sh" >"$dir/capture.sh"
   (
     cd "$dir" || exit 1
-    DIELCLOUD_PENDING_DIR="$pending" bash capture.sh
+    GITHUB_RUN_ID=4242 DIELCLOUD_PENDING_DIR="$pending" bash capture.sh
   ) >"$dir/stdout" 2>&1
   printf '%s' "$(cat "$dir/output/.chains/heartbeat.md" 2>/dev/null)"
   printf '|%s' "$(cat "$dir/output/.chains/heartbeat.notify.md" 2>/dev/null)"
 }
 
+captured() { # $1=status $2=body
+  printf '### heartbeat\n- time: 2026-12-30T09:46:12Z\n- run: 4242\n- mode: write\n- status: %s\n%s\n' "$1" "$2"
+}
+
 out=$(run_capture '## Summary
 - 2 repos swept' '**Priority brief**
 watched 2 repos')
-[ "$out" = '## Summary
-- 2 repos swept|**Priority brief**
-watched 2 repos' ] \
-  && pass "a notifying run keeps its result in the chain artifact" \
+[ "$out" = "$(captured RUN_UNSET '## Summary
+- 2 repos swept')|$(captured RUN_UNSET '**Priority brief**
+watched 2 repos')" ] \
+  && pass "a notifying run keeps its result in the chain artifact, both enveloped" \
   || bad "chain artifact was replaced by the notify payload: $out"
 
 out=$(run_capture '' 'only a message was sent')
-[ "$out" = 'only a message was sent|only a message was sent' ] \
+[ "$out" = "$(captured RUN_UNSET 'only a message was sent')|$(captured RUN_UNSET 'only a message was sent')" ] \
   && pass "a run with no result still yields its message as the chain artifact" \
   || bad "no-result capture wrong: $out"
 
 out=$(run_capture '## Summary
 - 2 repos swept' '')
-[ "$out" = '## Summary
-- 2 repos swept|' ] \
+[ "$out" = "$(captured RUN_UNSET '## Summary
+- 2 repos swept')|" ] \
   && pass "a quiet run writes no notify copy" \
   || bad "quiet run wrote a notify copy: $out"
+
+out=$(run_capture '' '')
+[ "$out" = "$(captured RUN_NO_OUTPUT '_No output captured._')|" ] \
+  && pass "a silent run still writes an enveloped chain artifact" \
+  || bad "silent capture wrong: $out"
 
 # --- the gate: #90.6 engaged over the committed records -------------------
 
@@ -341,7 +383,12 @@ skills:
   alpha: { enabled: true, schedule: "0 0 * * *", var: "" }
   beta: { enabled: false, schedule: "0 0 * * *", var: "" }
 CFG
-printf '## Summary\n- shipped ukiyo-p/ukiyo#120\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+fxwrite() { # $1=path $2=skill $3=status $4=body (printf %b escapes)
+  printf '%b' "$4" >"$TMP/fx-body.txt"
+  bash "$WRITER" header --skill "$2" --mode write --run-id 1 \
+    --utc 2026-12-30T10:00:00Z --status "$3" --body-file "$TMP/fx-body.txt" >"$1"
+}
+fxwrite "$FX/output/.chains/alpha.md" alpha ALPHA_OK '## Summary\n- shipped ukiyo-p/ukiyo#120\n\nALPHA_OK\n'
 
 fxlog() {
   printf '%b' "$1" | bash "$WRITER" append --skill "${2:-alpha}" --mode write \
@@ -359,7 +406,7 @@ printf '%s' "$out" | grep -q '^GATE_FAIL: alpha' \
   && pass "gate names the failing skill in its verdict" || bad "no verdict: $out"
 # beta has a chain artifact of its own and no entry, and is not gated at all:
 # the core set is the enabled set, not every directory under skills/.
-printf 'BETA_OK\n' >"$FX/output/.chains/beta.md"
+fxwrite "$FX/output/.chains/beta.md" beta BETA_OK 'BETA_OK\n'
 out=$(fxgate)
 printf '%s' "$out" | grep -q 'beta' \
   && bad "a disabled skill was gated: $out" \
@@ -383,20 +430,20 @@ printf '%s' "$out" | grep -q '^gate: alpha ok - log + chain' \
 # red on records that agree, which is exactly how the last attempt landed in
 # ci-lanes-exclude.txt.
 fxlog 'ALPHA_OK\n- aeon #102 deduped\n' alpha 4
-printf '## Summary\n- shipped ukiyo-p/aeon#118\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+fxwrite "$FX/output/.chains/alpha.md" alpha ALPHA_OK '## Summary\n- shipped ukiyo-p/aeon#118\n\nALPHA_OK\n'
 out=$(fxgate)
 printf '%s' "$out" | grep -q '^gate: alpha ok - log + chain' \
   && pass "a repo evidenced only by its short form satisfies the claim" \
   || bad "abbreviation rejected: $out"
-printf '## Summary\n- shipped ukiyo-p/ukiyo#120\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+fxwrite "$FX/output/.chains/alpha.md" alpha ALPHA_OK '## Summary\n- shipped ukiyo-p/ukiyo#120\n\nALPHA_OK\n'
 fxlog 'ALPHA_OK\n- ukiyo-p/ukiyo#120 shipped\n' alpha 5
 
 # The notify message may be shorter than the log, never wider.
-printf 'alpha: done\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.notify.md"
+fxwrite "$FX/output/.chains/alpha.notify.md" alpha ALPHA_OK 'alpha: done\n\nALPHA_OK\n'
 out=$(fxgate)
 printf '%s' "$out" | grep -q '^gate: alpha ok - log + chain + notify' \
   && pass "a shortened notify message is not a disagreement" || bad "short notify failed: $out"
-printf 'alpha: also ukiyo-p/other#9\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.notify.md"
+fxwrite "$FX/output/.chains/alpha.notify.md" alpha ALPHA_OK 'alpha: also ukiyo-p/other#9\n\nALPHA_OK\n'
 out=$(fxgate)
 printf '%s' "$out" | grep -q 'notify names ukiyo-p/other' \
   && pass "gate fails when the notify message claims a repo the log does not" \
@@ -404,20 +451,20 @@ printf '%s' "$out" | grep -q 'notify names ukiyo-p/other' \
 
 # A different status token in the message the operator read is the loudest
 # disagreement there is, so it fails on its own.
-printf 'alpha: ukiyo-p/ukiyo#120 shipped\n\nALPHA_SKIP\n' >"$FX/output/.chains/alpha.notify.md"
+fxwrite "$FX/output/.chains/alpha.notify.md" alpha ALPHA_SKIP 'alpha: ukiyo-p/ukiyo#120 shipped\n\nALPHA_SKIP\n'
 out=$(fxgate)
 printf '%s' "$out" | grep -q 'status token log=ALPHA_OK notify=ALPHA_SKIP' \
   && pass "gate fails when the notify message reports a different outcome" \
   || bad "status disagreement missed: $out"
-printf 'alpha: ukiyo-p/ukiyo#120 shipped\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.notify.md"
+fxwrite "$FX/output/.chains/alpha.notify.md" alpha ALPHA_OK 'alpha: ukiyo-p/ukiyo#120 shipped\n\nALPHA_OK\n'
 
 # Skip lines the log never recorded.
-printf 'ALPHA_SKIP: ukiyo-p/other - blocked\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+fxwrite "$FX/output/.chains/alpha.md" alpha ALPHA_OK 'ALPHA_SKIP: ukiyo-p/other - blocked\nALPHA_OK\n'
 out=$(fxgate)
 printf '%s' "$out" | grep -q 'skip lines log=0 chain=1' \
   && pass "gate fails when the chain reports a skip the log entry omits" \
   || bad "skip disagreement missed: $out"
-printf '## Summary\n- shipped ukiyo-p/ukiyo#120\n\nALPHA_OK\n' >"$FX/output/.chains/alpha.md"
+fxwrite "$FX/output/.chains/alpha.md" alpha ALPHA_OK '## Summary\n- shipped ukiyo-p/ukiyo#120\n\nALPHA_OK\n'
 
 # An entry with no run id was not written by the writer, so its shape is not the
 # writer's to enforce - but it is named, so #90.6 can see what is left.
@@ -439,11 +486,12 @@ cat >"$FX2/diel-cloud.yml" <<'CFG'
 skills:
   delta: { enabled: true, schedule: "0 0 * * *", var: "" }
 CFG
-printf 'DELTA_OK\n- ukiyo-p/ukiyo#2\n' >"$FX2/output/.chains/delta.md"
+fxwrite "$FX2/output/.chains/delta.md" delta DELTA_OK 'DELTA_OK\n- ukiyo-p/ukiyo#2\n'
 printf '%b' '### delta\n- time: 2026-12-31T09:00:00Z\n- run: 7\n- status: DELTA_OK\n- ukiyo-p/ukiyo#2\n' \
   >"$FX2/memory/logs/2026-12-31.md"
 out=$(bash "$WRITER" gate --root "$FX2" 2>&1)
-printf '%s' "$out" | grep -q "delta envelope log=missing '- mode:' required" \
+printf '%s' "$out" | grep -q "delta envelope log=missing '- mode:' required" ||
+  printf '%s' "$out" | grep -q "delta envelope log=log missing '- mode:' required" \
   && pass "gate fails on a partial envelope the writer did produce" \
   || bad "partial envelope passed: $out"
 printf '%s' "$out" | grep -q '^GATE_FAIL: delta' \

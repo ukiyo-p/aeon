@@ -1,3 +1,8 @@
+### feature
+- time: 2026-12-31T12:25:52Z
+- run: 52960815929
+- mode: write
+- status: FEATURE_OK
 ✅ Feature Built - ukiyo-p/aeon #119 (three-record gate)
 
 **Feature Built - 2026-12-31 - ukiyo-p/aeon**

@@ -30,6 +30,13 @@
 #     A "### <skill>" heading inside the body is stripped, so one entry has one
 #     heading - the shape diel-cloud-doctor's heading-level check expects.
 #
+#   skill-log.sh header --skill <name> [--mode write|read-only] [--status TOKEN]
+#                       [--run-id ID] [--utc TS] [--body-file PATH|-]
+#     Prints the same fixed envelope as append, followed by the body, for the
+#     two other records of a run (output/.chains/<skill>.md and
+#     output/.chains/<skill>.notify.md). Status is derived from the body if not
+#     given. #90.2 requires all three records to carry one envelope.
+#
 #   skill-log.sh verify --skill <name> [--log FILE] [--chain FILE]
 #                       [--notify FILE] [--field status|targets|skips|facts|envelope|all]
 #     Compares one run's records on the facts that must not disagree: the status
@@ -57,6 +64,7 @@ set -euo pipefail
 
 usage() {
   echo "usage: $0 append --skill NAME [--mode M] [--status TOKEN] [--run-id ID] [--utc TS] [--body-file PATH|-] [--log-dir DIR] [--log FILE] [--stdout]" >&2
+  echo "usage: $0 header --skill NAME [--mode M] [--status TOKEN] [--run-id ID] [--utc TS] [--body-file PATH|-]" >&2
   echo "       $0 verify --skill NAME [--log FILE] [--chain FILE] [--notify FILE] [--field F]" >&2
   echo "       $0 gate [--root DIR] [--config FILE] [--log-dir DIR] [--chains DIR] [--skill NAME]" >&2
   exit 2
@@ -233,13 +241,19 @@ skill_block() {
   ' "$2"
 }
 
-case "$cmd" in
-append)
-  case "$mode" in
-    write | read-only) ;;
-    *) echo "skill-log: mode must be write or read-only, got '$mode'" >&2; exit 2 ;;
-  esac
+# The fixed envelope shared by every record of one run (log entry, captured
+# chain artifact, notify copy). append adds a leading blank line for the log;
+# header prints it at the top of a chain/notify artifact.
+emit_envelope() {
+  printf '### %s\n' "$skill"
+  printf -- '- time: %s\n' "$utc"
+  printf -- '- run: %s\n' "$run_id"
+  printf -- '- mode: %s\n' "$mode"
+  printf -- '- status: %s\n' "$status"
+}
 
+# Resolve the body (+ derived status and utc) for append and header alike.
+prepare_record() {
   body=""
   body_mine=0
   if [ -n "$body_file" ] && [ "$body_file" != "-" ]; then
@@ -266,14 +280,21 @@ append)
     *[!A-Z0-9_]*) echo "skill-log: status must be an upper-case token, got '$status'" >&2; exit 2 ;;
   esac
   [ -n "$utc" ] || utc="$(date -u +%FT%TZ)"
+}
+
+case "$cmd" in
+append)
+  case "$mode" in
+    write | read-only) ;;
+    *) echo "skill-log: mode must be write or read-only, got '$mode'" >&2; exit 2 ;;
+  esac
+
+  prepare_record
 
   entry="$(mktemp)"
   {
-    printf '\n### %s\n' "$skill"
-    printf -- '- time: %s\n' "$utc"
-    printf -- '- run: %s\n' "$run_id"
-    printf -- '- mode: %s\n' "$mode"
-    printf -- '- status: %s\n' "$status"
+    printf '\n'
+    emit_envelope
     if [ -s "$tmp" ]; then
       # Bullets and prose both survive; the envelope lines above are the fixed
       # part, the body stays the skill's own structure.
@@ -322,6 +343,21 @@ append)
   echo "skill-log: appended $skill run=$run_id status=$status to $log"
   ;;
 
+header)
+  case "$mode" in
+    write | read-only) ;;
+    *) echo "skill-log: mode must be write or read-only, got '$mode'" >&2; exit 2 ;;
+  esac
+  prepare_record
+  cleanup() {
+    if [ "$body_mine" -eq 1 ]; then rm -f "$body"; fi
+    rm -f "$tmp"
+  }
+  trap cleanup EXIT
+  emit_envelope
+  cat "$tmp"
+  ;;
+
 verify)
   [ -n "$log_file" ] || log_file="memory/logs/$(date -u +%Y-%m-%d).md"
   [ -n "$chain_file" ] || chain_file="output/.chains/${skill}.md"
@@ -348,10 +384,21 @@ verify)
     problems=$((problems + 1))
   }
 
-  if [ "$field" = all ] || [ "$field" = envelope ]; then
-    for line in '- time:' '- run:' '- mode:' '- status:'; do
-      grep -qF -- "$line" "$block" || report "$skill" "envelope" "missing '$line'" "required"
+  # #90.2: every record of a run carries the same fixed envelope.
+  check_envelope() {
+    local rec="$1" label="$2" line
+    for line in '### '"$skill" '- time:' '- run:' '- mode:' '- status:'; do
+      grep -qF -- "$line" "$rec" ||
+        report "$skill" "envelope" "$label missing '$line'" "required"
     done
+  }
+
+  if [ "$field" = all ] || [ "$field" = envelope ]; then
+    check_envelope "$block" "log"
+    if [ -f "$chain_file" ]; then check_envelope "$chain_file" "chain"; fi
+    if [ -n "$notify_file" ] && [ -f "$notify_file" ]; then
+      check_envelope "$notify_file" "notify"
+    fi
   fi
 
   log_status="$(grep -m1 -E '^- status:' "$block" | sed 's/^- status:[[:space:]]*//' || true)"

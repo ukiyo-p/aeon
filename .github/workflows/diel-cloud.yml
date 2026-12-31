@@ -1664,15 +1664,24 @@ jobs:
           # output the health scorer grades and the next chain step consumes with
           # its operator message, and the two records drifted for good (issue #90).
           PENDING="${DIELCLOUD_PENDING_DIR:-${RUNNER_TEMP:-/tmp}/diel-cloud-pending}/.pending-${SKILL}.md"
+          MODE="${{ steps.work.outputs.mode }}"
+          RUN_ID="${GITHUB_RUN_ID:-local}"
+          # #90.2: the log entry, chain artifact and notify copy all carry the
+          # same envelope (### <skill>, - time:, - run:, - mode:, - status:),
+          # written by the one writer.
           if [ -f /tmp/skill-result.txt ] && [ -s /tmp/skill-result.txt ]; then
-            cp /tmp/skill-result.txt "output/.chains/${SKILL}.md"
+            bash scripts/skill-log.sh header --skill "$SKILL" --mode "$MODE" --run-id "$RUN_ID" \
+              --body-file /tmp/skill-result.txt > "output/.chains/${SKILL}.md"
           elif [ -f "$PENDING" ]; then
-            cp "$PENDING" "output/.chains/${SKILL}.md"
+            bash scripts/skill-log.sh header --skill "$SKILL" --mode "$MODE" --run-id "$RUN_ID" \
+              --body-file "$PENDING" > "output/.chains/${SKILL}.md"
           else
-            echo "_No output captured._" > "output/.chains/${SKILL}.md"
+            bash scripts/skill-log.sh header --skill "$SKILL" --mode "$MODE" --run-id "$RUN_ID" \
+              --status RUN_NO_OUTPUT --body-file - <<<"_No output captured._" > "output/.chains/${SKILL}.md"
           fi
           if [ -f "$PENDING" ]; then
-            cp "$PENDING" "output/.chains/${SKILL}.notify.md"
+            bash scripts/skill-log.sh header --skill "$SKILL" --mode "$MODE" --run-id "$RUN_ID" \
+              --body-file "$PENDING" > "output/.chains/${SKILL}.notify.md"
           fi
           echo "::notice::Skill output captured to output/.chains/${SKILL}.md ($(wc -c < "output/.chains/${SKILL}.md") bytes)"
 
