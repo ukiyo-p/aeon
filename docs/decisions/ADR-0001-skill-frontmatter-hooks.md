@@ -14,8 +14,6 @@ review_date: 2026-12-31
 
 # ADR-0001: SKILL.md frontmatter hooks replace per-skill workflow steps
 
-- Status: **proposed** - awaiting operator sign-off (see "Approval required" below)
-- Date: 2026-12-31
 - Decides: [#109](https://github.com/ukiyo-p/aeon/issues/109) sub-issue 1, filed as [#110](https://github.com/ukiyo-p/aeon/issues/110)
 - Blocks: #111 (runtime), #112 (script extraction), #113 (workflow swap)
 - Measured against: `.github/workflows/diel-cloud.yml` at `32e09e3c`
