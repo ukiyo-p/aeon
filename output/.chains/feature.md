@@ -1,3 +1,8 @@
+### feature
+- time: 2026-12-31T13:26:09Z
+- run: 52971304450
+- mode: write
+- status: FEATURE_OK
 Ran the `feature` skill (mode `write`, `${var}` empty) on the **watched** branch: swept both entries in `memory/watched-repos.md`, shipped one PR on the repo that had eligible work.
 
 ## Shipped: ukiyo-p/aeon - ADR-0001, SKILL.md frontmatter hooks
