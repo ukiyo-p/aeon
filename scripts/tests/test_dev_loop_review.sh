@@ -8,8 +8,8 @@ TMP=$(mktemp -d)
 SHA=0123456789abcdef0123456789abcdef01234567
 TARGET=acme/demo#42
 
-grep -Fq 'The captured final output must include the same `**Verdict**` line' "$SKILL"
-grep -Fq 'notification gate uses the verdict line as its signal' "$SKILL"
+grep -Fq 'The captured final output must include, for every reviewed PR, the same' "$SKILL"
+grep -Fq 'the notification gate uses the verdict lines' "$SKILL"
 
 write_body() {
   printf '%s\n' "$@" > "$TMP/body.md"

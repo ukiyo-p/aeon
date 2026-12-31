@@ -1664,7 +1664,12 @@ jobs:
           # output the health scorer grades and the next chain step consumes with
           # its operator message, and the two records drifted for good (issue #90).
           PENDING="${DIELCLOUD_PENDING_DIR:-${RUNNER_TEMP:-/tmp}/diel-cloud-pending}/.pending-${SKILL}.md"
-          MODE="${{ steps.work.outputs.mode }}"
+          # `steps.work.outputs.mode` is the presence flag ('skill'), NOT the
+          # capability tier; the real write/read-only mode is exported to
+          # $GITHUB_ENV by scripts/resolve-riva-capabilities.sh. Passing the
+          # flag to skill-log.sh header made every capture fail with exit 2
+          # ("mode must be write or read-only, got 'skill'").
+          MODE="${SKILL_MODE:-$(bash scripts/skill_mode.sh mode "$SKILL")}"
           RUN_ID="${GITHUB_RUN_ID:-local}"
           # #90.2: the log entry, chain artifact and notify copy all carry the
           # same envelope (### <skill>, - time:, - run:, - mode:, - status:),
