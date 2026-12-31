@@ -333,9 +333,9 @@ watched 2 repos')" ] \
   || bad "chain artifact was replaced by the notify payload: $out"
 
 out=$(run_capture '' 'only a message was sent')
-[ "$out" = "$(captured RUN_UNSET 'only a message was sent')|$(captured RUN_UNSET 'only a message was sent')" ] \
-  && pass "a run with no result still yields its message as the chain artifact" \
-  || bad "no-result capture wrong: $out"
+[ "$out" = "$(captured RUN_NO_OUTPUT '_No output captured._')|$(captured RUN_UNSET 'only a message was sent')" ] \
+  && pass "a notifying run with no result does not replace the chain artifact" \
+  || bad "no-result capture promoted the notify payload: $out"
 
 out=$(run_capture '## Summary
 - 2 repos swept' '')

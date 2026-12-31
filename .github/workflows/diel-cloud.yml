@@ -1669,12 +1669,12 @@ jobs:
           # #90.2: the log entry, chain artifact and notify copy all carry the
           # same envelope (### <skill>, - time:, - run:, - mode:, - status:),
           # written by the one writer.
+          # #90.3: the chain artifact is ALWAYS the run result. When a run
+          # produced no result, it says so explicitly; a notify payload is never
+          # promoted into the chain file in its place (it stays beside it).
           if [ -f /tmp/skill-result.txt ] && [ -s /tmp/skill-result.txt ]; then
             bash scripts/skill-log.sh header --skill "$SKILL" --mode "$MODE" --run-id "$RUN_ID" \
               --body-file /tmp/skill-result.txt > "output/.chains/${SKILL}.md"
-          elif [ -f "$PENDING" ]; then
-            bash scripts/skill-log.sh header --skill "$SKILL" --mode "$MODE" --run-id "$RUN_ID" \
-              --body-file "$PENDING" > "output/.chains/${SKILL}.md"
           else
             bash scripts/skill-log.sh header --skill "$SKILL" --mode "$MODE" --run-id "$RUN_ID" \
               --status RUN_NO_OUTPUT --body-file - <<<"_No output captured._" > "output/.chains/${SKILL}.md"
