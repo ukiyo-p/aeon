@@ -50,7 +50,7 @@
     "last_failed": "2026-12-13T12:10:08Z"
   },
   "feature": {
-    "last_status": "failed",
+    "last_status": "dispatched",
     "last_success": "2026-12-31T19:21:16Z",
     "total_runs": 68,
     "total_successes": 57,
@@ -60,7 +60,7 @@
     "last_error": "vibe: error: harness vibe exited 2",
     "last_quality_score": 5,
     "last_failed": "2026-12-31T21:37:20Z",
-    "last_dispatch": "2026-12-31T21:15:19Z"
+    "last_dispatch": "2026-12-31T21:45:19Z"
   },
   "heartbeat": {
     "last_dispatch": "2026-12-31T20:15:18Z",
