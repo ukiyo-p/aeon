@@ -345,7 +345,7 @@ rc=$?
 if [[ "$rc" -ne 1 ]]; then
   bad "non-array capabilities should exit 1 (got $rc)"
 else
-  if echo "$out" | grep -q "capabilities must be an array"; then
+  if grep -q "capabilities must be an array" <<< "$out"; then
     pass "non-array capabilities detected"
   else
     bad "non-array capabilities not reported: $out"

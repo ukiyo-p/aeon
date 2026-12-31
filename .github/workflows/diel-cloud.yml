@@ -2444,14 +2444,14 @@ jobs:
           NOW=$(grep -cE "$HEADING" "$LOG" 2>/dev/null || true)
           if [ "${NOW:-0}" -gt "${BEFORE:-0}" ]; then
             echo "read-only guard: $SKILL already logged itself this run; not appending a duplicate"
-          elif [ "$RUN_OUTCOME" = "success" ] && [ -s "$CAPTURED" ] && [ "$(cat "$CAPTURED")" != "_No output captured._" ]; then
-            # CAPTURED is the notify payload when the skill notified, so the final
+          elif [ "$RUN_OUTCOME" = "success" ] && [ -s "$CAPTURED" ] && ! grep -qF '_No output captured._' "$CAPTURED"; then
+            # CAPTURED is the run result (see "Capture skill output"); the final
             # output (where read-only skills put their log record) is appended too
             # when it differs. Only the body goes to the writer: it drops an inner
             # "### <skill>" line itself, so one entry keeps one heading.
             { cat "$CAPTURED"; if [ -s "$RESULT" ] && ! cmp -s "$RESULT" "$CAPTURED"; then printf '\n'; cat "$RESULT"; fi; } > "$GUARD_BODY"
             bash scripts/skill-log.sh append --skill "$SKILL" --mode read-only --log "$LOG" --body-file "$GUARD_BODY" \
-              || echo "::warning::read-only guard: skill-log.sh appended no entry for $SKILL"
+              || { echo "::error::read-only guard: skill-log.sh appended no entry for $SKILL"; exit 1; }
           else
             # A failed or output-less run gets the same envelope, with an explicit
             # status token: leaving it to the writer's token scan would record
@@ -2463,7 +2463,7 @@ jobs:
               *) GUARD_STATUS=RUN_NO_OUTPUT ;;
             esac
             bash scripts/skill-log.sh append --skill "$SKILL" --mode read-only --status "$GUARD_STATUS" --log "$LOG" --body-file "$GUARD_BODY" \
-              || echo "::warning::read-only guard: skill-log.sh appended no entry for $SKILL ($RUN_OUTCOME)"
+              || { echo "::error::read-only guard: skill-log.sh appended no entry for $SKILL ($RUN_OUTCOME)"; exit 1; }
           fi
           rm -f "$GUARD_BODY"
           # Only paths that exist: one missing pathspec makes git checkout/clean
