@@ -2,14 +2,14 @@
 format: OKF-1
 id: adr-0001-skill-frontmatter-hooks
 version: 2
-status: proposed
+status: accepted
 created: 2026-12-31T11:34:00Z
 updated: 2026-12-31T14:11:46Z
 author: AI-generated (AEON feature skill)
 generator: AEON feature skill (qwen/qwen3.8-flash)
-human_reviewed: false
-reviewer: null
-review_date: null
+human_reviewed: true
+reviewer: macmiranda
+review_date: 2026-12-31
 ---
 
 # ADR-0001: SKILL.md frontmatter hooks replace per-skill workflow steps
