@@ -1,15 +1,15 @@
 ---
 format: OKF-1
 id: adr-0001-skill-frontmatter-hooks
-version: 2
-status: accepted
+version: 3
+status: proposed
 created: 2026-12-31T11:34:00Z
-updated: 2026-12-31T14:11:46Z
+updated: 2026-12-31T14:32:25Z
 author: AI-generated (AEON feature skill)
 generator: AEON feature skill (qwen/qwen3.8-flash)
-human_reviewed: true
-reviewer: macmiranda
-review_date: 2026-12-31
+human_reviewed: false
+reviewer: null
+review_date: null
 ---
 
 # ADR-0001: SKILL.md frontmatter hooks replace per-skill workflow steps
@@ -246,6 +246,18 @@ Yes, and cheaply. The 15 step bodies are extracted, not rewritten, so restoring 
 returns the workflow to its current behavior. `metadata.pre`/`post`/`cache` are inert
 keys until the runner reads them, so the frontmatter can stay while the workflow is
 reverted.
+
+## Implementation note (v3)
+
+The accepted parser caveat in context note 2 and D2 is tracked in #133. The chosen
+implementation is one shared Python reader, `scripts/skill_frontmatter.py`, using
+`yaml.safe_load` with `pyyaml==6.0.2` pinned on `.github/workflows/diel-cloud.yml`
+(the same guarded bootstrap `.github/workflows/setup-commands.yml` already uses;
+`ci-tests.yml` already pins `pyyaml==6.0.2`). Both `scripts/skill-hooks.sh` (#111)
+and `scripts/validate-config.js` (#114, via `execFileSync`) call that single reader,
+rejecting duplicate YAML keys, unknown `cache:` attributes, `${{ }}`, traversal and
+remote/inline hook values. No root npm dependency is added, and `yq` stays a
+test-only tool. This note records the implementation path; D1-D6 are unchanged.
 
 ## Approval required
 
