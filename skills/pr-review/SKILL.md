@@ -52,7 +52,7 @@ gh api --paginate 'repos/owner/repo/pulls?state=open&per_page=100' \
   --jq '.[] | {number,title,author:.user,isDraft:.draft,labels,headRefOid:.head.sha,body:.body}'
 ```
 
-The handover labels on a PR mark it as decided at one full head SHA, by anyone.
+A `pr-review:commit:<sha12>` label marks the PR as reviewed at that head.
 Apply the same check in every scope **before fetching files or diffs**. Review new eligible PRs and previously unseen heads (including rebases
 and force-pushes). Ignore changes to `updatedAt` alone, including our own
 comments. Skips and failed submissions remain eligible on the next run.
@@ -69,9 +69,9 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
   ./scripts/pr-review-skip.sh decide-pr owner/repo#NUMBER
   ```
   stdout is `review:<reason>` or `skip:<reason>`. Exit `0` → review; exit `1` → skip with that reason; exit `2` → skip as `review-check-unavailable` and let the next run decide.
-  The rows, in precedence order, are the nine-row table in [docs/handover-labels.md](../../docs/handover-labels.md): a `handover:disagreement` label stops the run (`skip:disagreement`) unless this PR was named for review on purpose; `needs-rework` asks for the rework to be reviewed (`review:labeled-rework`); `needs-discussion` stops it; a draft stops it; an external bot author stops it; a `handover:model:<slug>` label equal to this run's `$AEON_MODEL` slug stops it (`skip:bot-same-model`), while a PR with no model label is unknown-model and stays reviewable (`review:bot-unknown-model`), as is a PR from a different model (`review:bot-different-model`) - an empty or unset `$AEON_MODEL` cannot match. A human PR is `review:human`.
-  A head that already carries a decision is labelled `handover:head:<first-12-of-headRefOid>` and stops the run (`skip:duplicate-sha`). A new head SHA (new commits, rebase, or force-push) has no matching label, so it is reviewable again. Comment-only `updatedAt` changes do not reopen review. This applies to unknown-model PRs the same way as every other eligible PR: once decided at a commit, later runs skip until the code changes.
-  `skip:duplicate-sha` still runs the thread cleanup in step 7. The current head is already reviewed, and an earlier inline finding may have been fixed by a later commit that this account has already reviewed.
+  The table is in [docs/handover-labels.md](../../docs/handover-labels.md). A draft or external-bot PR is skipped. A bot PR is skipped as `skip:bot-same-model` when its `feature:model` or `pr-rework:model` label names this run's `$AEON_MODEL`; with neither label it is reviewable (`review:bot-unknown-model`), and an empty `$AEON_MODEL` cannot match. A human PR is `review:human`. Requested changes, unresolved threads, `needs-rework` and `needs-discussion` do not stop a review of a new head; when the operator named this PR, pass `explicit=true` (`decide-pr owner/repo#N "" true`) to re-review a blocked one.
+  A head with `pr-review:commit:<first-12-of-headRefOid>` stops the run (`skip:duplicate-sha`). A new head SHA (new commits, rebase, or force-push) is reviewable again. Comment-only `updatedAt` changes do not reopen review.
+  `skip:duplicate-sha` still runs the thread cleanup in step 7. The current head is already reviewed, and an earlier inline finding may have been fixed since.
 - a bot reviewer (`coderabbitai`, `copilot-pull-request-reviewer`, `claude`) posted a review in the last 30 min - skip to avoid piling on. Check via:
   ```bash
   gh api repos/owner/repo/pulls/NUMBER/reviews --jq '.[] | {user: .user.login, submitted_at}'
@@ -146,8 +146,7 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    trivial-PR early-exits. The counts the verdict implies are the `[CRITICAL]`
    and `[ISSUE]` bullets in the consolidated body, and the helper derives the
    verdict from them - a `**Verdict**` line that disagrees with the bullets is
-   rejected. The decision itself is not written into the body: `submit` records
-   it as labels on the PR, where every participant can see and contest it. Do
+   rejected. `submit` posts the matching native review state. Do
    not emit a verdict line for a PR that was skipped (draft, bot, or already
    decided at this head), and keep the human-readable blocked reason in the body.
 
@@ -158,12 +157,12 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    ```bash
    ./scripts/dev-loop-review.sh submit "owner/repo#NUMBER" "$HEAD_SHA" "$BODY_FILE" "$COMMENTS_FILE"
    ```
-   The helper derives the verdict from the findings, rechecks the head and the
-   current handover labels, posts one COMMENT review with the findings and any
-   inline comments together, then applies the matching transition:
-   `approve-ready` adds `handover:approved`, `discussion-needed` adds
-   `needs-discussion`, `blocked` adds `needs-rework`, and every one of them
-   binds the decision to this commit with `handover:head:<sha12>`.
+   The helper derives the verdict from the findings, rechecks the head, posts one
+   review with the findings and inline comments, then records
+   `pr-review:commit:<sha12>` and `pr-review:model:<model>`. `approve-ready` is
+   posted as `APPROVE`, `blocked` as `REQUEST_CHANGES`, `discussion-needed` as
+   `COMMENT`. Where GitHub refuses (this account's own PR), it posts `COMMENT` and
+   adds `needs-rework` to a blocked PR; report that the PR needs another approver.
    Only count success as reviewed. Exit 3 means skip (duplicate or changed
    head). Log other failures and let the next run check GitHub again.
 
@@ -180,15 +179,15 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    ./scripts/pr-review-resolve.sh owner/repo#NUMBER <headRefOid>
    ```
    stdout starts with `resolved <n>`. Exit `0` means the lookup finished.
-   Exit `1` with `skip:no-current-decision` means this head has no handover
-   decision yet, so leave every thread open; exit `1` with `skip:disagreement`
-   means a participant froze the PR, and this run must not clear anything on it.
+   Exit `1` with `skip:no-current-decision` means this head is not reviewed
+   yet, so leave every thread open; exit `1` with `skip:blocked` means another
+   participant requested changes, and this run must not clear anything.
    Exit `2` means the lookup or a resolve call failed: log `resolve-unavailable`
    and let the next run retry.
    The helper resolves only unresolved `[CRITICAL]` and `[ISSUE]` threads
    opened by `ukiyo-runner-bot`, `ukiyo-runner-bot[bot]`,
    `github-actions[bot]`, or `aeonframework`. It resolves every such thread
-   when the current head carries `handover:approved`. Otherwise it resolves a
+   when the review at the current head has no findings. Otherwise it resolves a
    thread only when that thread is outdated and the current review no longer
    cites its path. Human threads stay open. Do not resolve threads on any
    other skip.
@@ -199,17 +198,17 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
 
 The captured final output must include, for every reviewed PR, the same
 `**Verdict**` line posted to GitHub, copied verbatim from the posted review, and
-the handover labels that decision left on the PR:
+the head it was recorded at:
 
 ```text
 **Verdict**: approve-ready - no blockers.
-handover: approved @ <first-12-of-headRefOid>
+reviewed: <first-12-of-headRefOid>
 ```
 
 Use the discussion-needed / blocked form with its findings bullets when that is
 the posted verdict. A PR with no findings still needs its `**Verdict**:` line
-and its label line. Do not replace them with a generic "review posted" summary:
-the chain consumes the label state, and the notification gate uses the verdict
+and its `reviewed:` line. Do not replace them with a generic "review posted" summary:
+the chain consumes the review state, and the notification gate uses the verdict
 lines. Skipped PRs get a one-line skip reason, not a verdict.
 
 The `## Summary` at the end of the final output must link every reviewed PR as
@@ -217,7 +216,7 @@ The `## Summary` at the end of the final output must link every reviewed PR as
 so each review can be opened directly from the chain artifact.
 
 Before ending the run, self-check your final message: every reviewed PR appears
-with a `**Verdict**:` line and its `handover:` line, and the `## Summary` links
+with a `**Verdict**:` line and its `reviewed:` line, and the `## Summary` links
 every reviewed PR to `https://github.com/owner/repo/pull/N`. Never use the
 `./notify` body below (`**PR Review - ${today}** ...`) as your final output - it
 is not a review record and carries no decision.

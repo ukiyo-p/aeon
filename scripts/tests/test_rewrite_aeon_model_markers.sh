@@ -84,107 +84,62 @@ run() {
 }
 patches() { find "$STUB" -name 'patch_*' | wc -l | tr -d ' '; }
 
+# feature: PRs it opened during this run have the placeholder label replaced.
 reset
-printf '# Watched Repos\n- ukiyo-p/ukiyo\n\n## Trusted Authors\n- app/runner\n' > "$WS/memory/watched-repos.md"
+watched
 {
-  pr 9 'runner[bot]' "$NEW" $'summary\n\n<!-- aeon-model:auto -->\n'
-  pr 8 'runner[bot]' "$OLD" '<!-- aeon-model:auto -->'
-  pr 7 someone "$NEW" '<!-- aeon-model:auto -->'
-  pr 6 'runner[bot]' "$NEW" '<!-- aeon-model:grok-4.6 -->'
-  pr 5 'runner[bot]' "$NEW" 'no marker'
+  pr 9 'runner[bot]' "$NEW" x
+  pr 8 'runner[bot]' "$OLD" x
+  pr 7 someone "$NEW" x
+  pr 6 'runner[bot]' "$NEW" x
 } | list ukiyo-p/ukiyo
+for n in 9 8 7; do setlabels ukiyo-p/ukiyo "$n" 'bug,feature:model:auto'; done
+setlabels ukiyo-p/ukiyo 6 'feature:model:grok-4.6'
 run auto grok-4.7
-{ [ "$rc" = 0 ] && [ "$(patched ukiyo-p_ukiyo_pulls_9)" = "$(printf "summary\n\n<!-- aeon-model:grok-4.7 -->")" ]; }; check "rewrites a watched cross-repo PR opened this run" $?
-{ jq -e '.body | endswith("-->\n")' "$STUB/patch_repos_ukiyo-p_ukiyo_pulls_9" >/dev/null; }; check "keeps the trailing newline" $?
-{ [ "$(patches)" = 1 ]; }; check "leaves older, foreign, concrete and unmarked PRs alone" $?
+{ [ "$rc" = 0 ] && [ -n "$(labelled ukiyo-p/ukiyo/issues/9/labels feature:model:grok-4.7)" ]; }; check "replaces the auto model label" $?
+{ [ -n "$(deleted repos/ukiyo-p/ukiyo/issues/9/labels/feature%3Amodel%3Aauto)" ]; }; check "retires the auto model label" $?
+{ grep -qF 'repos/ukiyo-p/ukiyo/labels -f name=feature:model:grok-4.7' "$STUB/calls"; }; check "creates the label before using it" $?
+{ [ "$(wc -l < "$STUB/labelled")" -eq 1 ]; }; check "leaves older, foreign and concrete PRs alone" $?
 { ! grep -q app/runner "$STUB/calls"; }; check "ignores the trusted-authors section" $?
+{ [ "$(patches)" = 0 ]; }; check "never edits a PR body" $?
 
 reset
 echo 'Opened https://github.com/acme/one/pull/3 and acme/two#4' > "$TMP/result"
 jq -n '{body:"PR: https://github.com/acme/three/pull/5", link:""}' > "$TMP/pending/notify-queue/1.json"
 echo '- see acme/four#6' > "$WS/memory/logs/$(date -u +%Y-%m-%d).md"
-for r in one two three four; do pr 1 'runner[bot]' "$NEW" '<!-- aeon-model: auto -->' | list "acme/$r"; done
-run auto deepseek/deepseek-v4.1-flash
-{ [ "$(patches)" = 4 ]; }; check "finds repos named in the result, notifications and log" $?
-{ [ "$(patched acme_one_pulls_1)" = "<!-- aeon-model:deepseek/deepseek-v4.1-flash -->" ]; }; check "writes model ids that contain a slash" $?
+for r in one two three four; do
+  pr 1 'runner[bot]' "$NEW" x | list "acme/$r"
+  setlabels "acme/$r" 1 'FEATURE:MODEL:DEFAULT'
+done
+run default 'DeepSeek/DeepSeek-V4.1-Flash'
+{ [ "$(grep -c 'feature:model:deepseek-deepseek-v4.1-flash' "$STUB/labelled")" -eq 4 ]; }; check "finds repos in the result, notifications and log" $?
 
+# pr-review labels existing PRs, so age and author do not matter.
 reset
-pr 2 'runner[bot]' "$NEW" $'<!-- aeon-model:auto -->\n<!-- aeon-model:grok-4.6 -->' | list ukiyo-p/aeon
-run auto grok-4.7
-{ [ "$(patches)" = 0 ]; }; check "only the last marker counts" $?
-
-reset
-pr 2 'runner[bot]' "$NEW" '<!-- aeon-model:default -->' | list ukiyo-p/aeon
-run default grok-4.7
-{ [ "$(patched ukiyo-p_aeon_pulls_2)" = "<!-- aeon-model:grok-4.7 -->" ]; }; check "rewrites the default placeholder" $?
+pr 30 someone "$OLD" x | list ukiyo-p/aeon
+setlabels ukiyo-p/aeon 30 'pr-review:model:auto,feature:model:auto'
+SKILL=pr-review run auto grok-4.7
+{ [ -n "$(labelled ukiyo-p/aeon/issues/30/labels pr-review:model:grok-4.7)" ]; }; check "rewrites the pr-review label on an existing PR" $?
+{ [ -z "$(labelled ukiyo-p/aeon/issues/30/labels feature:model:grok-4.7)" ]; }; check "leaves other namespaces alone" $?
 
 reset
 run grok-4.7 grok-4.6
 { [ "$rc" = 0 ] && [ ! -s "$STUB/calls" ]; }; check "does nothing when the run asked for a concrete model" $?
 run auto auto
-{ [ "$rc" = 0 ] && [ ! -s "$STUB/calls" ]; }; check "leaves markers when no concrete model is known" $?
-SKILL=pr-review run auto grok-4.7
-{ [ "$rc" = 0 ] && [ ! -s "$STUB/calls" ]; }; check "skips skills that write no receipt" $?
+{ [ "$rc" = 0 ] && [ ! -s "$STUB/calls" ]; }; check "leaves labels when no concrete model is known" $?
+SKILL=auto-merge run auto grok-4.7
+{ [ "$rc" = 0 ] && [ ! -s "$STUB/calls" ]; }; check "skips skills that own no namespace" $?
 
 reset
 echo 'acme/missing#1' > "$TMP/result"
-pr 2 'runner[bot]' "$NEW" '<!-- aeon-model:auto -->' | list ukiyo-p/aeon
-FAIL_PATCH=1 run auto grok-4.7
-{ [ "$rc" = 0 ] && grep -q "::warning::.*acme/missing" <<<"$out" && grep -q "::warning::.*could not update ukiyo-p/aeon#2" <<<"$out"; }; check "API failures are warnings, not errors" $?
+pr 25 'runner[bot]' "$NEW" x | list ukiyo-p/aeon
+run auto grok-4.7
+{ [ "$rc" = 0 ] && grep -q "::warning::.*acme/missing" <<<"$out" && grep -q "::warning::.*could not read labels on ukiyo-p/aeon#25" <<<"$out"; }; check "API failures are warnings, not errors" $?
 
 reset
 out=$(cd "$WS" && env -u GITHUB_SHA -u AEON_MARKER_SINCE -u RUN_READ_TOKEN PATH="$TMP/bin:$PATH" GH_TOKEN=app \
   GITHUB_REPOSITORY=ukiyo-p/aeon GITHUB_RUN_ID=42 SKILL_NAME=feature bash "$SCRIPT" auto grok-4.7 2>&1); rc=$?
 { [ "$rc" = 0 ] && grep -q "::warning::" <<<"$out" && ! grep -q pulls "$STUB/calls"; }; check "an unknown run start rewrites nothing" $?
-
-# --- the handover:model: label is rewritten too ------------------------------
-# The feature skill no longer stamps a body marker; it applies the label. A run
-# on `auto` therefore has to move the placeholder label, not just the body.
-reset
-watched
-pr 20 'runner[bot]' "$NEW" 'no marker, label only' | list ukiyo-p/ukiyo
-setlabels ukiyo-p/ukiyo 20 'bug,handover:model:auto'
-run auto grok-4.7
-{ [ "$(labelled ukiyo-p/ukiyo/issues/20/labels handover:model:grok-4.7)" ]; }; check "replaces the auto model label" $?
-{ [ "$(deleted repos/ukiyo-p/ukiyo/issues/20/labels/handover%3Amodel%3Aauto)" ]; }; check "retires the auto model label" $?
-{ [ "$(deleted repos/ukiyo-p/ukiyo/labels/handover%3Amodel%3Agrok-4.7)" ] || [ "$(grep -F 'repos/ukiyo-p/ukiyo/labels -f name=handover:model:grok-4.7' "$STUB/calls")" ]; }; check "creates the label in the repo before using it" $?
-{ [ "$(patches)" = 0 ]; }; check "leaves a body with no marker alone" $?
-
-reset
-watched
-pr 21 'runner[bot]' "$NEW" 'no marker' | list ukiyo-p/ukiyo
-setlabels ukiyo-p/ukiyo 21 'handover:model:grok-4.6'
-run auto grok-4.7
-{ [ -z "$(labelled ukiyo-p/ukiyo/issues/21/labels handover:model:grok-4.7)" ]; }; check "leaves a concrete model label alone" $?
-
-reset
-watched
-pr 22 'runner[bot]' "$NEW" 'no marker' | list ukiyo-p/ukiyo
-setlabels ukiyo-p/ukiyo 22 'HANDOVER:MODEL:AUTO'
-run auto 'DeepSeek/DeepSeek-V4.1-Flash'
-{ [ "$(labelled ukiyo-p/ukiyo/issues/22/labels handover:model:deepseek-deepseek-v4.1-flash)" ]; }; check "normalises the effective model to a label slug" $?
-
-reset
-watched
-pr 23 'runner[bot]' "$NEW" $'summary\n\n<!-- aeon-model:auto -->' | list ukiyo-p/ukiyo
-setlabels ukiyo-p/ukiyo 23 'handover:model:auto'
-run auto grok-4.7
-{ [ "$(patched ukiyo-p_ukiyo_pulls_23)" = "$(printf "summary\n\n<!-- aeon-model:grok-4.7 -->")" ]; }; check "migrates a legacy marker body" $?
-{ [ "$(labelled ukiyo-p/ukiyo/issues/23/labels handover:model:grok-4.7)" ]; }; check "and records the label beside it" $?
-
-reset
-watched
-pr 24 'someone' "$NEW" 'no marker' | list ukiyo-p/ukiyo
-setlabels ukiyo-p/ukiyo 24 'handover:model:auto'
-run auto grok-4.7
-{ [ -z "$(labelled ukiyo-p/ukiyo/issues/24/labels handover:model:grok-4.7)" ]; }; check "does not relabel another author PR" $?
-
-reset
-watched
-pr 25 'runner[bot]' "$NEW" 'no marker' | list ukiyo-p/ukiyo
-run auto grok-4.7
-{ [ "$(grep -c 'issues/25/labels' "$STUB/calls")" = 1 ]; }; check "tries the labels once per PR" $?
-{ [ -z "$(labelled ukiyo-p/ukiyo/issues/25/labels handover:model:grok-4.7)" ]; }; check "an unreadable label set is skipped, not guessed" $?
 
 for wf in diel-cloud.yml aeon.yml; do
   # The rename shim only forwards a dispatch. The rewrite step lives on the runner.

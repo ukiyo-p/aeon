@@ -1,45 +1,33 @@
 #!/usr/bin/env bash
-# Visible-label PR handover contract.
+# PR handover contract (issue #139).
 #
-# Every PR-related skill (pr-review, pr-rework, auto-merge, feature handoff)
-# decides what to do with a pull request from ONE nine-row precedence table,
-# and that table reads GitHub labels on the PR instead of hidden HTML comments
-# in review bodies. A label is visible to every participant in the sidebar, the
-# timeline and the API, so a human or another bot can set a stop that no later
-# automated run can talk its way past, and one participant's disagreement is
-# enough to freeze the handover.
-#
-# Two labels bind a decision to the code it was made about:
-#   handover:head:<sha12>   the decision was reached at this exact head commit
-#   handover:model:<slug>   the model that produced this PR, for the same-model skip
-# A push applies the row-1 reset, which drops the head label, so every earlier
-# verdict stops counting without anyone having to remember to clear it.
+# pr-review, pr-rework, auto-merge and the feature handoff decide what to do with
+# a pull request from ONE precedence table. Approval and disagreement are native
+# GitHub state: an APPROVED or CHANGES_REQUESTED review at the current head, and
+# unresolved review threads. Labels only record what each skill last did:
+#   <ns>:commit:<sha12>   the head that skill last ran against
+#   <ns>:model:<slug>     the model it ran with
+# where <ns> is pr-review, pr-rework or feature. A PR carries at most one pair
+# per namespace. Skip conditions are rules computed from state, never labels.
+# needs-rework and needs-discussion stay as participant-set stops.
 #
 # Exit codes are identical for every deciding subcommand: 0 = act, 1 = skip,
 # 2 = bad arguments or GitHub could not be read. A caller that cannot read the
 # state must not act on the PR.
 set -euo pipefail
 
-L_REVIEW_REQUESTED='handover:review-requested'
-L_APPROVED='handover:approved'
-L_DISAGREEMENT='handover:disagreement'
-L_SKIP_DRAFT='handover:skip-draft'
-L_SKIP_EXTERNAL='handover:skip-external-bot'
-L_SKIP_SAME_MODEL='handover:skip-same-model'
-L_SKIP_DUP_SHA='handover:skip-duplicate-sha'
 L_NEEDS_REWORK='needs-rework'
 L_NEEDS_DISCUSSION='needs-discussion'
-HEAD_PREFIX='handover:head:'
-MODEL_PREFIX='handover:model:'
 LABEL_COLOR='0969da'
 
 usage() {
-  echo "usage: $0 decide <pr-review|pr-rework|auto-merge|feature> <owner/repo#pr> <40-char-head-sha> <author-login> <true|false> <labels-csv> [reviewer-model] [true|false]" >&2
-  echo "       $0 pr <owner/repo#pr> <consumer> [reviewer-model] [true|false]" >&2
-  echo "       $0 apply <owner/repo#pr> <review-requested|approved|discussion|blocked|disagreement|skip-draft|skip-external-bot|skip-same-model|skip-duplicate-sha> [40-char-head-sha]" >&2
-  echo "       $0 apply-model <owner/repo#pr> <model-id>" >&2
-  echo "       $0 labels <owner/repo#pr>" >&2
-  echo "       $0 slug <model-id> | head-label <40-char-head-sha> | is-external-bot <login>" >&2
+  echo "usage: $0 decide <consumer> <owner/repo#pr> <40-char-head-sha> <author-login> <draft> <labels-csv> <approved|changes-requested|none> <unresolved-threads> [reviewer-model] [explicit]" >&2
+  echo "       $0 pr <owner/repo#pr> <consumer> [reviewer-model] [explicit]" >&2
+  echo "       $0 record <owner/repo#pr> <pr-review|pr-rework|feature> <40-char-head-sha> [model-id]" >&2
+  echo "       $0 answered <owner/repo#pr>" >&2
+  echo "       $0 labels <owner/repo#pr> | state <owner/repo#pr> <40-char-head-sha>" >&2
+  echo "       $0 model-label <namespace> <model-id> | commit-label <namespace> <sha> | is-external-bot <login>" >&2
+  echo "consumers: pr-review, pr-rework, auto-merge, feature" >&2
   exit 64
 }
 
@@ -67,6 +55,14 @@ validate_consumer() {
   return 2
 }
 
+validate_namespace() {
+  case "${1:-}" in
+    pr-review|pr-rework|feature) return 0 ;;
+  esac
+  echo "handover: namespace must be pr-review, pr-rework or feature" >&2
+  return 2
+}
+
 # Logins this instance authors and reviews as. They are never external bots.
 is_agent_identity() {
   case "${1:-}" in
@@ -90,23 +86,35 @@ is_bot_author() {
   [[ "$author" == *'[bot]'* || "$author" == app/* || "$author" == aeonframework ]]
 }
 
-# A model id like "qwen/qwen3.8-flash" is not a legal label name. Lowercase it,
-# map everything outside [a-z0-9._-] to a single dash, and cap the slug so the
-# full label stays inside GitHub's 50-character limit.
+# A model id like "qwen/qwen3.8-flash" is not a legal label name. Lowercase it
+# and map everything outside [a-z0-9._-] to a single dash.
 slug() {
   local value="${1:-}"
   value=$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')
-  value=$(printf '%s' "$value" | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//')
-  printf '%s\n' "${value:0:35}"
+  printf '%s' "$value" | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//'
 }
 
-head_label() {
-  local sha="${1:-}"
+# <ns>:model:<slug>, inside GitHub's 50-character limit. A slug that does not fit
+# is truncated and given a short hash, so two long ids cannot share a label.
+model_label() { # namespace model-id
+  local prefix="$1:model:" value room hash
+  value=$(slug "${2:-}")
+  [ -n "$value" ] || return 1
+  room=$((50 - ${#prefix}))
+  if [ "${#value}" -gt "$room" ]; then
+    hash=$(printf '%s' "$value" | sha256sum | cut -c1-6)
+    value="${value:0:$((room - 7))}-$hash"
+  fi
+  printf '%s%s\n' "$prefix" "$value"
+}
+
+commit_label() { # namespace sha
+  local sha="${2:-}"
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
-    echo "handover: head label needs a 40-character sha" >&2
+    echo "handover: commit label needs a 40-character sha" >&2
     return 2
   }
-  printf '%s%s\n' "$HEAD_PREFIX" "${sha:0:12}"
+  printf '%s:commit:%s\n' "$1" "${sha:0:12}"
 }
 
 # labels are matched case-insensitively: GitHub preserves the case a label was
@@ -118,95 +126,106 @@ label_present() { # padded-csv label
   return 1
 }
 
-# The model slug recorded on the PR, empty when no handover:model: label is set.
-recorded_model_slug() { # csv
-  local csv=",$1," item
-  while [ -n "$csv" ]; do
-    item=${csv#,}
-    item=${item%%,*}
-    csv=${csv#*,}
-    case "$item" in
-      "$MODEL_PREFIX"*)
-        printf '%s' "${item#"$MODEL_PREFIX"}"
-        return 0
-        ;;
-    esac
-  done
+has_namespace_label() { # padded-csv namespace kind
+  case "$1" in
+    *,"$2:$3:"*) return 0 ;;
+  esac
   return 1
 }
 
-# The nine rows, first match wins. Prints <consumer>:<token> plus the bare token
-# so a caller can grep either; the bare token is what the four skills share.
+# The same-model rule. A bot PR is not reviewed by the model that wrote it:
+# feature:model and pr-rework:model name the authors. pr-review:model records the
+# last reviewer and deliberately does not count, or a push could never be
+# re-reviewed. Prints the reason the PR stays reviewable, or skip:bot-same-model.
+model_decision() { # author labels-csv reviewer-model
+  local author="$1" lc reviewer="${3:-${AEON_MODEL:-}}" ns label recorded=false
+  if ! is_bot_author "$author"; then
+    printf 'review:human\n'
+    return 0
+  fi
+  lc=",$(printf '%s' "${2:-}" | tr '[:upper:]' '[:lower:]'),"
+  for ns in feature pr-rework; do
+    has_namespace_label "$lc" "$ns" model || continue
+    recorded=true
+    label=$(model_label "$ns" "$reviewer") || continue
+    if label_present "$lc" "$label"; then
+      printf 'skip:bot-same-model\n'
+      return 1
+    fi
+  done
+  if [ "$recorded" = true ]; then
+    printf 'review:bot-different-model\n'
+  else
+    printf 'review:bot-unknown-model\n'
+  fi
+}
+
+# The precedence table, first match wins.
 decide() {
   local consumer="$1" target="$2" sha="$3" author="$4" draft="$5" labels="$6"
-  local reviewer="${7:-}" explicit="${8:-false}"
+  local review="$7" unresolved="$8" reviewer="${9:-}" explicit="${10:-false}"
   validate_consumer "$consumer" || return 2
   validate_target "$target" || return 2
   validate_sha "$sha" || return 2
-  case "$draft" in
-    true|false) ;;
-    *)
-      echo "handover: draft must be true or false" >&2
-      return 2
-      ;;
-  esac
-  case "$explicit" in
-    true|false) ;;
-    *)
-      echo "handover: explicit must be true or false" >&2
-      return 2
-      ;;
-  esac
+  case "$draft" in true|false) ;; *) echo "handover: draft must be true or false" >&2; return 2 ;; esac
+  case "$explicit" in true|false) ;; *) echo "handover: explicit must be true or false" >&2; return 2 ;; esac
+  case "$review" in approved|changes-requested|none) ;; *) echo "handover: unknown review state: $review" >&2; return 2 ;; esac
+  [[ "$unresolved" =~ ^[0-9]+$ ]] || { echo "handover: unresolved thread count must be a number" >&2; return 2; }
 
-  local lc
+  local lc pending='' model reviewed=false
   lc=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
-  local head recorded reviewer_slug pending='' review_reason=human
+  label_present "$lc" "$(commit_label pr-review "$sha")" && reviewed=true
 
-  # Row 1 - an explicit veto from any participant stops every consumer. Only a
-  # human request in this run's arguments lets pr-review look anyway.
-  if label_present "$lc" "$L_DISAGREEMENT"; then
-    if [ "$consumer" = pr-review ] && [ "$explicit" = true ]; then
-      pending='review:explicit-request'
-    else
-      printf 'skip:disagreement\n'
-      return 1
-    fi
+  # Rows 1-3 can ask pr-rework (or an explicitly requested pr-review) to ACT. An
+  # ask never overrides a structural gate, so it is held until rows 4 and 5.
+  # A stop token returns immediately. pr-review is the producer: unless asked
+  # explicitly it falls through rows 1-3, or a blocked PR could never be
+  # re-reviewed after a fix.
+
+  # Row 1 - native disagreement.
+  if [ "$review" = changes-requested ] || [ "$unresolved" -gt 0 ]; then
+    case "$consumer" in
+      pr-review) [ "$explicit" = true ] && pending='review:explicit-request' ;;
+      pr-rework)
+        # pr-rework already pushed this head; threads it answered stay open until
+        # pr-review looks again. Only a fresh change request reopens the work.
+        if [ "$review" != changes-requested ] && ! label_present "$lc" "$L_NEEDS_REWORK" &&
+           label_present "$lc" "$(commit_label pr-rework "$sha")"; then
+          printf 'skip:awaiting-review\n'
+          return 1
+        fi
+        pending='rework:blocked'
+        ;;
+      *) printf 'skip:blocked\n'; return 1 ;;
+    esac
   fi
 
-  # Row 2 - rework requested, by a review verdict or by the operator.
-  # Rows 1 to 3 can ask a consumer to ACT, and an ask never overrides a
-  # structural gate: a draft is not reworked and an external bot's PR is not
-  # touched, needs-rework label or not. So an act token is held until rows 4
-  # and 5 have had their say; a stop token returns immediately.
+  # Row 2 - rework requested by label.
   if [ -z "$pending" ] && label_present "$lc" "$L_NEEDS_REWORK"; then
     case "$consumer" in
-      pr-review) pending='review:labeled-rework' ;;
+      pr-review) ;;
       pr-rework) pending='rework:labeled' ;;
       *) printf 'skip:needs-rework\n'; return 1 ;;
     esac
   fi
 
-  # Row 3 - a non-blocking finding a human is expected to discuss.
+  # Row 3 - something a human is expected to discuss.
   if [ -z "$pending" ] && label_present "$lc" "$L_NEEDS_DISCUSSION"; then
-    if [ "$consumer" = pr-review ] && [ "$explicit" = true ]; then
-      pending='review:explicit-request'
-    else
-      case "$consumer" in
-        pr-review|pr-rework) printf 'skip:discussion\n' ;;
-        *) printf 'skip:needs-discussion\n' ;;
-      esac
-      return 1
-    fi
+    case "$consumer" in
+      pr-review) ;;
+      pr-rework) printf 'skip:discussion\n'; return 1 ;;
+      *) printf 'skip:needs-discussion\n'; return 1 ;;
+    esac
   fi
 
   # Row 4 - drafts are never handed over.
-  if [ "$draft" = true ] || label_present "$lc" "$L_SKIP_DRAFT"; then
+  if [ "$draft" = true ]; then
     printf 'skip:draft\n'
     return 1
   fi
 
   # Row 5 - external bots route to their own maintainers.
-  if is_external_bot "$author" || label_present "$lc" "$L_SKIP_EXTERNAL"; then
+  if is_external_bot "$author"; then
     printf 'skip:external-bot:%s\n' "$author"
     return 1
   fi
@@ -216,49 +235,36 @@ decide() {
     return 0
   fi
 
-  # Row 6 - a bot PR is skipped only when its recorded model equals this run's
-  # reviewer model. An unrecorded model cannot match, so it stays reviewable.
-  # The reason a review survives to row 9 is reported with it, so a log line can
-  # tell a human PR apart from a bot PR whose model this run did not write.
-  if is_bot_author "$author"; then
-    recorded=$(recorded_model_slug "${lc#,}" || true)
-    reviewer_slug=$(slug "${reviewer:-${AEON_MODEL:-}}")
-    if label_present "$lc" "$L_SKIP_SAME_MODEL" ||
-       { [ -n "$recorded" ] && [ -n "$reviewer_slug" ] && [ "$recorded" = "$reviewer_slug" ]; }; then
-      printf 'skip:bot-same-model\n'
+  # Rows 6 to 8 for pr-review.
+  if [ "$consumer" = pr-review ]; then
+    model=$(model_decision "$author" "$labels" "$reviewer") || { printf '%s\n' "$model"; return 1; }
+    if [ "$reviewed" = true ]; then
+      printf 'skip:duplicate-sha\n'
       return 1
     fi
-    if [ -n "$recorded" ]; then
-      review_reason=bot-different-model
-    else
-      review_reason=bot-unknown-model
-    fi
+    printf '%s\n' "$model"
+    return 0
   fi
 
-  # Rows 7 and 8 - a decision bound to the current head. Any head label for a
-  # different commit is stale and falls through to row 9.
-  head=$(head_label "$sha")
-  if label_present "$lc" "$head"; then
-    if label_present "$lc" "$L_APPROVED"; then
-      case "$consumer" in
-        pr-review) printf 'skip:duplicate-sha\n'; return 1 ;;
-        pr-rework) printf 'skip:approve-ready\n'; return 1 ;;
-        auto-merge) printf 'eligible\n'; return 0 ;;
-        *) printf 'skip:approved\n'; return 1 ;;
-      esac
+  # Row 7 - reviewed at this head.
+  if [ "$reviewed" = true ]; then
+    if [ "$consumer" = pr-rework ]; then
+      if [ "$review" = approved ]; then
+        printf 'skip:approve-ready\n'
+      else
+        printf 'skip:no-current-decision\n'
+      fi
+      return 1
     fi
-    case "$consumer" in
-      pr-review) printf 'skip:duplicate-sha\n' ;;
-      *) printf 'skip:no-current-decision\n' ;;
-    esac
+    if [ "$review" = approved ]; then
+      printf 'eligible\n'
+      return 0
+    fi
+    printf 'skip:not-approved\n'
     return 1
   fi
 
-  # Row 9 - no decision at this head. Only pr-review acts: it is the producer.
-  if [ "$consumer" = pr-review ]; then
-    printf 'review:%s\n' "$review_reason"
-    return 0
-  fi
+  # Row 8 - nothing decided at this head.
   printf 'skip:no-current-decision\n'
   return 1
 }
@@ -278,10 +284,8 @@ encode_label() {
   printf '%s' "$1" | sed 's/:/%3A/g'
 }
 
-# Dynamic labels (handover:head:<sha>, handover:model:<slug>) do not exist in
-# the repo until something creates them, and the issue-label endpoint does not
-# create them on the fly. Creating is idempotent enough: an existing name comes
-# back 422, which is not an error for us.
+# Dynamic labels do not exist in the repo until something creates them. An
+# existing name comes back 422, which is not an error for us.
 ensure_label() { # repo name
   gh_api -X POST "repos/$1/labels" -f name="$2" -f color="$LABEL_COLOR" >/dev/null 2>&1 ||
     gh_api "repos/$1/labels/$(encode_label "$2")" >/dev/null 2>&1
@@ -295,165 +299,100 @@ add_labels() { # repo number name...
   local repo="$1" number="$2"
   shift 2
   [ "$#" -gt 0 ] || return 0
-  local names=() label
+  local label
   for label in "$@"; do
     ensure_label "$repo" "$label" || return 1
-    names+=("$label")
   done
-  jq -cn --argjson names "$(printf '%s\n' "${names[@]}" | jq -R . | jq -s .)" '{labels: $names}' |
+  printf '%s\n' "$@" | jq -R . | jq -cs '{labels: .}' |
     gh_api -X POST "repos/$repo/issues/$number/labels" --input - >/dev/null
 }
 
 remove_label() { # repo number name
-  gh_api -X DELETE "repos/$1/issues/$2/labels/$(encode_label "$3")" >/dev/null 2>&1 || return 1
+  gh_api -X DELETE "repos/$1/issues/$2/labels/$(encode_label "$3")" >/dev/null 2>&1
 }
 
-# Recording a decision at one commit retires the labels that bound a decision to
-# another, so the PR always shows exactly one current decision.
-drop_other_head_labels() { # repo number existing-names keep-label
-  local repo="$1" number="$2" existing="$3" keep="$4" other
-  while IFS= read -r other; do
-    case "$other" in
-      "$HEAD_PREFIX"*)
-        [ "$other" = "$keep" ] || remove_label "$repo" "$number" "$other" || true
-        ;;
-    esac
-  done <<< "$existing"
-}
-
-# Transitions are idempotent: re-applying a verdict after a retry must not
-# stack duplicate head labels or leave the previous stop label behind.
-apply_transition() { # target transition [sha]
-  local target="$1" transition="$2" sha="${3:-}"
-  local head=''
+# Replace one namespace's commit/model pair. Other namespaces are left alone.
+# Re-running with the same arguments is a no-op apart from the API calls.
+record() { # target namespace sha [model-id]
+  local target="$1" ns="$2" sha="$3" model="${4:-}"
+  local commit mlabel='' existing line
   validate_target "$target" || return 2
+  validate_namespace "$ns" || return 2
+  validate_sha "$sha" || return 2
   split_target "$target"
-  case "$transition" in
-    review-requested|approved|discussion|blocked|disagreement|skip-draft|skip-external-bot|skip-same-model|skip-duplicate-sha) ;;
-    *)
-      echo "handover: unknown transition: $transition" >&2
-      return 2
-      ;;
-  esac
-  if [ -n "$sha" ]; then
-    validate_sha "$sha" || return 2
-    head=$(head_label "$sha")
-  fi
-  case "$transition" in
-    approved|discussion|blocked|skip-draft|skip-external-bot|skip-same-model|skip-duplicate-sha)
-      [ -n "$head" ] || {
-        echo "handover: $transition needs the 40-character head sha it was decided at" >&2
-        return 2
-      }
-      ;;
-  esac
-
-  local labels=() existing line
-  existing=$(current_labels "$REPO" "$NUMBER") || {
-    echo "handover: could not read labels on $target" >&2
-    return 2
-  }
-
-  case "$transition" in
-    review-requested)
-      # Row 1 reset. disagreement is never removed automatically: it is a
-      # participant's veto, and only the participant who can lift it clears it.
-      while IFS= read -r line; do
-        [ -n "$line" ] || continue
-        case "$line" in
-          "$L_APPROVED"|"$L_NEEDS_REWORK"|"$L_NEEDS_DISCUSSION"|"$HEAD_PREFIX"*|"$L_SKIP_DUP_SHA")
-            remove_label "$REPO" "$NUMBER" "$line" || true
-            ;;
-        esac
-      done <<< "$existing"
-      labels+=("$L_REVIEW_REQUESTED")
-      ;;
-    approved)
-      labels+=("$L_APPROVED" "$head")
-      drop_other_head_labels "$REPO" "$NUMBER" "$existing" "$head"
-      remove_label "$REPO" "$NUMBER" "$L_REVIEW_REQUESTED" || true
-      remove_label "$REPO" "$NUMBER" "$L_NEEDS_REWORK" || true
-      remove_label "$REPO" "$NUMBER" "$L_NEEDS_DISCUSSION" || true
-      ;;
-    discussion)
-      labels+=("$L_NEEDS_DISCUSSION" "$head")
-      drop_other_head_labels "$REPO" "$NUMBER" "$existing" "$head"
-      remove_label "$REPO" "$NUMBER" "$L_APPROVED" || true
-      remove_label "$REPO" "$NUMBER" "$L_REVIEW_REQUESTED" || true
-      ;;
-    blocked)
-      labels+=("$L_NEEDS_REWORK" "$head")
-      drop_other_head_labels "$REPO" "$NUMBER" "$existing" "$head"
-      remove_label "$REPO" "$NUMBER" "$L_APPROVED" || true
-      remove_label "$REPO" "$NUMBER" "$L_REVIEW_REQUESTED" || true
-      ;;
-    disagreement)
-      labels+=("$L_DISAGREEMENT")
-      ;;
-    skip-draft)
-      labels+=("$L_SKIP_DRAFT" "$head")
-      drop_other_head_labels "$REPO" "$NUMBER" "$existing" "$head"
-      ;;
-    skip-external-bot)
-      labels+=("$L_SKIP_EXTERNAL" "$head")
-      drop_other_head_labels "$REPO" "$NUMBER" "$existing" "$head"
-      ;;
-    skip-same-model)
-      labels+=("$L_SKIP_SAME_MODEL" "$head")
-      drop_other_head_labels "$REPO" "$NUMBER" "$existing" "$head"
-      ;;
-    skip-duplicate-sha)
-      labels+=("$L_SKIP_DUP_SHA" "$head")
-      drop_other_head_labels "$REPO" "$NUMBER" "$existing" "$head"
-      ;;
-  esac
-
-  if [ "${#labels[@]}" -gt 0 ]; then
-    add_labels "$REPO" "$NUMBER" "${labels[@]}" || {
-      echo "handover: could not apply $transition to $target" >&2
-      return 2
-    }
-  fi
-  printf 'applied %s %s\n' "$transition" "${head:-$target}"
-}
-
-# One model label per PR: replace any earlier recording, including the `auto`
-# placeholder a run stamps before it knows the model that actually ran.
-apply_model() { # target model-id
-  local target="$1" model="${2:-}"
-  local name new existing line
-  validate_target "$target" || return 2
-  [ -n "$model" ] || {
-    echo "handover: apply-model needs a model id" >&2
-    return 2
-  }
-  new="$MODEL_PREFIX$(slug "$model")"
-  [ "${#new}" -le 50 ] || {
-    echo "handover: model label is longer than 50 characters" >&2
-    return 2
-  }
-  split_target "$target"
+  commit=$(commit_label "$ns" "$sha")
+  mlabel=$(model_label "$ns" "$model" || true)
   existing=$(current_labels "$REPO" "$NUMBER") || {
     echo "handover: could not read labels on $target" >&2
     return 2
   }
   while IFS= read -r line; do
     case "$line" in
-      "$MODEL_PREFIX"*)
-        [ "$line" = "$new" ] || remove_label "$REPO" "$NUMBER" "$line" || true
+      "$ns:commit:"*|"$ns:model:"*)
+        [ "$line" = "$commit" ] || [ "$line" = "$mlabel" ] ||
+          remove_label "$REPO" "$NUMBER" "$line" || {
+            echo "handover: could not remove $line from $target" >&2
+            return 2
+          }
         ;;
     esac
   done <<< "$existing"
-  name=${new#"$MODEL_PREFIX"}
-  [ -n "$name" ] || {
-    echo "handover: model id has no label-safe characters" >&2
+  add_labels "$REPO" "$NUMBER" "$commit" ${mlabel:+"$mlabel"} || {
+    echo "handover: could not record $ns on $target" >&2
     return 2
   }
-  add_labels "$REPO" "$NUMBER" "$new" || {
-    echo "handover: could not record the model on $target" >&2
-    return 2
-  }
-  printf 'applied %s\n' "$new"
+  printf 'recorded %s%s\n' "$commit" "${mlabel:+ $mlabel}"
+}
+
+# pr-rework pushed a fix, so the operator's needs-rework request is answered.
+answered() { # target
+  validate_target "$1" || return 2
+  split_target "$1"
+  local existing
+  existing=$(current_labels "$REPO" "$NUMBER") || return 2
+  if grep -qixF "$L_NEEDS_REWORK" <<< "$existing"; then
+    remove_label "$REPO" "$NUMBER" "$L_NEEDS_REWORK" || return 2
+  fi
+}
+
+# approved | changes-requested | none, at exactly this head. Each reviewer's
+# latest non-comment review counts. Anyone can block; only someone with write
+# access or an agent identity can approve, so a passing stranger on a public
+# repo cannot make a PR mergeable.
+review_state() { # target sha
+  local reviews
+  split_target "$1"
+  reviews=$(gh_api --paginate "repos/$REPO/pulls/$NUMBER/reviews" | jq -s 'add // []') || return 2
+  printf '%s' "$reviews" | jq -r --arg sha "$2" '
+    def may_approve:
+      (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
+      or (.user.login | IN("ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework"));
+    [ .[] | select(.commit_id == $sha)
+      | select(.state | IN("APPROVED", "CHANGES_REQUESTED", "DISMISSED")) ]
+    | group_by(.user.login)
+    | map(sort_by(.submitted_at) | last)
+    | if any(.[]; .state == "CHANGES_REQUESTED") then "changes-requested"
+      elif any(.[]; .state == "APPROVED" and may_approve) then "approved"
+      else "none" end
+  '
+}
+
+unresolved_threads() { # target
+  local owner name cursor='' page count total=0 query
+  split_target "$1"
+  owner=${REPO%/*}
+  name=${REPO#*/}
+  # shellcheck disable=SC2016 # GraphQL variables are not shell expansions
+  query='query($o:String!,$r:String!,$n:Int!,$c:String){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100,after:$c){pageInfo{hasNextPage endCursor} nodes{isResolved}}}}}'
+  while :; do
+    page=$(gh_api graphql -f query="$query" -f o="$owner" -f r="$name" -F n="$NUMBER" \
+      ${cursor:+-f c="$cursor"}) || return 2
+    count=$(printf '%s' "$page" | jq -e '.data.repository.pullRequest.reviewThreads.nodes | map(select(.isResolved == false)) | length') || return 2
+    total=$((total + count))
+    [ "$(printf '%s' "$page" | jq -r '.data.repository.pullRequest.reviewThreads.pageInfo.hasNextPage')" = true ] || break
+    cursor=$(printf '%s' "$page" | jq -r '.data.repository.pullRequest.reviewThreads.pageInfo.endCursor')
+  done
+  printf '%s\n' "$total"
 }
 
 pr_labels_csv() { # target
@@ -486,38 +425,54 @@ pr_decide() { # target consumer [reviewer-model] [explicit]
   draft=$(printf '%s' "$pr" | jq -r '.draft // false')
   labels=$(printf '%s' "$pr" | jq -r '[.labels[]?.name] | join(",")')
   validate_sha "$sha" || return 2
-  decide "$consumer" "$target" "$sha" "$author" "$draft" "$labels" "$reviewer" "$explicit"
+  local review unresolved
+  review=$(review_state "$target" "$sha") || {
+    echo "handover: could not read reviews on $target" >&2
+    return 2
+  }
+  unresolved=$(unresolved_threads "$target") || {
+    echo "handover: could not read review threads on $target" >&2
+    return 2
+  }
+  decide "$consumer" "$target" "$sha" "$author" "$draft" "$labels" "$review" "$unresolved" "$reviewer" "$explicit"
 }
 
 main() {
   case "${1:-}" in
     decide)
-      [ "$#" -ge 7 ] && [ "$#" -le 9 ] || usage
-      decide "$2" "$3" "$4" "$5" "$6" "$7" "${8:-}" "${9:-false}"
+      [ "$#" -ge 9 ] && [ "$#" -le 11 ] || usage
+      decide "${@:2}"
       ;;
     pr)
       [ "$#" -ge 3 ] && [ "$#" -le 5 ] || usage
       pr_decide "$2" "$3" "${4:-}" "${5:-false}"
       ;;
-    apply)
-      [ "$#" -eq 3 ] || [ "$#" -eq 4 ] || usage
-      apply_transition "$2" "$3" "${4:-}"
+    record)
+      [ "$#" -ge 4 ] && [ "$#" -le 5 ] || usage
+      record "$2" "$3" "$4" "${5:-}"
       ;;
-    apply-model)
-      [ "$#" -eq 3 ] || usage
-      apply_model "$2" "$3"
+    answered)
+      [ "$#" -eq 2 ] || usage
+      answered "$2"
       ;;
     labels)
       [ "$#" -eq 2 ] || usage
       pr_labels_csv "$2"
       ;;
-    slug)
-      [ "$#" -eq 2 ] || usage
-      slug "$2"
+    state)
+      [ "$#" -eq 3 ] || usage
+      validate_target "$2" && validate_sha "$3" || return 2
+      review_state "$2" "$3" && unresolved_threads "$2"
       ;;
-    head-label)
-      [ "$#" -eq 2 ] || usage
-      head_label "$2"
+    model-label)
+      [ "$#" -eq 3 ] || usage
+      validate_namespace "$2" || return 2
+      model_label "$2" "$3"
+      ;;
+    commit-label)
+      [ "$#" -eq 3 ] || usage
+      validate_namespace "$2" || return 2
+      commit_label "$2" "$3"
       ;;
     is-external-bot)
       [ "$#" -eq 2 ] || usage

@@ -435,9 +435,8 @@ With `model: "auto"`, grok runs without `--model`. The adapter reports the model
 that spent the most output tokens in the run's `end.modelUsage`, and
 `scripts/effective-model.sh` falls back to `grok-4.7` when none is reported. A
 post-run step (`scripts/rewrite-aeon-model-markers.sh`) then replaces the
-`handover:model:auto` label - and, while skills migrate, the
-`<!-- aeon-model:auto -->` body marker - on PRs this run opened, in any repo,
-with that effective model. See [the handover label contract](handover-labels.md).
+`<skill>:model:auto` label with that effective model. See
+[the handover contract](handover-labels.md).
 
 `best_of_n` and `verify` used to map to `--best-of-n` / `--check`. grok 1.x
 removed both flags (1.0.46 rejects them as "unexpected argument"), so the adapter

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Verify the review leg of dev-loop from GitHub state, not agent prose.
 #
-# A review is a normal COMMENT review carrying human-readable
-# `- [CRITICAL]` / `- [ISSUE]` lines. The handover decision it produces lives on
-# the PR as labels (scripts/handover.sh), so every participant can see and
-# contest it and a later push invalidates it deterministically. Nothing here
-# writes or reads a hidden annotation.
+# The review carries human-readable `- [CRITICAL]` / `- [ISSUE]` lines and is
+# posted with the native state that matches them: APPROVE, REQUEST_CHANGES or
+# COMMENT. GitHub refuses the first two on the account's own PR; the review is
+# then posted as COMMENT, and a blocked one also gets `needs-rework`. The
+# pr-review:commit / pr-review:model labels record what ran.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -47,7 +47,7 @@ parse_body() {
     return 1
   }
   if grep -qF '<!-- aeon-review:' "$body_file"; then
-    echo "dev-loop review: hidden review receipts are retired; state the verdict with labels" >&2
+    echo "dev-loop review: hidden review receipts are retired; the verdict is the review state" >&2
     return 1
   fi
 
@@ -117,13 +117,6 @@ fetch_reviews() {
 # shellcheck disable=SC2016 # $actor and $sha are jq variables, bound with --arg
 REVIEWS_AT_HEAD='[.[] | select(.user.login == $actor and .commit_id == $sha)]'
 
-# The labels this account may assert. A decision recorded for another head is
-# stale by construction, so a push needs no cleanup to take effect.
-labels_for() { # target
-  local target="$1"
-  pr_labels_csv "$target" || return 2
-}
-
 # reviewed: has the current head already been decided, by anyone? Prints the
 # count of reviews this account posted at that head, for the log line.
 # exit 0 = decided (do not review again), 1 = not decided, 2 = could not tell.
@@ -133,8 +126,8 @@ reviewed() {
   validate_head_sha "$sha" || return 2
   repo=${target%#*}
   number=${target##*#}
-  labels=$(head_label "$sha") || return 2
-  csv=$(labels_for "$target") || return 2
+  labels=$(commit_label pr-review "$sha") || return 2
+  csv=$(pr_labels_csv "$target") || return 2
   if ! label_present ",$(printf '%s' "$csv" | tr '[:upper:]' '[:lower:]')," "$labels"; then
     echo 0
     return 1
@@ -146,10 +139,16 @@ reviewed() {
   return 0
 }
 
-# Submit findings and the handover labels together, bound to the reviewed head.
+post_review() { # endpoint sha body-file comments-file event
+  jq -n --arg sha "$2" --arg event "$5" --rawfile body "$3" --slurpfile inline "$4" '
+    {commit_id: $sha, event: $event, body: $body, comments: ($inline[0] // [])}
+  ' | gh api "$1/reviews" --method POST --input - --jq .html_url
+}
+
+# Submit the findings as a native review, then record what ran.
 submit_review() {
   local target="$1" sha="$2" body="$3" comments="${4:-/dev/null}"
-  local endpoint="repos/${target%#*}/pulls/${target##*#}" head decision verdict rc
+  local endpoint="repos/${target%#*}/pulls/${target##*#}" head decision verdict event out rc
   decision=$(parse_body "$target" "$sha" "$body") || return $?
   head=$(gh api "$endpoint" --jq .head.sha) || {
     echo "dev-loop review: could not read head of $target" >&2
@@ -166,17 +165,37 @@ submit_review() {
     rc=$?
     [ "$rc" -eq 1 ] || return "$rc"
   fi
-  jq -n --arg sha "$sha" --rawfile body "$body" --slurpfile inline "$comments" '
-    {commit_id: $sha, event: "COMMENT", body: $body, comments: ($inline[0] // [])}
-  ' | gh api "$endpoint/reviews" --method POST --input - --jq .html_url || return 2
-
   verdict=$(printf '%s' "$decision" | jq -r '.verdict')
   case "$verdict" in
-    approve-ready) apply_transition "$target" approved "$sha" >/dev/null ;;
-    discussion-needed) apply_transition "$target" discussion "$sha" >/dev/null ;;
-    blocked) apply_transition "$target" blocked "$sha" >/dev/null ;;
-  esac || {
-    echo "dev-loop review: review posted on $target but the handover labels were not applied" >&2
+    approve-ready) event=APPROVE ;;
+    blocked) event=REQUEST_CHANGES ;;
+    *) event=COMMENT ;;
+  esac
+  out=$(mktemp)
+  if ! post_review "$endpoint" "$sha" "$body" "$comments" "$event" >"$out" 2>&1; then
+    # Only the self-review / Actions-token refusal is downgraded; any other
+    # failure stays a failure.
+    if [ "$event" = COMMENT ] ||
+       ! grep -qiE 'your own pull request|not permitted to approve' "$out"; then
+      cat "$out" >&2
+      rm -f "$out"
+      return 2
+    fi
+    echo "dev-loop review: GitHub refused $event on $target; posting as COMMENT" >&2
+    post_review "$endpoint" "$sha" "$body" "$comments" COMMENT >"$out" || { rm -f "$out"; return 2; }
+    if [ "$verdict" = blocked ]; then
+      split_target "$target"
+      add_labels "$REPO" "$NUMBER" "$L_NEEDS_REWORK" || {
+        echo "dev-loop review: could not add $L_NEEDS_REWORK to $target" >&2
+        rm -f "$out"
+        return 2
+      }
+    fi
+  fi
+  cat "$out"
+  rm -f "$out"
+  record "$target" pr-review "$sha" "${AEON_MODEL:-}" >/dev/null || {
+    echo "dev-loop review: review posted on $target but the labels were not applied" >&2
     return 2
   }
   printf 'dev-loop review: %s recorded on %s at %s\n' "$verdict" "$target" "${sha:0:12}" >&2
@@ -206,33 +225,27 @@ fetch_verified_body() {
   jq -r --arg actor "$actor" --arg sha "$sha" "${REVIEWS_AT_HEAD}[0].body" "$reviews"
 }
 
-# verify asserts the visible state matches the findings: the decision label is
-# present, it is bound to this head, and no stop label contradicts the verdict.
+# verify asserts the visible state matches the findings: this head is recorded as
+# reviewed, and a blocking verdict is actually blocking.
 verify_handover() {
   local target="$1" sha="$2" body_file="$3"
-  local decision verdict labels head want
+  local decision verdict labels state
   decision=$(parse_body "$target" "$sha" "$body_file") || return $?
   verdict=$(printf '%s' "$decision" | jq -r '.verdict')
-  labels=$(labels_for "$target") || return 2
+  labels=$(pr_labels_csv "$target") || return 2
   labels=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
-  head=$(head_label "$sha")
-
-  case "$verdict" in
-    approve-ready) want="$L_APPROVED" ;;
-    discussion-needed) want="$L_NEEDS_DISCUSSION" ;;
-    blocked) want="$L_NEEDS_REWORK" ;;
-  esac
-  label_present "$labels" "$head" || {
-    echo "dev-loop review: no handover decision is bound to head ${sha:0:12} on $target" >&2
+  label_present "$labels" "$(commit_label pr-review "$sha")" || {
+    echo "dev-loop review: head ${sha:0:12} is not recorded as reviewed on $target" >&2
     return 1
   }
-  label_present "$labels" "$want" || {
-    echo "dev-loop review: verdict $verdict is not recorded on $target (missing $want)" >&2
+  state=$(review_state "$target" "$sha") || return 2
+  if [ "$verdict" = blocked ] && [ "$state" != changes-requested ] &&
+     ! label_present "$labels" "$L_NEEDS_REWORK"; then
+    echo "dev-loop review: blocked verdict is not blocking on $target" >&2
     return 1
-  }
-  if [ "$verdict" = approve-ready ] &&
-     { label_present "$labels" "$L_NEEDS_REWORK" || label_present "$labels" "$L_NEEDS_DISCUSSION"; }; then
-    echo "dev-loop review: $target is approve-ready at head but still carries a stop label" >&2
+  fi
+  if [ "$verdict" = approve-ready ] && [ "$state" = changes-requested ]; then
+    echo "dev-loop review: $target is approve-ready but changes are requested at this head" >&2
     return 1
   fi
   printf '%s\n' "$decision"

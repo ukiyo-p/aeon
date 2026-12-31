@@ -4,13 +4,14 @@
 # while the old thread stays unresolved, and an unresolved thread still blocks
 # merge when the base branch requires review-thread resolution.
 #
-# Whether the head is still blocking is read from the PR's handover labels
-# (scripts/handover.sh), not from a hidden comment in a review body.
+# Threads are only touched once pr-review has decided this head
+# (pr-review:commit:<sha12>). The verdict comes from the findings in the review
+# it posted there.
 #
 # usage: pr-review-resolve.sh <owner/repo#pr> <40-char-head-sha>
 # stdout: resolved <n>, then one "resolved <thread-id> <path>" line per thread
 # exit 0: lookup succeeded (n may be 0)
-# exit 1: no handover decision at this head, so nothing is resolved
+# exit 1: no decision at this head, or a participant requested changes
 # exit 2: bad arguments, head mismatch, or GitHub lookup/mutation failed
 set -euo pipefail
 
@@ -52,24 +53,8 @@ labels=$(gh_api "repos/$repo/issues/$number/labels?per_page=100" --jq '[.[].name
   exit 2
 }
 lc=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
-bound_to_head=$(head_label "$sha")
-
-# Row 1 first: a participant's veto is not something this run may clear.
-if label_present "$lc" "$L_DISAGREEMENT"; then
-  echo "skip:disagreement"
-  exit 1
-fi
+bound_to_head=$(commit_label pr-review "$sha")
 if ! label_present "$lc" "$bound_to_head"; then
-  echo "skip:no-current-decision"
-  exit 1
-fi
-if label_present "$lc" "$L_NEEDS_REWORK"; then
-  verdict='blocked'
-elif label_present "$lc" "$L_NEEDS_DISCUSSION"; then
-  verdict='discussion-needed'
-elif label_present "$lc" "$L_APPROVED"; then
-  verdict='approve-ready'
-else
   echo "skip:no-current-decision"
   exit 1
 fi
@@ -86,6 +71,7 @@ body=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
   [ .[]
     | select(.user.login | trusted)
     | select(.commit_id == $sha)
+    | select((.body // "") | test("(^|\n)\\*\\*Verdict\\*\\*:"))
     | {submitted_at, body: (.body // "")}
   ]
   | sort_by(.submitted_at)
@@ -95,6 +81,30 @@ body=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
   echo "pr-review-resolve: could not parse reviews for $target" >&2
   exit 2
 }
+# Someone else asking for changes at this head is not this run's to clear.
+others=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
+  [ .[] | select(.commit_id == $sha)
+    | select(.user.login | IN("ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework") | not)
+    | select(.state | IN("APPROVED", "CHANGES_REQUESTED", "DISMISSED")) ]
+  | group_by(.user.login) | map(sort_by(.submitted_at) | last)
+  | map(select(.state == "CHANGES_REQUESTED")) | length
+') || exit 2
+if [ "$others" != 0 ]; then
+  echo "skip:blocked"
+  exit 1
+fi
+if [ -z "$body" ]; then
+  echo "skip:no-current-decision"
+  exit 1
+fi
+if grep -qE '^- \[CRITICAL\] ' <<<"$body"; then
+  verdict='blocked'
+elif grep -qE '^- \[ISSUE\] ' <<<"$body"; then
+  verdict='discussion-needed'
+else
+  verdict='approve-ready'
+fi
+
 cited_paths=$(printf '%s\n' "$body" | sed -nE 's/^- \[(CRITICAL|ISSUE)\] ([^[:space:]]+):[0-9]+.*/\2/p' | jq -R . | jq -s 'unique')
 
 

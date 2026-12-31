@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# The handover gates for pr-rework and auto-merge, decided from the labels on the
-# PR: needs-rework outranks an approval, handover:disagreement outranks everything,
-# a decision only counts while its handover:head:<sha12> names the current head,
-# and a PR with no decision at this head is neither merged nor reworked.
+# The CLI around the table in handover.sh for pr-rework and auto-merge: skill
+# wiring, author classes, and live lookups of labels, reviews and threads.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -14,9 +12,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 SHA=0123456789abcdef0123456789abcdef01234567
 TARGET=acme/demo#42
-HEAD='handover:head:0123456789ab'
-OLD_HEAD='handover:head:ffffffffffff'
-APPROVED="$HEAD,handover:approved"
+SEEN='pr-review:commit:0123456789ab'
 REVIEWER=deepseek/deepseek-v4.1-flash
 REVIEWER_SLUG=deepseek-deepseek-v4.1-flash
 
@@ -42,18 +38,18 @@ grep -Fq 'rework:labeled' "$REWORK_SKILL" ||
   fail 'pr-rework skill does not document the rework:labeled gate output'
 grep -Fq 'SKIP:handover:' "$MERGE_SKILL" ||
   fail 'auto-merge skill does not report skips as SKIP:handover:<reason>'
-grep -Fq 'handover:disagreement' "$MERGE_SKILL" ||
-  fail 'auto-merge skill does not name the disagreement veto'
-grep -Fq 'handover:disagreement' "$REWORK_SKILL" ||
-  fail 'pr-rework skill does not name the disagreement veto'
+grep -Fq 'unresolved' "$MERGE_SKILL" ||
+  fail 'auto-merge skill does not name the unresolved-thread block'
+grep -Fq 'rework:blocked' "$REWORK_SKILL" ||
+  fail 'pr-rework skill does not document rework:blocked'
 grep -Fq 'needs-rework' "$REWORK_SKILL" ||
   fail 'pr-rework skill does not document the needs-rework label'
 grep -Fq 'ukiyo-runner-bot[bot]' "$REWORK_SKILL" ||
   fail 'pr-rework skill does not name ukiyo-runner-bot[bot] as reworkable'
 grep -Fq 'dependabot[bot]' "$REWORK_SKILL" ||
   fail 'pr-rework skill does not name dependabot[bot] as skipped'
-grep -Fq './scripts/handover.sh apply' "$REWORK_SKILL" ||
-  fail 'pr-rework skill does not reset the labels through the shared writer'
+grep -Fq './scripts/handover.sh record' "$REWORK_SKILL" ||
+  fail 'pr-rework skill does not record through the shared writer'
 for skill in "$REWORK_SKILL" "$MERGE_SKILL"; do
   if grep -Fq 'aeon-review:' "$skill"; then
     fail "$(basename "$(dirname "$skill")") skill still reads the aeon-review annotation"
@@ -82,80 +78,6 @@ expect_gate rework-author 'skip:external-bot:renovate[bot]' 1 'renovate[bot] is 
 expect_gate rework-author 'skip:external-bot:aikido-autofix[bot]' 1 'aikido-autofix[bot] is skipped' \
   'aikido-autofix[bot]'
 
-# --- auto-merge: only an approval bound to this head is eligible -------------
-expect_gate auto-merge 'skip:no-current-decision' 1 \
-  'a PR with no decision at the current head is not merged' \
-  "$TARGET" "$SHA" 'macmiranda' false ''
-expect_gate auto-merge 'eligible' 0 'approved at the current head is mergeable' \
-  "$TARGET" "$SHA" 'macmiranda' false "$APPROVED"
-expect_gate auto-merge 'skip:no-current-decision' 1 \
-  'an approval bound to an older head does not merge the new one' \
-  "$TARGET" "$SHA" 'macmiranda' false "$OLD_HEAD,handover:approved"
-expect_gate auto-merge 'skip:no-current-decision' 1 \
-  'a head label with no approval is not mergeable' \
-  "$TARGET" "$SHA" 'macmiranda' false "$HEAD,needs-rework-x"
-expect_gate auto-merge 'skip:needs-rework' 1 \
-  'needs-rework blocks the merge even over an approval at head' \
-  "$TARGET" "$SHA" 'macmiranda' false "$APPROVED,needs-rework"
-expect_gate auto-merge 'skip:needs-discussion' 1 \
-  'needs-discussion blocks the merge even over an approval at head' \
-  "$TARGET" "$SHA" 'macmiranda' false "$APPROVED,needs-discussion"
-expect_gate auto-merge 'skip:disagreement' 1 \
-  'a disagreement vetoes an approval bound to this head' \
-  "$TARGET" "$SHA" 'macmiranda' false "handover:disagreement,$APPROVED"
-expect_gate auto-merge 'skip:draft' 1 'a draft is not merged' \
-  "$TARGET" "$SHA" 'macmiranda' true "$APPROVED"
-expect_gate auto-merge 'skip:external-bot:dependabot[bot]' 1 \
-  "dependabot[bot]'s PR is not merged by this skill" \
-  "$TARGET" "$SHA" 'dependabot[bot]' false "$APPROVED"
-expect_gate auto-merge 'skip:bot-same-model' 1 \
-  'a model does not auto-merge the PR it wrote' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$APPROVED,handover:model:$REVIEWER_SLUG" "$REVIEWER"
-expect_gate auto-merge 'eligible' 0 \
-  'a different model writes the PR this one merges' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$APPROVED,handover:model:grok-4.7" "$REVIEWER"
-expect_gate auto-merge 'skip:needs-rework' 1 \
-  'needs-rework matches case-insensitively among other labels' \
-  "$TARGET" "$SHA" 'macmiranda' false "bug,Needs-Rework,$APPROVED"
-
-# --- pr-rework: the label asks, the veto stops -------------------------------
-expect_gate rework 'skip:no-current-decision' 1 \
-  'a PR with no decision at the current head is not reworked' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false ''
-expect_gate rework 'rework:labeled' 0 \
-  'needs-rework with no head label is an operator ask and is reworked' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false 'needs-rework'
-expect_gate rework 'rework:labeled' 0 \
-  'needs-rework overrides an approval at head' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$APPROVED,needs-rework"
-expect_gate rework 'rework:labeled' 0 \
-  'needs-rework on a human PR is reworked' \
-  "$TARGET" "$SHA" 'macmiranda' false 'needs-rework'
-expect_gate rework 'rework:labeled' 0 \
-  'needs-rework matches case-insensitively among other labels' \
-  "$TARGET" "$SHA" 'macmiranda' false 'bug,Needs-Rework,enhancement'
-expect_gate rework 'skip:no-current-decision' 1 \
-  'needs-rework-x does not match the needs-rework label' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false 'needs-rework-x'
-expect_gate rework 'skip:disagreement' 1 \
-  'a disagreement stops the rework, needs-rework label or not' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false 'needs-rework,handover:disagreement'
-expect_gate rework 'skip:draft' 1 \
-  'a draft is not reworked, needs-rework label or not' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' true 'needs-rework'
-expect_gate rework 'skip:external-bot:dependabot[bot]' 1 \
-  'needs-rework does not override the external-bot skip' \
-  "$TARGET" "$SHA" 'dependabot[bot]' false 'needs-rework'
-expect_gate rework 'skip:discussion' 1 \
-  'needs-discussion is for a human, not an auto-fix' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$HEAD,needs-discussion"
-expect_gate rework 'skip:approve-ready' 1 \
-  'a PR already approved at this head is not reworked' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$APPROVED"
-expect_gate rework 'skip:no-current-decision' 1 \
-  'an approval bound to an older head does not make the new head reworkable' \
-  "$TARGET" "$SHA" 'ukiyo-runner-bot[bot]' false "$OLD_HEAD,handover:approved"
-
 # --- live GitHub lookups -----------------------------------------------------
 mkdir -p "$TMP/bin"
 cat > "$TMP/bin/gh" <<'STUB'
@@ -168,6 +90,17 @@ fi
 if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/issues/42/labels?per_page=100' ]; then
   [ -n "${TEST_LABELS_FAIL:-}" ] && exit 1
   printf '%s\n' "${TEST_LABELS-}"
+  exit 0
+fi
+if [ "$1" = api ] && [ "$2" = --paginate ]; then
+  [ -n "${TEST_REVIEWS_FAIL:-}" ] && exit 1
+  printf '%s\n' "${TEST_REVIEWS:-[]}"
+  exit 0
+fi
+if [ "$1" = api ] && [ "$2" = graphql ]; then
+  [ -n "${TEST_THREADS_FAIL:-}" ] && exit 1
+  nodes=${TEST_NODES:-[]}
+  printf '{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":%s}}}}}\n' "$nodes"
   exit 0
 fi
 exit 1
@@ -194,38 +127,35 @@ pr_json() { # author labels...
     '{draft:false,user:{login:$login},head:{sha:$sha},labels:$labels}'
 }
 
-live 'auto-merge-pr blocks a needs-rework label over an approval' skip:needs-rework 1 \
-  "$(pr_json 'ukiyo-runner-bot[bot]' 'needs-rework' 'handover:approved' "$HEAD")" \
-  auto-merge-pr "$TARGET"
-live 'auto-merge-pr merges an approval bound to the current head' eligible 0 \
-  "$(pr_json 'macmiranda' 'handover:approved' "$HEAD")" \
-  auto-merge-pr "$TARGET"
+approval=$(jq -cn --arg sha "$SHA" \
+  '[{user:{login:"macmiranda"},author_association:"MEMBER",state:"APPROVED",submitted_at:"1",commit_id:$sha}]')
+export TEST_REVIEWS="$approval"
+live 'auto-merge-pr merges an approved, reviewed head' eligible 0 \
+  "$(pr_json 'macmiranda' "$SEEN")" auto-merge-pr "$TARGET"
 live 'auto-merge-pr refuses a PR with no decision at this head' skip:no-current-decision 1 \
-  "$(pr_json 'macmiranda' 'handover:approved' "$OLD_HEAD")" \
-  auto-merge-pr "$TARGET"
-live 'auto-merge-pr honours a disagreement veto' skip:disagreement 1 \
-  "$(pr_json 'macmiranda' 'handover:disagreement' 'handover:approved' "$HEAD")" \
-  auto-merge-pr "$TARGET"
-live 'rework-pr reworks a needs-rework PR that is approve-ready' rework:labeled 0 \
-  "$(pr_json 'ukiyo-runner-bot[bot]' 'needs-rework' 'handover:approved' "$HEAD")" \
-  rework-pr "$TARGET"
-live 'rework-pr still skips dependabot[bot]' skip:external-bot:dependabot[bot] 1 \
-  "$(pr_json 'dependabot[bot]' 'needs-rework')" \
-  rework-pr "$TARGET"
-live 'rework-pr skips a PR with no decision at this head' skip:no-current-decision 1 \
-  "$(pr_json 'ukiyo-runner-bot[bot]')" \
-  rework-pr "$TARGET"
-live 'review-pr reports the reason it reviews' review:bot-unknown-model 0 \
-  "$(pr_json 'ukiyo-runner-bot[bot]')" \
-  review-pr "$TARGET"
+  "$(pr_json 'macmiranda')" auto-merge-pr "$TARGET"
+live 'auto-merge-pr blocks a needs-rework label over an approval' skip:needs-rework 1 \
+  "$(pr_json 'macmiranda' "$SEEN" needs-rework)" auto-merge-pr "$TARGET"
+TEST_NODES='[{"isResolved":false}]' live 'auto-merge-pr blocks on an unresolved thread' skip:blocked 1 \
+  "$(pr_json 'macmiranda' "$SEEN")" auto-merge-pr "$TARGET"
+live 'rework-pr skips an approved head' skip:approve-ready 1 \
+  "$(pr_json 'ukiyo-runner-bot[bot]' "$SEEN")" rework-pr "$TARGET"
+live 'rework-pr still skips dependabot[bot]' 'skip:external-bot:dependabot[bot]' 1 \
+  "$(pr_json 'dependabot[bot]' 'needs-rework')" rework-pr "$TARGET"
 live 'review-pr skips a PR this model already wrote' skip:bot-same-model 1 \
-  "$(pr_json 'ukiyo-runner-bot[bot]' "handover:model:$REVIEWER_SLUG")" \
-  review-pr "$TARGET"
+  "$(pr_json 'ukiyo-runner-bot[bot]' "feature:model:$REVIEWER_SLUG")" review-pr "$TARGET"
+for broken in TEST_REVIEWS_FAIL TEST_THREADS_FAIL; do
+  rc=0
+  env "$broken=1" TEST_PR_JSON="$(pr_json macmiranda "$SEEN")" PATH="$TMP/bin:$PATH" \
+    bash "$GATE" auto-merge-pr "$TARGET" >/dev/null 2>&1 || rc=$?
+  [ "$rc" -eq 2 ] || fail "$broken must exit 2, got $rc"
+  pass "$broken fails closed"
+done
 
-two_labels=$(printf 'handover:approved\n%s' "$HEAD")
+two_labels=$(printf 'bug\n%s' "$SEEN")
 out=$(TEST_LABELS="$two_labels" PATH="$TMP/bin:$PATH" \
   bash "$GATE" labels "$TARGET") || fail 'labels lookup failed'
-[ "$out" = "handover:approved,$HEAD" ] || fail "labels csv: got '$out'"
+[ "$out" = "bug,$SEEN" ] || fail "labels csv: got '$out'"
 pass 'the labels subcommand prints the PR labels as a csv'
 
 set +e

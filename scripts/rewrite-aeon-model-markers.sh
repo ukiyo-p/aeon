@@ -2,16 +2,12 @@
 # rewrite-aeon-model-markers.sh <requested-model> <effective-model>
 #
 # A run on `auto` or `default` does not yet know which model it used, so it
-# records that placeholder as the PR's handover:model:<slug> label. After the
-# run, replace it with the model that actually ran. pr-review reads the label to
-# decide whether an aeon bot PR may be reviewed by this run: a different model
-# may, an unlabelled / unknown-model PR may, and the same model may not.
+# records that placeholder as <skill>:model:<auto|default>. After the run,
+# replace it with the model that actually ran.
 #
-# PRs opened by a skill that still stamps the old <!-- aeon-model:... --> body
-# marker are rewritten in place as well, so the handover stays recorded during
-# the migration off hidden annotations.
-#
-# Only PRs this account created since the workflow run started are touched.
+# For feature, only PRs this account created since the run started are touched.
+# pr-review and pr-rework label existing PRs, so any listed PR still carrying
+# their placeholder is corrected.
 # Candidate repos: $GITHUB_REPOSITORY, memory/watched-repos.md, and any repo
 # referenced as a PR in the skill's result, queued notifications or today's log.
 #
@@ -45,24 +41,28 @@ if [ -n "${GITHUB_SHA:-}" ]; then
 else
   skill_text=$(cat "$skill_md" 2>/dev/null) || skill_text=""
 fi
-# Only run for a skill that records the model at all: one that still stamps the
-# body marker, or one that applies the handover:model: label through
-# `handover.sh apply-model`. A skill that does neither has nothing to rewrite,
-# and listing PRs for it would be a pointless API spend.
-# shellcheck disable=SC2016  # the literal receipt template in SKILL.md
-grep -qF '<!-- aeon-model:$AEON_MODEL -->' <<<"$skill_text" ||
-  grep -qF 'apply-model' <<<"$skill_text" || exit 0
+# Only the three skills that own a namespace have anything to rewrite.
+case "$SKILL" in
+  feature|pr-review|pr-rework) ;;
+  *) exit 0 ;;
+esac
+grep -qF 'handover.sh record' <<<"$skill_text" ||
+  grep -qF 'dev-loop-review.sh submit' <<<"$skill_text" || exit 0
 
 valid_repo() { [[ "$1" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; }
 valid_login() { [[ "${1:-}" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\[bot\])?$ ]]; }
 
-# Same normalisation as scripts/handover.sh slug: a model id is not a legal
-# label name, and the label must stay inside GitHub's 50-character limit.
-to_slug() {
-  local value
+# Same normalisation as scripts/handover.sh model_label.
+model_label() {
+  local prefix="$SKILL:model:" value room hash
   value=$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')
   value=$(printf '%s' "$value" | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//')
-  printf '%s' "${value:0:35}"
+  room=$((50 - ${#prefix}))
+  if [ "${#value}" -gt "$room" ]; then
+    hash=$(printf '%s' "$value" | sha256sum | cut -c1-6)
+    value="${value:0:$((room - 7))}-$hash"
+  fi
+  printf '%s%s' "$prefix" "$value"
 }
 
 actor=$(gh api user --jq .login 2>/dev/null) || actor=""
@@ -88,8 +88,8 @@ fi
 
 PENDING="${DIELCLOUD_PENDING_DIR:-${AEON_PENDING_DIR:-${RUNNER_TEMP:-/tmp}/diel-cloud-pending}}"
 RESULT="${AEON_MARKER_RESULT:-/tmp/skill-result.txt}"
-FROM_SLUG=$(to_slug "$REQUESTED")
-TO_LABEL="handover:model:$(to_slug "$EFFECTIVE")"
+FROM_LABEL=$(model_label "$REQUESTED")
+TO_LABEL=$(model_label "$EFFECTIVE")
 
 candidate_repos() {
   printf '%s\n' "${GITHUB_REPOSITORY:-}"
@@ -116,10 +116,9 @@ trap 'rm -rf "$WORK"' EXIT
 # which is the other half of the check.
 ensure_label() {
   gh api -X POST "repos/$1/labels" -f name="$2" -f color=0969da >/dev/null 2>&1 ||
-    gh api "repos/$1/labels/${2/:/%3A}" >/dev/null 2>&1
+    gh api "repos/$1/labels/${2//:/%3A}" >/dev/null 2>&1
 }
 
-rewritten=0
 labelled=0
 while IFS= read -r repo; do
   valid_repo "$repo" || continue
@@ -128,31 +127,10 @@ while IFS= read -r repo; do
     continue
   fi
 
-  jq -c --arg actor "$actor" --arg since "$since" --arg from "$REQUESTED" --arg to "$EFFECTIVE" '
-    def markers: [match("<!--\\s*aeon-model:([^>]*)-->"; "g")];
+  jq -r --arg actor "$actor" --arg since "$since" --arg skill "$SKILL" '
     (if type == "array" then . else [] end)[]
-    | select(.user.login == $actor and (.created_at // "") >= $since)
-    | (.body // "") as $body
-    | ($body | markers | last) as $m
-    | select($m != null and ($m.captures[0].string | gsub("^\\s+|\\s+$"; "")) == $from)
-    | {number, body: ($body[:$m.offset] + "<!-- aeon-model:\($to) -->" + $body[$m.offset + $m.length:])}' \
-    <<<"$prs" > "$WORK/todo" 2>/dev/null || { log warning "could not parse PRs on $repo"; continue; }
-
-  while IFS= read -r pr; do
-    num=$(jq -r .number <<<"$pr")
-    jq -c '{body}' <<<"$pr" > "$WORK/patch"
-    if gh api -X PATCH "repos/$repo/pulls/$num" --input "$WORK/patch" >/dev/null 2>&1; then
-      log notice "$repo#$num now records $EFFECTIVE"
-      rewritten=$((rewritten + 1))
-    else
-      log warning "could not update $repo#$num"
-    fi
-  done < "$WORK/todo"
-
-  jq -r --arg actor "$actor" --arg since "$since" '
-    (if type == "array" then . else [] end)[]
-    | select(.user.login == $actor and (.created_at // "") >= $since)
-    | .number' <<<"$prs" > "$WORK/numbers" 2>/dev/null || continue
+    | select($skill != "feature" or (.user.login == $actor and (.created_at // "") >= $since))
+    | .number' <<<"$prs" > "$WORK/numbers" 2>/dev/null || { log warning "could not parse PRs on $repo"; continue; }
 
   while IFS= read -r num; do
     [ -n "$num" ] || continue
@@ -161,7 +139,7 @@ while IFS= read -r repo; do
       continue
     fi
     case ",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]')," in
-      *",handover:model:$FROM_SLUG,"*) ;;
+      *",$FROM_LABEL,"*) ;;
       *) continue ;;
     esac
     if ! ensure_label "$repo" "$TO_LABEL"; then
@@ -172,11 +150,12 @@ while IFS= read -r repo; do
       log warning "could not label $repo#$num"
       continue
     fi
-    gh api -X DELETE "repos/$repo/issues/$num/labels/handover%3Amodel%3A$FROM_SLUG" >/dev/null 2>&1
+    gh api -X DELETE "repos/$repo/issues/$num/labels/${FROM_LABEL//:/%3A}" >/dev/null 2>&1 ||
+      log warning "could not remove $FROM_LABEL from $repo#$num"
     log notice "$repo#$num records model $EFFECTIVE"
     labelled=$((labelled + 1))
   done < "$WORK/numbers"
 done <<< "$REPOS"
 
-log notice "rewrote $rewritten PR marker(s) and $labelled model label(s) from $REQUESTED to $EFFECTIVE"
+log notice "rewrote $labelled model label(s) from $REQUESTED to $EFFECTIVE"
 exit 0

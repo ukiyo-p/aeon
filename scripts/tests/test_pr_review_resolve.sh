@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# pr-review-resolve.sh closes trusted [CRITICAL]/[ISSUE] threads only when the
-# handover labels at the current head say the finding is no longer blocking.
+# pr-review-resolve.sh closes trusted [CRITICAL]/[ISSUE] threads only when
+# pr-review has decided this head and its findings no longer stand.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -12,8 +12,8 @@ trap 'rm -rf "$TMP"' EXIT
 SHA=0123456789abcdef0123456789abcdef01234567
 NEXT=ffffffffffffffffffffffffffffffffffffffff
 TARGET=acme/demo#42
-HEAD='handover:head:0123456789ab'
-OLD_HEAD='handover:head:ffffffffffff'
+HEAD='pr-review:commit:0123456789ab'
+OLD_HEAD='pr-review:commit:ffffffffffff'
 
 fail() { echo "FAIL - $1" >&2; exit 1; }
 pass() { echo "ok   - $1"; }
@@ -69,8 +69,7 @@ exit 1
 STUB
 chmod +x "$TMP/bin/gh"
 
-# The review body stays human-readable; it is the source of the cited paths and
-# never of the verdict.
+# The review body is the source of the verdict and of the cited paths.
 reviews() { # body
   jq -cn --arg body "$1" --arg sha "$SHA" \
     '[{user:{login:"ukiyo-runner-bot[bot]"},submitted_at:"2026-12-29T18:00:00Z",commit_id:$sha,body:$body}]' \
@@ -108,7 +107,7 @@ THREADS='[
 # --- an approval bound to this head closes the old finding -------------------
 reviews '**Verdict**: approve-ready - no blockers.'
 thread_page "$THREADS"
-out=$(TEST_LABELS="handover:approved,$HEAD" run_resolve) || fail "approve-ready resolve exited $?"
+out=$(TEST_LABELS="$HEAD" run_resolve) || fail "approve-ready resolve exited $?"
 grep -Fxq 'resolved 1' <<<"$out" || fail "approve-ready count: $out"
 grep -Fq 'resolved THREAD_FIXED src/lib.rs' <<<"$out" || fail "approve-ready did not name the fixed thread"
 [ "$(cat "$TMP/resolved")" = THREAD_FIXED ] || fail "approve-ready resolved the wrong threads: $(cat "$TMP/resolved")"
@@ -120,7 +119,7 @@ thread_page '[
   {"id":"THREAD_OPEN","isResolved":false,"isOutdated":true,"path":"src/lib.rs","comments":{"nodes":[{"author":{"login":"ukiyo-runner-bot[bot]"},"body":"[ISSUE] still broken"}]}},
   {"id":"THREAD_GONE","isResolved":false,"isOutdated":true,"path":"src/old.rs","comments":{"nodes":[{"author":{"login":"github-actions[bot]"},"body":"[CRITICAL] fixed elsewhere"}]}}
 ]'
-out=$(TEST_LABELS="needs-discussion,$HEAD" run_resolve) || fail "partial resolve exited $?"
+out=$(TEST_LABELS="$HEAD" run_resolve) || fail "partial resolve exited $?"
 grep -Fxq 'resolved 1' <<<"$out" || fail "partial count: $out"
 [ "$(cat "$TMP/resolved")" = THREAD_GONE ] || fail "partial resolve touched the still-cited path: $(cat "$TMP/resolved")"
 pass 'a finding the current review still cites keeps its path open'
@@ -130,7 +129,7 @@ reviews $'**Verdict**: blocked\n- [CRITICAL] src/auth.ts:7 - requests bypass aut
 thread_page '[
   {"id":"THREAD_BLOCK","isResolved":false,"isOutdated":false,"path":"src/auth.ts","comments":{"nodes":[{"author":{"login":"ukiyo-runner-bot[bot]"},"body":"[CRITICAL] still bypassing"}]}}
 ]'
-out=$(TEST_LABELS="needs-rework,$HEAD" run_resolve) || fail "blocked resolve exited $?"
+out=$(TEST_LABELS="$HEAD" run_resolve) || fail "blocked resolve exited $?"
 grep -Fxq 'resolved 0' <<<"$out" || fail "a blocked head resolved something: $out"
 [ ! -s "$TMP/resolved" ] || fail 'the blocked head ran a resolve mutation'
 pass 'a blocked head leaves its findings open'
@@ -140,7 +139,7 @@ reviews $'**Verdict**: discussion-needed\n- [ISSUE] src/lib.rs:12 - still broken
 thread_page '[
   {"id":"THREAD_CURRENT","isResolved":false,"isOutdated":false,"path":"src/lib.rs","comments":{"nodes":[{"author":{"login":"ukiyo-runner-bot[bot]"},"body":"[ISSUE] still broken"}]}}
 ]'
-out=$(TEST_LABELS="needs-discussion,$HEAD" run_resolve) || fail "current-thread resolve exited $?"
+out=$(TEST_LABELS="$HEAD" run_resolve) || fail "current-thread resolve exited $?"
 grep -Fxq 'resolved 0' <<<"$out" || fail "current thread was resolved: $out"
 [ ! -s "$TMP/resolved" ] || fail 'current thread mutation ran'
 pass 'a current finding stays unresolved'
@@ -149,31 +148,34 @@ pass 'a current finding stays unresolved'
 reviews '**Verdict**: approve-ready - no blockers.'
 thread_page "$THREADS"
 rc=0
-out=$(TEST_LABELS='handover:approved' run_resolve) || rc=$?
+out=$(TEST_LABELS='bug' run_resolve) || rc=$?
 [ "$rc" -eq 1 ] && [ "$out" = 'skip:no-current-decision' ] || fail "unbound approval: out='$out' rc=$rc"
 [ ! -s "$TMP/resolved" ] || fail 'an unbound approval still resolved a thread'
 pass 'an approval not bound to a head resolves nothing'
 
 rc=0
-out=$(TEST_LABELS="handover:approved,$OLD_HEAD" run_resolve) || rc=$?
+out=$(TEST_LABELS="$OLD_HEAD" run_resolve) || rc=$?
 [ "$rc" -eq 1 ] && [ "$out" = 'skip:no-current-decision' ] || fail "stale head: out='$out' rc=$rc"
 pass 'a decision bound to an older head resolves nothing'
 
-# --- a participant veto is not this run's to clear ---------------------------
+# --- someone else's change request is not this run's to clear ----------------
+jq --arg sha "$SHA" '. + [{user:{login:"macmiranda"},state:"CHANGES_REQUESTED",submitted_at:"2026-12-29T19:00:00Z",commit_id:$sha,body:"no"}]' \
+  "$TMP/reviews.json" > "$TMP/reviews.next" && mv "$TMP/reviews.next" "$TMP/reviews.json"
 rc=0
-out=$(TEST_LABELS="handover:disagreement,handover:approved,$HEAD" run_resolve) || rc=$?
-[ "$rc" -eq 1 ] && [ "$out" = 'skip:disagreement' ] || fail "disagreement: out='$out' rc=$rc"
-[ ! -s "$TMP/resolved" ] || fail 'the disagreement veto was walked past'
-pass 'a disagreement freezes the threads'
+out=$(TEST_LABELS="$HEAD" run_resolve) || rc=$?
+[ "$rc" -eq 1 ] && [ "$out" = 'skip:blocked' ] || fail "change request: out='$out' rc=$rc"
+[ ! -s "$TMP/resolved" ] || fail 'a change request was walked past'
+pass 'a participant change request freezes the threads'
+reviews '**Verdict**: approve-ready - no blockers.'
 
 # --- head mismatch and unreadable state fail closed --------------------------
 rc=0
-TEST_HEAD="$NEXT" TEST_LABELS="handover:approved,$HEAD" run_resolve >/dev/null 2>&1 || rc=$?
+TEST_HEAD="$NEXT" TEST_LABELS="$HEAD" run_resolve >/dev/null 2>&1 || rc=$?
 [ "$rc" -eq 2 ] || fail "head mismatch should exit 2, got $rc"
 pass 'a head that moved fails closed'
 
 rc=0
-out=$(TEST_LABELS_FAIL=1 TEST_LABELS="handover:approved,$HEAD" run_resolve 2>/dev/null) || rc=$?
+out=$(TEST_LABELS_FAIL=1 TEST_LABELS="$HEAD" run_resolve 2>/dev/null) || rc=$?
 [ "$rc" -eq 2 ] || fail "unreadable labels should exit 2, got $rc"
 [ ! -s "$TMP/resolved" ] || fail 'unreadable labels still resolved a thread'
 pass 'unreadable labels fail closed instead of assuming a verdict'
@@ -188,6 +190,6 @@ grep -Fq 'skip:no-current-decision' "$SKILL" ||
 if grep -Fq 'aeon-review:' "$SKILL"; then
   fail 'pr-review skill still reads a hidden review receipt'
 fi
-pass 'the skill documents the label-driven resolve skips'
+pass 'the skill documents the resolve skips'
 
 echo 'pr-review resolve tests passed'

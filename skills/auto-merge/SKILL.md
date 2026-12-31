@@ -32,7 +32,7 @@ A PR merges only when every one of the following holds:
 - **No opt-out label**: none of {`do-not-merge`, `wip`, `hold`, `needs-review`, `blocked`} present.
 - **Mergeable state**: the confirmed `mergeStateStatus` from step 2 is `CLEAN` (this is stricter than `mergeable == "MERGEABLE"` - CLEAN additionally requires branch-protection gates to be satisfied). The value in `gh pr list` is not this gate.
 - **Reviews**: `reviewDecision != "CHANGES_REQUESTED"`.
-- **Handover labels**: the PR carries a `handover:head:<sha12>` label for **its current head SHA** bound to `handover:approved`. `pr-review` posts `COMMENT` reviews, so a flagged PR can still look `CLEAN` on a repo without required human approvals; the labels are what say otherwise. A `needs-rework` or `needs-discussion` label blocks the merge, and a `handover:disagreement` label from any participant blocks it unconditionally. Head labels for older SHAs are stale: a push drops them, so the PR needs a fresh decision before it can merge. A PR with no decision at the current head is not merged either - see the gate in step 3.
+- **Native review gate**: an `APPROVED` review at **the current head SHA**, no `CHANGES_REQUESTED` at that head, no unresolved review thread, a `pr-review:commit:<sha12>` label for that head, and no `needs-rework` / `needs-discussion` label. A push invalidates the earlier approval.
 - **Checks**: every entry in `statusCheckRollup` has `conclusion` in `{SUCCESS, NEUTRAL, SKIPPED}`. Any `FAILURE`, `TIMED_OUT`, `CANCELLED`, `PENDING`, or `null` conclusion disqualifies the PR.
 - **Retry cap**: this PR has been attempted fewer than 3 times. A PR that has hit `MERGE_FAIL` three times across runs is paused - repeated failure on a CLEAN-looking PR usually means something subtle (a required check that didn't surface, branch-protection drift, token scope drift). Surface it and stop looping.
 
@@ -78,13 +78,13 @@ A PR merges only when every one of the following holds:
    ```
    A non-empty state (e.g. `QUEUED`, `AWAITING_CHECKS`, `MERGEABLE`) skips the PR as `SKIP:already-queued:<state>`. A failed lookup skips it as `SKIP:merge-queue-unknown`. Neither counts as an attempt: do not touch its `attempts`, and leave its state entry as is.
 
-3. **Apply the safety policy** to each PR. Record a verdict for every PR: either `MERGE` or `SKIP:<specific-reason>`. Reasons must name the failing gate - e.g. `SKIP:author-not-allowlisted:contributor123`, `SKIP:size-cap:823-lines`, `SKIP:mergeStateStatus=BEHIND`, `SKIP:label:do-not-merge`, `SKIP:check-failed:lint`, `SKIP:retry-cap:3-attempts`, `SKIP:handover:needs-rework`, `SKIP:handover:needs-discussion`, `SKIP:handover:disagreement`, `SKIP:handover:no-current-decision`. Vague reasons like `SKIP:not-ready` are not acceptable. The merge-state reason uses the status printed by step 2.
+3. **Apply the safety policy** to each PR. Record a verdict for every PR: either `MERGE` or `SKIP:<specific-reason>`. Reasons must name the failing gate - e.g. `SKIP:author-not-allowlisted:contributor123`, `SKIP:size-cap:823-lines`, `SKIP:mergeStateStatus=BEHIND`, `SKIP:label:do-not-merge`, `SKIP:check-failed:lint`, `SKIP:retry-cap:3-attempts`, `SKIP:handover:blocked`, `SKIP:handover:needs-rework`, `SKIP:handover:not-approved`, `SKIP:handover:no-current-decision`. Vague reasons like `SKIP:not-ready` are not acceptable. The merge-state reason uses the status printed by step 2.
 
-   After the other gates, check the PR's handover labels. Do not re-implement the table:
+   After the other gates, check the review gate. Do not re-implement the table:
    ```bash
    ./scripts/aeon-review-gate.sh auto-merge-pr owner/repo#NUMBER
    ```
-   stdout is `eligible` or `skip:<reason>`. Exit `0` → this gate passes; exit `1` → skip as `SKIP:handover:<reason>`; exit `2` → skip as `SKIP:handover-unavailable` and let the next run retry. A `needs-rework` or `needs-discussion` label must skip even when `reviewDecision` is empty and `mergeStateStatus` is `CLEAN`, and so must a `handover:disagreement` label from any participant - that one cannot be talked past by a later approval.
+   stdout is `eligible` or `skip:<reason>`. Exit `0` → this gate passes; exit `1` → skip as `SKIP:handover:<reason>`; exit `2` → skip as `SKIP:handover-unavailable` and let the next run retry. This gate applies even when `reviewDecision` is empty and `mergeStateStatus` is `CLEAN`.
 
 4. **Merge qualifying PRs**, up to MAX_AUTO_MERGE (default 3):
    - If `AUTO_MERGE_DRY_RUN=1`, log `DRY_RUN:would-merge #N` and continue - **do NOT** invoke merge.
@@ -147,7 +147,7 @@ A PR merges only when every one of the following holds:
 
 - Never decide `mergeStateStatus` from `gh pr list` or a repository-wide pull request query. Confirm each PR with `./scripts/auto-merge-state.sh`.
 - Never merge a PR whose author is not allowlisted, even if every other gate is green.
-- Never merge a PR whose current head has no `handover:approved` decision bound to it, or that carries `needs-rework`, `needs-discussion` or `handover:disagreement`, even if `reviewDecision` is not `CHANGES_REQUESTED` and `mergeStateStatus` is `CLEAN`.
+- Never merge a PR without an approval at its current head, or with requested changes, an unresolved thread, `needs-rework` or `needs-discussion`, even if `mergeStateStatus` is `CLEAN`.
 - Never bypass the size cap without the explicit `auto-merge-large` label (set by a human, not a bot).
 - Never auto-retry a `MERGE_FAIL` within the same run - if the first merge attempt fails, log and move on.
 - After 3 failed attempts across runs, stop retrying that PR. Surface it once via the retry-cap notification and let the operator investigate.

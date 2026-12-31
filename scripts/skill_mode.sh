@@ -113,6 +113,8 @@ WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/feature-pick-issue.sh:*),Bash(./scripts
 # pr-review asks GitHub whether it already reviewed a PR at its head commit, with
 # the same receipt count the dev-loop gate uses, before posting another review.
 WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/dev-loop-review.sh:*)"
+# feature and pr-rework record <skill>:commit / :model labels on the PR (#139).
+WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/handover.sh:*)"
 # install-skill (the dashboard "Install" button's backend) must run the repo's own
 # hardened installer and the catalog regenerators its SKILL.md names. Without these
 # the claude harness denies the installer's first call (`--dry-run`) and the install

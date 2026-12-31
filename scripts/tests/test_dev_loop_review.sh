@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# The review leg of dev-loop: the verdict is derived from the findings in the
-# body, posted as a COMMENT review, and recorded on the PR as visible labels
-# bound to the reviewed head. Nothing reads or writes a hidden annotation.
+# The review leg of dev-loop: the verdict is derived from the findings, posted as
+# the matching native review, and recorded as the pr-review label pair.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -12,8 +11,8 @@ trap 'rm -rf "$TMP"' EXIT
 SHA=0123456789abcdef0123456789abcdef01234567
 NEXT=ffffffffffffffffffffffffffffffffffffffff
 TARGET=acme/demo#42
-HEAD='handover:head:0123456789ab'
-OLD_HEAD='handover:head:ffffffffffff'
+HEAD='pr-review:commit:0123456789ab'
+OLD_HEAD='pr-review:commit:ffffffffffff'
 
 fail() { echo "FAIL - $1" >&2; exit 1; }
 pass() { echo "ok   - $1"; }
@@ -30,7 +29,7 @@ grep -Fq 'the notification gate uses the verdict' "$SKILL" ||
 if grep -Fq 'aeon-review:' "$SKILL"; then
   fail 'pr-review skill still writes a hidden review receipt'
 fi
-pass 'the skill contract is submit-then-label'
+pass 'the skill submits through the helper'
 
 # --- parse: the verdict is a function of the findings ------------------------
 parse() { bash "$CHECK" parse "$TARGET" "$SHA" "$TMP/body.md"; }
@@ -114,6 +113,10 @@ if [ "$1 $2" = 'api user' ]; then
   printf '%s\n' aeonframework
   exit 0
 fi
+if [ "$1 $2" = 'api graphql' ]; then
+  echo '{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[]}}}}}'
+  exit 0
+fi
 if [ "$1" = auth ] && [ "$2" = status ]; then
   [ -n "${TEST_AUTH_STATUS:-}" ] || exit 1
   printf '%s\n' "$TEST_AUTH_STATUS" >&2
@@ -126,6 +129,11 @@ case "$ep:$method" in
     ;;
   'repos/acme/demo/pulls/42/reviews:POST')
     cat > "${TEST_POST:?no post target}"
+    if [ -n "${TEST_OWN_PR:-}" ] && ! jq -e '.event == "COMMENT"' "$TEST_POST" >/dev/null; then
+      echo 'gh: Can not approve your own pull request (HTTP 422)' >&2
+      exit 1
+    fi
+    [ -n "${TEST_POST_FAIL:-}" ] && { echo 'gh: Server Error (HTTP 500)' >&2; exit 1; }
     printf 'https://github.com/acme/demo/pull/42#discussion_r1\n'
     exit 0
     ;;
@@ -165,12 +173,12 @@ has_label() { grep -qxF "$1" "$TMP/labels.txt"; }
 run() { TEST_LABELS="$TMP/labels.txt" TEST_CALLS="$TMP/calls.txt" PATH="$TMP/bin:$PATH" bash "$CHECK" "$@"; }
 
 # --- reviewed: the head label answers, not the agent's memory ----------------
-set_labels 'handover:review-requested'
+set_labels 'bug'
 out=$(run reviewed "$TARGET" "$SHA" 2>/dev/null) && rc=0 || rc=$?
 [ "$rc" = 1 ] && [ "$out" = 0 ] || fail "undecided head: rc=$rc out=$out, want 1/0"
 pass 'a head with no decision label is not yet reviewed'
 
-set_labels "$HEAD" 'handover:approved'
+set_labels "$HEAD"
 out=$(TEST_REVIEWS='[{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: approve-ready"}]' \
   run reviewed "$TARGET" "$SHA" 2>/dev/null) && rc=0 || rc=$?
 [ "$rc" = 0 ] && [ "$out" = 1 ] || fail "decided head: rc=$rc out=$out, want 0/1"
@@ -180,7 +188,7 @@ out=$(run reviewed "$TARGET" "$NEXT" 2>/dev/null) && rc=0 || rc=$?
 [ "$rc" = 1 ] && [ "$out" = 0 ] || fail "pushed head: rc=$rc out=$out, want 1/0"
 pass 'a push makes the new head reviewable again, with no cleanup'
 
-set_labels "$OLD_HEAD" 'handover:approved'
+set_labels "$OLD_HEAD"
 out=$(run reviewed "$TARGET" "$SHA" 2>/dev/null) && rc=0 || rc=$?
 [ "$rc" = 1 ] && [ "$out" = 0 ] || fail "stale head label: rc=$rc out=$out, want 1/0"
 pass 'a decision bound to an older head does not count'
@@ -198,18 +206,17 @@ write_body \
   '- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.'
 echo '[{"path":"src/cache.ts","line":19,"side":"RIGHT","body":"stale entries"}]' > "$TMP/comments.json"
 
-set_labels 'handover:review-requested' 'bug'
+set_labels 'bug'
 : > "$TMP/calls.txt"
 TEST_POST="$TMP/post.json" run submit "$TARGET" "$SHA" "$TMP/body.md" "$TMP/comments.json" >/dev/null 2> "$TMP/submit.err" ||
   fail "submit failed: $(cat "$TMP/submit.err")"
 jq -e --arg sha "$SHA" --rawfile body "$TMP/body.md" '
   .event == "COMMENT" and .commit_id == $sha and .body == $body and .comments[0].line == 19
 ' "$TMP/post.json" >/dev/null || fail "posted payload: $(cat "$TMP/post.json")"
-has_label 'needs-discussion' || fail 'a discussion verdict did not label needs-discussion'
-has_label "$HEAD" || fail 'the decision is not bound to the reviewed head'
-has_label 'handover:review-requested' && fail 'the review request was left in place'
+has_label "$HEAD" || fail 'the reviewed head was not recorded'
 has_label 'bug' || fail 'submit dropped an unrelated label'
-pass 'a discussion verdict labels needs-discussion at this head'
+has_label 'needs-discussion' && fail 'submit added a participant label'
+pass 'a discussion verdict posts COMMENT and records the head'
 
 rc=0
 TEST_POST="$TMP/second.json" run submit "$TARGET" "$SHA" "$TMP/body.md" "$TMP/comments.json" >/dev/null 2>&1 || rc=$?
@@ -219,17 +226,17 @@ pass 'a rerun at the same head is refused'
 
 rm -f "$TMP/next.json"
 sed "s/$SHA/$NEXT/g" "$TMP/body.md" > "$TMP/next-body.md"
-set_labels 'needs-discussion' "$HEAD"
+set_labels "$HEAD"
 TEST_HEAD_SHA="$NEXT" TEST_POST="$TMP/next.json" \
   run submit "$TARGET" "$NEXT" "$TMP/next-body.md" >/dev/null 2> "$TMP/next.err" ||
   fail "a new head must be reviewable: $(cat "$TMP/next.err")"
 jq -e --arg sha "$NEXT" '.commit_id == $sha and .comments == []' "$TMP/next.json" >/dev/null ||
   fail 'the new-head review was not bound to the new sha'
-has_label "$HEAD" && fail 'the new head dropped the old decision'
+has_label "$HEAD" && fail 'the old head label was left beside the new one'
 pass 'a review at a new head records a new decision'
 
 rm -f "$TMP/moved.json"
-set_labels 'handover:review-requested'
+set_labels 'bug'
 rc=0
 TEST_HEAD_SHA="$NEXT" TEST_POST="$TMP/moved.json" \
   run submit "$TARGET" "$SHA" "$TMP/body.md" >/dev/null 2>&1 || rc=$?
@@ -238,42 +245,74 @@ TEST_HEAD_SHA="$NEXT" TEST_POST="$TMP/moved.json" \
 pass 'submit refuses to review a head that moved'
 
 rc=0
-set_labels 'handover:review-requested'
+set_labels 'bug'
 TEST_LABELS_FAIL=1 TEST_POST="$TMP/blind.json" \
   run submit "$TARGET" "$SHA" "$TMP/body.md" >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || fail "unreadable labels must exit 2, got $rc"
 [ -e "$TMP/blind.json" ] && fail 'a review was posted without reading the state'
 pass 'submit fails closed when the label state cannot be read'
 
-# --- verify: the labels must say what the findings say -----------------------
-APPROVE_REVIEWS='[{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: approve-ready - no blockers."}]'
+# --- native review events -----------------------------------------------------
+submit_as() { # body-line...
+  write_body "$@"
+  set_labels 'bug'
+  rm -f "$TMP/event.json"
+  AEON_MODEL=grok-4.7 TEST_POST="$TMP/event.json" run submit "$TARGET" "$SHA" "$TMP/body.md" >/dev/null 2>"$TMP/event.err"
+}
+submit_as '**Verdict**: approve-ready' || fail "approve submit: $(cat "$TMP/event.err")"
+jq -e '.event == "APPROVE"' "$TMP/event.json" >/dev/null || fail 'approve-ready did not APPROVE'
+has_label 'pr-review:model:grok-4.7' || fail 'the model was not recorded'
+pass 'approve-ready posts APPROVE and records the model'
+
+submit_as '- [CRITICAL] a:1 - x' || fail "blocked submit: $(cat "$TMP/event.err")"
+jq -e '.event == "REQUEST_CHANGES"' "$TMP/event.json" >/dev/null || fail 'blocked did not request changes'
+has_label 'needs-rework' && fail 'a native block also added needs-rework'
+pass 'blocked posts REQUEST_CHANGES'
+
+TEST_OWN_PR=1 submit_as '- [CRITICAL] a:1 - x' || fail "own-PR block: $(cat "$TMP/event.err")"
+jq -e '.event == "COMMENT"' "$TMP/event.json" >/dev/null || fail 'own PR did not fall back to COMMENT'
+has_label 'needs-rework' || fail 'an own-PR block left nothing blocking'
+pass 'a blocked own PR falls back to COMMENT plus needs-rework'
+
+TEST_OWN_PR=1 submit_as '**Verdict**: approve-ready' || fail "own-PR approve: $(cat "$TMP/event.err")"
+jq -e '.event == "COMMENT"' "$TMP/event.json" >/dev/null || fail 'own PR approval did not fall back'
+has_label 'needs-rework' && fail 'an approval added needs-rework'
+pass 'an approve-ready own PR falls back to COMMENT'
+
+rc=0
+TEST_POST_FAIL=1 submit_as '**Verdict**: approve-ready' || rc=$?
+[ "$rc" = 2 ] || fail "a failed post must exit 2, got $rc"
+has_label "$HEAD" && fail 'a failed post was recorded as reviewed'
+pass 'another post failure is not downgraded or recorded'
+
+# --- verify: GitHub state must match the findings ----------------------------
+APPROVE_REVIEWS='[{"user":{"login":"aeonframework"},"state":"APPROVED","commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: approve-ready - no blockers."}]'
 write_body '**Verdict**: approve-ready - no blockers.'
-set_labels "$HEAD" 'handover:approved'
+set_labels "$HEAD"
 out=$(TEST_REVIEWS="$APPROVE_REVIEWS" run verify "$TARGET" "$SHA" 2>/dev/null) ||
   fail 'verify rejected a matching approval'
 jq -e '.verdict == "approve-ready"' <<<"$out" >/dev/null || fail "verify output: $out"
 pass 'verify accepts an approval recorded at this head'
 
-set_labels "$HEAD" 'handover:approved' 'needs-rework'
+set_labels "$OLD_HEAD"
 TEST_REVIEWS="$APPROVE_REVIEWS" run verify "$TARGET" "$SHA" >/dev/null 2>&1 &&
-  fail 'an approval survived a needs-rework label'
-pass 'verify refuses an approval that still carries a stop label'
+  fail 'verify accepted a head recorded elsewhere'
+pass 'verify refuses a head that is not recorded'
 
-set_labels "$OLD_HEAD" 'handover:approved'
-TEST_REVIEWS="$APPROVE_REVIEWS" run verify "$TARGET" "$SHA" >/dev/null 2>&1 &&
-  fail 'verify accepted a decision bound to another head'
-pass 'verify refuses a decision bound to an older head'
-
-set_labels 'handover:approved'
-TEST_REVIEWS="$APPROVE_REVIEWS" run verify "$TARGET" "$SHA" >/dev/null 2>&1 &&
-  fail 'verify accepted an unbound approval'
-pass 'verify refuses an approval that is not bound to any head'
+BLOCK_COMMENT='[{"user":{"login":"aeonframework"},"state":"COMMENTED","commit_id":"0123456789abcdef0123456789abcdef01234567","body":"- [CRITICAL] a:1 - x"}]'
+set_labels "$HEAD"
+TEST_REVIEWS="$BLOCK_COMMENT" run verify "$TARGET" "$SHA" >/dev/null 2>&1 &&
+  fail 'verify accepted a block that blocks nothing'
+set_labels "$HEAD" needs-rework
+TEST_REVIEWS="$BLOCK_COMMENT" run verify "$TARGET" "$SHA" >/dev/null 2>&1 ||
+  fail 'verify rejected a needs-rework block'
+pass 'verify requires a blocked verdict to block'
 
 # --- body and the actor behind it --------------------------------------------
 write_body \
   '**Verdict**: discussion-needed' \
   '- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.'
-set_labels "$HEAD" 'needs-discussion'
+set_labels "$HEAD"
 DISCUSS_REVIEWS='[{"user":{"login":"someone-else"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: blocked\n- [CRITICAL] src/x.ts:1 - nope."},{"user":{"login":"aeonframework"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: discussion-needed\n- [ISSUE] src/cache.ts:19 - stale entries survive invalidation."}]'
 out=$(TEST_REVIEWS="$DISCUSS_REVIEWS" run body "$TARGET" "$SHA" 2>/dev/null) ||
   fail 'body could not read the review back'
@@ -295,7 +334,7 @@ APP_STATUS='github.com
   - Active account: true
   - Git operations protocol: https'
 BOT_REVIEWS='[{"user":{"login":"ukiyo-runner-bot[bot]"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: approve-ready"}]'
-set_labels "$HEAD" 'handover:approved'
+set_labels "$HEAD"
 out=$(TEST_USER_403=1 TEST_AUTH_STATUS="$APP_STATUS" TEST_REVIEWS="$BOT_REVIEWS" run reviewed "$TARGET" "$SHA" 2>/dev/null) &&
   rc=0 || rc=$?
 [ "$rc" = 0 ] && [ "$out" = 1 ] || fail "app token actor: rc=$rc out=$out, want 0/1"
@@ -325,8 +364,12 @@ if [ "$1 $2" = 'api user' ]; then printf '%s\n' aeonframework; exit 0; fi
 if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/pulls/42' ]; then
   printf '%s\n' 0123456789abcdef0123456789abcdef01234567; exit 0
 fi
+if [ "$1 $2" = 'api graphql' ]; then
+  echo '{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[]}}}}}'
+  exit 0
+fi
 if [ "$1" = api ] && [ "$2" = 'repos/acme/demo/issues/42/labels?per_page=100' ]; then
-  printf '%s\n' 'handover:head:0123456789ab' 'handover:approved'; exit 0
+  printf '%s\n' 'pr-review:commit:0123456789ab'; exit 0
 fi
 if [ "$1" = api ] && [ "$2" = --paginate ] && [ "$3" = 'repos/acme/demo/pulls/42/reviews' ]; then
   printf '%s\n' '[{"user":{"login":"someone-else"},"commit_id":"0123456789abcdef0123456789abcdef01234567","body":"lgtm"}]'
