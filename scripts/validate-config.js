@@ -38,6 +38,14 @@
 //      for a near miss, and an entry with `enabled: true` has a schedule:, a
 //      reactive: target or a chain step. A misspelled key is dropped by every
 //      reader, so the skill silently runs on defaults or never runs at all.
+//   8. Skill frontmatter hooks - a SKILL.md that declares metadata.pre/post/cache
+//      (ADR-0001) names only repo-owned scripts that exist, and only if the skill
+//      is repo-owned rather than imported from a community pack. A hook is a
+//      workflow step with the runner's full shell, outside mode: read-only
+//      enforcement, so a typo here is a step that silently does nothing and a
+//      pack-declared hook is a trust-boundary breach. Same rule the runtime
+//      applies in scripts/skill-hooks.sh, checked at config time instead of at
+//      the start of a run.
 //
 // Output contract:
 //   - Exit 0 + only PASS lines  => CLEAN
@@ -781,6 +789,203 @@ function checkSkillKeys(lines) {
   else pass('PASS skill-keys: all ' + collectSkillEntries(lines).length + ' skills entries use known keys (' + SKILL_ENTRY_KEYS.join(', ') + ') and every enabled one can run');
 }
 
+// ---------------------------------------------------------------------------
+// Check 8 - SKILL.md frontmatter hooks (ADR-0001, #109 Phase 2 / #111).
+// The schema ADR-0001 D1/D2 settles, and the only part of YAML this repo needs:
+//
+//   metadata:
+//     pre:  [scripts/a.sh, scripts/b.sh]      or the block form
+//     post: - scripts/c.sh
+//     cache:
+//       paths: ~/x                            or a block list, or an inline list
+//       salt: v1
+//       key-file: skills/remotion/project/package-lock.json
+//       restore-keys: "true"
+//
+// readSkillHooks is the Node twin of fm_records in scripts/skill-hooks.sh, kept
+// in step deliberately: the runner honors a hook exactly when the gate accepts
+// it, so a declaration cannot pass CI and then no-op on the runner (or the
+// reverse). Both are scoped readers rather than a YAML dependency, which is the
+// cost ADR-0001 D2 records as accepted, and the reason #133 exists.
+const HOOK_SCRIPT_RE = /^scripts\/[a-zA-Z0-9_./-]+\.sh$/;
+const CACHE_ATTR_KEYS = ['paths', 'salt', 'key-file', 'restore-keys'];
+
+function readSkillHooks(content) {
+  const hooks = {
+    pre: [],
+    post: [],
+    cache: { paths: [], salt: '', keyFile: '', restoreKeys: '' },
+    errors: [],
+  };
+  const clean = (s) => s.replace(/[ \t]#.*$/, '').trim().replace(/^["']|["']$/g, '').trim();
+  const flowItems = (rest) => rest.replace(/^\[/, '').replace(/\].*$/, '').split(',').map(clean).filter(Boolean);
+  let open = false;
+  let inmeta = false;
+  let cur = '';
+  let curind = -1;
+  let cfield = '';
+
+  const beginKey = (txt, ind) => {
+    const key = txt.replace(/:.*/, '');
+    const rest = txt.replace(/^[^:]*:[ \t]*/, '');
+    cur = key;
+    curind = ind;
+    cfield = '';
+    if (key === 'cache') {
+      if (rest !== '') hooks.errors.push('cache: must be a map of attributes, not an inline value');
+      return;
+    }
+    if (rest === '') return; // a bare key: the block list follows
+    if (!rest.startsWith('[')) {
+      hooks.errors.push(key + ': must be a list of script paths (inline [a, b] or block - a)');
+      cur = '';
+      return;
+    }
+    flowItems(rest).forEach((v) => hooks[key].push(v));
+    cur = '';
+  };
+
+  for (const raw of String(content).split('\n')) {
+    const line = raw.replace(/\r$/, '');
+    if (!line.trim() || /^[ \t]*#/.test(line)) continue;
+    if (/^---[ \t]*$/.test(line)) {
+      if (!open) { open = true; continue; }
+      break; // the frontmatter block is over; the body is prose
+    }
+    if (!open) continue;
+    const ind = (line.match(/^[ \t]*/) || [''])[0].length;
+    const txt = line.slice(ind);
+
+    if (ind === 0) {
+      inmeta = false; cur = ''; cfield = ''; curind = -1;
+      if (/^metadata:[ \t]*$/.test(txt)) { inmeta = true; continue; }
+      if (/^(pre|post|cache):/.test(txt)) beginKey(txt, 0); // legacy top-level form
+      continue;
+    }
+    // A sibling key at or above the open block's indent closes it, so `cache:`
+    // cannot swallow the metadata keys written after it.
+    if (cur !== '' && ind <= curind && !txt.startsWith('-')) {
+      if (/^(pre|post|cache):/.test(txt)) { beginKey(txt, ind); continue; }
+      cur = ''; cfield = ''; continue;
+    }
+    if (inmeta && cur === '' && /^(pre|post|cache):/.test(txt)) { beginKey(txt, ind); continue; }
+    if (cur === '') continue;
+
+    if (/^-([ \t]|$)/.test(txt)) {
+      const v = clean(txt.slice(1));
+      if (!v) continue;
+      if (cur === 'cache') { if (cfield === 'paths') hooks.cache.paths.push(v); }
+      else hooks[cur].push(v);
+      continue;
+    }
+    if (cur === 'cache' && /^[A-Za-z][A-Za-z0-9_-]*:/.test(txt)) {
+      const key = txt.replace(/:.*/, '');
+      const rest = txt.replace(/^[^:]*:[ \t]*/, '');
+      cfield = key;
+      if (key === 'paths' && rest === '') continue;
+      if (rest.startsWith('[')) {
+        flowItems(rest).forEach((v) => hooks.cache.paths.push(v));
+        cfield = '';
+        continue;
+      }
+      const v = clean(rest);
+      if (key === 'paths') { if (v) hooks.cache.paths.push(v); }
+      else if (key === 'salt') hooks.cache.salt = v;
+      else if (key === 'key-file') hooks.cache.keyFile = v;
+      else if (key === 'restore-keys') hooks.cache.restoreKeys = v;
+      else hooks.errors.push('unknown metadata.cache key: ' + key + ' (allowed: ' + CACHE_ATTR_KEYS.join(', ') + ')');
+    }
+  }
+  return hooks;
+}
+
+// skills.lock is the provenance record bin/install-skill-pack writes: a skill
+// named there came from a pack. null = no lock (every skill is repo-owned),
+// 'unreadable' = a lock that cannot be parsed, which fails closed the same way
+// skill_may_replace does in scripts/lib/skill-install.sh.
+function skillLockNames(root = ROOT) {
+  let raw;
+  try { raw = fs.readFileSync(path.join(root, 'skills.lock'), 'utf8'); } catch { return null; }
+  let arr;
+  try { arr = JSON.parse(raw); } catch { return 'unreadable'; }
+  if (!Array.isArray(arr)) return 'unreadable';
+  return new Set(arr.map((e) => e && e.skill_name).filter(Boolean));
+}
+
+function hookPathProblem(p) {
+  if (p.includes('${{')) {
+    return 'a hook path cannot carry a GitHub expression: ' + p + ' (${{ }} is expanded in the workflow file, not in data)';
+  }
+  if (p.includes('..')) return 'a hook path cannot traverse the checkout: ' + p;
+  if (!HOOK_SCRIPT_RE.test(p)) {
+    return 'not a repo-owned script path: ' + p + ' (must match ^scripts/[a-zA-Z0-9_./-]+\\.sh$ - no inline shell, no arguments, no remote URL)';
+  }
+  return null;
+}
+
+// Pure over the filesystem, so the unit test can point it at a fixture tree.
+function analyzeSkillHooks(skillsDir = SKILLS_DIR, root = ROOT, lockNames = skillLockNames()) {
+  let entries;
+  try { entries = fs.readdirSync(skillsDir, { withFileTypes: true }); } catch { return null; }
+  const problems = [];
+  let declared = 0;
+  let checked = 0;
+
+  for (const ent of entries) {
+    if (!ent.isDirectory()) continue;
+    let content;
+    try { content = fs.readFileSync(path.join(skillsDir, ent.name, 'SKILL.md'), 'utf8'); } catch { continue; }
+    const hooks = readSkillHooks(content);
+    const c = hooks.cache;
+    const hasHooks = hooks.pre.length > 0 || hooks.post.length > 0 || hooks.errors.length > 0
+      || c.paths.length > 0 || c.salt !== '' || c.keyFile !== '' || c.restoreKeys !== '';
+    if (!hasHooks) continue;
+    declared++;
+    const at = ent.name + ' (skills/' + ent.name + '/SKILL.md)';
+
+    if (lockNames === 'unreadable') {
+      problems.push('FAIL: skills.lock is not valid JSON, so a pack-declared hook cannot be told from a repo-owned one (' + at + ')');
+      continue;
+    }
+    if (lockNames && lockNames.has(ent.name)) {
+      problems.push('FAIL: ' + at + ' is imported from a skill pack but declares metadata hooks; hooks are honored for repo-owned skills only (ADR-0001 D6)');
+      continue;
+    }
+    hooks.errors.forEach((e) => problems.push('FAIL: ' + at + ' metadata: ' + e));
+    for (const list of [hooks.pre, hooks.post]) {
+      for (const p of list) {
+        checked++;
+        const bad = hookPathProblem(p);
+        if (bad) { problems.push('FAIL: ' + at + ' ' + bad); continue; }
+        if (!fs.existsSync(path.join(root, p))) {
+          problems.push('FAIL: ' + at + ' declared hook is missing from the checkout: ' + p);
+        }
+      }
+    }
+    if (c.keyFile !== '') {
+      if (c.keyFile.includes('${{') || c.keyFile.includes('..') || !/^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/.test(c.keyFile)) {
+        problems.push('FAIL: ' + at + ' cache key-file must be a plain repo-relative path, not ' + c.keyFile + ' (hashFiles() is a workflow expression; the resolver digests the file instead)');
+      } else if (!fs.existsSync(path.join(root, c.keyFile))) {
+        problems.push('FAIL: ' + at + ' cache key-file is missing from the checkout: ' + c.keyFile);
+      }
+    }
+    if (c.paths.length === 0 && (c.salt !== '' || c.keyFile !== '' || c.restoreKeys !== '')) {
+      problems.push('FAIL: ' + at + ' declares cache attributes but no cache paths, so the generic cache step would resolve an empty path and cache nothing');
+    }
+  }
+  return { problems, declared, checked };
+}
+
+function checkSkillHooks() {
+  const r = analyzeSkillHooks();
+  if (r === null) {
+    pass('PASS skill-hooks: no skills directory here (bundled copy of this script), skipped');
+    return;
+  }
+  if (r.problems.length > 0) r.problems.forEach(fail);
+  else pass('PASS skill-hooks: ' + r.declared + ' skill(s) declare frontmatter hooks, ' + r.checked + ' hook path(s) validated against ADR-0001 D1/D6');
+}
+
 function main() {
   checkCheckoutOrdering();
 
@@ -795,6 +1000,7 @@ function main() {
     checkSchedules(lines);
     checkSkillKeys(lines);
   }
+  checkSkillHooks();
 
   out.forEach((l) => console.log(l));
   if (failed) {
@@ -808,4 +1014,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { resolveConfigPath, resolveWorkflowPath, configNames, loadAliases, skillExists, analyzeCheckout, parseSteps, collectReactiveRefs, validateWhen, validateChainWhen, validateSchedule, dowToNumbers, collectSchedules, collectSkillEntries, analyzeSkillKeys, suggestSkillKey };
+module.exports = { resolveConfigPath, resolveWorkflowPath, configNames, loadAliases, skillExists, analyzeCheckout, parseSteps, collectReactiveRefs, validateWhen, validateChainWhen, validateSchedule, dowToNumbers, collectSchedules, collectSkillEntries, analyzeSkillKeys, suggestSkillKey, readSkillHooks, analyzeSkillHooks, skillLockNames, hookPathProblem, HOOK_SCRIPT_RE, CACHE_ATTR_KEYS };
