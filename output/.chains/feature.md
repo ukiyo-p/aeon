@@ -1,50 +1,66 @@
 ### feature
-- time: 2026-12-31T14:59:29Z
-- run: 52982405980
+- time: 2026-12-31T15:34:20Z
+- run: 52988793987
 - mode: write
 - status: RUN_UNSET
-Ran the **watched** branch (`var` empty): swept both watched repos, shipped one PR on the repo that had eligible work.
+# Feature skill - watched branch - 2026-12-31
 
-## ukiyo-p/aeon — SKILL.md frontmatter hook runtime (PR #136)
+`SKILL_VAR` was empty, so §A ran: sweep every watched repo (`ukiyo-p/ukiyo`, `ukiyo-p/aeon`), ship one open-issue PR per repo. One PR shipped, one repo skipped cleanly.
 
-**Built:** the runtime that reads and executes `metadata.pre` / `metadata.post` / `metadata.cache`, so a skill's toolchain staging lives beside the skill instead of in a conditional step of the runner's core workflow.
+## ukiyo-p/aeon - PR #137 (shipped)
 
-**Why:** open GitHub issue ukiyo-p/aeon#111 (tier `ai-build`), Phase 2 of #109. It was gated because #109 lists four architecture decisions needing human sign-off and `STRATEGY.md` forbids unapproved architecture. ADR-0001 was accepted and certified on main today (v2, `human_reviewed: true`, reviewer macmiranda), which fixes the contract and unblocks the runtime. `feature-open-pr.sh covered ukiyo-p/aeon feat/skill-hooks-runtime 111` exited 1 before the build, so nothing already open covered it.
+**Built:** SKILL.md frontmatter hook declarations for the eight skills that had private workflow steps, plus the five step bodies extracted into repo-owned scripts.
 
-**What was built** — 9 files, +1239/-4, two commits:
-- `scripts/skill-hooks.sh` (new, 507 lines) — `pre`/`post` run the declared scripts in order, each in its own log group, skill directory as `$1`, failing closed: a non-zero exit stops the sequence and the job. `cache` resolves the map to one `path`/`key`/optional `restore-keys` step output, deriving the key as `<skill>-<RUNNER_OS>-<RUNNER_ARCH>-<salt>[-<first-12-of-sha256(key-file)>]`. `check` and `records` report what a skill declared.
-- `scripts/validate-config.js` — invariant 8: hook paths must match `^scripts/[a-zA-Z0-9_./-]+\.sh$`, exist in the checkout, carry no `..` and no `${{ }}`; cache attributes limited to the four the ADR names; a pack-imported skill may not declare hooks at all.
-- `apps/dashboard/lib/frontmatter.ts` + upload route — an uploaded skill declaring any of the three keys is rejected before any file is written.
-- `scripts/tests/test_skill_hooks.sh` (new, 261 lines, 56 assertions, lane 6), +13 tests in `scripts/validate-config.test.js`, +7 in `apps/dashboard/lib/frontmatter.test.ts`, `ci-lanes.txt`, `CHANGELOG.md`.
+**Why:** open GitHub issue ukiyo-p/aeon#112 (tier `ai-build`), Phase 3 of #109. ADR-0001 is `accepted` and human-reviewed, and #111's runtime merged as #136 while this branch was in flight - so the contract was settled and the runtime was sitting unused because the scripts it names did not exist. #112 was the first candidate in picker order that is both uncovered by an open PR and buildable off main: #111 is covered by PR #136, and #113/#114/#115/#133 all need code that only exists once #113 lands.
 
-**How it works:** the key is derived, not declared, because GitHub expands `${{ }}` in the workflow file and not in data — a key written in frontmatter reaches the cache action as literal text. The resolver substitutes the runner facts itself and digests the lockfile itself, since `hashFiles()` is a workflow expression a shell cannot call. `restore-keys` stays absent unless asked for: two of today's cache steps omit it deliberately, and a prefix restore would hand canister-audit a PocketIC server that does not match its pin. Hooks inherit the step's `$GITHUB_PATH`/`$GITHUB_ENV`/`$GITHUB_OUTPUT` untouched, which is the whole reason hooks are workflow steps.
+**PR:** https://github.com/ukiyo-p/aeon/pull/137 - OPEN, `mergeable=MERGEABLE`, head `990667d1`, 17 files, +786/-2. `Closes #112` verified (`feature-open-pr.sh issue-open ukiyo-p/aeon 112` exits 0). Body ends with `<!-- aeon-model:qwen/qwen3.8-flash -->`; no `aeon-dispatch` marker, since neither dispatch id was set and the run prompt carried no correlation ID.
 
-**Verification:** `node scripts/validate-config.js` CLEAN on all 8 invariants; `node --test scripts/validate-config.test.js` 64 pass 0 fail (51 pre-existing); `bash scripts/tests/run_ci_lane.sh --check` OK (120 suites, 10 lanes, 5 excluded); `shellcheck -x -S warning` clean on both new scripts. All 8 CI checks pass on the PR head, including the new suite running in lane 6. The first head failed `format - biome` on two TS files and therefore `gate`; a biome `format --write` touched only the added lines.
+**What changed**
 
-**Proven load-bearing, not assumed:** a fixture skill declaring a missing script, an inline-shell hook and an unknown cache attribute made `validate-config.js` exit 1 with three precise FAIL lines and `skill-hooks.sh check` reject the same three. The fixture was then removed.
+| file | change |
+|---|---|
+| `scripts/install-foundry.sh` | new - replaces three `uses: foundry-rs/foundry-toolchain` steps that floated on `version: stable`. Pins `v1.11.0`, verifies the per-arch sha256 published by that release, fails closed if `forge` is still absent |
+| `scripts/stage-arc-studio.sh` | new - step 31's inline install, pin `1.1.3`, still fails if the binary does not run |
+| `scripts/stage-weekly-card-rasterizer.sh` | new - step 34, with its `timeout-minutes: 5` moved inside as one `timeout 300` over both apt commands (ADR-0001 D4) |
+| `scripts/memory-flush-idle-gate.sh` | new - step 10, still the only hook writing `skip=true` to `$GITHUB_OUTPUT` |
+| `scripts/verify-vuln-scanner-evidence.sh` | new - step 42, the one post hook; reports, never gates |
+| 8 `SKILL.md` files | `metadata.pre`/`post`/`cache`: 12 hook paths, 6 cache entries |
+| `scripts/tests/test_skill_hook_scripts.sh` | new, 127 assertions, registered in CI lane 9 |
+| `scripts/validate-config.test.js` | #136's `declared === 0` assertion was a #112 precondition; now pins `declared 8` / `checked 12` |
+| `scripts/tests/ci-lanes.txt`, `CHANGELOG.md` | lane registration, one Added bullet |
 
-**Findings worth recording:**
-- ADR-0001 D2 accepts two scoped readers (awk in the runtime, JS in the gate) instead of a YAML dependency. That only holds while they parse identically, so the suite feeds all 20 fixtures through both and compares the parsed surface — a drift now fails lane 6 rather than surfacing as a hook CI accepted and the runner ignored.
-- The ADR's own pattern is not sufficient alone: the `.` inside its character class lets `scripts/../../etc/x.sh` through, so traversal and expressions are rejected separately before the anchor.
-- A negated bracket pattern needs its trailing star. `*[!A-Za-z0-9._-]` only tests the last character, so a skill directory named `a/b` passed until fixed — caught by the test, not by review.
+The five existing `scripts/stage-*.sh` are untouched: they already self-guard on `$1`, and `skill-hooks.sh` passes the skill directory as `$1`, which is the same string for all five.
 
-**Not in scope:** the workflow file is untouched. Extracting the 15 step bodies is #112; swapping the conditional steps for generic ones is #113. The runtime is inert by construction — no skill declares the keys today, and nothing calls the subcommands until #113 rewires the workflow.
+**Verification** - all re-run on the merged tree against the real `scripts/skill-hooks.sh`, not a copy:
+- `test_skill_hook_scripts.sh` 127 assertions pass; `validate-config.test.js` 64 pass / 0 fail; `test_skill_hooks.sh` PASS; `test_skill_mode.sh` ALL PASS; `test_workflow_skill_alias.sh` 29/0
+- `node scripts/validate-config.js` CLEAN on all 8 invariants, reporting `8 skill(s) declare frontmatter hooks, 12 hook path(s) validated`
+- `run_ci_lane.sh --check` OK (121 suites, 10 lanes); `lint-shell.sh` OK; `shellcheck -x -S warning` clean on all 6 new shell files; `skill-scan.sh` exit 0 for all 8 skills
+- `skill-hooks.sh check` passes for all 8; `cache` resolves the expected keys (`vuln-scanner-Linux-X64-v1`, `canister-audit-Linux-X64-v1-pocketic16.1.0`, `remotion-Linux-X64-v1-b211e5af7e42`)
+- PR CI: 8 checks pass (test, gate, check x2, verify, shellcheck, skill-scan, advisory SARIF)
+- Suite proven load-bearing by three reverted mutations: floating the Foundry pin, renaming the post hook, and inserting a 16th skill-conditioned `if:` into the workflow - the last is what stops a future per-skill step landing without a declaration
+- No non-ASCII added; no new dependencies
 
-## ukiyo-p/ukiyo — skipped, no buildable issue
+**Findings reported for #113/#133**
+1. The resolver emits `restore-keys = "$key-"` where `$key` already carries the key-file digest, so remotion's restore prefix is `remotion-Linux-X64-v1-b211e5af7e42-` instead of today's hash-free `remotion-${{ runner.os }}-v1-`. Any lockfile bump becomes a cold run of the cache the ADR itself names as the expensive one. Reported, not worked around in frontmatter - the declaration is what D2 specifies.
+2. The three Foundry skills now each cache `~/.foundry` separately where the action shared one. Follows #109's migration map; consolidating needs a key without the dir prefix.
+3. `weekly-card`'s legacy alias needs no check: hooks resolve from `skills/<dir>/SKILL.md`, so both dispatch keys reach the same hook, as ADR-0001 predicted.
+4. `install-foundry.sh` deliberately has no skill-name self-guard - a guard would let a fourth declaration exit 0 having installed nothing.
 
-`feature-pick-issue.sh candidates` returned 11 open issues. 7 are covered by open PRs from this account: #103 as #113, #39 as #111, #87 as #112, #94 as #114, #16 as #101, #74 as #119, #97 as #109. The remaining 4 were checked against `main` at `6420c16` — still HEAD, confirmed over the API rather than from memory:
-- #44 already satisfied: `crates/storage/storage-integrity/src/lib.rs` defines `WithheldQuarantine` (l.167), `apply_gated_scrub` (l.239), reports `already_quarantined` (l.204).
-- #28 already satisfied: `crates/storage/storage-contract` holds `src` and `tests`.
-- #30 already satisfied: `tests/failure-injection/README.md` exists.
-- #18 blocked in a way the picker cannot see: its `## Dependencies` says "None", but open PR #114 states the album behaviours need the catalog store it is building, so building now invents a second catalog for #114 to absorb.
+## ukiyo-p/ukiyo - skipped, no notification
 
-## Summary
+`feature-pick-issue.sh candidates` returned 11 open issues. Seven are covered by open PRs from this account (`covered` exit 0): #103/#113, #39/#111, #87/#112, #94/#114, #16/#101, #97/#109, #74/#119. Of the remaining four, re-verified fresh against `main` rather than carried from the log:
 
-- Repos swept: 2. PRs opened: 1. Repos skipped: 1.
-- Shipped: ukiyo-p/aeon#111 → **https://github.com/ukiyo-p/aeon/pull/136** — open, not merged. `Closes #111` verified (`issue-open` exits 0). Body ends with `<!-- aeon-model:qwen/qwen3.8-flash -->`; no `aeon-dispatch` marker, since `AEON_DISPATCH_ID` is unset, `DIELCLOUD_DISPATCH_ID` is empty, and the run prompt carried no Workflow correlation ID.
-- Skipped: ukiyo-p/ukiyo, with the per-issue evidence above. No notification sent for it.
-- Logged through the writer: `### feature` at `memory/logs/2026-12-31.md:236`, run 52982405980, `FEATURE_OK`.
-- Notified: one per-repo message via `./notify -f`, queued as `6f4ec369`.
-- Deduped against today's earlier feature runs (11:33Z, 12:25Z, 13:26Z); none re-reported.
+- **#44, #28, #30** - already satisfied on `main` (`storage-integrity` defines `WithheldQuarantine`/`apply_gated_scrub`/`BlobDeficit`; `storage-contract` and `tests/failure-injection` exist). Building them ships nothing.
+- **#18** - its `## Dependencies` says "None", but open PR #114 states in its own body that #18 needs the catalog store #114 is building, so building now writes a second catalog store.
 
-Two things for you: PR #136 needs a CODEOWNER review, and `scripts/skill-log.sh verify --skill feature` currently reports a mismatch only because `output/.chains/feature.md` still holds the previous run's artifact — it regenerates from this output, so the records should agree after the run.
+## ## Summary
+
+**Outcome:** `FEATURE_OK` - 2 watched repos swept, 1 PR shipped, 1 repo skipped with reasons.
+
+- Shipped ukiyo-p/aeon#137 for issue #112 (open, mergeable, CI green, not merged).
+- Skipped ukiyo-p/ukiyo: no buildable open issue at current `main`.
+- Logged through the writer: `bash scripts/skill-log.sh append --skill feature --mode write` wrote the `### feature` entry to `memory/logs/2026-12-31.md` (run `52988793987`, status `FEATURE_OK`); `verify --skill feature` exits 0.
+- Notified once, for the shipped PR only (`./notify -f`, queued `b8ef5956`); no notification for the skipped repo.
+- Files touched live only in the PR branch; no writes to the Diel Cloud workspace other than the log entry through its writer.
+
+**Follow-ups for the operator:** #137 needs a CODEOWNER review. Findings 1 and 2 above are design questions for #113/#133, not defects in this branch. `memory/MEMORY.md`'s "Next Priorities" list still names aeon #42/#43/#46 and ukiyo #75/#77/#78 for review; #136 has since merged, so that line is stale.
