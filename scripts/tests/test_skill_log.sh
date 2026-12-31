@@ -423,6 +423,27 @@ printf '%s\n' "$gate_out" | grep -q ' grandfathered - ' \
   && pass "gate names pre-writer entries instead of hiding them" \
   || bad "no grandfathered line: $gate_out"
 
+# #90 adoption: every enabled skill's SKILL.md must name the one writer, and
+# the gate reports the exact adoption state so the grandfathered backlog is
+# visible rather than silently carried.
+enabled_n=0
+missing_writer=""
+while IFS= read -r s; do
+  [ -n "$s" ] || continue
+  enabled_n=$((enabled_n + 1))
+  grep -qF 'scripts/skill-log.sh' "$ROOT/skills/$s/SKILL.md" || missing_writer="$missing_writer $s"
+done < <(grep -E '^  [A-Za-z0-9._-]+: \{[^}]*enabled: true' "$ROOT/diel-cloud.yml" |
+  sed -E 's/^  ([A-Za-z0-9._-]+):.*/\1/')
+[ -z "$missing_writer" ] && pass "every enabled skill names scripts/skill-log.sh in its SKILL.md" \
+  || bad "enabled skills without the writer:$missing_writer"
+printf '%s\n' "$gate_out" | grep -q "^GATE_ADOPTION compared=[1-9][0-9]* enabled=$enabled_n grandfathered=" \
+  && pass "gate reports adoption over the enabled set ($enabled_n skills)" \
+  || bad "adoption line wrong: $gate_out"
+strict_out=$(bash "$WRITER" gate --root "$ROOT" --strict-adoption 2>&1)
+[ $? -eq 1 ] && printf '%s\n' "$strict_out" | grep -q '^GATE_ADOPTION_FAIL:' \
+  && pass "strict adoption fails and names the grandfathered backlog" \
+  || bad "strict adoption did not report the backlog: $strict_out"
+
 # --- the gate fails on each drift #90 exists to catch ---------------------
 
 FX="$TMP/gate"

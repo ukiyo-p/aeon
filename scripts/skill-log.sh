@@ -48,15 +48,17 @@
 #     disagreement); exit 1 with one line per mismatch; exit 2 on bad arguments.
 #
 #   skill-log.sh gate [--root DIR] [--config FILE] [--log-dir DIR] [--chains DIR]
-#                     [--skill NAME]
+#                     [--skill NAME] [--strict-adoption]
 #     The three-record contract as a build gate (#90.6): runs verify over every
 #     ENABLED skill in diel-cloud.yml, so a core skill cannot leave a run with a
 #     captured output and no log entry, or with a log entry, chain artifact and
 #     notify message that disagree. An entry the writer never produced (no
 #     '- run:' line - it predates the writer) is reported as grandfathered and
 #     does not fail the gate, so the gate is engaged today and tightens itself as
-#     each skill's next run lands. exit 0 when nothing disagrees, 1 on any
-#     failure, 2 when the config or the log directory cannot be read.
+#     each skill's next run lands. --strict-adoption additionally fails while any
+#     enabled skill is still grandfathered, for tracking #90.1-#90.6 adoption.
+#     exit 0 when nothing disagrees, 1 on any failure, 2 when the config or the
+#     log directory cannot be read.
 #
 # Both modes call this same script, which is the point: a write-mode skill calls
 # it, and diel-cloud.yml's read-only guard calls it for a run that cannot write.
@@ -66,7 +68,7 @@ usage() {
   echo "usage: $0 append --skill NAME [--mode M] [--status TOKEN] [--run-id ID] [--utc TS] [--body-file PATH|-] [--log-dir DIR] [--log FILE] [--stdout]" >&2
   echo "usage: $0 header --skill NAME [--mode M] [--status TOKEN] [--run-id ID] [--utc TS] [--body-file PATH|-]" >&2
   echo "       $0 verify --skill NAME [--log FILE] [--chain FILE] [--notify FILE] [--field F]" >&2
-  echo "       $0 gate [--root DIR] [--config FILE] [--log-dir DIR] [--chains DIR] [--skill NAME]" >&2
+  echo "       $0 gate [--root DIR] [--config FILE] [--log-dir DIR] [--chains DIR] [--skill NAME] [--strict-adoption]" >&2
   exit 2
 }
 
@@ -94,6 +96,7 @@ field="all"
 root=""
 config_file=""
 chains_dir=""
+strict_adoption=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -111,6 +114,7 @@ while [ $# -gt 0 ]; do
     --chain) chain_file="${2:-}"; shift 2 ;;
     --notify) notify_file="${2:-}"; shift 2 ;;
     --field) field="${2:-}"; shift 2 ;;
+    --strict-adoption) strict_adoption=1; shift ;;
     --stdout) to_stdout=1; shift ;;
     *) usage ;;
   esac
@@ -554,6 +558,11 @@ gate)
   done
 
   echo "gate: $compared compared, $(printf '%s' "$grandfathered" | wc -w | tr -d ' ') grandfathered, $(printf '%s' "$silent" | wc -w | tr -d ' ') with no records"
+  echo "GATE_ADOPTION compared=$compared enabled=$(printf '%s' "$core" | wc -w | tr -d ' ') grandfathered=$(printf '%s' "$grandfathered" | wc -w | tr -d ' ')"
+  if [ "$strict_adoption" -eq 1 ] && [ -n "$grandfathered" ]; then
+    echo "GATE_ADOPTION_FAIL:$grandfathered"
+    exit 1
+  fi
   if [ -n "$failed" ]; then
     echo "GATE_FAIL:$failed"
     exit 1
