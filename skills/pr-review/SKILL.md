@@ -208,8 +208,13 @@ and receipt. Do not replace them with a generic "review posted" summary: the
 chain consumes the receipts, and the notification gate uses the verdict lines.
 Skipped PRs get a one-line skip reason, not a receipt.
 
+The `## Summary` at the end of the final output must link every reviewed PR as
+`owner/repo#N — https://github.com/owner/repo/pull/N`, not a bare `owner/repo#N`,
+so each review can be opened directly from the chain artifact.
+
 Before ending the run, self-check your final message: every reviewed PR appears
-with a `**Verdict**:` line and a receipt. Never use the `./notify` body below
+with a `**Verdict**:` line and a receipt, and the `## Summary` links every
+reviewed PR to `https://github.com/owner/repo/pull/N`. Never use the `./notify` body below
 (`**PR Review - ${today}** ...`) as your final output - it is not a review
 record and carries no receipts.
 
@@ -218,23 +223,30 @@ only - not the captured output):
 ```
 **PR Review - ${today}**
 Reviewed N, skipped K (drafts: x, bots: y [same-model z1], dup-SHA: z, bot-reviewed-recently: w).
-- owner/repo#123: [verdict] - N critical, M issues
+- [owner/repo#123](https://github.com/owner/repo/pull/123): [verdict] - N critical, M issues
 ```
+Every reviewed-PR line in the summary must carry its
+`https://github.com/owner/repo/pull/N` link. Keep the `Reviewed N, skipped K`
+headline and `N critical, M issues` counts identical to the captured final
+output so the three-record gate sees the same facts in every record.
 
 **Telegram summary.** When the run was scoped to a **single repo** (`${var}=owner/repo`), send a Telegram summary of the review with `./notify -f review.md` so the operator sees the verdict at a glance. Skip it on an all-repos run.
 
 If every PR was skipped, do not notify - just log.
 
-Log through the one writer: write the block below to a scratch file and run `bash scripts/skill-log.sh append --skill pr-review --mode write --body-file <file>`. It adds the `### pr-review` heading and the `- time:` / `- run:` / `- mode:` / `- status:` envelope, and refuses a second entry for this run id; never edit `memory/logs/${today}.md` directly. Include a mode discriminator:
+Log through the one writer: write the block below to a scratch file and run `bash scripts/skill-log.sh append --skill pr-review --mode write --body-file <file>`. It adds the `### pr-review` heading and the `- time:` / `- run:` / `- mode:` / `- status:` envelope, and refuses a second entry for this run id; never edit `memory/logs/${today}.md` directly. Because `append` is single-shot per run id, the body must be complete on its first call: include the bare status token line (`PR_REVIEW_OK`), the same count facts as the captured output and notify (`<N> PRs`, `Reviewed R, skipped K`, `<M> issues`, `<M> critical`), a structured `- Skipped:` line (not `- **Skipped**:` or lowercase `skip:`), and a `https://github.com/owner/repo/pull/N` link for every reviewed PR. Include a mode discriminator:
 ```
 ### pr-review
 - **Mode**: review (per-PR deep review)
-- owner/repo#123 (SHA abc1234): [verdict] - N critical, M issues
+- Reviewed R, skipped K (drafts: x, bots: y [same-model z1], dup-SHA: z, bot-reviewed-recently: w) of N PRs
+- owner/repo#123 (SHA abc1234) https://github.com/owner/repo/pull/123: [verdict] - N critical, M issues
 - Resolved threads: owner/repo#123 N
 - Skipped: owner/repo#124 (draft), owner/repo#125 (bot-reviewed-recently)
+- Total: N PRs, M issues
+PR_REVIEW_OK
 ```
 
-If no open PRs across all repos, log `PR_REVIEW_OK` and end.
+On an all-skipped run (`R=0`), do not notify, but still log the full parity body: the bare `PR_REVIEW_OK` token, `- Reviewed 0, skipped K (...) of N PRs`, a structured `- Skipped:` line naming every skipped PR with its reason, `- Total: N PRs, M issues` (normally `0 issues`), and no reviewed-PR links because no PR was reviewed. If no open PRs across all repos, log `PR_REVIEW_OK` and end.
 
 ---
 
