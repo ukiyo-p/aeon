@@ -31,12 +31,14 @@
 #     heading - the shape diel-cloud-doctor's heading-level check expects.
 #
 #   skill-log.sh verify --skill <name> [--log FILE] [--chain FILE]
-#                       [--notify FILE] [--field status|targets|skips|envelope|all]
+#                       [--notify FILE] [--field status|targets|skips|facts|envelope|all]
 #     Compares one run's records on the facts that must not disagree: the status
-#     token, the number of distinct owner/repo targets, and the number of skip
-#     lines. exit 0 when they agree (or when a record does not exist yet, which
-#     is an unmigrated run, not a disagreement); exit 1 with one line per
-#     mismatch; exit 2 on bad arguments.
+#     token, the set of owner/repo targets, skip lines, and the numeric fact
+#     counts and specific skip claims behind #90.1's fact parity (the notify
+#     message may use shorter wording, but must not introduce a count or a skip
+#     claim the log entry does not back). exit 0 when they agree (or when a
+#     record does not exist yet, which is an unmigrated run, not a
+#     disagreement); exit 1 with one line per mismatch; exit 2 on bad arguments.
 #
 #   skill-log.sh gate [--root DIR] [--config FILE] [--log-dir DIR] [--chains DIR]
 #                     [--skill NAME]
@@ -191,6 +193,35 @@ count_skips() {
   grep -cE '(_SKIP[: ]|SKIP[: ]|skipped)' "$1" 2>/dev/null || true
 }
 
+# #90.1 fact parity: a count is a fact, not wording. Every "<N> <unit>" claim
+# in a chain artifact or notify message must appear in the log entry (the log
+# is the fuller record the next run dedupes against). The notify message can be
+# shorter, not numerically different.
+fact_counts() {
+  grep -ohE '(^|[^#[:alnum:]_/-])[0-9]+ (repos|repository|repositories|PRs|pull requests|issues|suites|checks|passed|failed|skipped|grandfathered|compared|enabled|skills)' "$1" 2>/dev/null |
+    sed -E 's/^[^0-9]*//' | tr '[:upper:]' '[:lower:]' | sort -u || true
+}
+
+# The specific targets named on SKIP lines (e.g. "FEATURE_SKIP: ukiyo-p/ukiyo
+# #103 - already covered"). Comparing these sets catches a chain or notify
+# message that swaps one skipped item for another while keeping the line count
+# identical - the blind spot of count_skips.
+SKIP_LINE_RE='^[*#[:space:]>_-]*[A-Z][A-Z0-9_]*SKIP[: ]'
+skip_claims() {
+  grep -E "$SKIP_LINE_RE" "$1" 2>/dev/null |
+    grep -ohE '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+|[#!][0-9]+' || true
+}
+
+# Claims in $2 (a chain or notify record) that $1 (the log block) does not back.
+extra_claims() {
+  local claim out=""
+  while IFS= read -r claim; do
+    [ -n "$claim" ] || continue
+    grep -qF -- "$claim" "$1" || out="$out $claim"
+  done < <(skip_claims "$2" | sort -u)
+  printf '%s' "${out# }"
+}
+
 # The run's latest "### <skill>" entry, up to the next heading, from a log file.
 # Shared by verify and gate so both read the same record of a run.
 skill_block() {
@@ -295,7 +326,7 @@ verify)
   [ -n "$log_file" ] || log_file="memory/logs/$(date -u +%Y-%m-%d).md"
   [ -n "$chain_file" ] || chain_file="output/.chains/${skill}.md"
   case "$field" in
-    all | status | targets | skips | envelope) ;;
+    all | status | targets | skips | facts | envelope) ;;
     *) usage ;;
   esac
   [ -f "$log_file" ] || { echo "verify: no log file at $log_file"; exit 0; }
@@ -372,6 +403,28 @@ verify)
         report "$skill" "notify skip lines" "$notify_skips" "log=$log_skips"
       fi
     fi
+  fi
+
+  # #90.1: fact parity beyond status tokens - numeric counts and the specific
+  # items named on SKIP lines must be backed by the log entry.
+  if [ "$field" = all ] || [ "$field" = facts ]; then
+    fact_block="$(mktemp)"
+    skill_block "$skill" "$log_file" >"$fact_block"
+    for rec in "$chain_file" "$notify_file"; do
+      [ -n "$rec" ] && [ -f "$rec" ] || continue
+      label=chain
+      [ "$rec" = "$notify_file" ] && label=notify
+      while IFS= read -r fact; do
+        [ -n "$fact" ] || continue
+        grep -qF -- "$fact" "$fact_block" ||
+          report "$skill" "count fact" "$label=$fact" "not in log"
+      done < <(fact_counts "$rec" | comm -13 <(fact_counts "$fact_block") -)
+      extra="$(extra_claims "$fact_block" "$rec")"
+      if [ -n "$extra" ]; then
+        report "$skill" "skip claims" "$label names $extra" "not in log"
+      fi
+    done
+    rm -f "$fact_block"
   fi
 
   if [ "$problems" -eq 0 ]; then
