@@ -1,3 +1,19 @@
+---
+format: OKF-1
+id: handover-labels
+title: PR handover labels
+description: The visible-label contract every PR skill shares - the handover:* vocabulary, the nine-row precedence table, the transitions that record a decision, and the migration off hidden review annotations.
+version: 1
+created: 2026-12-31T17:56:55Z
+updated: 2026-12-31T17:56:55Z
+author: AI-generated (AEON feature skill)
+generator: AEON feature skill (qwen/qwen3.8-flash)
+status: proposed
+human_reviewed: false
+reviewer: null
+review_date: null
+---
+
 # PR handover labels
 
 Every PR-related skill (`pr-review`, `pr-rework`, `auto-merge`, and the `feature`

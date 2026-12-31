@@ -1,6 +1,17 @@
 ---
+format: OKF-1
+id: harnesses
 title: Harnesses - advanced behavior
 description: Deep reference for Diel Cloud's harness axis (the twelve agent CLIs behind one run-harness contract) - token accounting, capability-mode mapping, MCP, and per-surface harness selection.
+version: 2
+created: 2026-12-31T12:03:30Z
+updated: 2026-12-31T17:56:55Z
+author: AI-generated (AEON feature skill)
+generator: AEON feature skill (qwen/qwen3.8-flash)
+status: proposed
+human_reviewed: false
+reviewer: null
+review_date: null
 ---
 
 # Harnesses - advanced behavior
