@@ -1,34 +1,34 @@
 ### heartbeat
-- time: 2026-12-31T12:17:56Z
-- run: 52962838793
+- time: 2026-12-31T16:18:10Z
+- run: 52997714293
 - mode: write
-- status: HEARTBEAT_FINDINGS
-HEARTBEAT_FINDINGS
+- status: RUN_UNSET
+Ran the ambient fleet check for 2026-12-31 16:16 UTC (empty `var`, live scheduled path).
 
-**Heartbeat - 2026-12-31 12:16 UTC (ambient check)**
+**P0 - failed & stuck skills**
+- One persisted failure: `aeon-update` (legacy alias of `diel-cloud-update`, not enabled): `last_status: failed` since 2026-12-28 18:30 UTC (`cmd: error: harness cmd exited 8`), consecutive_failures 1, success rate 75% (9/12). Canonical `diel-cloud-update` healthy (3/3). Already reported on 12-29, 12-30 and today's 12:16 UTC run -> deduped. WATCH, not DEGRADED.
+- No stuck dispatches (heartbeat excluded), consecutive_failures = 0 everywhere, no chronic failures (lowest enabled skill 84% = prd-issues).
+- Heartbeat self-check fine: last success 12:18 UTC today (32/35).
 
-**P0 - Failed & stuck skills**
-- `aeon-update` (legacy alias of `diel-cloud-update`): `last_status: failed`, failed 2026-12-28 18:30 UTC (`cmd: error: harness cmd exited 8`), consecutive_failures 1, success rate 75% (9/12); canonical `diel-cloud-update` succeeded 2026-12-28 21:28 UTC. Reported 2026-12-29 and 2026-12-30 → deduped. Not recovered since failure but cf 1 → WATCH, not DEGRADED.
-- Otherwise clean: no other failed skills, no stuck dispatches (>45 min, `dispatched`, completed ≥1 run), consecutive_failures 0 everywhere, no chronic failures (lowest enabled skill 84%, prd-issues 31/37). Heartbeat self-check fine (last_success 2026-12-30 20:16 UTC, 31/34, ~16h ago).
+**P1 - PRs & urgent issues**
+- ukiyo-p/ukiyo: 7 open PRs; aeon: 1 open (#137, 0.8h).
+- 2 newly past the 24h bar — both notified:
+  - #111 "feat: hold the key hierarchy and album epochs as types, not as notes (#39)" — 26.6h, bot-authored, BLOCKED, reviewDecision empty (awaiting CODEOWNER review)
+  - #112 "feat: hold archive retention, and make deletion a journaled decision (#87)" — 24.5h, bot-authored, mergeStateStatus DIRTY (merge conflict), reviewDecision empty
+- #101 (46.7h) and #109 (29.7h) were reported at 12:16 UTC today -> deduped.
+- No urgent-labeled issues on either repo.
 
-**P1 - Stalled PRs & urgent issues**
-- Newly stalled (>24h): ukiyo-p/ukiyo #109 (feat: observability redaction chokepoint) open 25.7h, mergeStateStatus CLEAN, reviewDecision empty - awaiting CODEOWNER review. Not in last 48h logs → notified.
-- Already reported and deduped: ukiyo-p/ukiyo #101 (42.7h).
-- Other open PRs under 24h: ukiyo-p/ukiyo #111 (22.6h), #112 (20.5h), #113 (16.6h), #114 (14.3h), #119 (0.3h); ukiyo-p/aeon #118 (created 12:14 UTC, by macmiranda). #100, #106, #107 merged 2026-12-31 09:57 UTC.
-- Urgent issues: none with urgent/critical/high labels on either repo.
+**P2 - flagged memory items**
+- MEMORY.md Next Priorities still stale (ukiyo #75/#77/#78, aeon #42/#43/#46 closed) — previously noted, deduped.
 
-**P2 - Flagged memory items**
-- MEMORY.md Next Priorities still stale (ukiyo #75/#77/#78, aeon #42/#43/#46 closed) - previously noted, deduped.
+**P3 - missing scheduled skills**
+- All 13 enabled skills have cron-state entries and are inside 2x their interval. No gaps.
 
-**P3 - Missing scheduled skills**
-- All 13 enabled skills have cron-state entries and are within 2x their schedule interval.
-
-**Status page**
-- `docs/status.md` regenerated at 2026-12-31 12:16 UTC: Overall 🟡 WATCH, 0 open issues, next scheduled run pr-review at 13:02 UTC; Token pulse omitted (no `output/articles/token-report-*.md`).
-- Verdict: `STATUS_PAGE=WATCH`.
+**Actions**
+- Regenerated `docs/status.md` (Overall: 🟡 WATCH, Updated: 2026-12-31 16:16 UTC, 0 open issues, next run feature at 17:03 UTC, all 13 enabled skills shown; token pulse omitted — no token-report article).
+- Sent notification: queued c0689b59 (2 newly stalled PRs).
+- Appended run log via `scripts/skill-log.sh append` — `HEARTBEAT_FINDINGS`, `STATUS_PAGE=WATCH`.
 
 ## Summary
-- Ran the ambient heartbeat check; found one new stalled PR (ukiyo-p/ukiyo #109 at 25.7h) and notified via `./notify` (queued 47430a5c, severity warn).
-- Regenerated `docs/status.md` (overall 🟡 WATCH).
-- Appended the run record to `memory/logs/2026-12-31.md` via `scripts/skill-log.sh` (status `HEARTBEAT_FINDINGS`, run 52962838793).
-- Follow-up: CODEOWNER review on ukiyo-p/ukiyo #109 (and the wider review backlog); the stale `aeon-update` legacy alias entry keeps the page at WATCH until recovered or pruned.
+
+Ambient heartbeat: fleet healthy except legacy `aeon-update` failure (deduped) and two newly stalled PRs (ukiyo #111, #112) which were notified. Wrote `docs/status.md` (🟡 WATCH) and logged the run through `skill-log.sh` as run 52997714293. No follow-up required beyond the existing CODEOWNER review backlog on ukiyo-p/ukiyo.
