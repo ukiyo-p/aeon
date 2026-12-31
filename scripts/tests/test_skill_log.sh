@@ -93,6 +93,47 @@ BODY
   && pass "a later run of the same skill appends its own entry" \
   || bad "second run was swallowed"
 
+# --- append to a file the caller resolved ---------------------------------
+
+# The read-only guard in diel-cloud.yml names today's log, checks that file for a
+# stray self-written entry, and then hands the same path here. If append
+# re-resolved the date instead, a run crossing midnight would be deduped against
+# one file and written into another.
+: >"$TMP/empty-body.md"
+bash "$WRITER" append --skill nightly --mode read-only --status NIGHTLY_OK --run-id 12 \
+  --utc 2026-12-31T00:00:00Z --log "$TMP/nested/2026-12-31.md" --body-file "$TMP/empty-body.md" \
+  >/dev/null 2>&1
+[ -f "$TMP/nested/2026-12-31.md" ] && pass "--log creates the parent directory it was given" \
+  || bad "--log did not write to the path named: $out"
+grep -q '^### nightly$' "$TMP/nested/2026-12-31.md" \
+  && pass "--log writes the entry where the caller pointed" \
+  || bad "entry landed elsewhere"
+grep -qF -- '- mode: read-only' "$TMP/nested/2026-12-31.md" \
+  && pass "--log entry keeps the envelope" || bad "--log entry has no envelope"
+bash "$WRITER" append --skill nightly --run-id 12 --log "$TMP/nested/2026-12-31.md" \
+  --body-file "$TMP/empty-body.md" >/dev/null 2>&1
+[ "$(grep -c '^### nightly$' "$TMP/nested/2026-12-31.md")" -eq 1 ] \
+  && pass "dedup runs on the explicit file, not only on the default one" \
+  || bad "same run id logged twice into an explicit --log file"
+bash "$WRITER" append --skill nightly --run-id 13 --log "$TMP/nested/2026-12-31.md" \
+  --body-file "$TMP/empty-body.md" >/dev/null 2>&1
+[ "$(grep -c '^### nightly$' "$TMP/nested/2026-12-31.md")" -eq 2 ] \
+  && pass "a different run id appends to the same explicit file" \
+  || bad "second run swallowed by --log path"
+
+# The writer must not consume the file it was given. It once removed every
+# --body-file at exit, including a caller-named one, so the second append of the
+# same body - a skill logging, then the workflow logging on its behalf - failed
+# with "no such body file" and the run left no record at all.
+[ -f "$TMP/empty-body.md" ] && pass "a caller-named --body-file survives the append" \
+  || bad "the writer deleted a file it did not create"
+printf 'SECOND_BODY_OK\n' >"$TMP/twice.md"
+bash "$WRITER" append --skill twice --run-id 30 --log "$TMP/twice-log.md" --body-file "$TMP/twice.md" >/dev/null 2>&1
+bash "$WRITER" append --skill twice --run-id 31 --log "$TMP/twice-log.md" --body-file "$TMP/twice.md" >/dev/null 2>&1
+[ "$(grep -c '^### twice$' "$TMP/twice-log.md")" -eq 2 ] \
+  && pass "one body file can be logged by two runs" \
+  || bad "the second append lost the body file"
+
 # --- verify ---------------------------------------------------------------
 
 LOG="$TMP/verify-log.md"
@@ -226,6 +267,7 @@ out=$(run_capture '## Summary
 # have not been run through the writer yet are reported, not failed, so this
 # gate turns on per skill as they adopt it.
 checked=0
+legacy=""
 for chain in "$ROOT"/output/.chains/*.md; do
   [ -e "$chain" ] || continue
   name="$(basename "$chain" .md)"
@@ -239,12 +281,21 @@ for chain in "$ROOT"/output/.chains/*.md; do
     fi
   done
   [ -n "$latest" ] || continue
-  if grep -A1 "^### ${name}\$" "$latest" | grep -q '^- time:'; then
+  # "Carries an envelope" means the complete one, decided by the writer's own
+  # envelope field rather than by counting the first line: a pre-#90 entry can
+  # open with '- time:' and still have no '- run:' or '- status:' at all (the
+  # committed prd-issues record of 2026-12-30 is one), and comparing a status
+  # token against a record no writer ever produced is a false alarm, not a
+  # finding. Those names are listed so #90.6 can see what is left to migrate.
+  if bash "$WRITER" verify --skill "$name" --log "$latest" --field envelope >/dev/null 2>&1; then
     bash "$WRITER" verify --skill "$name" --log "$latest" --chain "$chain" >/dev/null 2>&1 \
       && { pass "committed records agree for $name"; checked=$((checked + 1)); } \
       || bad "committed records disagree for $name"
+  else
+    legacy="$legacy $name"
   fi
 done
+[ -n "$legacy" ] && echo "note - no full envelope yet, not compared:$legacy"
 [ "$checked" -eq 0 ] && echo "note - no core skill has an enveloped log entry yet; the gate is armed, not engaged"
 
 exit $fail
