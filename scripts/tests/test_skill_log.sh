@@ -162,6 +162,17 @@ bash "$WRITER" verify --skill pr-review --log "$LOG" --chain "$CHAIN" --notify "
   || bad "verify rejected agreeing records"
 bo() { hdr "$CHAIN" pr-review "$1" "$2"; }
 
+# #90.6 run-id parity: a stale chain left over when capture is skipped after a
+# failed Run step must be named as stale, not compared for count facts.
+sed 's/^- run: 1$/- run: 999/' "$CHAIN" >"$TMP/stale-chain.md"
+out=$(SKILL_LOG_REQUIRE_SAME_RUN=1 bash "$WRITER" verify --skill pr-review --log "$LOG" --chain "$TMP/stale-chain.md" --notify "$NOTIFY" 2>&1)
+printf '%s' "$out" | grep -q 'run id log=1 chain=999' \
+  && pass "verify names a stale chain run id" || bad "stale chain missed: $out"
+sed 's/^- run: 1$/- run: 999/' "$NOTIFY" >"$TMP/stale-notify.md"
+out=$(SKILL_LOG_REQUIRE_SAME_RUN=1 bash "$WRITER" verify --skill pr-review --log "$LOG" --chain "$CHAIN" --notify "$TMP/stale-notify.md" 2>&1)
+printf '%s' "$out" | grep -q 'run id log=1 notify=999' \
+  && pass "verify names a stale notify run id" || bad "stale notify missed: $out"
+
 printf 'FEATURE_OK\n- reviewed ukiyo-p/ukiyo\n' >"$TMP/chain-body.md"
 bo FEATURE_OK "$TMP/chain-body.md"
 out=$(bash "$WRITER" verify --skill pr-review --log "$LOG" --chain "$CHAIN" 2>&1)
