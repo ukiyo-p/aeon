@@ -125,6 +125,7 @@
 2 | legacy aeon.yml dispatch shim tests | bash scripts/tests/test_workflow_shim.sh
 3 | runner legacy-guard (issues event) tests | bash scripts/tests/test_issues_guard.sh
 3 | name resolver tests (Diel Cloud bridge, python) | python3 scripts/tests/test_names.py
+3 | run-log writer and three-record gate tests (#90.6) | bash scripts/tests/test_skill_log.sh
 6 | name resolver tests (Diel Cloud bridge, shell) | bash scripts/tests/test_names.sh
 2 | skill alias map tests (old key runs new skill when present) | bash scripts/tests/test_skill_aliases.sh
 9 | workflow skill alias resolution tests (Diel Cloud bridge) | bash scripts/tests/test_workflow_skill_alias.sh
