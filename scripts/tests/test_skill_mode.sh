@@ -115,10 +115,10 @@ printf '%s\n' "---" "name: $FX" "mode: write" "effort: high" "max_turns: 60" "be
 cleanup_fx() { rm -rf "skills/$FX"; }
 trap 'cleanup; cleanup_fx' EXIT
 GE=$(bash "$M" grok-run-env "$FX")
-echo "$GE" | grep -qx "export GROK_EFFORT=high"  && pass "grok-run-env maps effort"    || bad "grok-run-env effort ($GE)"
-echo "$GE" | grep -qx "export GROK_MAX_TURNS=60" && pass "grok-run-env maps max_turns" || bad "grok-run-env max_turns ($GE)"
-echo "$GE" | grep -qx "export GROK_BEST_OF_N=3"  && pass "grok-run-env maps best_of_n" || bad "grok-run-env best_of_n ($GE)"
-echo "$GE" | grep -qx "export GROK_CHECK=true"   && pass "grok-run-env maps verify→CHECK" || bad "grok-run-env verify ($GE)"
+grep -qx "export GROK_EFFORT=high"  <<<"$GE" && pass "grok-run-env maps effort"    || bad "grok-run-env effort ($GE)"
+grep -qx "export GROK_MAX_TURNS=60" <<<"$GE" && pass "grok-run-env maps max_turns" || bad "grok-run-env max_turns ($GE)"
+grep -qx "export GROK_BEST_OF_N=3"  <<<"$GE" && pass "grok-run-env maps best_of_n" || bad "grok-run-env best_of_n ($GE)"
+grep -qx "export GROK_CHECK=true"   <<<"$GE" && pass "grok-run-env maps verify→CHECK" || bad "grok-run-env verify ($GE)"
 # A skill with none of these fields emits nothing (falls through to defaults)
 GE2=$(bash "$M" grok-run-env "$WR")
 [ -z "$GE2" ] && pass "grok-run-env empty when no run-knobs" || bad "grok-run-env should be empty for plain skill ($GE2)"
