@@ -1,15 +1,15 @@
 ---
 format: OKF-1
 id: adr-0001-skill-frontmatter-hooks
-version: 1
-status: accepted
+version: 2
+status: proposed
 created: 2026-12-31T11:34:00Z
-updated: 2026-12-31T11:34:00Z
+updated: 2026-12-31T14:11:46Z
 author: AI-generated (AEON feature skill)
 generator: AEON feature skill (qwen/qwen3.8-flash)
-human_reviewed: true
-reviewer: macmiranda
-review_date: 2026-12-31
+human_reviewed: false
+reviewer: null
+review_date: null
 ---
 
 # ADR-0001: SKILL.md frontmatter hooks replace per-skill workflow steps
@@ -68,7 +68,11 @@ each one kills a naive schema:
 2. **The repo has no YAML parser.** `scripts/skill_mode.sh` reads frontmatter with
    an awk scalar reader (`_fm`), and `scripts/skill_requires.sh` reads a *flat list
    of scalars* with awk. `scripts/validate-config.js` requires only `fs` and `path`.
-   A schema whose values are lists of mappings cannot be read by anything here.
+   D2 below puts the cache attributes inside a `cache:` mapping, so #111/#114 add a
+   small scoped frontmatter map reader in the bash hook runtime and in the Node
+   validator (not a general-purpose YAML dependency). Operator decision: that
+   parser caveat is low risk for the current single-cache-per-skill inventory and
+   is accepted rather than flattening the schema.
 3. **GitHub expressions are not re-evaluated inside step outputs.** Writing
    `key: foundry-${{ runner.os }}-v1` in `SKILL.md` and echoing it into
    `$GITHUB_OUTPUT` yields the literal text `${{ runner.os }}-v1` in the cache key,
@@ -96,34 +100,42 @@ the repo does not have, in two languages, and `validate-config.js` would have to
 grow one. Every per-hook variation D1 does not carry is handled inside the script
 (D4), which is where it is testable.
 
-### D2. `cache` is a list of paths; the key is derived, not declared
+### D2. `cache` is a single attributes map; the key is derived, not declared
+
+Each skill needs at most one cache, so `cache` holds its attributes directly -
+no skill-name key and no list of caches:
 
 ```yaml
 metadata:
   cache:
-    - ~/.foundry
-  cache-salt: v1
-  cache-key-file: skills/remotion/project/package-lock.json
-  cache-restore-keys: "true"
+    paths: ~/.foundry
+    salt: v1
+    key-file: skills/remotion/project/package-lock.json
+    restore-keys: "true"
 ```
 
-The resolver emits one `path` (the list, newline-joined) and one `key` for a single
-generic `actions/cache` step:
+`paths` may be a scalar or a newline/block list of paths. The resolver emits one
+`path` (newline-joined) and one `key` for a single generic `actions/cache` step:
 
 ```
-<skill>-<RUNNER_OS>-<RUNNER_ARCH>-<cache-salt>[-<first-12-of-sha256(cache-key-file)>]
+<skill>-<RUNNER_OS>-<RUNNER_ARCH>-<salt>[-<first-12-of-sha256(key-file)>]
 ```
 
 `RUNNER_OS` and `RUNNER_ARCH` are already in the step environment, so the resolver
 substitutes them itself instead of hoping the runner expands them (context note 3).
-`cache-key-file` exists because `hashFiles()` is a workflow expression and a shell
+`key-file` exists because `hashFiles()` is a workflow expression and a shell
 script cannot call it; the resolver digests the file instead.
 
 *Rejected:* declaring the key verbatim in frontmatter (unexpandable), and always
 emitting `restore-keys`. Steps 26 and 30 deliberately omit `restore-keys` today -
 their own comments say an older install is the wrong binary, and a prefix restore
 would hand `canister-audit` a PocketIC server that does not match its pin. So
-`cache-restore-keys` is opt-in, and only remotion (step 32) sets it.
+`restore-keys` is opt-in, and only remotion (step 32) sets it.
+
+*Accepted caveat:* reading this `cache:` map requires a small frontmatter map
+reader in the bash runtime and `validate-config.js` (context note 2). Treated as
+low risk for the current one-cache-per-skill inventory; if a skill later needs
+multiple distinct caches, revisit this decision in a new ADR version.
 
 ### D3. Convert `uses:` to repo-owned shell, keep one real `actions/cache` step
 
@@ -215,7 +227,8 @@ no reach: `GITHUB_TOKEN` is already present in every step of the job.
 
 - `scripts/skill_requires.sh` is hardcoded to the `requires:` key and to an
   `[A-Z][A-Z0-9_]{2,}` name filter. D1 needs that awk list reader generalized, not
-  reused as-is.
+  reused as-is; D2 adds a scoped `cache:` map reader to the hook runtime and
+  `validate-config.js`.
 - Every cache key changes shape, so all three cached skills have one cold run after
   the swap. Remotion's is the expensive one (its node_modules holds the ~90 MB
   chrome-headless-shell).
@@ -241,7 +254,8 @@ reverted.
 Per `STRATEGY.md`, these four are the operator's call, not this skill's. #111-#113
 stay unmerged until they are answered here.
 
-1. **D1/D2** - flat lists with derived cache keys, instead of #109's mapping form.
+1. **D1/D2** - `pre`/`post` flat path lists, and one `cache:` attributes map per
+   skill with a resolver-derived key, instead of #109's mapping form.
 2. **D3** - `foundry-rs/foundry-toolchain` becomes a pinned repo-owned installer.
 3. **D5** - post runs at step 42's current position, before `Capture skill output`.
 4. **D6** - hooks honored for repo-owned skills only; a pack-declared hook fails validation.
