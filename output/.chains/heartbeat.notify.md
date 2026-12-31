@@ -1,16 +1,12 @@
 ### heartbeat
-- time: 2026-12-31T16:18:10Z
-- run: 52997714293
+- time: 2026-12-31T20:18:15Z
+- run: 53031688244
 - mode: write
 - status: RUN_UNSET
 ⚠️ Heartbeat
 
-**Heartbeat - 2026-12-31 16:16 UTC**
+**Heartbeat - 2026-12-31 20:16 UTC**
 
-🟡 **STALLED (newly past 24h)**
-- ukiyo-p/ukiyo #111 "feat: hold the key hierarchy and album epochs as types, not as notes (#39)" - open 26.6h, bot-authored, mergeStateStatus BLOCKED, reviewDecision empty (awaiting CODEOWNER review)
-- ukiyo-p/ukiyo #112 "feat: hold archive retention, and make deletion a journaled decision (#87)" - open 24.5h, bot-authored, mergeStateStatus DIRTY (merge conflict), reviewDecision empty
+🟡 STALLED: ukiyo-p/ukiyo#113 "feat: store blobs on an S3-compatible provider (#103)" - open 24.6h, bot-authored, mergeStateStatus DIRTY (merge conflict), reviewDecision empty - awaiting CODEOWNER review
 
-Everything else healthy: no stuck dispatches, consecutive_failures 0, no chronic failures, 0 open issues. Previously reported items (ukiyo #101 / #109 stalls, legacy aeon-update failure, stale MEMORY.md priorities) deduped.
-
-Status page: 🟡 WATCH
+Everything else is quiet: no failed or stuck skills (the legacy `aeon-update` failure is unchanged and already reported), no urgent issues, all 13 enabled skills inside their schedule.
