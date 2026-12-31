@@ -11,7 +11,8 @@
 #   bash scripts/tests/run_ci_lane.sh <lane>    run one lane (e.g. 3)
 #   bash scripts/tests/run_ci_lane.sh all       run every suite, serially
 #   bash scripts/tests/run_ci_lane.sh --check   coverage guard: every
-#     scripts/tests/test_* file is in the list exactly once, every listed file
+#     scripts/tests/test_* file is in the list exactly once (or explicitly
+#     excluded in scripts/tests/ci-lanes-exclude.txt), every listed file
 #     exists, and every lane in the list has a step in ci-tests.yml.
 # Rebalance lanes from a run's timings: see .github/scripts/ci-tests-lanes.py.
 set -uo pipefail
@@ -19,6 +20,7 @@ set -uo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR" || exit 1
 LIST="scripts/tests/ci-lanes.txt"
+EXCLUDE="scripts/tests/ci-lanes-exclude.txt"
 WORKFLOW=".github/workflows/ci-tests.yml"
 
 trim() {
@@ -27,6 +29,14 @@ trim() {
   s="${s%"${s##*[![:space:]]}"}"
   printf '%s' "$s"
 }
+
+excluded=()
+if [ -f "$EXCLUDE" ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$(trim "$line")" in '' | '#'*) continue ;; esac
+    excluded+=("$(trim "${line%%|*}")")
+  done <"$EXCLUDE"
+fi
 
 # Parse the list into parallel arrays. Comments (#) and blank lines are skipped.
 lanes=()
@@ -101,8 +111,13 @@ run_lane() {
 
 check_coverage() {
   local errs=() words=() f n i lane hits seen_names=$'\n'
-  # 1. every test file on disk is listed exactly once.
+  # 1. every test file on disk is listed exactly once (or explicitly excluded).
   while IFS= read -r f; do
+    local skip=0 e
+    for e in "${excluded[@]:-}"; do
+      [ "$f" = "$e" ] && { skip=1; break; }
+    done
+    [ "$skip" -eq 1 ] && continue
     hits=0
     for i in "${!cmds[@]}"; do
       case " ${cmds[$i]} " in
@@ -139,6 +154,15 @@ check_coverage() {
   for lane in $wf_lanes; do
     grep -qx "$lane" <<<"$list_lanes" || errs+=("$WORKFLOW runs lane $lane but $LIST has no suite in it")
   done
+  # 4. every excluded file exists and is not also listed in a lane.
+  for f in "${excluded[@]:-}"; do
+    [ -f "$f" ] || errs+=("excluded but missing on disk: $f ($EXCLUDE)")
+    for i in "${!cmds[@]}"; do
+      case " ${cmds[$i]} " in
+        *" $f "*) errs+=("excluded and also in a lane: $f") ;;
+      esac
+    done
+  done
   if [ "${#errs[@]}" -gt 0 ]; then
     echo "ci-tests coverage check FAILED:"
     for f in "${errs[@]}"; do
@@ -146,7 +170,7 @@ check_coverage() {
     done
     return 1
   fi
-  echo "ci-tests coverage OK: ${#names[@]} suites in $(wc -w <<<"$list_lanes" | tr -d ' ') lanes, every scripts/tests/test_* file listed once"
+  echo "ci-tests coverage OK: ${#names[@]} suites in $(wc -w <<<"$list_lanes" | tr -d ' ') lanes, ${#excluded[@]} excluded, every other scripts/tests/test_* file listed once"
 }
 
 case "${1:-}" in
