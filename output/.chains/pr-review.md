@@ -1,35 +1,28 @@
 ### pr-review
-- time: 2027-01-01T19:32:08Z
-- run: 53188176596
+- time: 2027-01-01T19:44:11Z
+- run: 53189587128
 - mode: write
 - status: RUN_UNSET
-## PR Review: 2027-01-01
+I reviewed ukiyo-p/ukiyo#113 and it's blocked: the create-only write can silently overwrite a payload that was already confirmed as stored.
 
-No reviews were posted this run. All 11 open PRs across the two watched repos already have a review with a verdict at their current commit, so each was skipped as `skip:duplicate-sha`. No PR has been pushed to since its last review.
+The new head (`13fc5dc`) is a rebase of the previously reviewed `2329e0d`, and none of the maintainer decisions recorded on the open review threads have been implemented yet. GitHub doesn't let this account request changes on its own PR, so the review went up as a comment, and the helper handles the `need:rework` label in that case (I didn't check the label).
 
-**ukiyo-p/ukiyo** (9 open, all skipped as dup-SHA)
-- #128 docs: decide device re-keying as prospective containment, head `24da33ecd1c7`
-- #127 docs: record that ADR-0007 is accepted in the media-worker README, head `3169c1086e77`
-- #126 feat: wrap device keys with an HPKE ephemeral, not a static pair, head `3916f81046ce`
-- #119 feat: give operators one view of protection, and one lever, head `8443b79b34cf`
-- #114 feat: store the archive catalog behind one persistence boundary, head `0024b13976a7`
-- #113 feat: store blobs on an S3-compatible provider, head `2329e0d9e7a8`
-- #112 feat: hold archive retention, and make deletion a journaled decision, head `d7ef0ffb2b68`
-- #111 feat: hold the key hierarchy and album epochs as types, head `31a272462a46`
-- #101 feat(export): carry an archive inventory and its durability promises off-box, head `560fb5a02d48`
+**Verdict**: blocked: create-only can silently overwrite a confirmed payload
+reviewed: 13fc5dc9a402
 
-**ukiyo-p/aeon** (2 open, both skipped as dup-SHA)
-- #140 feat: read SKILL.md frontmatter with one shared YAML parser, head `7ba025ef59bf`
-- #137 feat: extract the 15 per-skill workflow steps into SKILL.md hooks, head `990667d107eb`
+**Findings** (also posted as inline comments):
+- [CRITICAL] crates/storage/adapters/s3/src/lib.rs:497 - If the provider ignores `If-None-Match`, two writers racing on the same key both get `Ok` from the read-back check, and the first writer's stored copy is lost. The check the maintainer agreed on (at connect time, write a throwaway key twice and require the second write to be refused with `412`) isn't there, and the docs still say the rule holds on any provider.
+- [ISSUE] crates/storage/adapters/s3/src/lib.rs:490 - `durable_reopen: true` is hardcoded for every endpoint, so a provider nobody has checked counts as a durable replica. The agreed fix, an `S3Config` field defaulting to `false`, is missing.
+- [ISSUE] crates/storage/adapters/s3/src/lib.rs:143 - `S3Config` derives `Debug`, which prints `secret_key`. Any `{:?}` of the config puts the credential in logs.
+- [ISSUE] crates/storage/adapters/s3/src/lib.rs:406 - A `NoSuchBucket` 404 is treated as `NotFound` in `get`/`sync` and as success in `delete`. A missing bucket therefore makes every blob look absent instead of reporting `Unavailable`, which is what issue #103 asks for.
+- [ISSUE] crates/storage/adapters/s3/scripts/local-s3.sh:77 - The `.md5` checksum is downloaded from the same release as the binary the script then runs. It catches a corrupted download but not a replaced file. The expected digest should be pinned in the script.
 
-**Thread cleanup:** the cleanup script (`pr-review-resolve.sh`) still runs on already-reviewed PRs. It found nothing to close on any of the 11 PRs (`resolved 0` each).
-
-**Notification:** none sent, because the skill sends nothing when every PR is skipped.
+I didn't repeat the reviewer's claim about the 60 s request timeout as a finding because I couldn't confirm it from the diff. That thread is still open. I found no threads with a `**Rework**: fixed in` claim to check.
 
 ## Summary
-- **Outcome:** reviewed 0, skipped 11 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 11, bot-reviewed-recently: 0) of 11 PRs. Total: 11 PRs, 0 issues. Status `PR_REVIEW_OK`.
-- **Files modified:** `memory/logs/2027-01-01.md`, with the `### pr-review` entry written through `scripts/skill-log.sh` (run 53188176596). Scratch file: `/tmp/pr-review-log-body.md`.
-- **Follow-up:** nothing is pending for the reviewer until a PR gets a new commit. From the labels, these still need someone to act:
-  - ukiyo #111 and #112 are labelled `need:rework`.
-  - ukiyo #113 and #114 and aeon #137 are labelled `need:discussion`.
-  - Several PRs have an approve-ready verdict and are waiting on a code-owner review, per `memory/MEMORY.md`.
+- **Reviewed:** ukiyo-p/ukiyo#113 — https://github.com/ukiyo-p/ukiyo/pull/113: blocked, 1 critical and 4 issues, at head `13fc5dc9a402` ([review](https://github.com/ukiyo-p/ukiyo/pull/113#pullrequestreview-6585657733)).
+- **Reviewed 1, skipped 0** (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0) of 1 PRs. The skip check returned `review:bot-different-model`, and no bot had reviewed in the last 30 minutes.
+- **Threads:** the cleanup helper resolved 0. All open threads are the reviewer's own and are still valid at this head.
+- **Files:** appended the `pr-review` entry to `memory/logs/2027-01-01.md` (status `PR_REVIEW_OK`, run 53189587128). Scratch files are in `/tmp`.
+- **Notification:** one summary sent via `./notify`.
+- **Follow-up:** the PR needs rework for the maintainer decisions: the connect-time `412` check, a durability field defaulting to `false`, addressing style and backend name as config fields, and correcting the create-only claim in the docs and README. It also needs fixes for the `Debug` leak, the `NoSuchBucket` handling and the checksum.

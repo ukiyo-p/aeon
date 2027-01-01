@@ -1,0 +1,97 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "sep1",
+        "pr",
+        "badges",
+        "sep2",
+        "alert"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#113: blocked: create-only can silently overwrite a confirmed payload",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/113",
+        "source": "ukiyo-p/ukiyo",
+        "score": "1 critical, 4 issues"
+      },
+      "children": []
+    },
+    "badges": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "status",
+        "critical",
+        "issues"
+      ]
+    },
+    "status": {
+      "type": "Badge",
+      "props": {
+        "text": "blocked",
+        "variant": "destructive"
+      },
+      "children": []
+    },
+    "critical": {
+      "type": "Badge",
+      "props": {
+        "text": "1 critical",
+        "variant": "destructive"
+      },
+      "children": []
+    },
+    "issues": {
+      "type": "Badge",
+      "props": {
+        "text": "4 issues",
+        "variant": "secondary"
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "alert": {
+      "type": "Alert",
+      "props": {
+        "title": "New head 13fc5dc is a rebase",
+        "message": "New head 13fc5dc is a rebase. None of the maintainer decisions recorded on the threads are implemented yet: the connect-time 412 probe, the durability field defaulting to false, addressing style, and backend name.",
+        "type": "warning"
+      },
+      "children": []
+    }
+  }
+}

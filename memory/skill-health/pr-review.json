@@ -1,12 +1,12 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T19:32:13Z",
-  "quality_score": 3,
-  "assessment": "Correct completed no-op: all 11 PRs were already reviewed at their current SHA, so skipping them is right. The report is specific and traceable, but the output says status RUN_UNSET in the header and PR_REVIEW_OK in the summary, and the follow-up relies on an unverified MEMORY.md reference.",
+  "last_analyzed": "2027-01-01T19:44:18Z",
+  "quality_score": 4,
+  "assessment": "Substantive, severity-tagged per-PR review with specific file/line findings, a verdict, and honest gaps stated, but the header status reads RUN_UNSET while the log line claims PR_REVIEW_OK, and the specifics could not be independently verified.",
   "flags": [
     "low_quality"
   ],
-  "avg_score": 3.5,
+  "avg_score": 3.52,
   "history": [
     {
       "date": "2026-12-25",
@@ -167,6 +167,12 @@
       "date": "2027-01-01",
       "score": 3,
       "ts": "2027-01-01T19:32:13Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T19:44:18Z",
       "harness": "claude"
     }
   ]
