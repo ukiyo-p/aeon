@@ -1,28 +1,36 @@
 ### pr-review
-- time: 2027-01-01T19:44:11Z
-- run: 53189587128
+- time: 2027-01-01T20:41:11Z
+- run: 53196451967
 - mode: write
 - status: RUN_UNSET
-I reviewed ukiyo-p/ukiyo#113 and it's blocked: the create-only write can silently overwrite a payload that was already confirmed as stored.
+I reviewed ukiyo-p/ukiyo#113 at the new head 046bea0 and posted the review as a `COMMENT`. The verdict is discussion-needed: no critical findings, 2 issues.
 
-The new head (`13fc5dc`) is a rebase of the previously reviewed `2329e0d`, and none of the maintainer decisions recorded on the open review threads have been implemented yet. GitHub doesn't let this account request changes on its own PR, so the review went up as a comment, and the helper handles the `need:rework` label in that case (I didn't check the label).
-
-**Verdict**: blocked: create-only can silently overwrite a confirmed payload
-reviewed: 13fc5dc9a402
+**Verdict**: discussion-needed
+Two issues at 046bea0: `sync` reports transport and server failures as an absent blob, and the module docs still place the probe outside the prefix.
 
 **Findings** (also posted as inline comments):
-- [CRITICAL] crates/storage/adapters/s3/src/lib.rs:497 - If the provider ignores `If-None-Match`, two writers racing on the same key both get `Ok` from the read-back check, and the first writer's stored copy is lost. The check the maintainer agreed on (at connect time, write a throwaway key twice and require the second write to be refused with `412`) isn't there, and the docs still say the rule holds on any provider.
-- [ISSUE] crates/storage/adapters/s3/src/lib.rs:490 - `durable_reopen: true` is hardcoded for every endpoint, so a provider nobody has checked counts as a durable replica. The agreed fix, an `S3Config` field defaulting to `false`, is missing.
-- [ISSUE] crates/storage/adapters/s3/src/lib.rs:143 - `S3Config` derives `Debug`, which prints `secret_key`. Any `{:?}` of the config puts the credential in logs.
-- [ISSUE] crates/storage/adapters/s3/src/lib.rs:406 - A `NoSuchBucket` 404 is treated as `NotFound` in `get`/`sync` and as success in `delete`. A missing bucket therefore makes every blob look absent instead of reporting `Unavailable`, which is what issue #103 asks for.
-- [ISSUE] crates/storage/adapters/s3/scripts/local-s3.sh:77 - The `.md5` checksum is downloaded from the same release as the binary the script then runs. It catches a corrupted download but not a replaced file. The expected digest should be pinned in the script.
+- [ISSUE] crates/storage/adapters/s3/src/lib.rs:577 - In `sync`, when `HEAD` returns 404 and the follow-up `GET` fails (transport error, timeout, 403 or 5xx), the result is `NotFound`. A flaky provider or a bucket that disappears mid-call therefore looks like a missing blob instead of `Unavailable`.
+- [ISSUE] crates/storage/adapters/s3/src/lib.rs:58 - The module docs still say the probe key is written "outside the prefix". Since 046bea0 the code and README put it under `{prefix}/.probe/`, so the docs would mislead whoever writes the bucket policy.
 
-I didn't repeat the reviewer's claim about the 60 s request timeout as a finding because I couldn't confirm it from the diff. That thread is still open. I found no threads with a `**Rework**: fixed in` claim to check.
+reviewed: 046bea06feff
+
+**Claimed rework fixes:** I checked all six against the code at this head and they all hold:
+- `NoSuchBucket` is `Unavailable` in `get`, `sync` and `delete`.
+- The `Debug` output for `S3Config` redacts both keys.
+- `durable_reopen` is a config field that defaults to `false`.
+- `connect` runs the double-write probe, and the docs say it only proves sequential enforcement.
+- Addressing style and the backend name are configurable.
+- `local-s3.sh` checks a pinned SHA-256.
+
+**Other notes:**
+- The latest commit moves the probe key inside the prefix, which differs from the maintainer's recorded decision to keep it outside. I didn't flag it: the commit says it was needed for credentials limited to the prefix, and the maintainer commented on this head afterwards without objecting.
+- The 60 s timeout and multi-backend configuration are deferred to #132 and #131, so they aren't findings.
 
 ## Summary
-- **Reviewed:** ukiyo-p/ukiyo#113 — https://github.com/ukiyo-p/ukiyo/pull/113: blocked, 1 critical and 4 issues, at head `13fc5dc9a402` ([review](https://github.com/ukiyo-p/ukiyo/pull/113#pullrequestreview-6585657733)).
-- **Reviewed 1, skipped 0** (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0) of 1 PRs. The skip check returned `review:bot-different-model`, and no bot had reviewed in the last 30 minutes.
-- **Threads:** the cleanup helper resolved 0. All open threads are the reviewer's own and are still valid at this head.
-- **Files:** appended the `pr-review` entry to `memory/logs/2027-01-01.md` (status `PR_REVIEW_OK`, run 53189587128). Scratch files are in `/tmp`.
-- **Notification:** one summary sent via `./notify`.
-- **Follow-up:** the PR needs rework for the maintainer decisions: the connect-time `412` check, a durability field defaulting to `false`, addressing style and backend name as config fields, and correcting the create-only claim in the docs and README. It also needs fixes for the `Debug` leak, the `NoSuchBucket` handling and the checksum.
+- **Reviewed:** ukiyo-p/ukiyo#113 — https://github.com/ukiyo-p/ukiyo/pull/113. I submitted the review with `scripts/dev-loop-review.sh`: https://github.com/ukiyo-p/ukiyo/pull/113#pullrequestreview-6585934041
+- **Threads:** `pr-review-resolve.sh` resolved 1 thread, the outdated `.md5` one on `local-s3.sh`.
+- **Skipped:** none. The PR is bot-authored by a different model (`review:bot-different-model`), and no bot reviewer had posted in the last 30 minutes.
+- **Notified:** one message via `./notify`.
+- **Logged:** `memory/logs/2027-01-01.md` through `scripts/skill-log.sh`, status `PR_REVIEW_OK`.
+- **Files:** only scratch files in `/tmp`; no repo files changed apart from the log.
+- **Follow-up:** the two issues need a rework pass; `pr-rework` can pick them up.

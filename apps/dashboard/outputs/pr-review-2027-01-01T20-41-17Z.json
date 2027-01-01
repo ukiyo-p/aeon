@@ -1,0 +1,95 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "sep1",
+        "pr_link",
+        "pr_stack",
+        "sep2",
+        "fixes",
+        "open_alert"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      }
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "pr_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#113",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/113"
+      }
+    },
+    "pr_stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "md"
+      },
+      "children": [
+        "verdict",
+        "critical",
+        "issues"
+      ]
+    },
+    "verdict": {
+      "type": "Badge",
+      "props": {
+        "text": "discussion-needed",
+        "variant": "secondary"
+      }
+    },
+    "critical": {
+      "type": "Stat",
+      "props": {
+        "label": "Critical",
+        "value": "0"
+      }
+    },
+    "issues": {
+      "type": "Stat",
+      "props": {
+        "label": "Issues",
+        "value": "2"
+      }
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "fixes": {
+      "type": "Text",
+      "props": {
+        "text": "All six claimed rework fixes hold at 046bea0.",
+        "variant": "body"
+      }
+    },
+    "open_alert": {
+      "type": "Alert",
+      "props": {
+        "title": "What's still open",
+        "message": "`sync` turns a failed follow-up GET into `NotFound` (lib.rs:577), and the module docs still place the probe outside the prefix (lib.rs:58).",
+        "type": "warning"
+      }
+    }
+  }
+}
