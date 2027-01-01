@@ -1,18 +1,11 @@
 {
   "skill": "feature",
-  "last_analyzed": "2027-01-01T13:16:43Z",
+  "last_analyzed": "2027-01-01T15:16:23Z",
   "quality_score": 4,
-  "assessment": "Correctly reports a legitimate no-op (no eligible issues, no PRs opened) with concrete, checkable references to issues, PRs, and log paths; minor oddity in the unset 'RUN_UNSET' status field.",
+  "assessment": "Completed a legitimate no-op with specific, plausible per-issue skip reasons and honest notes on stale checks; the header status RUN_UNSET contradicts the FEATURE_OK status cited in the summary.",
   "flags": [],
-  "avg_score": 4.27,
+  "avg_score": 4.23,
   "history": [
-    {
-      "date": "2026-12-21",
-      "score": 5,
-      "ts": "2026-12-21T16:47:27Z",
-      "harness": "qwen",
-      "model": "qwen3.8-max"
-    },
     {
       "date": "2026-12-22",
       "score": 5,
@@ -202,6 +195,12 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T13:16:43Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T15:16:23Z",
       "harness": "claude"
     }
   ]

@@ -1,37 +1,25 @@
 ### feature
-- time: 2027-01-01T13:16:39Z
-- run: 53143668597
+- time: 2027-01-01T15:16:18Z
+- run: 53157269816
 - mode: write
 - status: RUN_UNSET
-The feature run opened no PRs. Neither watched repo had an eligible issue that wasn't already covered or blocked, so I sent no notification. The run is logged as `FEATURE_OK` in `memory/logs/2027-01-01.md`.
+The run shipped no PR: neither watched repo had an issue I could build, so I sent no notification. The log entry is appended to `memory/logs/2027-01-01.md`.
 
-**ukiyo-p/ukiyo** (skipped):
-- **Covered by open PRs:**
-  - #121 by PR #127
-  - #122 by PR #128
-  - #123 by PR #126
-  - #103 by PR #113
-  - #87 by PR #112
-  - #94 by PR #114
-  - #16 by PR #101
-  - #39 by PR #111
-  - #74 by PR #119
-- **Already in flight or done:**
-  - #44 is in flight on earlier PRs, per the 2026-12-29 log.
-  - #28 is already satisfied on main.
-- **Blocked by dependencies:** #30 is blocked by #25, #11 and #29.
-- **Needs a human decision first:** #18 (personal albums). The open question of whether album names and metadata are client-encrypted would be decided by the implementation. Catalog persistence (PR #114) is also unmerged. `STRATEGY.md` bars building on an unapproved architecture decision.
+## Result
+**Branch:** watched (empty selector), covering `ukiyo-p/ukiyo` and `ukiyo-p/aeon`.
 
-**ukiyo-p/aeon** (skipped):
-- **Covered by open PRs:** #133 by PR #140, and #109 and #112 by PR #137. PR #137 carries a `need:discussion` label.
-- **Later phases of #109:** #113, #114 and #115 depend on the hook runtime and script extraction, which aren't merged yet.
-- **Precondition not met:** #147 says to remove the old `aeon-model` body-marker reader only once no open PR depends on it. ukiyo PRs #113 and #114 still carry only that marker.
-- **Needs you:** #148 needs a new GitHub App and private key, which is an operator action.
+**ukiyo-p/ukiyo** — skipped.
+- Nine of the 13 open candidates already have open PRs: #123→#126, #121→#127, #122→#128, #103→#113, #39→#111, #87→#112, #94→#114, #16→#101 and #74→#119.
+- #44, #28 and #30 were found already satisfied on main in the 2026-12-31 runs. #18 is blocked by PR #114's catalog store. I did not re-read main this run, so those four rest on yesterday's checks.
+
+**ukiyo-p/aeon** — skipped.
+- **#109:** an XL umbrella issue whose decisions need human sign-off.
+- **#112, #133:** open as PRs #137 and #140.
+- **#113, #114, #115:** they build on #112's hook scripts, which exist only on PR #137 (labelled `need:discussion`). Building them would stack work on unreviewed code.
+- **#147:** its own precondition isn't met. ukiyo PRs #113 and #114 have no `feature:model` or `pr-rework:model` label, so the body marker is still their only record of the authoring model.
+- **#148:** a second GitHub App for reviews is an architecture and credential decision, so it needs human approval first.
 
 ## Summary
-- **Branch:** watched, both repos skipped.
-- **Files:** only the log entry in `memory/logs/2027-01-01.md`. The two temp clones were not modified.
-- **Follow-ups for you:**
-  - Add the `feature:model` label to ukiyo PRs #113 and #114 so #147 can proceed.
-  - Decide the album metadata-encryption question so #18 can be built.
-  - Install the second GitHub App for #148.
+- **PRs opened:** none.
+- **Files changed:** `memory/logs/2027-01-01.md`, written through `scripts/skill-log.sh` (status `FEATURE_OK`, run 53157269816).
+- **Follow-up for the operator:** PRs #137, #113 and #114 need to merge, or get the model labels, before the remaining aeon #109 phases and #147 can be built.
