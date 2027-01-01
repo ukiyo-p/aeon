@@ -1,12 +1,11 @@
 ### heartbeat
-- time: 2026-12-31T20:18:15Z
-- run: 53031688244
+- time: 2027-01-01T12:17:51Z
+- run: 53137045724
 - mode: write
 - status: RUN_UNSET
 ⚠️ Heartbeat
 
-**Heartbeat - 2026-12-31 20:16 UTC**
+🟡 STALLED: ukiyo-p/ukiyo#114 open 38.3h (created 2026-12-30 21:55 UTC, awaiting CODEOWNER review)
+🟡 STALLED: ukiyo-p/ukiyo#119 open 24.3h (created 2026-12-31 11:58 UTC, awaiting CODEOWNER review)
 
-🟡 STALLED: ukiyo-p/ukiyo#113 "feat: store blobs on an S3-compatible provider (#103)" - open 24.6h, bot-authored, mergeStateStatus DIRTY (merge conflict), reviewDecision empty - awaiting CODEOWNER review
-
-Everything else is quiet: no failed or stuck skills (the legacy `aeon-update` failure is unchanged and already reported), no urgent issues, all 13 enabled skills inside their schedule.
+2 PRs newly past the 24h stall bar. Older stalled PRs (ukiyo-p/ukiyo#101, #109, #111, #112, #113) are unchanged and already reported.
