@@ -37,7 +37,7 @@
     "last_failed": "2026-12-26T12:33:44Z"
   },
   "github-monitor": {
-    "last_status": "success",
+    "last_status": "dispatched",
     "last_success": "2026-12-31T09:46:46Z",
     "total_runs": 28,
     "total_successes": 26,
@@ -46,7 +46,7 @@
     "success_rate": 0.93,
     "last_error": null,
     "last_quality_score": 4,
-    "last_dispatch": "2026-12-31T09:45:25Z",
+    "last_dispatch": "2027-01-01T09:45:22Z",
     "last_failed": "2026-12-13T12:10:08Z"
   },
   "feature": {
