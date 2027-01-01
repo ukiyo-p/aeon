@@ -1,0 +1,80 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Rework - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "badges",
+        "sep",
+        "heading",
+        "pr",
+        "detail"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Found 1 PRs needing rework (1 blocked by review, 0 labeled needs-rework).",
+        "variant": "body"
+      }
+    },
+    "badges": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "badge_review",
+        "badge_label"
+      ]
+    },
+    "badge_review": {
+      "type": "Badge",
+      "props": {
+        "text": "1 blocked by review",
+        "variant": "destructive"
+      }
+    },
+    "badge_label": {
+      "type": "Badge",
+      "props": {
+        "text": "0 labeled needs-rework",
+        "variant": "outline"
+      }
+    },
+    "sep": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reworked 1",
+        "level": "h3"
+      }
+    },
+    "pr": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#134",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/134",
+        "source": "GitHub"
+      }
+    },
+    "detail": {
+      "type": "Text",
+      "props": {
+        "text": "1 critical, 0 issues (stderr now captured in the S3 conformance log, pipefail on)",
+        "variant": "body"
+      }
+    }
+  }
+}
