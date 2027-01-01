@@ -359,11 +359,24 @@ cmd_post() {
 # step_output <name> <value> - GitHub's delimiter form for a value that spans
 # lines, the plain form otherwise. A newline-joined cache path list is exactly
 # the multiline case actions/cache expects.
+#
+# Opt-in only: SKILL_HOOKS_EMIT_OUTPUT=1 is set by the dedicated cache step,
+# never by the model's Run step. Invoking `skill-hooks.sh cache` from a shell
+# with GITHUB_OUTPUT inherited must not append file commands to that step's
+# output. A fixed heredoc delimiter is also unsafe: if a line inside the value
+# matches it, GitHub's runner closes early and rejects the leftover delimiter
+# with "Invalid format '__SKILL_HOOKS_path__'", failing the step after the
+# model already spent its budget.
 step_output() {
-  local name="$1" value="$2" delim
+  local name="$1" value="$2" delim nonce
+  [ "${SKILL_HOOKS_EMIT_OUTPUT:-0}" = 1 ] || return 0
   [ -n "${GITHUB_OUTPUT:-}" ] || return 0
   if [[ "$value" == *$'\n'* ]]; then
-    delim="__SKILL_HOOKS_${name}__"
+    while :; do
+      nonce="$(date +%s%N 2>/dev/null || date +%s)-$$-${RANDOM}${RANDOM}"
+      delim="__SKILL_HOOKS_${name}_${nonce}__"
+      [[ "$value" == *"$delim"* ]] || break
+    done
     {
       printf '%s<<%s\n' "$name" "$delim"
       printf '%s\n' "$value"
