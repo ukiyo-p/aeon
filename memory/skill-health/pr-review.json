@@ -1,10 +1,12 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2026-12-31T15:20:18Z",
+  "last_analyzed": "2027-01-01T12:12:49Z",
   "quality_score": 4,
-  "assessment": "Per-PR deep review with severity verdicts, SHAs, and skip rationale; all three cited review IDs verified live on GitHub, with a minor envelope status-token mismatch (RUN_UNSET vs claimed PR_REVIEW_OK).",
-  "flags": [],
-  "avg_score": 3.53,
+  "assessment": "Substantive deep review of 9 PRs with severity-tagged findings, verdicts, verified rework claims, and a genuine new cross-PR Cargo.lock finding; only blemish is the RUN_UNSET log envelope despite the body naming PR_REVIEW_OK.",
+  "flags": [
+    "generic_content"
+  ],
+  "avg_score": 3.56,
   "history": [
     {
       "date": "2026-12-25",
@@ -107,6 +109,13 @@
       "date": "2026-12-31",
       "score": 4,
       "ts": "2026-12-31T15:20:18Z",
+      "harness": "cmd",
+      "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T12:12:49Z",
       "harness": "cmd",
       "model": "z-ai/glm-5.3-flash"
     }
