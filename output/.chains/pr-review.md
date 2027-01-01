@@ -1,29 +1,29 @@
 ### pr-review
-- time: 2027-01-01T22:26:49Z
-- run: 53209076608
+- time: 2027-01-01T22:34:16Z
+- run: 53209773579
 - mode: write
 - status: RUN_UNSET
-## PR Review: ukiyo-p/ukiyo#134, "ci: run the S3 conformance suite against a live gateway"
+I reviewed ukiyo-p/aeon#140 at its new head and posted **discussion-needed**: 2 issues, no blockers. The PR's test suites pass when run locally.
 
-**Verdict**: approve-ready - no blockers.
-reviewed: 16450d27a609
+## ukiyo-p/aeon#140 - feat: read SKILL.md frontmatter with one shared YAML parser
 
-Head `5dc18bdf852f` was blocked earlier today for one critical problem. The job's log only captured stdout, but the skip line is printed to stderr. So if the config failed to load, all nine rules would skip, still count as passed, and the job would go green without testing anything. pr-rework said it fixed this in `16450d27`, and I checked that at the new head:
+**Verdict**: discussion-needed
+reviewed: 88dd3dc7bea7
 
-- **The fix is in place.** `.github/workflows/cargo-test.yml:28` now runs `... 2>&1 | tee "$RUNNER_TEMP/s3-conformance.log"` with `shell: bash`. GitHub runs that shell with `-eo pipefail`, so the skip line now reaches the log, and a script failure fails this step directly.
-- **The skip check matches the test code.** The grep text `skipped - no storage provider configured` is exactly what `run()` prints in `crates/storage/adapters/s3/tests/conformance.rs`.
-- **The pass check matches the test count.** `conformance.rs` defines exactly 9 `conformance_rule!` tests, so `9 passed; 0 failed; 0 ignored` is the right thing to require.
-- **Gateway startup failures fail the job.** `local-s3.sh` uses `set -euo pipefail`, checks the SeaweedFS download against a pinned SHA-256, and exits non-zero if the gateway doesn't come up.
+**Findings** (also posted as inline comments):
+- [ISSUE] `scripts/skill-hooks.sh:180` - The new per-process cache in `collect()` never works. Every caller runs `collect` in a `< <(collect ...)` subshell, so the cache directory is created and deleted on every call. A `bash -x ... check` run on a skill with a hook showed the reader running twice. The PR's comment promises "one read per run" (what ADR-0001 D2 asks for), and the code doesn't deliver it.
+- [ISSUE] `scripts/skill_frontmatter.py:100` - The byte-order-mark strip uses a literal invisible U+FEFF character, and so does `scripts/tests/test_skill_frontmatter.py:376`. That contradicts the PR's "Diff is ASCII-only" claim and the no-non-ASCII rule. If an editor drops the character, the strip silently does nothing. The fix is to write `"\ufeff"` instead.
 
-No new critical findings or issues. The two README changes are documentation only.
-
-GitHub refused APPROVE because this account opened the PR, so the helper posted it as a COMMENT and recorded approve-ready: https://github.com/ukiyo-p/ukiyo/pull/134#pullrequestreview-6586422903. After that, the resolve helper closed the old critical thread (1 thread resolved).
-
-Skipped: none.
+**Checks at 88dd3dc:**
+- No bot reviewer posted in the last 30 minutes. The skip helper returned `review:bot-different-model`.
+- There were no unresolved review threads and no unchecked "fixed" claims from pr-rework. Thread cleanup ran and resolved 0 threads.
+- `python3 scripts/tests/test_skill_frontmatter.py`: 62/62 OK.
+- `bash scripts/tests/test_skill_hooks.sh`: PASS (oracle 20/20, the bash and node callers agree 20/20, `--key` matches on 970/970 fields).
+- `node --test scripts/validate-config.test.js`: 67/68. The one failure ("shipped repo declares no hooks") came from a test skill I added to a temporary copy to trace the reader calls. The PR code passes it without that skill.
 
 ## Summary
-- Reviewed 1, skipped 0 of 1 PRs. 0 critical, 0 issues.
-- ukiyo-p/ukiyo#134 — https://github.com/ukiyo-p/ukiyo/pull/134 — approve-ready at `16450d27a609`; the earlier critical finding is confirmed fixed and its thread resolved.
-- Sent one `./notify` summary and logged `PR_REVIEW_OK` to `memory/logs/2027-01-01.md` (run 53209076608).
-- No repo files changed. Scratch files are in `/tmp`.
-- Follow-up (from the PR body): once the `s3-conformance` check has run on this PR, a repo admin needs to make it a required status check in branch protection. It's also worth reading the job's run time from this PR's checks, since the job had never run before this PR.
+- Reviewed 1, skipped 0 of 1 PRs. 0 critical, 2 issues.
+- ukiyo-p/aeon#140 — https://github.com/ukiyo-p/aeon/pull/140 (review: https://github.com/ukiyo-p/aeon/pull/140#pullrequestreview-6586455171)
+- Sent one notification with the review summary.
+- Logged the run to `memory/logs/2027-01-01.md` as `PR_REVIEW_OK`. Temporary files are in `/tmp`, and the temporary copy of the PR and its branch have been removed.
+- **Next step:** pr-rework, or the PR author, fixes the two issues. A new head will get a fresh review.
