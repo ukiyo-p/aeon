@@ -1,29 +1,35 @@
 ### pr-review
-- time: 2027-01-01T22:34:16Z
-- run: 53209773579
+- time: 2027-01-01T22:41:50Z
+- run: 53210741116
 - mode: write
 - status: RUN_UNSET
-I reviewed ukiyo-p/aeon#140 at its new head and posted **discussion-needed**: 2 issues, no blockers. The PR's test suites pass when run locally.
+## PR review: ukiyo-p/aeon#137 (extract the 15 per-skill workflow steps into SKILL.md hooks)
 
-## ukiyo-p/aeon#140 - feat: read SKILL.md frontmatter with one shared YAML parser
+I re-reviewed the PR at its new head and found no blockers. GitHub refused an APPROVE from this account, so the review went up as a COMMENT, and the helper recorded the verdict as approve-ready.
 
-**Verdict**: discussion-needed
-reviewed: 88dd3dc7bea7
+```text
+**Verdict**: approve-ready - no blockers.
+reviewed: 4d942750053d
+```
 
-**Findings** (also posted as inline comments):
-- [ISSUE] `scripts/skill-hooks.sh:180` - The new per-process cache in `collect()` never works. Every caller runs `collect` in a `< <(collect ...)` subshell, so the cache directory is created and deleted on every call. A `bash -x ... check` run on a skill with a hook showed the reader running twice. The PR's comment promises "one read per run" (what ADR-0001 D2 asks for), and the code doesn't deliver it.
-- [ISSUE] `scripts/skill_frontmatter.py:100` - The byte-order-mark strip uses a literal invisible U+FEFF character, and so does `scripts/tests/test_skill_frontmatter.py:376`. That contradicts the PR's "Diff is ASCII-only" claim and the no-non-ASCII rule. If an editor drops the character, the strip silently does nothing. The fix is to write `"\ufeff"` instead.
+**Why it was reviewed again:** the head moved from `990667d` (approved earlier today) to `4d942750`. The skip helper returned `review:bot-different-model`. The recent reviews on this head came from `macmiranda`, who is not a bot reviewer, so the "bot reviewed in the last 30 min" skip did not apply.
 
-**Checks at 88dd3dc:**
-- No bot reviewer posted in the last 30 minutes. The skip helper returned `review:bot-different-model`.
-- There were no unresolved review threads and no unchecked "fixed" claims from pr-rework. Thread cleanup ran and resolved 0 threads.
-- `python3 scripts/tests/test_skill_frontmatter.py`: 62/62 OK.
-- `bash scripts/tests/test_skill_hooks.sh`: PASS (oracle 20/20, the bash and node callers agree 20/20, `--key` matches on 970/970 fields).
-- `node --test scripts/validate-config.test.js`: 67/68. The one failure ("shipped repo declares no hooks") came from a test skill I added to a temporary copy to trace the reader calls. The PR code passes it without that skill.
+**The three claimed fixes:** each of the three `**Rework**: fixed in 4d942750` replies (posted by `macmiranda`, signed "Posted by Claude") holds up in the code at this head:
+- **PATH and environment carry between hooks** (was High): `run_hook` in `scripts/skill-hooks.sh` now re-applies each hook's new `GITHUB_PATH` and `GITHUB_ENV` lines before the next hook runs, including the multi-line `NAME<<DELIM` form. `cmd_pre` loops over a here-string rather than a pipe, so the updated PATH survives into later hooks. Hooks now get no stdin. A new two-hook test in `scripts/tests/test_skill_hooks.sh` covers this.
+- **Tampered Foundry binaries could persist in the cache** (was Medium-low): `scripts/install-foundry.sh` now caches only the release tarball, checks its sha256 on every run and rebuilds `~/.foundry/bin` from scratch. I fetched both pinned digests from the v1.11.0 release assets (`efd0d8fe…`, `cd35b56b…`) and they match.
+- **Remotion restore prefix** (was Low): `cmd_cache` now builds `restore-keys` without the lockfile digest (`remotion-Linux-X64-v1-`), which matches the old step 32. The test was updated to expect `${KEY%-*}-`.
+
+**New problems:** none. The hook counts in `validate-config.test.js` (8 skills, 12 hook paths) match the declarations, and the parity table matches the 15 skill-conditioned steps.
+
+**State now:**
+- The PR is mergeable. Every check has passed except `gate`, which has no result yet (the PR shows as UNSTABLE).
+- The base branch is `feat/shared-frontmatter-reader`, not `main`.
+- The `need:discussion` label is still on the PR.
+- The thread-resolve helper ran and closed 0 threads, so the 3 human review threads are still open for the operator to resolve.
+- The PR body's "Finding 1" about the remotion restore prefix is now out of date. This affects the description only, not the code.
 
 ## Summary
-- Reviewed 1, skipped 0 of 1 PRs. 0 critical, 2 issues.
-- ukiyo-p/aeon#140 — https://github.com/ukiyo-p/aeon/pull/140 (review: https://github.com/ukiyo-p/aeon/pull/140#pullrequestreview-6586455171)
-- Sent one notification with the review summary.
-- Logged the run to `memory/logs/2027-01-01.md` as `PR_REVIEW_OK`. Temporary files are in `/tmp`, and the temporary copy of the PR and its branch have been removed.
-- **Next step:** pr-rework, or the PR author, fixes the two issues. A new head will get a fresh review.
+- Reviewed 1, skipped 0 of 1 PRs. Total: 1 PRs, 0 critical, 0 issues.
+- ukiyo-p/aeon#137 — https://github.com/ukiyo-p/aeon/pull/137: approve-ready, review https://github.com/ukiyo-p/aeon/pull/137#pullrequestreview-6586489422
+- Sent one notification with `./notify -f`. Logged `PR_REVIEW_OK` to `memory/logs/2027-01-01.md` through `scripts/skill-log.sh`. Scratch files are in `/tmp`; I did not modify any repo files directly.
+- **Your follow-up:** resolve the 3 open review threads and clear `need:discussion` if you agree. #137 can only merge after its base PR (the `feat/shared-frontmatter-reader` branch) does.

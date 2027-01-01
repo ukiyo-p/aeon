@@ -1,18 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T22:34:23Z",
+  "last_analyzed": "2027-01-01T22:41:57Z",
   "quality_score": 4,
-  "assessment": "Substantive per-PR deep review with severity-tagged findings, specific file:line references, a verdict, and concrete check results; minor defects are the unset status field and a header claim that tests pass despite a reported 67/68 failure.",
+  "assessment": "Substantive, structured per-PR review with a clear verdict and specific, internally consistent findings on plausibly retrievable GitHub data; minus a point for the RUN_UNSET status artifact and no explicit severity-tagged finding list.",
   "flags": [],
   "avg_score": 3.57,
   "history": [
-    {
-      "date": "2026-12-28",
-      "score": 4,
-      "ts": "2026-12-28T08:13:28Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
     {
       "date": "2026-12-28",
       "score": 3,
@@ -201,6 +194,12 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T22:34:23Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T22:41:57Z",
       "harness": "claude"
     }
   ]
