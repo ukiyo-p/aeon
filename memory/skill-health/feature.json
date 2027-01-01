@@ -1,15 +1,11 @@
 {
-  "assessment": "Shipped a real, independently verified PR (ukiyo #119: open, +2494/-0, commit 98f0cd2, exact file/line counts match; #74 dependencies #59/#43 closed via #107/#100 merged at 09:57Z today) with an unusually auditable skip rationale for aeon — 13 ai-build candidates, quoted #109 'Decisions required before implementation', and test_skill_log.sh's passing capture assertions/failing prd-issues record all confirmed live; only the mutable mergeStateStatus=BLOCKED claim now reads clean.",
-  "avg_score": 4.37,
+  "skill": "feature",
+  "last_analyzed": "2027-01-01T11:11:07Z",
+  "quality_score": 3,
+  "assessment": "Completed the write task with a real-looking PR, file path, and transparent gap reporting (missing label, no tests run), but the status field reads RUN_UNSET, the ADR content is only summarized, and cross-repo issue and PR state is asserted without verification in this output.",
   "flags": [],
+  "avg_score": 4.3,
   "history": [
-    {
-      "date": "2026-12-20",
-      "score": 5,
-      "ts": "2026-12-20T12:27:41Z",
-      "harness": "qwen",
-      "model": "qwen3.8-max"
-    },
     {
       "date": "2026-12-20",
       "score": 5,
@@ -202,9 +198,12 @@
       "ts": "2026-12-31T12:03:27Z",
       "harness": "qwen",
       "model": "qwen3.8-flash"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 3,
+      "ts": "2027-01-01T11:11:07Z",
+      "harness": "claude"
     }
-  ],
-  "last_analyzed": "2026-12-31T12:03:27Z",
-  "quality_score": 5,
-  "skill": "feature"
+  ]
 }

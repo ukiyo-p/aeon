@@ -1,0 +1,215 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "ℹ️ Feature Built: ukiyo ADR-0009",
+        "description": "2027-01-01 - ukiyo-p/ukiyo"
+      },
+      "children": [
+        "main"
+      ]
+    },
+    "main": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "lg"
+      },
+      "children": [
+        "status_row",
+        "h_adr",
+        "adr_desc",
+        "sep1",
+        "h_why",
+        "why_text",
+        "sep2",
+        "h_built",
+        "built_text",
+        "sep3",
+        "h_how",
+        "how_text",
+        "sep4",
+        "limit_alert",
+        "sep5",
+        "h_next",
+        "next_text",
+        "handover_alert",
+        "sep6",
+        "pr_link",
+        "pr_link_2"
+      ]
+    },
+    "status_row": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "badge_proposed",
+        "badge_unreviewed",
+        "badge_docs"
+      ]
+    },
+    "badge_proposed": {
+      "type": "Badge",
+      "props": {
+        "text": "proposed",
+        "variant": "default"
+      }
+    },
+    "badge_unreviewed": {
+      "type": "Badge",
+      "props": {
+        "text": "human_reviewed: false",
+        "variant": "secondary"
+      }
+    },
+    "badge_docs": {
+      "type": "Badge",
+      "props": {
+        "text": "docs only",
+        "variant": "outline"
+      }
+    },
+    "h_adr": {
+      "type": "Heading",
+      "props": {
+        "text": "ADR-0009: device re-keying as prospective containment (proposed, needs your approval)",
+        "level": "h2"
+      }
+    },
+    "adr_desc": {
+      "type": "Text",
+      "props": {
+        "text": "A decision record for what happens when a device's long-term secret may be stolen, lost or retired. It decides one operation, \"retire device\", and states exactly what it does and does not protect.",
+        "variant": "body"
+      }
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "h_why": {
+      "type": "Heading",
+      "props": {
+        "text": "Why this matters:",
+        "level": "h3"
+      }
+    },
+    "why_text": {
+      "type": "Text",
+      "props": {
+        "text": "ADR-0008 gave the grantor forward secrecy and named the recipient side as undecided, and the threat model still says key compromise has no containment path. Left open, the clients in #73 and #84 would each invent their own device-replacement behaviour, which becomes a wire commitment once 1.0.0 ships (#117). Triggered by open issue #122.",
+        "variant": "body"
+      }
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "h_built": {
+      "type": "Heading",
+      "props": {
+        "text": "What was built:",
+        "level": "h3"
+      }
+    },
+    "built_text": {
+      "type": "Text",
+      "props": {
+        "text": "docs/decisions/ADR-0009-device-rekeying.md: new ADR, docs only, OKF status `proposed`, `human_reviewed: false`. Covers the loss model, who authorizes, what happens to existing envelopes, wire impact, interaction with revocation and ADR-0008, recovery, alternatives, and the certified documents a human must edit.",
+        "variant": "body"
+      }
+    },
+    "sep3": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "h_how": {
+      "type": "Heading",
+      "props": {
+        "text": "How it works:",
+        "level": "h3"
+      }
+    },
+    "how_text": {
+      "type": "Text",
+      "props": {
+        "text": "Lost, stolen and retired devices are one operation that never depends on the device itself. A signed retirement statement marks the identity dead, every key the device held is rotated using ADR-0004's existing owner-only independent-key rule, object keys are re-wrapped, and superseded envelopes are purged best-effort. A replacement is ordinary enrolment of a new identity. Authority follows what is protected: another device of the account for vault keys, the album owner for epoch keys, with the server relaying but unable to forge. No change to CryptoSuite or the envelope format; one new signed message kind to settle before 1.0.0. The ADR states the property a proof must establish and does not claim the proof.",
+        "variant": "body"
+      }
+    },
+    "sep4": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "limit_alert": {
+      "type": "Alert",
+      "props": {
+        "title": "Limit stated plainly",
+        "message": "Content the device could already read stays exposed to anyone holding its secret and a copy of the envelopes. Retirement protects what comes after.",
+        "type": "warning"
+      }
+    },
+    "sep5": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "h_next": {
+      "type": "Heading",
+      "props": {
+        "text": "What's next:",
+        "level": "h3"
+      }
+    },
+    "next_text": {
+      "type": "Text",
+      "props": {
+        "text": "Your approval, then implementation issues (key hierarchy, protocol message, catalog, clients) and the formal argument. Recovery (#76) is constrained, not answered: a recovery secret must itself be retirable.",
+        "variant": "body"
+      }
+    },
+    "handover_alert": {
+      "type": "Alert",
+      "props": {
+        "title": "Note",
+        "message": "The `feature:model` handover label could not be recorded on this PR (handover.sh is refused in this harness), so it needs adding by hand.",
+        "type": "info"
+      }
+    },
+    "sep6": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "pr_link": {
+      "type": "Link",
+      "props": {
+        "label": "PR #128: ukiyo-p/ukiyo",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/128"
+      }
+    },
+    "pr_link_2": {
+      "type": "Link",
+      "props": {
+        "label": "🔗 https://github.com/ukiyo-p/ukiyo/pull/128",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/128"
+      }
+    }
+  }
+}
