@@ -59,10 +59,25 @@ class FrontmatterError(Exception):
 
 
 def _strict_loader(yaml):
-    """SafeLoader with duplicate mapping keys refused instead of last-wins."""
+    """SafeLoader with duplicate mapping keys refused instead of last-wins.
+
+    Dates and numbers stay literal text, as the line readers this replaces passed
+    them: `salt: 1.10` must not become `1.1`, nor `salt: 2026-01-01` a date object.
+    Booleans keep their type so `_scalar` can still normalise them.
+    """
 
     class StrictLoader(yaml.SafeLoader):
         pass
+
+    text_tags = {
+        "tag:yaml.org,2002:timestamp",
+        "tag:yaml.org,2002:int",
+        "tag:yaml.org,2002:float",
+    }
+    StrictLoader.yaml_implicit_resolvers = {
+        first: [(tag, regexp) for tag, regexp in resolvers if tag not in text_tags]
+        for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    }
 
     def construct_mapping(loader, node, deep=False):
         seen = set()

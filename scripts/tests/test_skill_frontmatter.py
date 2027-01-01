@@ -155,6 +155,19 @@ class TestCacheMap(unittest.TestCase):
         result = parse("metadata:\n  cache:\n    paths: ~/a\n    salt: 2\n")
         self.assertEqual(result["cache"]["salt"], "2")
 
+    def test_date_salt_stays_literal_text(self):
+        result = parse("metadata:\n  cache:\n    paths: ~/a\n    salt: 2026-01-01\n")
+        self.assertEqual(result["cache"]["salt"], "2026-01-01")
+        self.assertEqual(result["errors"], [])
+
+    def test_float_salt_keeps_its_trailing_zero(self):
+        result = parse("metadata:\n  cache:\n    paths: ~/a\n    salt: 1.10\n")
+        self.assertEqual(result["cache"]["salt"], "1.10")
+
+    def test_octal_looking_salt_is_not_converted(self):
+        result = parse("metadata:\n  cache:\n    paths: ~/a\n    salt: 010\n")
+        self.assertEqual(result["cache"]["salt"], "010")
+
     def test_unknown_attribute_fails_closed(self):
         result = parse("metadata:\n  cache:\n    paths: ~/a\n    max-size: 1GB\n")
         self.assertIn("unknown metadata.cache key: max-size", " ".join(result["errors"]))
