@@ -167,24 +167,13 @@ pack_imported() {
 # SKILL.md. Callers decide whether an empty stream means "no hooks" (fine) or
 # "no skill" (also fine: the generic step runs for every skill).
 #
-# Memoised for the life of the process: one subcommand reads the same file through
-# has_declarations, declared and cmd_cache, and a second parser call could disagree
-# with the first if the file changed mid-step. One read per run is also what
-# ADR-0001 D2 asks for now that the read costs a process.
-FM_CACHE=""
+# Not memoised: callers read it inside process substitutions, which are subshells,
+# so a cache set here would be discarded on every call.
 collect() {
-  local dir="$1" file stamp
+  local dir="$1" file
   file="$ROOT/skills/$dir/SKILL.md"
   [ -f "$file" ] || return 0
-  if [ -z "$FM_CACHE" ]; then
-    FM_CACHE="$(mktemp -d)" || { fm_records "$file"; return 0; }
-    trap 'rm -rf "$FM_CACHE"' EXIT
-  fi
-  stamp="$FM_CACHE/${dir//[^A-Za-z0-9._-]/_}"
-  if [ ! -f "$stamp" ]; then
-    fm_records "$file" >"$stamp"
-  fi
-  cat "$stamp"
+  fm_records "$file"
 }
 
 # has_declarations <skill-dir> -> 0 when the skill declares any hook surface at
