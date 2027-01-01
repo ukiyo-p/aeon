@@ -8,13 +8,11 @@
 # flush, and this hook then writes `skip=true` so the `Run` step is skipped.
 #
 # The output contract (ADR-0001 D4): the hook writes $GITHUB_OUTPUT itself, because
-# that file belongs to the step running it. Phase 4 (#113) moves `Run`'s condition
-# from `steps.idle.outputs.skip != 'true'` to `steps.skill_pre.outputs.skip !=
-# 'true'`, and the generic pre step is the step that runs this script, so the key
-# lands in the right place with no change here. scripts/skill-hooks.sh only echoes
-# a notice when it sees `skip=true` in the file.
+# that file belongs to the step running it. The generic `Skill pre` step runs this
+# script, and `Run` is conditioned on `steps.skill_pre.outputs.skip != 'true'`.
+# scripts/skill-hooks.sh only echoes a notice when it sees `skip=true` there.
 #
-# Exit status is deliberately 0 in every branch, as it is today: an unparseable
+# Exit status is deliberately 0 in every branch: an unparseable
 # watermark must not abort the job before the harness runs, it must just not skip.
 set -uo pipefail
 

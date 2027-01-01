@@ -476,8 +476,7 @@ done
 
 
 # --- the runtime is inert on the real repo -----------------------------------
-# No skill in this repo declares hooks yet (Phase 3, #112, adds them), so the
-# gate must find nothing to complain about on the tree as it stands.
+# `feature` declares no hooks, so the gate must find nothing to complain about.
 bash "$SRC" check feature >/dev/null 2>&1 && pass "the real feature skill declares no hooks" || bad "the real feature skill declares no hooks"
 
 [ "$fail" -eq 0 ] && echo "PASS test_skill_hooks" || { echo "FAILURES in test_skill_hooks"; exit 1; }

@@ -66,7 +66,7 @@ test("PASS: a checkout whose condition leads the run step's && chain covers it",
         uses: actions/checkout@v7
       - name: Run
         id: run
-        if: steps.work.outputs.mode != '' && steps.idle.outputs.skip != 'true'
+        if: steps.work.outputs.mode != '' && steps.skill_pre.outputs.skip != 'true'
         run: claude`));
   assert.equal(r.ok, true, r.line);
 });
