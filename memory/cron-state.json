@@ -86,10 +86,10 @@
     "last_quality_score": 4
   },
   "pr-review": {
-    "last_status": "dispatched",
-    "last_success": "2027-01-01T12:12:54Z",
-    "total_runs": 39,
-    "total_successes": 37,
+    "last_status": "success",
+    "last_success": "2027-01-01T12:33:04Z",
+    "total_runs": 40,
+    "total_successes": 38,
     "total_failures": 2,
     "consecutive_failures": 0,
     "success_rate": 0.95,
