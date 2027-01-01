@@ -76,7 +76,7 @@ jobs:
       # Same Node major as diel-cloud.yml / messages.yml, where these CLIs really run.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '22'
+          node-version: '24'
       # The smoke script runs a second, READ-ONLY leg through the wrapper OS
       # sandbox (harness-adapter/lib/sandbox.sh) to prove each harness still
       # starts and writes its own state once the host fs is read-only by default.

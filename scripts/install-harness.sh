@@ -149,10 +149,12 @@ case "$H" in
     # PINNED for supply-chain safety: a freshly published (or compromised)
     # version is never pulled automatically. Bump deliberately after reviewing
     # https://github.com/anthropics/claude-code/releases
-    # No --ignore-scripts: its postinstall puts the native binary in place. That
-    # is vendor code, so it runs under clean_env, away from the keys and tokens
-    # this step holds for the other harnesses.
-    clean_env npm install -g --prefer-offline @anthropic-ai/claude-code@2.1.301
+    # Its postinstall puts the native binary in place, and newer npm skips
+    # install scripts unless they are allowed by name. That script is vendor
+    # code, so it runs under clean_env, away from the keys and tokens this step
+    # holds for the other harnesses.
+    clean_env npm install -g --prefer-offline \
+      --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@2.1.301
     echo "claude: CLI installed (no per-provider auth needed)"
     exit 0 ;;
   grok)
