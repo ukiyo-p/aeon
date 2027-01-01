@@ -1,12 +1,10 @@
 {
   "skill": "pr-rework",
-  "last_analyzed": "2027-01-01T22:24:32Z",
-  "quality_score": 4,
-  "assessment": "Substantive, specific rework of PR #134 with a commit SHA, file, and verification limits stated plainly, but the header status is left as RUN_UNSET while the body reports PR_REWORK_OK.",
-  "flags": [
-    "low_quality"
-  ],
-  "avg_score": 3.71,
+  "last_analyzed": "2027-01-01T22:42:55Z",
+  "quality_score": 3,
+  "assessment": "Partially completed rework: one of two findings fixed and pushed with a reply, the other honestly handed off with the reason, and the skipped test run disclosed; specifics are plausible for a real run but the status field reads RUN_UNSET.",
+  "flags": [],
+  "avg_score": 3.67,
   "history": [
     {
       "date": "2026-12-25",
@@ -91,6 +89,12 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T22:24:32Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 3,
+      "ts": "2027-01-01T22:42:55Z",
       "harness": "claude"
     }
   ]
