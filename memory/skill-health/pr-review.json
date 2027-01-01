@@ -1,10 +1,10 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T22:22:02Z",
+  "last_analyzed": "2027-01-01T22:26:55Z",
   "quality_score": 4,
-  "assessment": "Substantive, file-and-line-grounded blocking review with a technically plausible, actionable critical finding (stdout-only tee vs. stderr skip line, no pipefail); minor defect in the header status leaking the unset placeholder RUN_UNSET.",
+  "assessment": "Substantive per-PR review with a clear verdict, specific file and line references, and verifiable checks of the prior critical fix; minor blemish is a leftover RUN_UNSET status field.",
   "flags": [],
-  "avg_score": 3.55,
+  "avg_score": 3.57,
   "history": [
     {
       "date": "2026-12-25",
@@ -195,6 +195,12 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T22:22:02Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T22:26:55Z",
       "harness": "claude"
     }
   ]
