@@ -50,7 +50,7 @@
     "last_failed": "2026-12-13T12:10:08Z"
   },
   "feature": {
-    "last_status": "success",
+    "last_status": "dispatched",
     "last_success": "2027-01-01T19:16:36Z",
     "total_runs": 75,
     "total_successes": 64,
@@ -60,7 +60,7 @@
     "last_error": null,
     "last_quality_score": 3,
     "last_failed": "2026-12-31T21:37:20Z",
-    "last_dispatch": "2027-01-01T19:15:20Z"
+    "last_dispatch": "2027-01-01T21:15:22Z"
   },
   "heartbeat": {
     "last_dispatch": "2027-01-01T20:15:19Z",
