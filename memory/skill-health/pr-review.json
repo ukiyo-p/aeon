@@ -1,18 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T22:49:36Z",
+  "last_analyzed": "2027-01-01T22:55:17Z",
   "quality_score": 4,
-  "assessment": "Substantive, structured per-PR review with a verdict, file-and-line findings, reproduced test results, and posting and logging details that match the skill's job. Specifics are internally consistent and plausibly tool-sourced, though the header's status reads RUN_UNSET, a metadata glitch.",
+  "assessment": "Substantive, well-structured per-PR deep review with a clear verdict, severity-tagged findings, and concrete file, step, and commit references; minor deduction for an unset run status field in the metadata.",
   "flags": [],
   "avg_score": 3.6,
   "history": [
-    {
-      "date": "2026-12-28",
-      "score": 4,
-      "ts": "2026-12-28T20:00:19Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
     {
       "date": "2026-12-29",
       "score": 2,
@@ -199,6 +192,12 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T22:49:36Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T22:55:17Z",
       "harness": "claude"
     }
   ]
