@@ -1,18 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T23:28:43Z",
+  "last_analyzed": "2027-01-01T23:40:38Z",
   "quality_score": 4,
-  "assessment": "Substantive, well-structured per-PR review with a verdict, specific test counts, and commit SHAs that read as real tool output; minor metadata glitch (status: RUN_UNSET) and no severity-tagged findings or inline comments, which is acceptable since it reports no issues.",
+  "assessment": "Substantive per-PR review with a clear verdict and file/line-level checks that are plausibly tool-sourced; a stray RUN_UNSET status field and the unconfirmed GitHub IDs keep it from a 5.",
   "flags": [],
   "avg_score": 3.63,
   "history": [
-    {
-      "date": "2026-12-29",
-      "score": 4,
-      "ts": "2026-12-29T19:23:03Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
     {
       "date": "2026-12-29",
       "score": 3,
@@ -194,6 +187,12 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T23:28:43Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T23:40:38Z",
       "harness": "claude"
     }
   ]
