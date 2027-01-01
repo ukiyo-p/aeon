@@ -1,21 +1,23 @@
 ### pr-rework
-- time: 2027-01-01T20:57:08Z
-- run: 53198290720
+- time: 2027-01-01T21:29:47Z
+- run: 53202289736
 - mode: write
 - status: RUN_UNSET
-I reworked [ukiyo-p/ukiyo#113](https://github.com/ukiyo-p/ukiyo/pull/113) and pushed `08c64f1` to its branch. It fixes the two open `pr-review` findings at the head. I didn't run the S3 conformance suite because it needs a provider.
+I reworked [ukiyo-p/ukiyo#113](https://github.com/ukiyo-p/ukiyo/pull/113) by pushing `b625430` to its branch `feat/s3-provider-adapter`. I didn't test the fix against a real S3 provider. The conformance test compiled and passed, but all nine rules skipped because no provider was configured here. So the new `Drop` cleanup has not run against a real bucket.
 
-- **`sync` error mapping (`lib.rs:577`):** `sync` no longer reports a failed follow-up `GET` after a `HEAD` 404 as `NotFound`. A transport error or a non-404, non-2xx status now gives `Unavailable`, a `NoSuchKey` 404 stays `NotFound`, and a 2xx means the blob appeared in the meantime, so it returns `Ok`. Two new fake-provider tests cover the `NoSuchKey` 404 and a 500.
-- **Module docs (`lib.rs:58`):** the docs now say the probe key is written under `{prefix}/.probe/`, not outside the prefix.
+The gate returned `rework:blocked`. Of the review threads, 12 are resolved, and the reworker's earlier fixes (`08c64f1`, `2390bd9c`) were already checked by `pr-review`. That left one unresolved [ISSUE] at `crates/storage/adapters/s3/tests/conformance.rs:60`.
 
-**Tests:**
-- `cargo test -p s3_adapter --lib`: 14 tests passed.
-- `clippy -D warnings`: clean.
-- `fmt --check`: clean.
+**The finding:** the per-rule test prefix repeated on every run. Cleanup ran only after a rule finished, so a failing rule left blobs under the archive prefix. Against a persistent bucket, those leftovers made later runs fail and showed up in the real archive's `list()`.
 
-I replied once on each of the two threads, starting with the required `**Rework**: fixed in …` line. I recorded the run and cleared the label with `handover.sh`, and I left the threads open for the next `pr-review` run to close. The run is logged as `PR_REWORK_OK` and a notification is queued.
+**The fix:**
+- **Prefix:** it now includes the process id and a timestamp in nanoseconds, so each run gets its own.
+- **Cleanup:** it now runs in a `Drop` guard, so a rule that panics still removes its blobs.
+
+I replied on the thread with the fix SHA, recorded the handover and cleared the rework label. I did not resolve the thread, because the next `pr-review` run does that. The run is logged as `PR_REWORK_OK` and a notification is queued.
 
 ## Summary
-- **Reworked:** [ukiyo-p/ukiyo#113](https://github.com/ukiyo-p/ukiyo/pull/113), 0 critical and 2 issues addressed, pushed `08c64f1`.
-- **Files changed:** `crates/storage/adapters/s3/src/lib.rs` in the PR branch. In this repo only the run log `memory/logs/2027-01-01.md` changed.
-- **Follow-up:** `pr-review` should re-review the new head and resolve the threads. Threads 1 and 4 in the PR's review-thread list (the 60 s timeout and configuring several backends) are deferred to #132 and #131 by the maintainer and need no action here.
+- **Mode:** single PR (`ukiyo-p/ukiyo#113`). 1 PR needed rework and 0 were skipped.
+- **Pushed:** `b625430` on `feat/s3-provider-adapter`, changing `crates/storage/adapters/s3/tests/conformance.rs`.
+- **Findings addressed:** 0 critical, 1 issue.
+- **Link:** https://github.com/ukiyo-p/ukiyo/pull/113
+- **Follow-up:** the next `pr-review` run should check the fix and resolve the thread. Someone should also run the conformance suite against a real S3 provider, for example with `scripts/local-s3.sh`.

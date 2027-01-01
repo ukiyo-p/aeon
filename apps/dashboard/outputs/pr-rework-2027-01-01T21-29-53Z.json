@@ -1,0 +1,134 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Rework - 2027-01-01"
+      },
+      "children": [
+        "stack"
+      ]
+    },
+    "stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "summary",
+        "tags",
+        "stats",
+        "sep1",
+        "reworked_heading",
+        "pr_link",
+        "sep2",
+        "note"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Found 1 PRs needing rework (1 blocked by review, 0 labeled needs-rework).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "tags": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "badge_blocked",
+        "badge_labeled"
+      ]
+    },
+    "badge_blocked": {
+      "type": "Badge",
+      "props": {
+        "text": "1 blocked by review",
+        "variant": "destructive"
+      },
+      "children": []
+    },
+    "badge_labeled": {
+      "type": "Badge",
+      "props": {
+        "text": "0 labeled needs-rework",
+        "variant": "secondary"
+      },
+      "children": []
+    },
+    "stats": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "stat_needing",
+        "stat_reworked"
+      ]
+    },
+    "stat_needing": {
+      "type": "Stat",
+      "props": {
+        "label": "PRs needing rework",
+        "value": "1"
+      },
+      "children": []
+    },
+    "stat_reworked": {
+      "type": "Stat",
+      "props": {
+        "label": "Reworked",
+        "value": "1"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "reworked_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reworked 1:",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "pr_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#113",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/113",
+        "source": "github.com",
+        "score": "0 critical, 1 issues"
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "note": {
+      "type": "Text",
+      "props": {
+        "text": "Conformance prefix is now unique per process and cleanup runs in a Drop guard. Compiled and ran locally, but all rules skipped (no S3 provider), so it is unverified against a real bucket.",
+        "variant": "body"
+      },
+      "children": []
+    }
+  }
+}

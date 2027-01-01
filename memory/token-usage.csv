@@ -289,3 +289,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2027-01-01,pr-rework,claude-sonnet-5-5,50,6626,1340399,66179
 2027-01-01,pr-review,claude-opus-5-5,30,9812,1059374,88852
 2027-01-01,feature,claude-sonnet-5-5,36,6097,1083322,63573
+2027-01-01,pr-rework,claude-sonnet-5-5,42,5949,1008775,46780
