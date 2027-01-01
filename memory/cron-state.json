@@ -100,15 +100,15 @@
   },
   "pr-rework": {
     "last_status": "success",
-    "last_success": "2027-01-01T20:16:51Z",
-    "total_runs": 32,
-    "total_successes": 32,
+    "last_success": "2027-01-01T20:57:23Z",
+    "total_runs": 33,
+    "total_successes": 33,
     "total_failures": 0,
     "consecutive_failures": 0,
     "success_rate": 1,
     "last_error": null,
     "last_dispatch": "2027-01-01T20:15:19Z",
-    "last_quality_score": 3
+    "last_quality_score": 4
   },
   "auto-merge": {
     "last_status": "success",
