@@ -301,3 +301,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2027-01-01,pr-review,claude-opus-5-5,46,11015,1905014,90274
 2027-01-01,pr-rework,claude-sonnet-5-5,54,7168,1313984,54028
 2027-01-01,pr-review,claude-opus-5-5,42,9673,1551219,82278
+2027-01-01,pr-review,claude-opus-5-5,48,10588,1775702,81052

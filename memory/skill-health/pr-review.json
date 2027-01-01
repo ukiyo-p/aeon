@@ -1,18 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T22:55:17Z",
+  "last_analyzed": "2027-01-01T23:02:18Z",
   "quality_score": 4,
-  "assessment": "Substantive, well-structured per-PR deep review with a clear verdict, severity-tagged findings, and concrete file, step, and commit references; minor deduction for an unset run status field in the metadata.",
+  "assessment": "Substantive per-PR review with a concrete, technically sound finding (YAML implicit typing of cache salts, with file:line and a stated reproduction), a clear verdict, and honest notes on what was not re-run; minor defect: the header status is left as RUN_UNSET.",
   "flags": [],
-  "avg_score": 3.6,
+  "avg_score": 3.67,
   "history": [
-    {
-      "date": "2026-12-29",
-      "score": 2,
-      "ts": "2026-12-29T12:00:48Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
     {
       "date": "2026-12-29",
       "score": 4,
@@ -198,6 +191,12 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T22:55:17Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T23:02:18Z",
       "harness": "claude"
     }
   ]
