@@ -1,31 +1,31 @@
 ### pr-rework
-- time: 2027-01-01T11:15:57Z
-- run: 53130057742
+- time: 2027-01-01T12:31:39Z
+- run: 53138681432
 - mode: write
 - status: RUN_UNSET
-The rework pass is partial: I pushed fixes to four PRs, and ukiyo#112 and ukiyo#101 got no code change. Several threads on the four are left open, and the `need:rework` labels stay because the handover step was blocked.
+No PR was reworked this run, so I pushed nothing and sent no notification.
 
-Subagents were denied Bash, so I did all of it inline in throwaway clones.
+An earlier `pr-rework` run today already covered most of the open PRs. Four PRs were still gated `rework:blocked`:
 
-| PR | Pushed | Fixed | Left open |
-|---|---|---|---|
-| ukiyo#109 | `aafca18` | `no_bypass` lint now skips `tests/`; the gated-scrub record reports the larger of the policy deficit and the per-blob deficits; a refused scrub record no longer suppresses the policy and deficit records | custom-domain refusal and identifier refusal: the documented "drop the whole record" contract, pinned by existing tests |
-| aeon#140 | `3888edcb` | tabs and newlines can no longer forge records; top-level hooks now run first; unclosed fence, BOM and non-mapping `metadata` are handled; a non-UTF-8 `SKILL.md` no longer crashes the batch | `FM_CACHE` memoisation in `skill-hooks.sh`: I reverted my change because the shell tests couldn't be run here |
-| ukiyo#111 | `d995364` | genesis endorsement must not name a previous version | key export/reload, `from_agreement` identity pinning and `WrappingKey` accessors: these need architecture approval per `STRATEGY.md` |
-| ukiyo#119 | `3ba3b62` | `Deleted` replicas no longer block `ready_to_retire`; an unknown drain deadline renders as unknown | six threads: scrub report reuse, `Unsatisfiable` blobs, stale replication plan, key redaction bypasses, ID newlines, aborted migrations |
+| PR | Outcome |
+|---|---|
+| ukiyo-p/ukiyo#112 | Skipped. It has 7 open threads on `services/janitor/src/lib.rs`: 4 High, 3 Medium. The High threads are design questions: shared-blob pin semantics, ledger locking across instances, and snapshot/journal divergence after a crash. The review also asks for the release/durability contract to be settled with #119 first, and the PR conflicts with `main`. `STRATEGY.md` requires human approval for architecture decisions, so I made no speculative fix. |
+| ukiyo-p/ukiyo#111 | Already reworked earlier today (at `d995364`). The remaining threads need architecture approval. |
+| ukiyo-p/ukiyo#109 | Already reworked earlier today (at `aafca18`). The remaining threads need architecture approval. |
+| ukiyo-p/ukiyo#101 | The earlier run found no safe fix. The open threads need a format change or contradict a pinned test. No change. |
 
-- **ukiyo#112:** not attempted this run. Its threads are janitor locking and crash-consistency design.
-- **ukiyo#101:** no change. Two threads were already fixed at the current head. Truncation detection needs an export-format change, and the `SizeChanged` finding contradicts a test that pins the current behaviour.
-- **Tests:** all new tests pass, except that the bash suite `test_skill_hooks.sh` could not be run here.
-- **Replies:** each fixed thread got a `**Rework**: fixed in <sha>` reply. I resolved no threads and dismissed no reviews.
-- **Handover blocked:** `scripts/handover.sh record` and `answered` were refused for lack of approval. The `need:rework` labels stay on, and the next run will see the remaining threads.
-- **Leftover clones:** `rm` isn't permitted, so the clones remain under `/tmp/pr-rework-*`.
+These PRs still read `rework:blocked` because their threads stay open until `pr-review` checks the pushed fixes.
+
+The other PRs were skipped as follows:
+- **Approve-ready:** ukiyo #128, #127, #126 and aeon #140.
+- **Awaiting review:** ukiyo #119.
+- **No current decision:** aeon #154.
+- **Needs discussion:** ukiyo #114, #113 and aeon #137. I filtered these by their `need:discussion` label and did not run the gate on them.
+
+I logged the run as `PR_REWORK_SKIP` in `memory/logs/2027-01-01.md`.
 
 ## Summary
-- **Reworked:** ukiyo#109, ukiyo#111, ukiyo#119 and aeon#140. Thread replies are posted.
-- **Skipped:** ukiyo#112 (not reached), ukiyo#101 (no safe fix), ukiyo#114/#113 and aeon#137 (discussion or awaiting review), ukiyo#128/#127/#126 (no current decision).
-- **Files:** `memory/logs/2027-01-01.md` (log entry, status `PR_REWORK_PARTIAL`); notification queued.
-- **Follow-up:**
-  - A human should decide the contract and architecture threads listed above.
-  - Approve `handover.sh` so labels clear.
-  - Run `pr-rework` again for ukiyo#112 and the remaining ukiyo#119 threads.
+- Scanned ukiyo-p/ukiyo (10 open PRs) and ukiyo-p/aeon (3 open PRs) in fleet mode, and ran the gate on 10 of them.
+- Reworked 0 PRs. I made no pushes, handover records or label changes.
+- Modified only `memory/logs/2027-01-01.md`, through `scripts/skill-log.sh`.
+- Follow-up for a human: decide the release/durability contract between #112 and #119, and give architecture approval for the open threads on #111 and #109.
