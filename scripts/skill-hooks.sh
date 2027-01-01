@@ -227,11 +227,50 @@ entry() {
 # export made inside the harness's own Bash call dies with that call, so the
 # staged tool is gone by the next one. Nothing here redirects those files - the
 # step owns them, and D4 says the hook writes them unchanged.
+#
+# The runner applies those files only between steps, and every hook of a skill
+# runs inside ONE step. So what a hook appends is also applied here, or the next
+# hook would not find the tool the previous one installed.
+file_lines() {
+  if [ -n "$1" ] && [ -f "$1" ]; then wc -l < "$1" | tr -d ' '; else echo 0; fi
+}
+
+apply_path() {
+  local from="$1" line
+  [ -n "${GITHUB_PATH:-}" ] && [ -f "$GITHUB_PATH" ] || return 0
+  while IFS= read -r line; do
+    [ -n "$line" ] && PATH="$line:$PATH"
+  done < <(tail -n "+$((from + 1))" "$GITHUB_PATH")
+  export PATH
+}
+
+# Both forms the runner accepts: NAME=value, and NAME<<DELIMITER over lines.
+apply_env() {
+  local from="$1" line name delim value sep
+  [ -n "${GITHUB_ENV:-}" ] && [ -f "$GITHUB_ENV" ] || return 0
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^([A-Za-z_][A-Za-z0-9_]*)\<\<(.+)$ ]]; then
+      name="${BASH_REMATCH[1]}" delim="${BASH_REMATCH[2]}" value="" sep=""
+      while IFS= read -r line && [ "$line" != "$delim" ]; do
+        value+="$sep$line" sep=$'\n'
+      done
+      export "$name=$value"
+    elif [[ "$line" =~ ^([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]]; then
+      export "${BASH_REMATCH[1]}=${BASH_REMATCH[2]}"
+    fi
+  done < <(tail -n "+$((from + 1))" "$GITHUB_ENV")
+}
+
 run_hook() {
-  local dir="$1" script="$2" rc
+  local dir="$1" script="$2" rc path_from env_from
+  path_from=$(file_lines "${GITHUB_PATH:-}")
+  env_from=$(file_lines "${GITHUB_ENV:-}")
   echo "::group::skill hook ($dir): $script"
-  bash "$script" "$dir"
+  # No stdin: the callers loop over the hook list on theirs.
+  bash "$script" "$dir" </dev/null
   rc=$?
+  apply_path "$path_from"
+  apply_env "$env_from"
   echo "::endgroup::"
   if [ "$rc" -ne 0 ]; then
     err "$script exited $rc for skill $dir"
@@ -344,7 +383,7 @@ truthy() {
 }
 
 cmd_cache() {
-  local dir="$1" kind key val paths="" salt="" keyfile="" restore="" rc=0 digest
+  local dir="$1" kind key val paths="" salt="" keyfile="" restore="" restore_prefix="" rc=0 digest
   entry "$dir" || return 1
   if ! has_declarations "$dir"; then
     echo "skill-hooks: $dir declares no hooks"
@@ -383,6 +422,9 @@ cmd_cache() {
   # workflow expression a shell script cannot call.
   [ -n "$salt" ] || salt="v1"
   key="${dir}-${RUNNER_OS:-Linux}-${RUNNER_ARCH:-X64}-${salt}"
+  # The restore prefix stops before the key-file digest, so a changed lockfile
+  # still restores the previous install and only fetches the difference.
+  restore_prefix="$key-"
   if [ -n "$keyfile" ]; then
     digest=$(sha256_12 "$keyfile") || { err "cannot digest cache key-file: $keyfile"; return 1; }
     key="$key-$digest"
@@ -393,11 +435,11 @@ cmd_cache() {
   # today because an older install is the wrong binary, and a prefix restore
   # would hand canister-audit a PocketIC server that does not match its pin.
   if truthy "$restore"; then
-    step_output restore-keys "$key-"
+    step_output restore-keys "$restore_prefix"
   fi
   printf 'path=%s\n' "$paths"
   printf 'key=%s\n' "$key"
-  truthy "$restore" && printf 'restore-keys=%s\n' "$key-"
+  truthy "$restore" && printf 'restore-keys=%s\n' "$restore_prefix"
   return 0
 }
 

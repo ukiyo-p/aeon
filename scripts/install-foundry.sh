@@ -24,9 +24,10 @@
 # fourth declaration into exactly the failure the pin exists to prevent: a silent
 # exit 0 with no toolchain. `$1` is used only to label the log.
 #
-# Idempotent: a warm ~/.foundry/bin carrying this pin is left alone, so the
-# actions/cache step in front of it (metadata.cache paths: ~/.foundry) turns a
-# repeat run into a version read instead of a 130 MB download.
+# Cached runs: the actions/cache step in front of it (metadata.cache paths:
+# ~/.foundry) restores the release tarball, not trusted binaries. A run can write
+# to that directory, so the tarball is checked against the pin every time and the
+# bin directory is rebuilt from it. A warm cache saves the download only.
 #
 # Bumping Foundry: change FOUNDRY_VERSION, then replace both digests with the
 # values from https://github.com/foundry-rs/foundry/releases/tag/<new-tag> (the
@@ -49,7 +50,6 @@ readonly FOUNDRY_BINARIES=(forge cast anvil chisel)
 
 PREFIX="${FOUNDRY_PREFIX:-$HOME/.foundry}"
 BIN="$PREFIX/bin"
-PIN_MARKER="$BIN/.foundry-pin"
 
 log() { echo "install-foundry: $*"; }
 fail() { log "ERROR $*"; return 1; }
@@ -66,46 +66,43 @@ case "$(uname -m)" in
     ;;
 esac
 
-# --- already staged? --------------------------------------------------------
-# The marker, not `forge --version`, decides: forge prints its version in a
-# format that has changed across releases, and a parse that silently misses is
-# the "green run, no toolchain" bug all over again.
-if [ -x "$BIN/forge" ] && [ -f "$PIN_MARKER" ] && [ "$(cat "$PIN_MARKER" 2>/dev/null)" = "$FOUNDRY_VERSION" ]; then
-  log "cache hit ($FOUNDRY_VERSION at $BIN)"
-  if [ -n "${GITHUB_PATH:-}" ]; then
-    grep -qxF "$BIN" "$GITHUB_PATH" 2>/dev/null || echo "$BIN" >> "$GITHUB_PATH"
-  fi
-  exit 0
-fi
-
-log "installing Foundry $FOUNDRY_VERSION (linux_$ARCH) into $BIN"
-
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 TARBALL="foundry_${FOUNDRY_VERSION}_linux_${ARCH}.tar.gz"
 URL="https://github.com/foundry-rs/foundry/releases/download/${FOUNDRY_VERSION}/${TARBALL}"
 
-if ! curl -fsSL --retry 3 --retry-delay 5 --max-time 600 -o "$TMP/$TARBALL" "$URL"; then
-  log "ERROR download failed: $URL"
-  exit 1
-fi
+CACHED="$PREFIX/cache/$TARBALL"
+digest_of() { sha256sum "$1" | cut -d' ' -f1; }
 
-actual="$(sha256sum "$TMP/$TARBALL" | cut -d' ' -f1)"
-if [ "$actual" != "$EXPECTED" ]; then
-  log "ERROR checksum mismatch for $TARBALL"
-  log "  expected $EXPECTED"
-  log "  actual   $actual"
-  rm -f "$TMP/$TARBALL"
-  exit 1
+if [ -f "$CACHED" ] && [ "$(digest_of "$CACHED")" = "$EXPECTED" ]; then
+  log "cache hit ($FOUNDRY_VERSION), checksum verified"
+  cp "$CACHED" "$TMP/$TARBALL" || exit 1
+else
+  log "downloading Foundry $FOUNDRY_VERSION (linux_$ARCH)"
+  if ! curl -fsSL --retry 3 --retry-delay 5 --max-time 600 -o "$TMP/$TARBALL" "$URL"; then
+    log "ERROR download failed: $URL"
+    exit 1
+  fi
+  actual="$(digest_of "$TMP/$TARBALL")"
+  if [ "$actual" != "$EXPECTED" ]; then
+    log "ERROR checksum mismatch for $TARBALL"
+    log "  expected $EXPECTED"
+    log "  actual   $actual"
+    rm -f "$TMP/$TARBALL"
+    exit 1
+  fi
+  log "checksum verified"
+  mkdir -p "$PREFIX/cache" && cp "$TMP/$TARBALL" "$CACHED" || log "WARN could not cache the tarball"
 fi
-log "checksum verified"
 
 if ! tar -xzf "$TMP/$TARBALL" -C "$TMP"; then
   log "ERROR could not extract $TARBALL"
   exit 1
 fi
 
+# Rebuilt from scratch: this directory goes on PATH, so nothing else may be in it.
+rm -rf "$BIN"
 mkdir -p "$BIN" || exit 1
 moved=0
 for name in "${FOUNDRY_BINARIES[@]}"; do
@@ -130,5 +127,4 @@ if [ ! -x "$BIN/forge" ] || ! "$BIN/forge" --version >/dev/null 2>&1; then
   exit 1
 fi
 
-printf '%s\n' "$FOUNDRY_VERSION" >"$PIN_MARKER" || exit 1
 log "forge ready: $("$BIN/forge" --version 2>/dev/null | head -1)"

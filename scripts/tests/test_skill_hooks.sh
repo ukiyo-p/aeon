@@ -133,7 +133,7 @@ printf '%s' "$OUT" | grep -q '^/tmp/bin$' && pass "paths block list resolves to 
 KEY="$(printf '%s' "$OUT" | sed -n 's/^key=//p')"
 DIGEST="$(sha256sum "$T/skills/cache2/fixtures/lock" | cut -c1-12)"
 [ "$KEY" = "cache2-Linux-X64-v4-$DIGEST" ] && pass "key-file appends its first-12 sha256" || bad "key-file appends its first-12 sha256 (got $KEY)"
-[ "$(printf '%s' "$OUT" | sed -n 's/^restore-keys=//p')" = "$KEY-" ] && pass "restore-keys is the key with a trailing dash" || bad "restore-keys is the key with a trailing dash"
+[ "$(printf '%s' "$OUT" | sed -n 's/^restore-keys=//p')" = "${KEY%-*}-" ] && pass "restore-keys stops before the key-file digest" || bad "restore-keys stops before the key-file digest"
 
 OUT="$(RUNNER_OS=Windows RUNNER_ARCH=ARM64 bash "$H" cache cache1)"
 [ "$(printf '%s' "$OUT" | grep '^key=')" = "key=cache1-Windows-ARM64-v1" ] && pass "the resolver substitutes RUNNER_OS/RUNNER_ARCH itself" || bad "the resolver substitutes RUNNER_OS/RUNNER_ARCH itself"
@@ -256,6 +256,17 @@ rc=$?
 grep -q '^skip=true$' "$T/gha_out2" && pass "the hook writes the step GITHUB_OUTPUT unchanged (D4)" || bad "the hook writes the step GITHUB_OUTPUT unchanged"
 grep -q '^/tmp/added$' "$T/gha_path" && pass "the hook writes the step GITHUB_PATH, so PATH survives to later steps" || bad "the hook writes the step GITHUB_PATH"
 printf '%s' "$OUT" | grep -q 'requested skip' && pass "a skip request is surfaced in the log" || bad "a skip request is surfaced in the log"
+
+# One step runs every hook, so a later hook must see what an earlier one exported.
+mkdir -p "$T/skills/chain" "$T/tooldir"
+printf '#!/bin/sh\necho tool-ran\n' > "$T/tooldir/hook-made-tool"; chmod +x "$T/tooldir/hook-made-tool"
+printf '%s\n' '#!/usr/bin/env bash' "echo '$T/tooldir' >> \"\$GITHUB_PATH\"" 'printf "A=1\nB<<EOF\nx\ny\nEOF\n" >> "$GITHUB_ENV"' 'cat >/dev/null' > "$T/scripts/chain-first.sh"
+printf '%s\n' '#!/usr/bin/env bash' 'hook-made-tool' 'echo "A=$A B=$B"' > "$T/scripts/chain-second.sh"
+printf -- '---\nname: chain\nmetadata:\n  pre:\n    - scripts/chain-first.sh\n    - scripts/chain-second.sh\n---\nbody\n' > "$T/skills/chain/SKILL.md"
+: > "$T/gha_path"; : > "$T/gha_env"
+OUT="$(GITHUB_PATH="$T/gha_path" GITHUB_ENV="$T/gha_env" bash "$H" pre chain 2>&1)"
+printf '%s' "$OUT" | grep -q '^tool-ran$' && pass "a later hook finds a tool an earlier one put on PATH" || bad "PATH is not carried between hooks: $OUT"
+printf '%s' "$OUT" | grep -q '^A=1 B=x$' && printf '%s' "$OUT" | grep -q '^y$' && pass "a later hook sees GITHUB_ENV values, multiline included" || bad "env is not carried between hooks: $OUT"
 
 # --- the D6 trust boundary ---------------------------------------------------
 mkdir -p "$T/skills/packed"
