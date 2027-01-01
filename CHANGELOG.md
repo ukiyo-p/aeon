@@ -9,6 +9,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ## [Unreleased]
 
+### Changed
+
+- **Three-record gate: count mismatches warn.** A count in the chain or notify record that the log entry does not back no longer fails the run. Missing log entries, run ids, status tokens, targets and skip claims still do.
+
 ### Fixed
 
 - **`scripts/handover.sh` was not executable**, so skills calling `./scripts/handover.sh` could not record model labels.

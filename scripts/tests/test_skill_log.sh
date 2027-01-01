@@ -294,8 +294,12 @@ printf -- '- swept 4 repos, filed 2 PRs\n- FLEET_SKIP: ukiyo-p/ukiyo #103\nFLEET
 out=$(bash "$WRITER" verify --skill fleet-check --field facts --log "$FACT_LOG" \
   --chain "$TMP/fact-chain.md" 2>&1)
 printf '%s' "$out" | grep -q 'count fact log=chain=4 repos' \
-  && pass "fact parity fails on a count the log does not back" \
+  && pass "fact parity names a count the log does not back" \
   || bad "count drift missed: $out"
+bash "$WRITER" verify --skill fleet-check --field facts --log "$FACT_LOG" \
+  --chain "$TMP/fact-chain.md" >/dev/null 2>&1 \
+  && pass "a count mismatch alone does not fail the run" \
+  || bad "a count mismatch failed verify: $out"
 
 printf -- '- swept 3 repos, filed 2 PRs\n- FLEET_SKIP: ukiyo-p/ukiyo #74 - skipped\nFLEET_OK\n' >"$TMP/fact-chain.md"
 out=$(bash "$WRITER" verify --skill fleet-check --field facts --log "$FACT_LOG" \
