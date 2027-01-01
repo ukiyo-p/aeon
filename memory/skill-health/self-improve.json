@@ -1,10 +1,10 @@
 {
   "skill": "self-improve",
-  "last_analyzed": "2026-12-31T11:40:01Z",
-  "quality_score": 4,
-  "assessment": "Substantive, verifiable self-improvement run: diagnosed a recurring fresh-clone git auth/identity failure across feature and pr-rework runs, pushed a targeted fix (commit af54679, PR #116) with dry-run gate evidence, honest harness-error reporting, and a clear operator follow-up.",
+  "last_analyzed": "2027-01-01T11:24:34Z",
+  "quality_score": 5,
+  "assessment": "Root-cause fix verified against PR #151 (title, mode-bit fix, AEON_MODEL default, two regression guards proven load-bearing by mutation, full verification suite and dry-run gate), with clear follow-ups noted.",
   "flags": [],
-  "avg_score": 4,
+  "avg_score": 4.33,
   "history": [
     {
       "date": "2026-12-29",
@@ -17,6 +17,13 @@
       "date": "2026-12-31",
       "score": 4,
       "ts": "2026-12-31T11:40:01Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 5,
+      "ts": "2027-01-01T11:24:34Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }

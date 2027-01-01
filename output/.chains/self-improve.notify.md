@@ -1,8 +1,6 @@
 ### self-improve
-- time: 2026-12-31T11:39:17Z
-- run: 52954643018
+- time: 2027-01-01T11:24:23Z
+- run: 53130643472
 - mode: write
-- status: SELF_IMPROVE_OK
-self-improve: fresh-clone git auth/identity prerequisites documented in feature and pr-rework - PR: https://github.com/ukiyo-p/aeon/pull/116
-
-SELF_IMPROVE_OK
+- status: RUN_UNSET
+self-improve: fixed the handover model-label record path (scripts/handover.sh was not executable; skills no longer pass a shell-expanded AEON_MODEL) - PR: https://github.com/ukiyo-p/aeon/pull/151

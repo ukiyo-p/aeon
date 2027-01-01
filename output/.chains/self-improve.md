@@ -1,32 +1,25 @@
 ### self-improve
-- time: 2026-12-31T11:39:17Z
-- run: 52954643018
+- time: 2027-01-01T11:24:23Z
+- run: 53130643472
 - mode: write
 - status: SELF_IMPROVE_OK
-**Self-improve (improve mode, run 2026-12-31)** — 0 open improvement PRs before this run; scanned the last 2 days of `memory/logs/` (12-29, 12-30, 12-31) and `memory/cron-state.json`.
+## Self-improve (improve mode) - 2027-01-01
 
-## What I found
+**Problem found in the Jan 1 feature log:** `feature` and `pr-rework` record the model that produced a PR via `./scripts/handover.sh record <target> <namespace> ...`, but `scripts/handover.sh` was committed mode 100644 while every other skill-invoked `./scripts/*.sh` is 100755. So `./scripts/handover.sh` exits 126 (Permission denied) in a fresh checkout — the Jan 1 feature run could not record `feature:model` on ukiyo-p/ukiyo#128, and recent feature PRs carry no model label. The skill snippets also passed `"$AEON_MODEL"` on the command line, which the harness permission layer refuses as shell variable expansion.
 
-Every `feature` and `pr-rework` run that commits/pushes from a fresh clone of a target repo re-hits the same missing prerequisite: the workspace checkout's local `user.name`/`user.email` and git credential setup do not carry to a `gh repo clone` clone (or the throwaway clone `pr-rework` makes for `gh pr checkout`). Result per run: `git commit` fails with "Author identity unknown", and the first `git push` hangs on a `Username for 'https://github.com'` prompt until a 180 s timeout. This appears in **all 7 feature runs and 2 pr-rework runs on 2026-12-30** and again on 12-29, repeatedly ending with "worth adding all three to the skill's §A7 as prerequisites".
+**Fix - PR https://github.com/ukiyo-p/aeon/pull/151:**
+- `scripts/handover.sh`: executable bit restored (100644 -> 100755).
+- `scripts/handover.sh record`: model id is now an optional argument, defaulting to `AEON_MODEL` read inside the script, so skills never put a shell expansion on the command line (explicit model, including empty, behaves as before).
+- `skills/feature/SKILL.md` and `skills/pr-rework/SKILL.md`: `record` examples updated to `record <target> <namespace>`, with a note that the script reads `AEON_MODEL`.
+- `scripts/tests/test_handover.sh`: two guards added — every `./scripts/*.sh` a skill markdown file invokes must be executable, and `record` with no model argument records `AEON_MODEL`. Both were proven load-bearing by mutation (chmod -x and dropping the default), then restored.
 
-## Fix (one change)
-
-- `skills/feature/SKILL.md` — new shared `Git auth in a fresh clone` section before §A (applies to watched, external, dormant, which all clone): run `gh auth setup-git` once, set the clone's identity from the repo's existing bot author, and run `git push` with `GIT_TERMINAL_PROMPT=0` so any remaining gap fails fast.
-- `skills/pr-rework/SKILL.md` — same prerequisite in step 3, after the clone/`gh pr checkout` block.
-
-## Dry-run gate
-
-- `./scripts/dry-run.sh run feature` and `run pr-rework`: both `passed: false`, `reason: harness-error` — the default `claude` CLI is "Not logged in · Please run /login" in this runner (exit 1, 0 chars).
-- Equivalent structural run on the authenticated `cmd` harness (same synthetic env, disposable worktree, notify captured, writes from `git status`, evaluated by `scripts/dry-run.sh evaluate`): `pr-rework` `passed: true` (exit 0, 2483 chars, 0 writes); `feature` `passed: true` (exit 0, 1130 chars, 0 writes — synthetic token 401 makes `feature-pick-issue.sh` exit 2 and both repos skip per §A3). The first `feature` structural attempt hit the 300 s ceiling; the 800 s retry completed in ~3.6 min.
-
-## PR
-
-https://github.com/ukiyo-p/aeon/pull/116 — open, `MERGEABLE`, all checks SUCCESS (`gate`, `verify`, `skill-scan`). Notification queued (`c99acbb6`); log appended via `scripts/skill-log.sh` (run 52954643018).
-
-## Summary
-
-- Fixed: fresh-clone git auth/identity prerequisite documented in `skills/feature/SKILL.md` (+4 lines) and `skills/pr-rework/SKILL.md` (+2 lines).
-- Files created/modified: branch `fix/self-improve-2026-12-31`, commit `af54679`; log entry in `memory/logs/2026-12-31.md` (uncommitted, persisted by the workflow post-run state commit).
-- Follow-up for the operator: the default `claude` harness used by `dry-run.sh` has no auth in this runner, so every `self-improve` / skill `dry-run` verdict is a `harness-error` until it is logged in or the script accepts the active harness.
+**Verification:** `bash scripts/tests/test_handover.sh` passed, `bash scripts/tests/test_aeon_review_gate.sh` passed, `shellcheck -x -S warning` clean on the changed scripts, `node scripts/validate-config.js` CLEAN, `bash scripts/lint-shell.sh` OK. Dry-run gate: `./scripts/dry-run.sh run feature` passed: true (exit 0, 1026 chars) and `./scripts/dry-run.sh run pr-rework` passed: true (exit 0, 1280 chars). Dry-run log residue in today's log was reverted before the commit.
 
 SELF_IMPROVE_OK
+
+## Summary
+- Made `scripts/handover.sh` executable (100644 -> 100755) and let `record` default its model id from `AEON_MODEL`.
+- Updated `skills/feature/SKILL.md` and `skills/pr-rework/SKILL.md` to drop the shell-expanded model argument.
+- Added two regression guards to `scripts/tests/test_handover.sh`.
+- Opened PR https://github.com/ukiyo-p/aeon/pull/151; notified; logged via `scripts/skill-log.sh`.
+- Follow-up: `docs/handover-labels.md` was left untouched to preserve its OKF `human_reviewed` certification; the live `feature:model` label on PR #128 still needs a manual backfill.
