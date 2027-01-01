@@ -1,30 +1,36 @@
 ### pr-review
-- time: 2027-01-01T23:17:10Z
-- run: 53214813035
+- time: 2027-01-01T23:28:37Z
+- run: 53216071442
 - mode: write
 - status: RUN_UNSET
-I reviewed PR #137 (ukiyo-p/aeon) at its new head and found nothing blocking, so the verdict is approve-ready. GitHub refused a formal APPROVE because the PR comes from this account, so the review was posted as a comment and recorded as approve-ready.
+# PR Review: ukiyo-p/aeon#159
+
+I reviewed ukiyo-p/aeon#159 ("refactor: run skill setup from SKILL.md hooks instead of per-skill workflow steps") and approved it: no critical findings and no issues.
 
 **Verdict**: approve-ready - no blockers.
-reviewed: 701db285f525
+reviewed: e01bf4aeeb9c
 
-**Why this head needed a review:** the branch was rebased after the last approve-ready at `4d942750`, so `701db285` had not been reviewed. The skip helper returned `review:explicit-request`. The last bot review was 34 minutes earlier, just outside the 30-minute skip window.
-
-**What I checked:**
-- **The three "fixed" threads all hold at this head:**
-  - **PATH between hooks:** `scripts/skill-hooks.sh` `run_hook` now applies each hook's `GITHUB_PATH` and `GITHUB_ENV` additions before the next hook runs. `cmd_pre` loops without a subshell, so the changes survive. A two-hook test covers this.
-  - **Cached Foundry binaries:** `scripts/install-foundry.sh` no longer trusts binaries restored from the cache. It checks the cached tarball against the pinned sha256 and rebuilds `~/.foundry/bin` from it on every run.
-  - **Remotion cache:** the restore prefix in `cmd_cache` now stops before the lockfile digest, so a dependency bump still restores the previous `node_modules`.
-- **Foundry checksums:** both pinned v1.11.0 digests (amd64 and arm64) match the `.sha256` files published with the release.
-- **Arc Studio script:** `scripts/stage-arc-studio.sh` matches the `diel-cloud.yml` step it replaces line for line, including the fail-closed `--version` check.
-- **Other new scripts:** the idle gate, rasterizer and evidence scripts keep the old steps' behaviour: each checks its skill name first, and the gate and rasterizer exit 0 even when they can't do their work, as the old steps did. The hook count asserted in `validate-config.test.js` (8 skills, 12 paths) matches the frontmatter.
-
-**Still open:**
-- The three threads above are still unresolved. `pr-review-resolve.sh` resolved 0, most likely because the review landed as a COMMENT rather than an APPROVE. Someone with merge rights can resolve them by hand.
-- The PR still has the `need:discussion` label. Its own comment says `arc-studio` is a read-only skill that now declares a hook, which ADR-0001 D6 says needs human review. That call is yours.
+- **Why it was eligible:** the PR had a new head since the last approval at 9f6833c4. It was rebased onto the updated base branch from #137. The skip helper returned `review:human`. The last bot review was 32 minutes old, just past the 30-minute wait.
+- **What changed since the last review:** one new commit. It points the weekly-card alias test at the new generic `skill_pre` step instead of the removed `weekly-aeoncard` step. It also adds OKF frontmatter to `docs/CONFIGURATION.md`, marked `status: proposed` and `human_reviewed: false`.
+- **What I checked in the full diff:**
+  - None of the old per-skill `steps.idle` references remain.
+  - The `IDLE_SKIP` inputs and the `Run` gate now read `steps.skill_pre.outputs.skip`.
+  - The post step reads its hook scripts from `$GITHUB_SHA`, the same way other steps in the workflow already read scripts.
+  - The cache key and path outputs only go into the step output when the cache step asks for them.
+  - The vuln-scanner evidence check still runs when `Run` fails.
+- **Tests I ran at e01bf4ae:**
+  - `validate-config.test.js`: 69/69 pass.
+  - `validate-config.js`: clean, and its new check confirms no workflow step is conditioned on a skill name.
+  - `test_workflow_skill_alias.sh`: 30/30.
+  - `test_skill_hook_scripts.sh`: all pass.
+  - `test_skill_hooks.sh`: pass.
+- **Claimed fixes:** there are no unresolved review threads, so no rework claims needed checking.
+- **Left out on purpose:** the `updated: 2027-01-02T00:00:00Z` stamp in `docs/CONFIGURATION.md` is about 23 minutes ahead of the commit time in UTC. It matches the author's +01:00 local date, so I dropped it as a nitpick.
+- **Still needs a human:** the PR asks for the ADR-0001 D6 review because `arc-studio` is a read-only skill that declares a hook. That approval stays with you. The PR is stacked on #137 and #140, which need to merge first.
 
 ## Summary
-- Reviewed 1, skipped 0 of 1 PRs: ukiyo-p/aeon#137 — https://github.com/ukiyo-p/aeon/pull/137, approve-ready, 0 critical, 0 issues. Review: https://github.com/ukiyo-p/aeon/pull/137#pullrequestreview-6586656109
+- Reviewed 1, skipped 0 of 1 PRs. 0 critical, 0 issues.
+- ukiyo-p/aeon#159 — https://github.com/ukiyo-p/aeon/pull/159: approve-ready, posted as review 6586705978 and recorded at e01bf4aeeb9c.
 - Resolved threads: 0.
-- Sent one notification, and logged `PR_REVIEW_OK` to `memory/logs/2027-01-01.md` through `scripts/skill-log.sh`.
-- Scratch files only, no repo files changed: `/tmp/pr137-review.md`, `/tmp/pr-review-notify.md`, `/tmp/pr-review-log.md`.
+- No repo files changed. I appended the run log to `memory/logs/2027-01-01.md` (run 53216071442, `PR_REVIEW_OK`) and queued one notify message.
+- Follow-up: you need to do the ADR-0001 D6 review of the arc-studio read-only hook, and merge #140 and #137 before #159.
