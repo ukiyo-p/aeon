@@ -1,0 +1,137 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "⚠️ PR Review"
+      },
+      "children": [
+        "heading",
+        "counts",
+        "summary",
+        "breakdown",
+        "sep",
+        "pr_story",
+        "status",
+        "issues",
+        "critical_alert",
+        "fix"
+      ]
+    },
+    "heading": {
+      "type": "Heading",
+      "props": {
+        "text": "PR Review - 2027-01-01",
+        "level": "h2"
+      }
+    },
+    "counts": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "md"
+      },
+      "children": [
+        "stat_reviewed",
+        "stat_skipped"
+      ]
+    },
+    "stat_reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      }
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "10"
+      }
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 10 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 10, bot-reviewed-recently: 0).",
+        "variant": "body"
+      }
+    },
+    "breakdown": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Skip reason",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Same-model",
+            "0"
+          ],
+          [
+            "Dup-SHA",
+            "10"
+          ],
+          [
+            "Bot-reviewed-recently",
+            "0"
+          ]
+        ]
+      }
+    },
+    "sep": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "pr_story": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#101",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/101",
+        "source": "GitHub"
+      }
+    },
+    "status": {
+      "type": "Badge",
+      "props": {
+        "text": "blocked",
+        "variant": "destructive"
+      }
+    },
+    "issues": {
+      "type": "Text",
+      "props": {
+        "text": "blocked - 1 critical, 0 issues.",
+        "variant": "body"
+      }
+    },
+    "critical_alert": {
+      "type": "Alert",
+      "props": {
+        "title": "Critical",
+        "message": "The merge from main brought in `--locked` CI (#129), and Cargo.lock has no entry for the new `storage_export` crate, so the `test` check fails.",
+        "type": "error"
+      }
+    },
+    "fix": {
+      "type": "Text",
+      "props": {
+        "text": "Fix: commit the regenerated lockfile.",
+        "variant": "body"
+      }
+    }
+  }
+}

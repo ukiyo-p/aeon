@@ -1,33 +1,36 @@
 ### pr-review
-- time: 2027-01-01T13:31:53Z
-- run: 53145323793
+- time: 2027-01-01T15:33:02Z
+- run: 53159066251
 - mode: write
 - status: RUN_UNSET
-I didn't post any reviews this run. All 11 open PRs across the two watched repos have the same head commits as at the 13:29Z run, and GitHub already has a `**Verdict**` review on each of those commits.
+# PR Review, 2027-01-01
 
-PR_REVIEW_OK. Reviewed 0, skipped 11 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 11, bot-reviewed-recently: 0) of 11 PRs. Total: 11 PRs, 0 issues.
+I reviewed 1 of the 11 open PRs and skipped the other 10 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 10, bot-reviewed-recently: 0). The only head that changed since the last run is ukiyo#101. The review posted to GitHub says:
 
-The helper (`./scripts/pr-review-skip.sh decide-pr`) returned `skip:duplicate-sha` for every one of them:
+**ukiyo-p/ukiyo#101**: feat(export): carry an archive inventory and its durability promises off-box
 
-**ukiyo-p/ukiyo (9 open):**
-- ukiyo-p/ukiyo#128 (dup-SHA)
-- ukiyo-p/ukiyo#127 (dup-SHA)
-- ukiyo-p/ukiyo#126 (dup-SHA)
-- ukiyo-p/ukiyo#119 (dup-SHA)
-- ukiyo-p/ukiyo#114 (dup-SHA)
-- ukiyo-p/ukiyo#113 (dup-SHA)
-- ukiyo-p/ukiyo#112 (dup-SHA)
-- ukiyo-p/ukiyo#111 (dup-SHA)
-- ukiyo-p/ukiyo#101 (dup-SHA)
+**Verdict**: blocked: Cargo.lock does not list the new workspace crate, so `cargo test --workspace --locked` fails
+reviewed: 5744b0339949
 
-**ukiyo-p/aeon (2 open):**
-- ukiyo-p/aeon#140 (dup-SHA)
-- ukiyo-p/aeon#137 (dup-SHA)
+**Findings** (mirrored as inline comments):
+- [CRITICAL] Cargo.toml:12 - Cargo.lock at this head has no `storage_export` entry for the new `crates/storage/storage-export` member. The required `test` check fails under `--locked`, so the merge queue will refuse the PR. The fix is to commit the Cargo.lock change that a local `cargo build` produces.
 
-For a skipped PR that has already been reviewed, the skill still runs the thread cleanup. `./scripts/pr-review-resolve.sh` printed `resolved 0` for all 11, so no review threads were closed. No notification went out because nothing was reviewed.
+What I checked:
+- **New head:** it is only a merge of main. That merge brought in #129, which changed CI to `cargo test --workspace --locked`.
+- **CI failure:** run 53145637529 stops before compiling with "cannot update the lock file ... because --locked was passed".
+- **Crate code:** the PR's own files have not changed since the approve-ready review at cf6936b.
+- **Two open macmiranda threads:** the bot replied "already handled" on both, and the claims hold at this head.
+  - Custom kinds go through `check_domain_kind` (lib.rs:205, :231).
+  - `parse_minimum_replicas` uses `usize::try_from` (lib.rs:639).
+- **Review state:** GitHub refused REQUEST_CHANGES because this account opened the PR, so the helper posted a COMMENT and recorded the verdict as blocked: https://github.com/ukiyo-p/ukiyo/pull/101#pullrequestreview-6584263696
+
+**Skipped (dup-SHA, a verdict already exists at the current head):** ukiyo-p/ukiyo#128, #127, #126, #119, #114, #113, #112, #111; ukiyo-p/aeon#140, #137.
+
+**Thread cleanup:** `pr-review-resolve.sh` printed `resolved 0` for all 11 PRs.
 
 ## Summary
-- **What ran:** the default per-PR review over ukiyo-p/ukiyo and ukiyo-p/aeon. No reviews were posted and no PRs were linked, since all 11 were skipped as already reviewed.
-- **Thread cleanup:** ran on all 11 PRs and closed 0 threads.
-- **Files changed:** `memory/logs/2027-01-01.md` got a `### pr-review` entry with status `PR_REVIEW_OK`, written through `scripts/skill-log.sh`. The entry body is also at `/tmp/pr-review-log-body.md`.
-- **Follow-up:** nothing new for this skill. A code owner still needs to review and merge the PRs already marked approve-ready. ukiyo #113, ukiyo #114 and aeon #137 carry `need:discussion` and are waiting on the operator.
+- **Reviewed:** ukiyo-p/ukiyo#101 — https://github.com/ukiyo-p/ukiyo/pull/101 (blocked, 1 critical, 0 issues)
+- **Totals:** 11 PRs, 1 reviewed, 10 skipped as dup-SHA, 0 issues, 1 critical
+- **Notification:** sent one combined message via `./notify`.
+- **Files:** appended the `pr-review` entry to `memory/logs/2027-01-01.md` through `scripts/skill-log.sh` (status PR_REVIEW_OK). The scratch files are in `/tmp`.
+- **Follow-up:** ukiyo#101 needs the regenerated Cargo.lock committed; pr-rework can push it. Other PRs that add a workspace crate and were branched before #129 will probably fail the same way after they merge main.
