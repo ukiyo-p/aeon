@@ -158,23 +158,7 @@ jobs:
         if: steps.msg.outputs.source != ''
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '22'
-
-      - name: Cache Claude Code (npm)
-        if: steps.msg.outputs.source != ''
-        # Shares the pinned-version cache with diel-cloud.yml so the global install runs
-        # offline. Keep the version in the key in sync with the pin below. No
-        # restore-keys (see diel-cloud.yml: a stale packument breaks a bumped pin).
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.npm
-          key: claude-code-${{ runner.os }}-2.1.301
-
-      - name: Install Claude Code
-        if: steps.msg.outputs.source != ''
-        # Pinned for supply-chain safety - keep in sync with diel-cloud.yml's pin
-        # (and the cache key version above).
-        run: npm install -g @anthropic-ai/claude-code@2.1.301 --prefer-offline
+          node-version: '24'
 
       # Inbound messaging isn't a per-skill run, so no skill name is passed and
       # the repo-global `harness:`/`model:` keys decide - the same script diel-cloud.yml
@@ -209,13 +193,26 @@ jobs:
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
         run: bash scripts/resolve-harness.sh >> "$GITHUB_OUTPUT"
 
+      # One download cache for every harness. The key hashes the files that hold
+      # the pins, so a pin bump gets a fresh cache. No restore-keys: an older cache
+      # carries a stale packument, --prefer-offline trusts it, and a bumped pin
+      # then fails with ETARGET. Restore and save are split so the cache is saved
+      # right after the install, before an agent could write to ~/.npm.
+      - name: Restore harness CLI cache
+        id: harness-cache
+        if: steps.msg.outputs.source != '' && steps.harness.outputs.HARNESS != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.npm
+          key: harness-cli-${{ runner.os }}-${{ steps.harness.outputs.HARNESS }}-${{ hashFiles('scripts/install-harness.sh', 'scripts/run-grok.sh') }}
+
       # Stage the resolved harness's CLI + provider auth. This step is why
       # messages.yml now supports all seven: it previously had none, so a repo on
       # codex/pi/vibe/kimi/fx had its messages answered on claude with a warning.
       # The `env:` block is duplicated from diel-cloud.yml by necessity (`secrets.*`
       # resolves per workflow); the recipes it feeds are shared.
       - name: Install harness CLI
-        if: steps.msg.outputs.source != '' && steps.harness.outputs.HARNESS != '' && steps.harness.outputs.HARNESS != 'claude'
+        if: steps.msg.outputs.source != '' && steps.harness.outputs.HARNESS != ''
         env:
           H: ${{ steps.harness.outputs.HARNESS }}
           HM: ${{ steps.harness.outputs.HARNESS_MODEL }}
@@ -253,7 +250,15 @@ jobs:
           set -euo pipefail
           bash scripts/install-harness.sh "$H"
           # Stage otel-cli for Tier-2 harness spans (no-op unless telemetry is on).
-          bash scripts/install-otel-cli.sh
+          if [ "$H" != claude ]; then bash scripts/install-otel-cli.sh; fi
+
+      - name: Save harness CLI cache
+        if: steps.msg.outputs.source != '' && steps.harness.outputs.HARNESS != '' && steps.harness-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.npm
+          key: ${{ steps.harness-cache.outputs.cache-primary-key }}
 
       # Stage the Buzz CLI for the Buzz notify channel - instant no-op unless
       # BUZZ_PRIVATE_KEY is set. Set BUZZ_CLI_URL (var) to a prebuilt binary to skip

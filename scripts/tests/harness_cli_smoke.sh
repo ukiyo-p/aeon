@@ -54,7 +54,7 @@ trap cleanup EXIT
 # --- pin: read from the install site the workflows actually use --------------
 pin_of() {
   case "$1" in
-    claude) grep -oE '@anthropic-ai/claude-code@[0-9][0-9.]*' "$ROOT/.github/workflows/$RUNNER_WF" | head -1 | sed 's/.*@//' ;;
+    claude) grep -oE '@anthropic-ai/claude-code@[0-9][0-9.]*' "$ROOT/scripts/install-harness.sh" | head -1 | sed 's/.*@//' ;;
     grok)   sed -nE 's/^GROK_CLI_VERSION="\$\{GROK_CLI_VERSION:-([0-9][0-9.]*)\}"$/\1/p' "$ROOT/scripts/run-grok.sh" ;;
     codex)  grep -oE '@openai/codex@[0-9][0-9.]*' "$ROOT/scripts/install-harness.sh" | head -1 | sed 's/.*@//' ;;
     pi)     grep -oE '@earendil-works/pi-coding-agent@[0-9][0-9.]*' "$ROOT/scripts/install-harness.sh" | head -1 | sed 's/.*@//' ;;
@@ -181,28 +181,16 @@ if [ "$H" != ccr ]; then
   [ "$MV" = "$PIN" ] && pass "harnesses.json min_version matches the pin" \
     || bad "harnesses.json min_version is '$MV' but the install pin is '$PIN' (edit adapters/$H.sh rh-meta and regenerate)"
 fi
-if [ "$H" = claude ]; then
-  # Two workflows install claude and each keys an npm cache on the version.
-  for wf in "$RUNNER_WF" messages.yml; do
-    got=$(grep -oE '@anthropic-ai/claude-code@[0-9][0-9.]*|claude-code-\$\{\{ runner.os \}\}-[0-9][0-9.]*' "$ROOT/.github/workflows/$wf" \
-      | sed -E 's/.*[@-]//' | sort -u | tr '\n' ' ')
-    [ "$got" = "$PIN " ] && pass "$wf install pin + cache key both $PIN" \
-      || bad "$wf claude pins/cache keys disagree: '$got' (want '$PIN')"
-  done
-fi
 
 # --- 2. install through the real install site ---------------------------------
 export AUTH_MODE=openrouter HM=smoke-model OPENROUTER_API_KEY=sk-smoke-not-a-real-key
 case "$H" in
-  claude)
-    npm install -g "@anthropic-ai/claude-code@$PIN" >"$WORK/install.log" 2>&1 \
-      || die "npm install failed: $(tail -c 2000 "$WORK/install.log")" ;;
   grok)
     # run-grok.sh setup installs the pinned CLI; a dummy key satisfies its auth
     # gate (setup never calls the API with it).
     XAI_API_KEY=xai-smoke-not-a-real-key bash "$ROOT/scripts/run-grok.sh" setup >"$WORK/install.log" 2>&1 \
       || die "run-grok.sh setup failed: $(tail -c 2000 "$WORK/install.log")" ;;
-  codex | pi | kimi | vibe | qwen | cmd)
+  claude | codex | pi | kimi | vibe | qwen | cmd)
     # qwen runs only on its own Token Plan key; a dummy one satisfies the gate.
     [ "$H" = qwen ] && export AUTH_MODE=native-key QWEN_API_KEY=sk-sp-smoke-not-a-real-key
     [ "$H" = cmd ] && export AUTH_MODE=native-key COMMAND_CODE_API_KEY=smoke-not-a-real-key
@@ -212,8 +200,7 @@ case "$H" in
   ccr)
     # ccr itself is installed by llm-gateway.sh's start_ccr_sidecar (step 5);
     # Claude Code is the client Diel Cloud puts in front of it.
-    CLAUDE_PIN="$(pin_of claude)"
-    npm install -g "@anthropic-ai/claude-code@$CLAUDE_PIN" >"$WORK/install.log" 2>&1 \
+    bash "$ROOT/scripts/install-harness.sh" claude >"$WORK/install.log" 2>&1 \
       || die "claude-code install failed: $(tail -c 2000 "$WORK/install.log")" ;;
   *) die "unknown harness '$H'" ;;
 esac

@@ -263,7 +263,7 @@ def first(pattern, text, group=1):
 
 
 pins = {
-    "claude": first(r'@anthropic-ai/claude-code@([0-9][0-9.]*)', read(WF)),
+    "claude": first(r'@anthropic-ai/claude-code@([0-9][0-9.]*)', install_src),
     "grok": first(r'^GROK_CLI_VERSION="\$\{GROK_CLI_VERSION:-([0-9][0-9.]*)\}"$', read("scripts/run-grok.sh")),
     "codex": first(r'@openai/codex@([0-9][0-9.]*)', install_src),
     "pi": first(r'@earendil-works/pi-coding-agent@([0-9][0-9.]*)', install_src),
