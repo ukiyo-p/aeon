@@ -87,16 +87,16 @@
   },
   "pr-review": {
     "last_status": "success",
-    "last_success": "2027-01-01T23:08:41Z",
-    "total_runs": 59,
-    "total_successes": 57,
+    "last_success": "2027-01-01T23:17:27Z",
+    "total_runs": 60,
+    "total_successes": 58,
     "total_failures": 2,
     "consecutive_failures": 0,
     "success_rate": 0.97,
     "last_error": null,
     "last_dispatch": "2027-01-01T19:30:27Z",
     "last_failed": "2026-12-31T15:10:36Z",
-    "last_quality_score": 3
+    "last_quality_score": 4
   },
   "pr-rework": {
     "last_status": "success",
