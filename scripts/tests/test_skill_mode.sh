@@ -254,6 +254,16 @@ FENCED=$(awk '
 [ -z "$FENCED" ] && pass "no skill code block redirects into a file or uses a jq \$name variable" \
   || bad "skill code blocks use refused shapes (pipe into the consumer, -o, a node writer, or literal jq values instead): $FENCED"
 
+# pr-rework works in a clone, where the claude harness refused every step it
+# taught: a `VAR=$(mktemp ...)` assignment, a `( cd ... )` subshell and a GraphQL
+# mutation with $name variables. `git add -A` committed untracked lockfiles.
+REFUSED=$(awk '
+  /^[ \t]*```/ { inf = !inf; next }
+  inf && (/^[ \t]*[A-Za-z_][A-Za-z0-9_]*=/ || /^[ \t]*\( / || /mutation\(\$/ || /git add (-A|\.)/ || /(^| )(rm|mktemp) /) { print FNR ": " substr($0, 1, 100) }
+' skills/pr-rework/SKILL.md)
+[ -z "$REFUSED" ] && pass "pr-rework teaches no refused shape and never stages everything" \
+  || bad "pr-rework code blocks use refused shapes: $REFUSED"
+
 # A skill runs these by path, so the committed file must be executable. Suites
 # that call them through `bash` cannot catch a 100644 script.
 NOEXEC=""

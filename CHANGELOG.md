@@ -11,6 +11,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **`pr-rework` could not fix PRs on the `claude` harness.** Its checkout steps set a variable, used a subshell and replied to threads with a GraphQL mutation, all of which the harness refuses. They are now single commands with literal paths, and the skill stages only the files it edited instead of `git add -A`, which had committed untracked lockfiles.
+
+### Fixed
+
 - **`scripts/handover.sh` was not executable**, so skills calling `./scripts/handover.sh` could not record model labels.
 
 ### Fixed
