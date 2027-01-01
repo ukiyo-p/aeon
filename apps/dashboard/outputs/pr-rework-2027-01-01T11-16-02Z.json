@@ -1,0 +1,303 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Rework"
+      },
+      "children": [
+        "h_main",
+        "t_found",
+        "stats",
+        "sep1",
+        "h_reworked",
+        "reworked_list",
+        "sep2",
+        "h_notfixed",
+        "notfixed_list",
+        "sep3",
+        "h_human",
+        "human_list",
+        "sep4",
+        "alert_handover"
+      ]
+    },
+    "h_main": {
+      "type": "Heading",
+      "props": {
+        "text": "PR Rework - 2027-01-01",
+        "level": "h2"
+      },
+      "children": []
+    },
+    "t_found": {
+      "type": "Text",
+      "props": {
+        "text": "Found 6 PRs needing rework (6 blocked by review, 0 labeled needs-rework).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "stats": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "md"
+      },
+      "children": [
+        "stat_found",
+        "stat_review",
+        "stat_labeled"
+      ]
+    },
+    "stat_found": {
+      "type": "Stat",
+      "props": {
+        "label": "PRs needing rework",
+        "value": "6"
+      },
+      "children": []
+    },
+    "stat_review": {
+      "type": "Stat",
+      "props": {
+        "label": "Blocked by review",
+        "value": "6"
+      },
+      "children": []
+    },
+    "stat_labeled": {
+      "type": "Stat",
+      "props": {
+        "label": "Labeled needs-rework",
+        "value": "0"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "h_reworked": {
+      "type": "Heading",
+      "props": {
+        "text": "Reworked 4",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "reworked_list": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "link_109",
+        "link_111",
+        "link_119",
+        "link_140",
+        "t_140_note"
+      ]
+    },
+    "link_109": {
+      "type": "Link",
+      "props": {
+        "label": "ukiyo-p/ukiyo#109",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/109"
+      },
+      "children": []
+    },
+    "link_111": {
+      "type": "Link",
+      "props": {
+        "label": "ukiyo-p/ukiyo#111",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/111"
+      },
+      "children": []
+    },
+    "link_119": {
+      "type": "Link",
+      "props": {
+        "label": "ukiyo-p/ukiyo#119",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/119"
+      },
+      "children": []
+    },
+    "link_140": {
+      "type": "Link",
+      "props": {
+        "label": "ukiyo-p/aeon#140",
+        "href": "https://github.com/ukiyo-p/aeon/pull/140"
+      },
+      "children": []
+    },
+    "t_140_note": {
+      "type": "Text",
+      "props": {
+        "text": "ukiyo-p/aeon#140: partial fixes; fixed threads answered, none resolved.",
+        "variant": "caption"
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "h_notfixed": {
+      "type": "Heading",
+      "props": {
+        "text": "Not fixed",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "notfixed_list": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "link_112_nf",
+        "t_112_nf",
+        "link_101_nf",
+        "t_101_nf"
+      ]
+    },
+    "link_112_nf": {
+      "type": "Link",
+      "props": {
+        "label": "ukiyo-p/ukiyo#112",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/112"
+      },
+      "children": []
+    },
+    "t_112_nf": {
+      "type": "Text",
+      "props": {
+        "text": "ukiyo-p/ukiyo#112: not reached.",
+        "variant": "caption"
+      },
+      "children": []
+    },
+    "link_101_nf": {
+      "type": "Link",
+      "props": {
+        "label": "ukiyo-p/ukiyo#101",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/101"
+      },
+      "children": []
+    },
+    "t_101_nf": {
+      "type": "Text",
+      "props": {
+        "text": "ukiyo-p/ukiyo#101: no safe fix: format change or a test that pins the behaviour.",
+        "variant": "caption"
+      },
+      "children": []
+    },
+    "sep3": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "h_human": {
+      "type": "Heading",
+      "props": {
+        "text": "Left for a human",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "human_list": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "t_human_111",
+        "link_111_h",
+        "t_human_109",
+        "link_109_h",
+        "t_human_112",
+        "link_112_h"
+      ]
+    },
+    "t_human_111": {
+      "type": "Text",
+      "props": {
+        "text": "Key-hierarchy export and identity pinning (#111)",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "link_111_h": {
+      "type": "Link",
+      "props": {
+        "label": "ukiyo-p/ukiyo#111",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/111"
+      },
+      "children": []
+    },
+    "t_human_109": {
+      "type": "Text",
+      "props": {
+        "text": "Identifier refusal contract (#109)",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "link_109_h": {
+      "type": "Link",
+      "props": {
+        "label": "ukiyo-p/ukiyo#109",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/109"
+      },
+      "children": []
+    },
+    "t_human_112": {
+      "type": "Text",
+      "props": {
+        "text": "Janitor locking design (#112)",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "link_112_h": {
+      "type": "Link",
+      "props": {
+        "label": "ukiyo-p/ukiyo#112",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/112"
+      },
+      "children": []
+    },
+    "sep4": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "alert_handover": {
+      "type": "Alert",
+      "props": {
+        "title": "Handover record/answered needs approval",
+        "message": "Handover record/answered needs approval in this run, so need:rework labels stay on.",
+        "type": "warning"
+      },
+      "children": []
+    }
+  }
+}

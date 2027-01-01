@@ -1,15 +1,31 @@
-ℹ️ PR Rework - 2026-12-30
+### pr-rework
+- time: 2027-01-01T11:15:57Z
+- run: 53130057742
+- mode: write
+- status: RUN_UNSET
+The rework pass is partial: I pushed fixes to four PRs, and ukiyo#112 and ukiyo#101 got no code change. Several threads on the four are left open, and the `need:rework` labels stay because the handover step was blocked.
 
-## PR Rework - 2026-12-30
+Subagents were denied Bash, so I did all of it inline in throwaway clones.
 
-Found **3 PRs** needing rework across 7 open PRs (ukiyo-p/ukiyo 6, ukiyo-p/aeon 1) - 3 with unresolved `aeon-review` findings, 0 with the `needs-rework` label.
+| PR | Pushed | Fixed | Left open |
+|---|---|---|---|
+| ukiyo#109 | `aafca18` | `no_bypass` lint now skips `tests/`; the gated-scrub record reports the larger of the policy deficit and the per-blob deficits; a refused scrub record no longer suppresses the policy and deficit records | custom-domain refusal and identifier refusal: the documented "drop the whole record" contract, pinned by existing tests |
+| aeon#140 | `3888edcb` | tabs and newlines can no longer forge records; top-level hooks now run first; unclosed fence, BOM and non-mapping `metadata` are handled; a non-UTF-8 `SKILL.md` no longer crashes the batch | `FM_CACHE` memoisation in `skill-hooks.sh`: I reverted my change because the shell tests couldn't be run here |
+| ukiyo#111 | `d995364` | genesis endorsement must not name a previous version | key export/reload, `from_agreement` identity pinning and `WrappingKey` accessors: these need architecture approval per `STRATEGY.md` |
+| ukiyo#119 | `3ba3b62` | `Deleted` replicas no longer block `ready_to_retire`; an unknown drain deadline renders as unknown | six threads: scrub report reuse, `Unsatisfiable` blobs, stale replication plan, key redaction bypasses, ID newlines, aborted migrations |
 
-**Reworked 3** (each one `[ISSUE]`, 0 critical):
+- **ukiyo#112:** not attempted this run. Its threads are janitor locking and crash-consistency design.
+- **ukiyo#101:** no change. Two threads were already fixed at the current head. Truncation detection needs an export-format change, and the `SizeChanged` finding contradicts a test that pins the current behaviour.
+- **Tests:** all new tests pass, except that the bash suite `test_skill_hooks.sh` could not be run here.
+- **Replies:** each fixed thread got a `**Rework**: fixed in <sha>` reply. I resolved no threads and dismissed no reviews.
+- **Handover blocked:** `scripts/handover.sh record` and `answered` were refused for lack of approval. The `need:rework` labels stay on, and the next run will see the remaining threads.
+- **Leftover clones:** `rm` isn't permitted, so the clones remain under `/tmp/pr-rework-*`.
 
-- **ukiyo-p/ukiyo#109** (`feat/observability-chokepoint`) - `TraceContext::child()` derived the span id from the root trace id with a counter that resets per parent, so a grandchild landed on `run-7.s1` - the same id as the root's first child - and named itself as its own parent. The id now grows from the parent span's own token (`run-7.s1.s1`). `4d97761 -> 6698b88`
-- **ukiyo-p/ukiyo#107** (`feat/durability-requirement-ledger`) - `replay_one` checked the revision chain and the prior value but trusted the record's stored `comparison`, so a corrupted or hand-written trail entry could relabel a relaxation as a strengthening and `is_relaxation()` misreported the audit trail. The comparison is now recomputed from the record's own two policies, and a `Revised` entry that changes nothing is refused. `9eff71c -> ec4be47`
-- **ukiyo-p/ukiyo#100** (`feat/replication-worker`) - `trusted_copy` spared the destination's bytes whenever *any* trusted replica of the blob stood on the resource, so a counted legacy record under another identifier kept a mismatched payload in place; every later pass hit `AlreadyExists` and refused, so the deficit could never close. The spare is now gated on the counted replica's id matching `destination_replica(job)`. `abf5394 -> 1eb106a`
-
-**Skipped 4**: #111 (no current receipt - today's feature PR), #106 / #101 / aeon#100 (approve-ready). Every decision came from `scripts/aeon-review-gate.sh rework-pr`, not from logs.
-
-Verification: per-crate and workspace `cargo test` green in each throwaway clone, `cargo fmt --check` clean, `cargo clippy --no-deps -- -D warnings` clean; every new test proven load-bearing by disabling the guard and watching it fail.
+## Summary
+- **Reworked:** ukiyo#109, ukiyo#111, ukiyo#119 and aeon#140. Thread replies are posted.
+- **Skipped:** ukiyo#112 (not reached), ukiyo#101 (no safe fix), ukiyo#114/#113 and aeon#137 (discussion or awaiting review), ukiyo#128/#127/#126 (no current decision).
+- **Files:** `memory/logs/2027-01-01.md` (log entry, status `PR_REWORK_PARTIAL`); notification queued.
+- **Follow-up:**
+  - A human should decide the contract and architecture threads listed above.
+  - Approve `handover.sh` so labels clear.
+  - Run `pr-rework` again for ukiyo#112 and the remaining ukiyo#119 threads.

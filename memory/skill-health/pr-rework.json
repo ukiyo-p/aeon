@@ -1,8 +1,8 @@
 {
   "skill": "pr-rework",
-  "last_analyzed": "2026-12-27T21:22:45Z",
+  "last_analyzed": "2027-01-01T11:16:02Z",
   "quality_score": 4,
-  "assessment": "Legitimate no-op sweep: 0 PRs needing rework; PR numbers, head SHAs, and empty label states all verified against live GitHub API, with a precise per-PR skip breakdown logged.",
+  "assessment": "Substantive, specific partial rework with commit SHAs, per-PR fixed and deferred lists, and honest reporting of blocked handover and untested suites; minor defect in the header status field (RUN_UNSET vs PR_REWORK_PARTIAL).",
   "flags": [],
   "avg_score": 4,
   "history": [
@@ -18,6 +18,12 @@
       "ts": "2026-12-27T21:22:45Z",
       "harness": "cmd",
       "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T11:16:02Z",
+      "harness": "claude"
     }
   ]
 }
