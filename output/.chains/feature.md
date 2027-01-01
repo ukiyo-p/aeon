@@ -1,28 +1,26 @@
 ### feature
-- time: 2027-01-01T19:16:27Z
-- run: 53186359902
+- time: 2027-01-01T21:16:40Z
+- run: 53200776135
 - mode: write
 - status: RUN_UNSET
-The feature run opened no PRs: neither watched repo had an issue I could build right now. I sent no notification. The log entry is appended to `memory/logs/2027-01-01.md` with status `FEATURE_OK`.
+No PR shipped this run: neither watched repo had an open issue that could be built right now. I logged the skips and sent no notification.
 
 ## ukiyo-p/ukiyo
-- **Covered by open PRs:** every issue the picker returned that is still open already has a PR.
-  - #121, #122 and #123 are covered by #127, #128 and #126.
-  - #103, #39, #87, #94, #16 and #74 are covered by #113, #111, #112, #114, #101 and #119.
-- **Carried over from earlier runs today, not re-checked:**
-  - #44, #28 and #30 were found already satisfied on main.
-  - #18 was ruled out because PR #114 is building the catalog store it needs.
+- **Already covered by open PRs:** #123, #103, #121, #122, #39, #87, #94, #16 and #74.
+- **Already built:** #44 (quarantine) is implemented by merged PR #81 and #89, #28 by #34, and #30 by #67, #63 and #69. The issues are still open, so the operator can close them if those PRs meet the acceptance criteria.
+- **#18 (albums):** it needs an architecture call on the album lifecycle and persistence. That overlaps open PR #114, which is marked `need:discussion`, and STRATEGY.md requires human approval first.
+- **#131:** it is a decision issue, not code.
+- **#132:** it depends on the S3 adapter in PR #113, which is not merged.
+- **#133:** it needs `services/api` (#95), which does not exist yet.
 
 ## ukiyo-p/aeon
-- **Covered by open PRs:** #133 is covered by #140 and #112 by #137.
-- **Blocked by the phase order:**
-  - #113 and #114 build on the earlier hooks-runtime and script-extraction work. I didn't confirm whether #136 has merged, but #137 is still open.
-  - #115 is the last phase, and #109 is the umbrella issue.
-- **Not ready:**
-  - **#147:** its own text says to remove the old `aeon-model` readers only once no open PR depends on them. PRs #140 and #137 still carry that marker. `feature-open-pr.sh covered` exits 1, so no PR covers it yet.
-  - **#148:** needs a second GitHub App and a new private key installed, which is an operator action.
+- **#112 and #133:** covered by open PRs #137 and #140.
+- **#109:** it is XL and needs human sign-off on the hook contract.
+- **#113, #114 and #115:** they depend on PRs #137 and #140, which are still open.
+- **#147:** it waits until no open PR depends on the old markers, and PRs #137 and #140 still do.
+- **#148:** it needs a second GitHub App installed by a human.
 
 ## Summary
-- Swept both watched repos using the default mode (open issues only) and shipped no PR.
-- Files changed: none in the repo except the log entry.
-- Follow-up: once #136 and #137 merge, #113 becomes buildable. #147 becomes buildable once no open PR carries an `aeon-model` marker. #148 needs the operator to install the review app.
+- Swept both watched repos, picked nothing to build, opened no PRs, and sent no notification.
+- Logged `FEATURE_OK` with per-repo `FEATURE_SKIP` lines in `memory/logs/2027-01-01.md` through the log writer.
+- **Follow-up for the operator:** close ukiyo-p/ukiyo #44, #28 and #30 if the merged PRs meet their acceptance criteria.
