@@ -140,6 +140,14 @@ fi
 grep -q 'Delivered 1/1' "$TMP/deliver-out" && ok "delivery reports 1/1" || bad "delivery count: $(cat "$TMP/deliver-out")"
 [ -z "$(payload)" ] && ok "queue emptied after delivery" || bad "queue not emptied"
 
+# --- order: a failure() step only sees failures of the steps above it ---------
+line_of() { grep -n "^      - name: $1\$" "$WF" | cut -d: -f1; }
+gate=$(line_of 'Three-record gate')
+for step in 'Queue failure notification' 'Send pending notifications' 'Notify Slack on skill failure'; do
+  [ "$(line_of "$step")" -gt "$gate" ] && ok "'$step' runs after the three-record gate" \
+    || bad "'$step' runs before the gate, so a gate failure is silent"
+done
+
 echo "---"
 echo "PASS: $pass   FAIL: $fail"
 [ "$fail" -eq 0 ]

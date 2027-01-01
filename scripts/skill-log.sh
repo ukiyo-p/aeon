@@ -40,10 +40,10 @@
 #   skill-log.sh verify --skill <name> [--log FILE] [--chain FILE]
 #                       [--notify FILE] [--field status|targets|skips|facts|envelope|all]
 #     Compares one run's records on the facts that must not disagree: the status
-#     token, the set of owner/repo targets, skip lines, and the numeric fact
-#     counts and specific skip claims behind #90.1's fact parity (the notify
-#     message may use shorter wording, but must not introduce a count or a skip
-#     claim the log entry does not back). exit 0 when they agree (or when a
+#     token, the set of owner/repo targets, skip lines and specific skip claims
+#     (the notify message may use shorter wording, but must not introduce a skip
+#     claim the log entry does not back). A numeric count the log does not back
+#     is printed as a warning only. exit 0 when they agree (or when a
 #     record does not exist yet, which is an unmigrated run, not a
 #     disagreement); exit 1 with one line per mismatch; exit 2 on bad arguments.
 #
@@ -209,11 +209,11 @@ count_skips() {
   grep -cE '^[*#[:space:]>_-]*([A-Z][A-Z0-9_]*SKIP[: ]|Skipped:)' "$1" 2>/dev/null || true
 }
 
-# #90.1 fact parity: a count is a fact, not wording. A "<N> <unit>" claim in a
-# chain artifact or notify message fails when the log entry counts the same unit
-# and none of its numbers is N. A unit the log never counts that way is not a
-# disagreement: the records are written separately, so "Reviewed 0, skipped 12"
-# and "12 skipped" are the same fact.
+# #90.1 fact parity: a "<N> <unit>" claim in a chain artifact or notify message
+# is warned about when the log entry counts the same unit and none of its numbers
+# is N. It never fails a run: one run truthfully counts several groups with the
+# same unit (PRs scanned, PRs blocked, PRs cleaned up), and text cannot tell
+# them apart.
 fact_counts() {
   grep -ohE '(^|[^#[:alnum:]_/-])[0-9]+ (repos|repository|repositories|PRs|pull requests|issues|suites|checks|passed|failed|skipped|grandfathered|compared|enabled|skills)' "$1" 2>/dev/null |
     sed -E 's/^[^0-9]*//' | tr '[:upper:]' '[:lower:]' | LC_ALL=C sort -u || true
@@ -492,7 +492,7 @@ verify)
       while IFS= read -r fact; do
         [ -n "$fact" ] || continue
         fact_counts "$fact_block" | grep -E "^[0-9]+ ${fact#* }\$" >/dev/null || continue
-        report "$skill" "count fact" "$label=$fact" "not in log"
+        printf 'verify: warning %s count fact log=%s=%s not in log\n' "$skill" "$label" "$fact"
       done < <(fact_counts "$rec" | LC_ALL=C comm -13 <(fact_counts "$fact_block") -)
       extra="$(extra_claims "$fact_block" "$rec")"
       if [ -n "$extra" ]; then
@@ -573,6 +573,7 @@ gate)
     if ! [ -f "$chain" ]; then records="log only"; fi
     if out=$(bash "$0" verify "${args[@]}" 2>&1); then
       echo "gate: $name ok - $records from $(basename "$latest")"
+      printf '%s\n' "$out" | grep '^verify: warning ' | sed 's/^/       /' || true
       compared=$((compared + 1))
     else
       echo "gate: $name FAIL - $records from $(basename "$latest")"
