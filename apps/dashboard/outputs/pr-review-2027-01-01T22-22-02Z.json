@@ -1,0 +1,112 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "sep1",
+        "stats",
+        "breakdown",
+        "sep2",
+        "item_link",
+        "item_status",
+        "item_alert"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      }
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "stats": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "md"
+      },
+      "children": [
+        "stat_reviewed",
+        "stat_skipped",
+        "stat_critical",
+        "stat_issues"
+      ]
+    },
+    "stat_reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      }
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      }
+    },
+    "stat_critical": {
+      "type": "Stat",
+      "props": {
+        "label": "Critical",
+        "value": "1"
+      }
+    },
+    "stat_issues": {
+      "type": "Stat",
+      "props": {
+        "label": "Issues",
+        "value": "0"
+      }
+    },
+    "breakdown": {
+      "type": "Text",
+      "props": {
+        "text": "Drafts: 0 | Bots: 0 [same-model 0] | Dup-SHA: 0 | Bot-reviewed-recently: 0",
+        "variant": "caption"
+      }
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "item_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#134",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/134",
+        "source": "GitHub"
+      }
+    },
+    "item_status": {
+      "type": "Badge",
+      "props": {
+        "text": "blocked",
+        "variant": "destructive"
+      }
+    },
+    "item_alert": {
+      "type": "Alert",
+      "props": {
+        "title": "Critical: 1 critical, 0 issues",
+        "message": "The s3-conformance skip guard greps a log that only has stdout, but the skip line goes to stderr. Skipped rules still count as passed, so a run that skips everything would go green. Fix: `2>&1 | tee` plus `shell: bash`.",
+        "type": "error"
+      }
+    }
+  }
+}

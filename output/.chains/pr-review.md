@@ -1,24 +1,32 @@
 ### pr-review
-- time: 2027-01-01T21:32:37Z
-- run: 53202648745
+- time: 2027-01-01T22:21:54Z
+- run: 53208458536
 - mode: write
 - status: RUN_UNSET
-**Verdict**: approve-ready - no blockers.
-reviewed: b625430983a6
+I reviewed ukiyo-p/ukiyo#134 ("ci: run the S3 conformance suite against a live gateway") and marked it blocked. The new CI check meant to catch skipped tests can never fire, so a run that tested nothing could still pass.
 
-I reviewed ukiyo-p/ukiyo#113 (the S3-compatible blob backend) at its new head `b625430`. The result is 0 critical and 0 issues.
+**Verdict**: blocked: the skip guard reads only stdout, so a silent skip still looks green
+reviewed: 5dc18bdf852f
 
-- **Scope of the review:** since the last review at `08c64f1`, the only changed file is `crates/storage/adapters/s3/tests/conformance.rs`. That earlier review had one open issue and found nothing else in the rest of the PR.
-- **The rework's claimed fix holds.** The earlier issue was that a rule's test prefix repeated across runs, and a rule that panicked left its blobs behind.
-  - Each prefix now adds the process id and a nanosecond timestamp (`process_token()`, line 24), so a second run never reuses a prefix a failed run left behind.
-  - Cleanup now runs when the test object is dropped (`impl Drop for Run`, line 41), so it also runs when a rule panics. The cleanup code returns quietly on any error instead of panicking, so it cannot turn a failing test into an abort.
-- **One small leftover risk, not blocking:** test prefixes still sit under `UKIYO_S3_PREFIX`. Blobs could be left behind only if the process is killed outright or the store can't be reached during cleanup. The old finding offered this prefix change as one of two options, and the rework took the other.
-- **CI:** the `test` and CodeQL Actions checks pass; CodeQL for Rust was still running. The nine conformance rules skip in CI because no S3 provider is configured there, so the new cleanup has not run against a real store.
-- **Posting:** GitHub doesn't let this account approve its own PR, so the review went up as a COMMENT. The helper still recorded approve-ready at this head: https://github.com/ukiyo-p/ukiyo/pull/113#pullrequestreview-6586173893
-- **Threads:** the one open review thread on `conformance.rs` is now resolved.
+**Findings** (mirrored as inline comments):
+- [CRITICAL] .github/workflows/cargo-test.yml:28 - `| tee` captures stdout only, but the skip line is `eprintln!` to stderr, so the skip grep can never fire; if `S3Config::from_env()` fails, all nine rules skip-and-pass and the job is green having tested nothing. Use `2>&1 | tee` and `shell: bash` (pipefail).
+
+**Why this matters:**
+- In `crates/storage/adapters/s3/tests/conformance.rs`, the function `run()` writes `s3 conformance: <rule> skipped - no storage provider configured` to stderr and then returns. The `#[test]` still passes.
+- So the fallback check for `test result: ok. 9 passed; 0 failed; 0 ignored` also matches when all nine rules were skipped. Neither step catches a run where nothing was tested, yet the PR body and `tests/storage-contract/README.md` both say "a silent skip cannot look green".
+- It doesn't bite today. The script exports `UKIYO_S3_ENDPOINT`, `_BUCKET`, `_REGION`, `_ACCESS_KEY_ID` and `_SECRET_ACCESS_KEY`, which are the names the adapter reads, so the rules should actually run. The hole opens as soon as an env variable is renamed or a new one becomes required.
+- The step sets no `shell:`, so GitHub runs it without pipefail. If the script fails, this step stays green and the failure only shows up as a missing line in the next step.
+
+**Review status:**
+- The bot reviewing here is a different model from the one that opened the PR (the PR is labelled `feature:model:claude-sonnet-5-5`), and no review had been posted yet.
+- GitHub refused REQUEST_CHANGES because this account opened the PR, so the review went up as a COMMENT. The helper still recorded it as blocked.
+- No open review threads claimed a fix, and the cleanup step resolved 0 threads.
+
+Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).
 
 ## Summary
-- Reviewed 1, skipped 0 of 1 PRs: ukiyo-p/ukiyo#113 — https://github.com/ukiyo-p/ukiyo/pull/113 is approve-ready with 0 critical and 0 issues, and 1 thread resolved.
-- Sent one notification and added a `PR_REVIEW_OK` entry to `memory/logs/2027-01-01.md` for run 53202648745.
-- No repo files changed apart from that log entry; the scratch files are in `/tmp`.
-- Next step: the PR is waiting for a human to merge it. The notes say `Cargo.toml` will take a one-line `members` conflict with #100, #101 and #112, depending on which lands first.
+- Reviewed ukiyo-p/ukiyo#134 — https://github.com/ukiyo-p/ukiyo/pull/134: blocked, 1 critical, 0 issues. The review is at https://github.com/ukiyo-p/ukiyo/pull/134#pullrequestreview-6586400725 with one inline comment.
+- Sent the notification with `./notify -f /tmp/pr-review-notify.md`.
+- Logged the run with `PR_REVIEW_OK` to `memory/logs/2027-01-01.md` (run 53208458536) through `scripts/skill-log.sh`.
+- Scratch files: `/tmp/pr134-body.md`, `/tmp/pr134-comments.json`, `/tmp/pr-review-log.md`, `/tmp/pr-review-notify.md`.
+- Next step: `pr-rework` should change line 28 of `.github/workflows/cargo-test.yml` to `2>&1 | tee` and add `shell: bash`; the next head will be reviewed again. Separately, a repo admin has to make `s3-conformance` a required check once it shows up.
