@@ -1,32 +1,28 @@
 ### pr-rework
-- time: 2027-01-01T18:17:20Z
-- run: 53179019485
+- time: 2027-01-01T19:50:13Z
+- run: 53189953943
 - mode: write
 - status: RUN_UNSET
-I reworked no PRs this run. Three had findings, and every remaining finding needs a design decision from a human first.
+I reworked ukiyo-p/ukiyo#113 and pushed the fixes to its branch as `2390bd9`. I could not run the connect-time probe against a real SeaweedFS gateway (`local-s3.sh` needed approval), so it has only run against a fake server.
 
-| PR | State | Why nothing was pushed |
-|---|---|---|
-| [ukiyo#112](https://github.com/ukiyo-p/ukiyo/pull/112) | 4 unresolved threads in `services/janitor/src/lib.rs`, also labeled `need:rework` | Each fix is an architecture choice (see below). |
-| [ukiyo#111](https://github.com/ukiyo-p/ukiyo/pull/111) | 3 unresolved High threads in `crates/key-hierarchy/src/lib.rs`, also labeled `need:rework` | Key-handling design. STRATEGY requires formal proof and human approval before implementation. |
-| [ukiyo#101](https://github.com/ukiyo-p/ukiyo/pull/101) | 2 unresolved threads | The bot already answered both as "already handled at this head", and there is no newer human comment. The next `pr-review` should verify and resolve them. |
+`cargo test -p s3_adapter` passes, and clippy (`-D warnings`) and fmt are clean. That is 11 unit tests, including the new probe, redaction, durability and missing-bucket tests. The 9 conformance rules printed skip lines and passed, because no provider was configured.
 
-The four #112 findings are:
-- **Purge backend:** `purge` takes one `BlobBackend` but retires every replica, so copies on a second resource are marked deleted while their payload stays. Fixing it needs a per-resource backend API.
-- **Crash safety:** after a crash the snapshot and journal can diverge, and `DeletePending` is never journaled. Fixing it needs a crash-safe journal protocol.
-- **Ledger lock:** there is no lock across janitor instances. Fixing it needs a cross-process locking decision.
-- **Restore window:** it starts at `requested_at_unix`, so a queued request can be purgeable at once. Fixing it needs a decision-time input, which changes the `release` and `assess` signatures.
+**Fixed**
+- **Critical, create-only (`lib.rs:497`):** `S3Backend::connect` now writes a throwaway key twice with `If-None-Match: *`. It requires a `412` on the second write, deletes the key, and refuses to connect if the second write is accepted. The error names the backend and bucket. The module docs and README no longer claim the read-back enforces create-only.
+- **Durability (`lib.rs:490`):** `durable_reopen` is now an `S3Config` field that defaults to `false`, and `capabilities()` reports it. Only the conformance test sets it to `true`.
+- **Credentials in `Debug` (`lib.rs:143`):** `Debug` for `S3Config` is written by hand and redacts both keys.
+- **Missing bucket (`lib.rs:406`):** `NoSuchBucket` is now `Unavailable` for `get`, `sync` and `delete`. `sync` does an extra GET on a 404, because HEAD has no body to tell the two cases apart.
+- **SeaweedFS digest (`local-s3.sh:77`):** the script now checks the download against a SHA-256 pinned in the script, and no longer fetches the `.md5`. Other versions need `SEAWEEDFS_SHA256`. The pinned digest comes from a download that also matched the published md5.
+- **Maintainer decisions:** addressing style (`Path` by default) and a backend name are now `S3Config` fields, and the name appears in errors. The name can also be set with an optional `UKIYO_S3_NAME` variable, which I added.
 
-The #111 threads cover sharing an epoch key with a member, exporting and reloading keys, and the unpinned owner identity in `from_agreement`.
+I replied on the 11 threads this push addresses. I left two threads open on purpose. Configuring several backends from the environment is deferred to #131. The 60-second request timeout has no recorded decision, so I didn't guess.
 
-I cloned #112 and read the code, but made no edits. I made no pushes, handover records, label changes or thread replies.
-
-The other 8 of 11 open PRs were skipped: ukiyo#128, #127, #126, #119 and aeon#140 as approve-ready, and ukiyo#114, #113 and aeon#137 as discussion-needed.
-
-I logged the run as `PR_REWORK_SKIP_DESIGN` in `memory/logs/2027-01-01.md` and sent a warn-level notification asking for direction on #112 and #111.
+The handover is recorded and the `need:rework` label check is done. The run log is in `memory/logs/2027-01-01.md`, and I sent a success notification.
 
 ## Summary
-- Scanned ukiyo-p/ukiyo (9 open PRs) and ukiyo-p/aeon (2 open PRs) through the review gate.
-- Reworked 0 PRs; skipped 8 as above.
-- Files changed: only `memory/logs/2027-01-01.md`, via `scripts/skill-log.sh`.
-- Follow-up: comment on ukiyo#112 and #111 with the direction you want, and the next run will act on it. Let `pr-review` resolve ukiyo#101's threads.
+- Reworked ukiyo-p/ukiyo#113 (1 critical, 4 issues, 2 maintainer decisions): https://github.com/ukiyo-p/ukiyo/pull/113
+- Files changed on the PR branch: `crates/storage/adapters/s3/{README.md, scripts/local-s3.sh, src/lib.rs, tests/conformance.rs}`
+- Follow-up for the operator:
+  - Run `scripts/local-s3.sh` in CI or locally to confirm SeaweedFS answers `412` to the probe.
+  - Decide the request timeout.
+  - Decide how several backends are configured (#131).

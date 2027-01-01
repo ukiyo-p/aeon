@@ -1,0 +1,160 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Rework - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "badges",
+        "sep1",
+        "reworkedHeading",
+        "pr113Block",
+        "sep2",
+        "alert",
+        "sep3",
+        "openHeading",
+        "openList"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Found 1 PRs needing rework (1 blocked by review, 0 labeled needs-rework).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "badges": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "badgeBlocked",
+        "badgeLabeled"
+      ]
+    },
+    "badgeBlocked": {
+      "type": "Badge",
+      "props": {
+        "text": "1 blocked by review",
+        "variant": "destructive"
+      },
+      "children": []
+    },
+    "badgeLabeled": {
+      "type": "Badge",
+      "props": {
+        "text": "0 labeled needs-rework",
+        "variant": "outline"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "reworkedHeading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reworked 1",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "pr113Block": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "pr113Link",
+        "pr113Detail"
+      ]
+    },
+    "pr113Link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#113",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/113",
+        "source": "github"
+      },
+      "children": []
+    },
+    "pr113Detail": {
+      "type": "Text",
+      "props": {
+        "text": "1 critical, 4 issues, plus the addressing-style and backend-name decisions. Pushed 2390bd9.",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "alert": {
+      "type": "Alert",
+      "props": {
+        "title": "Not verified against a real SeaweedFS gateway",
+        "message": "The script needed approval, so the new connect-time probe has only run against a fake server.",
+        "type": "warning"
+      },
+      "children": []
+    },
+    "sep3": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "openHeading": {
+      "type": "Heading",
+      "props": {
+        "text": "Left open",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "openList": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "open1",
+        "open2"
+      ]
+    },
+    "open1": {
+      "type": "Text",
+      "props": {
+        "text": "Several-backends config (#131)",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "open2": {
+      "type": "Text",
+      "props": {
+        "text": "60 s request timeout (no decision recorded)",
+        "variant": "body"
+      },
+      "children": []
+    }
+  }
+}

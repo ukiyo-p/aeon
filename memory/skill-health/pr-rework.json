@@ -1,10 +1,10 @@
 {
   "skill": "pr-rework",
-  "last_analyzed": "2027-01-01T18:17:26Z",
-  "quality_score": 3,
-  "assessment": "Completed the triage with specific, internally consistent reasons for skipping each PR and logged the run, but pushed no fixes and leaves status as RUN_UNSET.",
+  "last_analyzed": "2027-01-01T19:50:20Z",
+  "quality_score": 4,
+  "assessment": "Substantive, specific rework report that names the PR, commit, files and line-level fixes, and is candid about gaps (SeaweedFS not run, two threads left open); minor defect: the status field reads RUN_UNSET.",
   "flags": [],
-  "avg_score": 3.67,
+  "avg_score": 3.7,
   "history": [
     {
       "date": "2026-12-25",
@@ -59,6 +59,12 @@
       "date": "2027-01-01",
       "score": 3,
       "ts": "2027-01-01T18:17:26Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T19:50:20Z",
       "harness": "claude"
     }
   ]
