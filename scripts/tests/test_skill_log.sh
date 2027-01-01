@@ -502,18 +502,13 @@ gate_out=$(bash "$WRITER" gate --root "$ROOT" 2>&1)
 gate_rc=$?
 [ "$gate_rc" -eq 0 ] && pass "gate: every enabled skill's committed records agree" \
   || { bad "gate is red on the committed tree:"; printf '%s\n' "$gate_out" | sed 's/^/     /'; }
-printf '%s\n' "$gate_out" | grep -q '^GATE_ENGAGED compared=[1-9]' \
+# Which records the last run of each skill left changes by the hour, so nothing
+# here asserts on one skill's. The three-record comparison, grandfathering and
+# strict adoption are tested on the fixtures below. Here-strings, not a pipe:
+# `grep -q` exits at its first match and pipefail then reports the broken pipe.
+grep -q '^GATE_ENGAGED compared=[1-9]' <<<"$gate_out" \
   && pass "gate reports itself engaged with at least one skill compared" \
   || bad "gate did not report engagement: $gate_out"
-printf '%s\n' "$gate_out" | grep -q '^gate: feature ok - log + chain + notify' \
-  && pass "gate reads all three records when a skill has them" \
-  || bad "feature was not compared against its notify copy: $gate_out"
-# A latest entry written before the writer existed is named, not failed: the
-# gate cannot hold a record to a shape it never produced, and a suite that stays
-# red until thirteen skills each run once is a suite someone excludes again.
-printf '%s\n' "$gate_out" | grep -q ' grandfathered - ' \
-  && pass "gate names pre-writer entries instead of hiding them" \
-  || bad "no grandfathered line: $gate_out"
 
 # #90 adoption: every enabled skill's SKILL.md must name the one writer, and
 # the gate reports the exact adoption state so the grandfathered backlog is
@@ -528,13 +523,9 @@ done < <(grep -E '^  [A-Za-z0-9._-]+: \{[^}]*enabled: true' "$ROOT/diel-cloud.ym
   sed -E 's/^  ([A-Za-z0-9._-]+):.*/\1/')
 [ -z "$missing_writer" ] && pass "every enabled skill names scripts/skill-log.sh in its SKILL.md" \
   || bad "enabled skills without the writer:$missing_writer"
-printf '%s\n' "$gate_out" | grep -q "^GATE_ADOPTION compared=[1-9][0-9]* enabled=$enabled_n grandfathered=" \
+grep -q "^GATE_ADOPTION compared=[1-9][0-9]* enabled=$enabled_n grandfathered=" <<<"$gate_out" \
   && pass "gate reports adoption over the enabled set ($enabled_n skills)" \
   || bad "adoption line wrong: $gate_out"
-strict_out=$(bash "$WRITER" gate --root "$ROOT" --strict-adoption 2>&1)
-[ $? -eq 1 ] && printf '%s\n' "$strict_out" | grep -q '^GATE_ADOPTION_FAIL:' \
-  && pass "strict adoption fails and names the grandfathered backlog" \
-  || bad "strict adoption did not report the backlog: $strict_out"
 
 # --- the gate fails on each drift #90 exists to catch ---------------------
 
@@ -638,6 +629,10 @@ printf '%s' "$out" | grep -q '^gate: gamma grandfathered' \
   && pass "gate grandfathers an entry the writer never produced" || bad "grandfather missed: $out"
 printf '%s' "$out" | grep -q '^GATE_ENGAGED' \
   || bad "a grandfathered entry must not fail the gate: $out"
+strict_out=$(bash "$WRITER" gate --root "$FX" --strict-adoption 2>&1)
+[ $? -eq 1 ] && grep -q '^GATE_ADOPTION_FAIL: gamma' <<<"$strict_out" \
+  && pass "strict adoption fails and names the grandfathered backlog" \
+  || bad "strict adoption did not report the backlog: $strict_out"
 
 # A partial envelope - the writer ran, but a field went missing - is a real
 # regression and must fail, not be excused as legacy. Its own tree, so stripping
