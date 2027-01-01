@@ -1,17 +1,20 @@
 ### issue-sweeper
-- time: 2026-12-31T20:31:45Z
-- run: 53033680416
+- time: 2027-01-01T20:31:52Z
+- run: 53195387635
 - mode: write
 - status: RUN_UNSET
-issue-sweeper ran for both watched repos and found nothing new to file.
+## issue-sweeper
 
-- `ukiyo-p/ukiyo` — plan exit 1, `ISSUE_SWEEP_NONE`
-- `ukiyo-p/aeon` — plan exit 1, `ISSUE_SWEEP_NONE`
-
-No `output/articles/repo-actions-*.md` exists, so only `memory/MEMORY.md` Next Priorities were considered; every candidate was already covered by an existing issue or not a concrete change. No issues were created, so no notification was sent.
+- Today: 2027-01-01
+- Repos swept: ukiyo-p/ukiyo, ukiyo-p/aeon
+- Sources: no `output/articles/repo-actions-*.md` present; read `memory/MEMORY.md` "Next Priorities" (2 bullets)
+- Planned: 0 new items on either repo — both `issue-sweep.sh plan` calls exited 1 (`[]`)
+  - `ISSUE_SWEEP_NONE: ukiyo-p/ukiyo`
+  - `ISSUE_SWEEP_NONE: ukiyo-p/aeon`
+- Created: 0 issues; no labels ensured; no recheck `file` step needed
+- Notification: none (nothing filed)
+- Logged: `skill-log.sh append` → `memory/logs/2027-01-01.md` (run 53195387635, status `ISSUE_SWEEP_OK`)
 
 ## Summary
-- Ran `./scripts/issue-sweep.sh plan` for `ukiyo-p/ukiyo` and `ukiyo-p/aeon` — both returned exit 1 (nothing new).
-- Appended the log entry via `scripts/skill-log.sh append` (status `ISSUE_SWEEP_OK`, `run=53033680416`).
-- Files modified: `memory/logs/2026-12-31.md` (appended by the log writer).
-- Follow-up: none; items stay covered by existing issues until new repo-actions articles or priorities appear.
+
+Swept both watched repos (`ukiyo-p/ukiyo`, `ukiyo-p/aeon`) per `skills/issue-sweeper/SKILL.md`; both returned exit 1 (nothing new to file), so no issues were created and no notification was sent. Appended the `### issue-sweeper` entry to `memory/logs/2027-01-01.md` via `scripts/skill-log.sh` with status `ISSUE_SWEEP_OK`. No files created or modified besides the log entry. Follow-up: none.

@@ -284,3 +284,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2027-01-01,prd-issues,qwen3.8-max,1753096,25407,1660178,0
 2027-01-01,pr-rework,claude-sonnet-5-5,18,3843,363455,43695
 2027-01-01,heartbeat,deepseek/deepseek-v4.1-flash,110737,9198,723200,0
+2027-01-01,issue-sweeper,deepseek/deepseek-v4.1-flash,55793,2340,284160,0
