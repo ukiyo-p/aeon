@@ -1,36 +1,34 @@
 ### pr-review
-- time: 2027-01-01T20:41:11Z
-- run: 53196451967
+- time: 2027-01-01T21:00:31Z
+- run: 53198686537
 - mode: write
 - status: RUN_UNSET
-I reviewed ukiyo-p/ukiyo#113 at the new head 046bea0 and posted the review as a `COMMENT`. The verdict is discussion-needed: no critical findings, 2 issues.
+I reviewed ukiyo-p/ukiyo#113 at its new head, 08c64f1, and posted a discussion-needed verdict: all 12 claimed fixes hold, but I found one new issue in the test harness.
 
 **Verdict**: discussion-needed
-Two issues at 046bea0: `sync` reports transport and server failures as an absent blob, and the module docs still place the probe outside the prefix.
+The conformance harness can leave test blobs under the archive prefix, and a persistent bucket then keeps them across runs.
+reviewed: 08c64f1eef10
 
 **Findings** (also posted as inline comments):
-- [ISSUE] crates/storage/adapters/s3/src/lib.rs:577 - In `sync`, when `HEAD` returns 404 and the follow-up `GET` fails (transport error, timeout, 403 or 5xx), the result is `NotFound`. A flaky provider or a bucket that disappears mid-call therefore looks like a missing blob instead of `Unavailable`.
-- [ISSUE] crates/storage/adapters/s3/src/lib.rs:58 - The module docs still say the probe key is written "outside the prefix". Since 046bea0 the code and README put it under `{prefix}/.probe/`, so the docs would mislead whoever writes the bucket policy.
+- [ISSUE] crates/storage/adapters/s3/tests/conformance.rs:60 - each rule writes under `conformance-<rule>-<n>`, and that prefix repeats from run to run because the counter restarts at 0 in every process. It also sits inside the archive's own prefix (`UKIYO_S3_PREFIX`). When a rule fails, its cleanup never runs. On any bucket that is reused between runs, such as the planned CI wiring in #104:
+  - one failure makes later runs fail too (`put_is_create_only` gets `AlreadyExists`, and the list-order rule sees extra entries);
+  - the real archive's `list()` reports the leftover test blobs as stored blobs.
 
-reviewed: 046bea06feff
+  Suggested fix: add the process id and a timestamp to the prefix (as the connect probe's key already does), or use a test prefix outside the archive's, and clean up in a `Drop` guard so it still runs when a rule fails.
 
-**Claimed rework fixes:** I checked all six against the code at this head and they all hold:
-- `NoSuchBucket` is `Unavailable` in `get`, `sync` and `delete`.
-- The `Debug` output for `S3Config` redacts both keys.
-- `durable_reopen` is a config field that defaults to `false`.
-- `connect` runs the double-write probe, and the docs say it only proves sequential enforcement.
-- Addressing style and the backend name are configurable.
-- `local-s3.sh` checks a pinned SHA-256.
+**Claimed fixes at 08c64f1** (all 12 threads marked fixed by pr-rework hold):
+- A missing bucket is reported as `Unavailable` in get, sync and delete.
+- `Debug` hides both credentials.
+- `durable_reopen`, addressing style and backend name are now config fields.
+- The connect-time double-write probe works under `{prefix}/.probe/` and never shows up in `list`.
+- In `sync`, a failed or non-404 follow-up GET is now `Unavailable` instead of `NotFound`; tests for the 404 and 500 cases were added.
+- The module docs now say where the probe key lives.
 
-**Other notes:**
-- The latest commit moves the probe key inside the prefix, which differs from the maintainer's recorded decision to keep it outside. I didn't flag it: the commit says it was needed for credentials limited to the prefix, and the maintainer commented on this head afterwards without objecting.
-- The 60 s timeout and multi-backend configuration are deferred to #132 and #131, so they aren't findings.
+**Other checks:** the skip helper returned `review:bot-different-model`. No other bot reviewer had posted in the last 30 minutes, so nothing was skipped. After the review was posted, the thread-cleanup script resolved 3 outdated threads.
 
 ## Summary
-- **Reviewed:** ukiyo-p/ukiyo#113 — https://github.com/ukiyo-p/ukiyo/pull/113. I submitted the review with `scripts/dev-loop-review.sh`: https://github.com/ukiyo-p/ukiyo/pull/113#pullrequestreview-6585934041
-- **Threads:** `pr-review-resolve.sh` resolved 1 thread, the outdated `.md5` one on `local-s3.sh`.
-- **Skipped:** none. The PR is bot-authored by a different model (`review:bot-different-model`), and no bot reviewer had posted in the last 30 minutes.
-- **Notified:** one message via `./notify`.
-- **Logged:** `memory/logs/2027-01-01.md` through `scripts/skill-log.sh`, status `PR_REVIEW_OK`.
-- **Files:** only scratch files in `/tmp`; no repo files changed apart from the log.
-- **Follow-up:** the two issues need a rework pass; `pr-rework` can pick them up.
+- Reviewed 1, skipped 0. ukiyo-p/ukiyo#113 — https://github.com/ukiyo-p/ukiyo/pull/113: discussion-needed - 0 critical, 1 issues (review: https://github.com/ukiyo-p/ukiyo/pull/113#pullrequestreview-6586028392).
+- Resolved 3 review threads on #113.
+- Sent the notification through `./notify` and added the log entry to `memory/logs/2027-01-01.md` (status PR_REVIEW_OK).
+- Scratch files: `/tmp/pr113-body.md`, `/tmp/pr113-comments.json`, `/tmp/pr-review-notify.md`, `/tmp/pr-review-log.md`.
+- Next step: pr-rework fixes the conformance prefix and cleanup, then this PR gets another review. Merging still needs a CODEOWNER, and its `Cargo.toml` members line will conflict with #100, #101 and #112.

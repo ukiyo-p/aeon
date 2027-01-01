@@ -1,0 +1,78 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "sep",
+        "pr_stack"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "sep": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr_stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "pr_link",
+        "pr_status",
+        "pr_counts",
+        "pr_finding"
+      ]
+    },
+    "pr_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#113",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/113"
+      },
+      "children": []
+    },
+    "pr_status": {
+      "type": "Badge",
+      "props": {
+        "text": "discussion-needed",
+        "variant": "outline"
+      },
+      "children": []
+    },
+    "pr_counts": {
+      "type": "Text",
+      "props": {
+        "text": "0 critical, 1 issues",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "pr_finding": {
+      "type": "Alert",
+      "props": {
+        "title": "conformance.rs:60",
+        "message": "the test prefix repeats across runs and is nested under the archive prefix, and a failing rule skips cleanup, so leftovers persist on a reused bucket. All 12 claimed fixes hold.",
+        "type": "warning"
+      },
+      "children": []
+    }
+  }
+}

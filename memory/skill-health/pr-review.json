@@ -1,10 +1,10 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T20:41:17Z",
-  "quality_score": 4,
-  "assessment": "Substantive per-PR deep review with severity-tagged findings, file:line references, a verdict, and a verifiable review URL; the unset 'RUN_UNSET' status field is a metadata glitch but does not affect the review.",
+  "last_analyzed": "2027-01-01T21:00:37Z",
+  "quality_score": 3,
+  "assessment": "Substantive per-PR review with a severity-tagged finding, file:line reference, concrete fix suggestion and verdict, but the run status reads RUN_UNSET and the posted-review, thread-resolution and notification actions are self-reported and cannot be checked from the output.",
   "flags": [],
-  "avg_score": 3.54,
+  "avg_score": 3.52,
   "history": [
     {
       "date": "2026-12-25",
@@ -177,6 +177,12 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T20:41:17Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 3,
+      "ts": "2027-01-01T21:00:37Z",
       "harness": "claude"
     }
   ]
