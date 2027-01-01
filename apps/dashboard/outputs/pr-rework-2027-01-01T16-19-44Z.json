@@ -1,0 +1,176 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "⚠️ PR Rework"
+      },
+      "children": [
+        "title",
+        "stats",
+        "found",
+        "skipped",
+        "sep1",
+        "reworkedHeading",
+        "r1",
+        "r2",
+        "sep2",
+        "humanHeading",
+        "h1wrap",
+        "h2wrap"
+      ]
+    },
+    "title": {
+      "type": "Heading",
+      "props": {
+        "text": "PR Rework - 2027-01-01",
+        "level": "h2"
+      }
+    },
+    "stats": {
+      "type": "Grid",
+      "props": {
+        "columns": 3,
+        "gap": "md"
+      },
+      "children": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    },
+    "s1": {
+      "type": "Stat",
+      "props": {
+        "label": "PRs needing rework",
+        "value": "4"
+      }
+    },
+    "s2": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "9"
+      }
+    },
+    "s3": {
+      "type": "Stat",
+      "props": {
+        "label": "Reworked",
+        "value": "2"
+      }
+    },
+    "found": {
+      "type": "Text",
+      "props": {
+        "text": "Found 4 PRs needing rework (4 blocked by review, 0 labeled needs-rework).",
+        "variant": "body"
+      }
+    },
+    "skipped": {
+      "type": "Text",
+      "props": {
+        "text": "Skipped 9 (approve-ready / discussion / architecture left for a human)",
+        "variant": "body"
+      }
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "reworkedHeading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reworked 2:",
+        "level": "h3"
+      }
+    },
+    "r1": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#119",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/119",
+        "source": "ukiyo-p/ukiyo",
+        "score": "0 critical, 1 issue"
+      }
+    },
+    "r2": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#101",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/101",
+        "source": "ukiyo-p/ukiyo",
+        "score": "1 critical, 0 issues"
+      }
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "humanHeading": {
+      "type": "Heading",
+      "props": {
+        "text": "Needs a human decision before any fix:",
+        "level": "h3"
+      }
+    },
+    "h1wrap": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "h1",
+        "h1d"
+      ]
+    },
+    "h1": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#112",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/112",
+        "source": "ukiyo-p/ukiyo"
+      }
+    },
+    "h1d": {
+      "type": "Text",
+      "props": {
+        "text": "multi-resource purge, crash consistency, cross-instance ledger lock, restore window start",
+        "variant": "muted"
+      }
+    },
+    "h2wrap": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "h2",
+        "h2d"
+      ]
+    },
+    "h2": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#111",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/111",
+        "source": "ukiyo-p/ukiyo"
+      }
+    },
+    "h2d": {
+      "type": "Text",
+      "props": {
+        "text": "key export/persistence API and owner identity binding (auth-critical, needs approval and proof)",
+        "variant": "muted"
+      }
+    }
+  }
+}

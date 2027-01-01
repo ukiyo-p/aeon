@@ -273,3 +273,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2027-01-01,feature,claude-sonnet-5-5,18,3439,518566,59999
 2027-01-01,pr-review,claude-opus-5-5,38,10116,1285395,80221
 2027-01-01,heartbeat,deepseek/deepseek-v4.1-flash,133241,9345,908288,0
+2027-01-01,pr-rework,claude-sonnet-5-5,118,18111,4515809,92309
