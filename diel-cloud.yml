@@ -90,8 +90,8 @@ telegram:
 skills:
   miroshark-matchday: { enabled: false, schedule: "0 9 * * 5", var: "" }
   pr-triage: { enabled: false, schedule: "30 9 * * *", var: "" }
-  pr-review: { enabled: true, schedule: "02 13,19 * * *", var: "", harness: "cmd", model: "z-ai/glm-5.3-flash" }
-  pr-rework: { enabled: true, schedule: "12 14 * * *", var: "", harness: "claude", model: "claude-sonnet-5-5" }
+  pr-review: { enabled: true, schedule: "20 13,15,17,19 * * *", var: "", harness: "cmd", model: "z-ai/glm-5.3-flash" }
+  pr-rework: { enabled: true, schedule: "12 14,16,18,20 * * *", var: "", harness: "claude", model: "claude-sonnet-5-5" }
   feature: { enabled: true, schedule: "03 13,15,17,19,21 * * *", var: "", harness: "claude", model: "claude-sonnet-5-5" }
   auto-merge: { enabled: true, schedule: "16 14 * * 6" }
   github-filing-registry: { enabled: false, schedule: "workflow_dispatch" }
