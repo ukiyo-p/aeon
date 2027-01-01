@@ -1,0 +1,144 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "⚠️ PR Rework"
+      },
+      "children": [
+        "heading",
+        "summary",
+        "sep1",
+        "pr112",
+        "pr111",
+        "pr101",
+        "sep2",
+        "footer"
+      ]
+    },
+    "heading": {
+      "type": "Heading",
+      "props": {
+        "text": "PR Rework - 2027-01-01",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Found 3 PRs needing rework (3 blocked by review). Reworked 0: the remaining findings are design decisions, not fixes.",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr112": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "pr112_link",
+        "pr112_text"
+      ]
+    },
+    "pr112_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#112",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/112",
+        "source": "github.com"
+      },
+      "children": []
+    },
+    "pr112_text": {
+      "type": "Text",
+      "props": {
+        "text": "4 open threads in janitor (per-resource backends on purge, crash-safe DeletePending journaling, cross-instance ledger lock, restore window start). Each needs an API or architecture call.",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "pr111": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "pr111_link",
+        "pr111_text"
+      ]
+    },
+    "pr111_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#111",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/111",
+        "source": "github.com"
+      },
+      "children": []
+    },
+    "pr111_text": {
+      "type": "Text",
+      "props": {
+        "text": "3 High threads in key-hierarchy (epoch key sharing, key export/reload, unpinned owner identity in from_agreement). Key handling needs formal proof and approval first.",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "pr101": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "pr101_link",
+        "pr101_text"
+      ]
+    },
+    "pr101_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#101",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/101",
+        "source": "github.com"
+      },
+      "children": []
+    },
+    "pr101_text": {
+      "type": "Text",
+      "props": {
+        "text": "2 threads already answered as handled; waiting on pr-review to resolve them.",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "footer": {
+      "type": "Text",
+      "props": {
+        "text": "Comment on the PRs with the direction you want and the next run will act on it.",
+        "variant": "muted"
+      },
+      "children": []
+    }
+  }
+}
