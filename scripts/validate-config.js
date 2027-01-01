@@ -956,6 +956,30 @@ function analyzeSkillHooks(skillsDir = SKILLS_DIR, root = ROOT, lockNames = skil
   return { problems, declared, checked };
 }
 
+// A step conditioned on one skill belongs in that skill's SKILL.md as a hook
+// (ADR-0001, #109). `!=` is left alone: excluding a skill from a core step is
+// not per-skill setup.
+const SKILL_REF = 'steps\\.(?:skill\\.outputs\\.name|skilldir\\.outputs\\.(?:dir|legacy|config_key))';
+const SKILL_CONDITION_RE = new RegExp(SKILL_REF + "\\s*==|==\\s*" + SKILL_REF);
+
+// Pure: the run workflow's steps that are conditioned on a skill name.
+function skillConditionedSteps(text) {
+  return parseSteps(text).filter((st) => st.ifCond != null && SKILL_CONDITION_RE.test(st.ifCond));
+}
+
+function checkSkillConditions() {
+  let text;
+  try {
+    text = fs.readFileSync(WORKFLOW, 'utf8');
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    return; // the checkout check already reports a missing workflow
+  }
+  const found = skillConditionedSteps(text);
+  found.forEach((st) => fail('FAIL: step "' + st.name + '" (line ' + st.lineNum + ') is conditioned on one skill; declare metadata.pre/post/cache in its SKILL.md instead (ADR-0001)'));
+  if (found.length === 0) pass('PASS skill-conditions: no run workflow step is conditioned on a skill name');
+}
+
 function checkSkillHooks() {
   const r = analyzeSkillHooks();
   if (r === null) {
@@ -981,6 +1005,7 @@ function main() {
     checkSkillKeys(lines);
   }
   checkSkillHooks();
+  checkSkillConditions();
 
   out.forEach((l) => console.log(l));
   if (failed) {
@@ -994,4 +1019,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { resolveConfigPath, resolveWorkflowPath, configNames, loadAliases, skillExists, analyzeCheckout, parseSteps, collectReactiveRefs, validateWhen, validateChainWhen, validateSchedule, dowToNumbers, collectSchedules, collectSkillEntries, analyzeSkillKeys, suggestSkillKey, readSkillHooks, readSkillHooksBatch, analyzeSkillHooks, skillLockNames, hookPathProblem, HOOK_SCRIPT_RE, CACHE_ATTR_KEYS };
+module.exports = { skillConditionedSteps, resolveConfigPath, resolveWorkflowPath, configNames, loadAliases, skillExists, analyzeCheckout, parseSteps, collectReactiveRefs, validateWhen, validateChainWhen, validateSchedule, dowToNumbers, collectSchedules, collectSkillEntries, analyzeSkillKeys, suggestSkillKey, readSkillHooks, readSkillHooksBatch, analyzeSkillHooks, skillLockNames, hookPathProblem, HOOK_SCRIPT_RE, CACHE_ATTR_KEYS };

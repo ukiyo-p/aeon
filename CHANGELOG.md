@@ -11,6 +11,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
+- **Per-skill workflow steps are gone.** `diel-cloud.yml` now runs each skill's `metadata.pre` / `post` / `cache` declarations from generic steps (ADR-0001, #113). Post hooks are read from the run's starting commit. Each cached toolchain has one cold run after the change.
+
+### Changed
+
 - **`pr-rework` links the PRs it reworked** in its notification, log and summary, as `pr-review` does.
 
 ### Changed

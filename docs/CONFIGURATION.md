@@ -331,7 +331,7 @@ The verifier checks the checksum, schema, ranges, counters and hashes, and rejec
 
 Private repos: Free plan = 2,000 min/mo, Pro/Team = 3,000 + $0.008/min overage. To reduce usage: switch to `*/15` or hourly cron, disable unused skills, keep the repo public. Every run logs token usage to `memory/token-usage.csv` for a per-skill, per-model cost breakdown.
 
-`memory-flush` skips itself before the model starts when no daily log changed since its last flush and that flush is under 7 days old (the `Idle gate (memory-flush)` step; cron state still records a success). Any doubt means it runs, so the worst case is one extra run. (#1217)
+`memory-flush` skips itself before the model starts when no daily log changed since its last flush and that flush is under 7 days old (its `metadata.pre` hook; cron state still records a success). Any doubt means it runs, so the worst case is one extra run. (#1217)
 
 `fetch-tweets` has no such skip any more: its account-mode pre-check asked twitterapi.io, which shut down on 2026-12-19, and no free X source is left, so every scheduled `fetch-tweets` run starts the model (it reads X through xAI Grok `x_search`, `XAI_API_KEY`).
 

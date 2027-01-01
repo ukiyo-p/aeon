@@ -8,8 +8,7 @@ metadata:
   var: ""
   tags:
     - meta
-  # Hooks (ADR-0001, #109). Inert until the generic pre/post/cache steps land in
-  # #113; today the same body runs as the "Idle gate (memory-flush)" step.
+  # Hooks (ADR-0001). The pre hook is the idle gate: its skip=true stops Run.
   pre:
     - scripts/memory-flush-idle-gate.sh
 ---

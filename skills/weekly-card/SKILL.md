@@ -11,10 +11,9 @@ metadata:
     - meta
   capabilities:
     - sends_notifications
-  # Hooks (ADR-0001, #109). Inert until #113 lands the generic steps; today this
-  # body runs as step 34, which matched the legacy dispatch key weekly-aeoncard.
-  # Hooks resolve from skills/<dir>/SKILL.md, so both keys get this hook with no
-  # alias check, and the step's timeout-minutes: 5 now lives inside the script.
+  # Hooks (ADR-0001). Hooks resolve from skills/<dir>/SKILL.md, so the legacy
+  # dispatch key weekly-aeoncard gets this hook too, with no alias check. The apt
+  # timeout lives inside the script.
   pre:
     - scripts/stage-weekly-card-rasterizer.sh
 ---

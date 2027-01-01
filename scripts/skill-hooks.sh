@@ -17,12 +17,8 @@
 #       key-file: skills/remotion/project/package-lock.json
 #       restore-keys: "true"
 #
-# This file is the reader and the executor. It does NOT touch the workflow:
-# wiring these subcommands into one generic pre/post/cache step is Phase 4 (#113)
-# and extracting the 15 conditional step bodies into the scripts named above is
-# Phase 3 (#112). Until #113 lands nothing calls `pre`/`post`/`cache` on a live
-# run, and no skill declares the keys today, so the runtime is inert by
-# construction rather than by a flag someone has to remember to set.
+# This file is the reader and the executor. diel-cloud.yml calls `cache`, `pre`
+# and `post` from one generic step each, for whichever skill is running.
 #
 # Usage (resolves its own repo root, so it runs from anywhere):
 #   scripts/skill-hooks.sh hooks <skill-dir> <pre|post>   validated hook paths, one per line

@@ -358,21 +358,6 @@ jobs:
             echo "config=$CONFIG"
           } >> "$GITHUB_OUTPUT"
 
-      # memory-flush with nothing new to fold in: skip the model call. `idle` exits 0
-      # only when no daily log changed since the last flush (fingerprints recorded by
-      # `stamp`) and that flush is under 7 days old; any doubt or error runs it as usual.
-      # The skipped run is recorded as a success so the slot is not retried.
-      # (fetch-tweets had a twitterapi.io pre-check here; that API shut down on
-      # 2026-12-19 and no free X source is left, so fetch-tweets always runs.)
-      - name: Idle gate (memory-flush)
-        id: idle
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'memory-flush'
-        run: |
-          if python3 scripts/memory_prep.py idle; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::memory-flush skipped: no new log entries since the last flush"
-          fi
-
       # Egress hardening P1: default-deny outbound to link-local + cloud metadata.
       # No skill has a legitimate reason to reach 169.254.0.0/16. Kills the SSRF /
       # DNS-rebinding-to-metadata class before any skill runs. REJECT (not DROP) so a
@@ -690,173 +675,37 @@ jobs:
             echo "::warning::could not materialize cron-state from the Issue; readers use the committed file"
           fi
 
-      - name: Install Foundry (vuln-scanner PoC gate)
-        # High/Critical smart-contract findings must survive a deterministic test
-        # against a pinned live-chain fork before the skill may claim that severity.
-        # Install before stage-vuln-scanner so that script can wrap forge and leave
-        # machine-readable, redacted execution evidence.
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'vuln-scanner'
-        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
-        with:
-          version: stable
-
-      - name: Stage vuln-scanner tools
-        # Purpose-built binary staging for vuln-scanner's scan arm - NOT a network
-        # workaround (there is no network sandbox). Installs semgrep/trufflehog/
-        # osv-scanner/slither and appends /tmp/bin to the PATH file so the scanner
-        # bare-names resolve in the later claude -p step and its per-call fresh shells
-        # (an in-run `export PATH` doesn't survive between Claude's Bash calls). Also
-        # installs a nightly Rust toolchain + cargo-fuzz for step A3.5 (dynamic
-        # testing) - unconditionally, like slither, since the scan target isn't known
-        # until Arm A runs; the skill's own command -v guard makes it a no-op when
-        # the picked repo doesn't ship its own fuzz/fuzz_targets.
-        # Execution is separately gated by the write-tier grant in scripts/skill_mode.sh.
-        # Best-effort: the script self-guards to vuln-scanner and never fails the run.
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'vuln-scanner'
-        run: bash scripts/stage-vuln-scanner.sh "${{ steps.skill.outputs.name }}"
-
-      - name: Install Foundry (sc-audit)
-        # sc-audit's fuzz arm (SKILL.md S6.5) needs forge; provision it via the
-        # official action (cached, pinned, retried) so the stage script's
-        # `command -v forge` guard skips its own rate-limit-prone curl install -
-        # same lesson as the deploy-uni-hook step below.
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'sc-audit'
-        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
-        with:
-          version: stable
-
-      - name: Stage sc-audit tools
-        # Provisions the smart-contract toolchain (slither/solc-select/crytic-compile
-        # + echidna/medusa) and appends /tmp/bin to $GITHUB_PATH so the bare names
-        # resolve in the later claude -p step and its per-call fresh shells (an in-run
-        # `export PATH` doesn't survive between Claude's Bash calls). Without this the
-        # audit's Slither and fuzz arms degrade to skipped and sc-audit falls back to
-        # the agentic source pass only. GH_TOKEN authenticates the echidna/medusa
-        # release-asset lookups (the unauthenticated 60/hr shared-runner limit 403s
-        # them). In-run tool use is separately gated by the write-tier grant in
-        # scripts/skill_mode.sh. Self-guards to sc-audit; best-effort, never fails.
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'sc-audit'
+      # Skill setup and verification are declared in the skill's own SKILL.md
+      # (metadata.pre / post / cache, ADR-0001) and run by these generic steps.
+      # Never condition a step on a skill name here: declare a hook instead
+      # (scripts/validate-config.js enforces it).
+      - name: Resolve skill cache
+        id: skill_cache
+        if: steps.work.outputs.mode != ''
         env:
+          SKILL_DIR: ${{ steps.skilldir.outputs.dir || steps.skill.outputs.name }}
+          SKILL_HOOKS_EMIT_OUTPUT: '1'
+        run: bash scripts/skill-hooks.sh cache "$SKILL_DIR"
+
+      - name: Skill cache
+        if: steps.work.outputs.mode != '' && steps.skill_cache.outputs.key != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ steps.skill_cache.outputs.path }}
+          key: ${{ steps.skill_cache.outputs.key }}
+          restore-keys: ${{ steps.skill_cache.outputs.restore-keys }}
+
+      # A hook is a workflow step, not a command inside Run: $GITHUB_PATH,
+      # $GITHUB_ENV and root installs only work from here. A failing hook fails
+      # the job; a best-effort one handles its own errors. The idle gate's
+      # skip=true arrives as this step's output.
+      - name: Skill pre
+        id: skill_pre
+        if: steps.work.outputs.mode != ''
+        env:
+          SKILL_DIR: ${{ steps.skilldir.outputs.dir || steps.skill.outputs.name }}
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/stage-sc-audit.sh "${{ steps.skill.outputs.name }}"
-
-      - name: Cache canister-audit tools
-        # cargo-audit + the pinned PocketIC server binary live under ~/.diel-cloud-canister/bin;
-        # stage-canister-audit.sh restores from here on a hit and seeds it on a miss, so a
-        # warm run skips the cargo build and the release download. The cached binaries are
-        # arch-specific (the PocketIC gz and cargo-audit), so the key carries OS *and* arch
-        # plus the PocketIC pin; bump the -vN salt or the version to force-bust. Empty path
-        # for every other skill = cheap no-op.
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'canister-audit'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.diel-cloud-canister/bin
-          key: canister-audit-${{ runner.os }}-${{ runner.arch }}-v1-pocketic16.1.0
-
-      - name: Stage canister-audit tools
-        # Provisions the IC/Rust toolchain (wasm32-unknown-unknown target, cargo-audit, the
-        # pinned PocketIC server) and appends /tmp/bin to $GITHUB_PATH + POCKET_IC_BIN to
-        # $GITHUB_ENV so the bare names and the env var resolve in the later claude -p step
-        # and its per-call fresh shells (an in-run export doesn't survive Claude's per-call
-        # shells). Without this the dependency-CVE pass and the PocketIC PoC arm degrade to
-        # skipped and canister-audit falls back to the agentic source pass. In-run tool use
-        # is separately gated by the write-tier grant in scripts/skill_mode.sh. The PocketIC
-        # release asset is a public download (plain curl, no auth). Self-guards to the
-        # skill; best-effort, never fails the run.
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'canister-audit'
-        run: bash scripts/stage-canister-audit.sh "${{ steps.skill.outputs.name }}"
-
-      - name: Install Foundry (deploy-uni-hook)
-        # The official action installs a cached, pinned Foundry from GitHub
-        # releases with retries. The old path (curl https://foundry.paradigm.xyz |
-        # bash, inside stage-deploy-uni-hook.sh) got rate-limited on the shared
-        # runner IPs and swallowed the failure, so a deploy run went GREEN with no
-        # toolchain and silently did nothing. With forge already on PATH here, the
-        # stage script's `command -v forge` guard skips its curl fallback entirely.
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'deploy-uni-hook'
-        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
-        with:
-          version: stable
-
-      - name: Stage deploy-uni-hook toolchain
-        # Installs Foundry + a pre-built Uniswap v4 project (v4 libs + templates) for
-        # the deploy-uni-hook skill, appends ~/.foundry/bin to the PATH file so
-        # forge/cast resolve in the later claude -p step (the sandbox denies in-run
-        # toolchain installs, and an in-run `export PATH` doesn't survive Claude's
-        # per-call shells), and copies the key-safe ./hook-deploy.sh + chains.tsv to
-        # the repo root. In-run tool use is separately gated by the write-tier grant
-        # in scripts/skill_mode.sh. Best-effort: self-guards to the skill, never fails.
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'deploy-uni-hook'
-        run: bash scripts/stage-deploy-uni-hook.sh "${{ steps.skill.outputs.name }}"
-
-      - name: Cache Arc Studio CLI
-        # Own prefix, not ~/.npm. The Claude Code cache above already owns
-        # ~/.npm and does not save again after a hit, so this package would
-        # re-download every run. The key includes the CLI pin and the Node
-        # major from Setup Node.js. Bump both together. No restore-keys: an
-        # older install is the wrong binary.
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'arc-studio'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/arc-studio-cli
-          key: arc-studio-cli-${{ runner.os }}-node22-1.1.3
-
-      - name: Install Arc Studio CLI (arc-studio)
-        # Same reason Foundry is staged above: the sandbox denies an in-run
-        # toolchain install, and a PATH export dies with that shell. A cache
-        # hit already has the prefix; a miss installs into it and the cache
-        # step saves the prefix at the end of the job. Fail if the binary
-        # does not run, so a later step cannot go green and do nothing.
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'arc-studio'
-        run: |
-          PREFIX="$HOME/arc-studio-cli"
-          if [ ! -x "$PREFIX/bin/arc-studio" ] || ! "$PREFIX/bin/arc-studio" --version | grep -qx '1.1.3'; then
-            echo "arc-studio CLI cache miss, installing 1.1.3"
-            npm install -g --prefix "$PREFIX" @circle-fin/arc-studio-cli@1.1.3 --prefer-offline
-          else
-            echo "arc-studio CLI cache hit ($PREFIX)"
-          fi
-          echo "$PREFIX/bin" >> "$GITHUB_PATH"
-          "$PREFIX/bin/arc-studio" --version
-
-      - name: Cache remotion toolchain
-        # The remotion skill renders MP4s with a bundled Remotion project. Its
-        # node_modules (incl. node_modules/.remotion, the ~90 MB chrome-headless-shell)
-        # is the slow part of staging. Cache it keyed on the lockfile so a warm run
-        # skips both `npm ci` and the browser download. The browser version is tied
-        # to the pinned remotion version in package-lock.json, so the lock hash is a
-        # sufficient key; bump the -vN salt to force-bust. Only restores/saves for
-        # the remotion skill (path is empty for every other skill = cheap no-op).
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'remotion'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: skills/remotion/project/node_modules
-          key: remotion-${{ runner.os }}-v1-${{ hashFiles('skills/remotion/project/package-lock.json') }}
-          restore-keys: |
-            remotion-${{ runner.os }}-v1-
-
-      - name: Stage remotion toolchain
-        # Installs the headless-chrome system libs (apt), the project's node deps
-        # (from the ~/.npm + node_modules caches), and ensures chrome-headless-shell
-        # is present - all BEFORE claude -p, because apt needs root and the sandbox
-        # can't install system libraries in-run. The agent then only writes a
-        # storyboard props.json and runs `npx remotion render`. Best-effort:
-        # self-guards to the skill, never fails the run.
-        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'remotion'
-        run: bash scripts/stage-remotion.sh "${{ steps.skill.outputs.name }}"
-
-      - name: Stage weekly-card rasterizer
-        # weekly-card (old key weekly-aeoncard; steps.skilldir.outputs.legacy is the
-        # old name for either key) renders an SVG card and needs a rasterizer to also emit a PNG
-        # copy (committed next to the SVG; the notify is text + link). apt needs root and
-        # the agent allowlist blocks in-run pip/apt, so install librsvg2-bin
-        # (rsvg-convert) here - render_card.py's fallback picks it up. Best-effort: never
-        # fails the run; without it the skill ships the SVG alone.
-        if: steps.work.outputs.mode != '' && steps.skilldir.outputs.legacy == 'weekly-aeoncard'
-        # Best-effort, but `|| true` only catches a non-zero exit, not a hang on the
-        # dpkg lock, so bound the lock wait too and an apt stall can't eat the job wall.
-        timeout-minutes: 5
-        run: sudo apt-get -o DPkg::Lock::Timeout=120 update -qq && sudo apt-get -o DPkg::Lock::Timeout=120 install -y -qq librsvg2-bin || true
+        run: bash scripts/skill-hooks.sh pre "$SKILL_DIR"
 
       # Single-source standing instructions. AGENTS.md is the full, self-contained
       # mirror of CLAUDE.md (operating manual + @STRATEGY.md inlined) that the
@@ -944,7 +793,7 @@ jobs:
       # uses the adapter's normalized result/usage/session_id envelope.
       - name: Run
         id: run
-        if: steps.work.outputs.mode != '' && steps.idle.outputs.skip != 'true'
+        if: steps.work.outputs.mode != '' && steps.skill_pre.outputs.skip != 'true'
         env:
           # Secrets available to .mcp.json ${NAME} refs + per-skill `requires:`
           # injection. Built from an explicit allowlist of named secrets rather
@@ -1479,52 +1328,20 @@ jobs:
           path: ${{ runner.temp }}/iron/audit.jsonl
           if-no-files-found: ignore
 
-      # Prove the vuln-scanner actually invoked a scanner: the staged wrappers log
-      # each call to executions.log; model prose is not execution evidence. Best-effort,
-      # warnings only, never gates the run.
-      - name: Verify vuln-scanner execution evidence
-        if: always() && steps.work.outputs.mode != '' && steps.skill.outputs.name == 'vuln-scanner'
+      # The skill's metadata.post hooks. Run could have edited the working tree,
+      # and these hooks run outside every sandbox, so the scripts and the
+      # frontmatter naming them are read from the run's starting commit.
+      - name: Skill post
+        if: ${{ !cancelled() && steps.work.outputs.mode != '' && steps.skill_pre.outcome != 'skipped' }}
+        env:
+          SKILL_DIR: ${{ steps.skilldir.outputs.dir || steps.skill.outputs.name }}
         run: |
-          set -u
-          echo '--- staged scanner manifest ---'
-          if [ -f /tmp/vuln-scan/prefetch.txt ]; then cat /tmp/vuln-scan/prefetch.txt; else echo 'manifest=missing'; fi
-          echo '--- actual scanner invocations ---'
-          if [ -s /tmp/vuln-scan/executions.log ]; then
-            cat /tmp/vuln-scan/executions.log
-          else
-            echo 'executions=none'
-            echo '::warning::vuln-scanner produced no machine-readable scanner invocation evidence'
-          fi
-          echo '--- per-tool execution status ---'
-          for tool in semgrep trufflehog osv-scanner; do
-            if [ -s /tmp/vuln-scan/executions.log ] && grep -q "^${tool} " /tmp/vuln-scan/executions.log; then
-              echo "${tool}=observed"
-            else
-              echo "${tool}=not-observed"
-              echo "::warning::${tool} was staged but no invocation was recorded"
-            fi
-          done
-          for tool in slither cargo-fuzz; do
-            if [ -s /tmp/vuln-scan/executions.log ] && grep -q "^${tool} " /tmp/vuln-scan/executions.log; then
-              echo "${tool}=observed"
-            else
-              echo "${tool}=not-observed-or-not-applicable"
-            fi
-          done
-          if [ -s /tmp/vuln-scan/executions.log ] && grep -q '^forge \[redacted\]$' /tmp/vuln-scan/executions.log \
-             && [ -s /tmp/vuln-scan/poc-executions.log ] && grep -q ' foundry-fork verified$' /tmp/vuln-scan/poc-executions.log; then
-            echo 'foundry-poc=verified'
-          elif [ -s /tmp/vuln-scan/poc-executions.log ] && grep -q ' foundry-fork failed$' /tmp/vuln-scan/poc-executions.log; then
-            echo 'foundry-poc=failed'
-          else
-            echo 'foundry-poc=not-observed-or-not-applicable'
-          fi
-          echo '--- PoC gate verdicts (redacted) ---'
-          if [ -s /tmp/vuln-scan/poc-executions.log ]; then
-            cat /tmp/vuln-scan/poc-executions.log
-          else
-            echo 'poc-gate=not-observed-or-not-applicable'
-          fi
+          set -euo pipefail
+          HOOKS=$(mktemp -d "$RUNNER_TEMP/skill-post.XXXXXX")
+          PATHS=(scripts skills)
+          if git cat-file -e "$GITHUB_SHA:skills.lock" 2>/dev/null; then PATHS+=(skills.lock); fi
+          git archive "$GITHUB_SHA" "${PATHS[@]}" | tar -x -C "$HOOKS"
+          bash "$HOOKS/scripts/skill-hooks.sh" post "$SKILL_DIR"
 
       # Undo "Single-source standing instructions" so the working tree matches HEAD
       # before any capture/guard/commit step runs. always(): the file must come back
@@ -1561,7 +1378,7 @@ jobs:
           SKILL:       ${{ steps.skill.outputs.name }}
           RUN_OUTCOME: ${{ steps.run.outcome }}
           AUDIT_REF:   ${{ steps.fleet_preflight.outputs.audit_ref }}
-          IDLE_SKIP:   ${{ steps.idle.outputs.skip }}
+          IDLE_SKIP:   ${{ steps.skill_pre.outputs.skip }}
         run: |
           set -euo pipefail
           [ "$IDLE_SKIP" = "true" ] && RUN_OUTCOME="success"
@@ -2596,7 +2413,7 @@ jobs:
           LANGFUSE_HOST: ${{ vars.LANGFUSE_HOST }}
           LANGFUSE_TRACING: ${{ vars.LANGFUSE_TRACING }}
           RUN_HARNESS: ${{ steps.run.outputs.HARNESS }}
-          IDLE_SKIP: ${{ steps.idle.outputs.skip }}
+          IDLE_SKIP: ${{ steps.skill_pre.outputs.skip }}
         run: |
           SKILL="${{ steps.skill.outputs.name }}"
           RUN_OUTCOME="${{ steps.run.outcome }}"
@@ -2790,7 +2607,7 @@ jobs:
           SCORE_IN: ${{ steps.analyze.outputs.QUALITY_SCORE }}
           FLAGS_IN: ${{ steps.analyze.outputs.FLAGS }}
           RUN_OUTCOME: ${{ steps.run.outcome }}
-          IDLE_SKIP: ${{ steps.idle.outputs.skip }}
+          IDLE_SKIP: ${{ steps.skill_pre.outputs.skip }}
         run: |
           # An idle-gated skip (memory-flush with nothing new) never ran
           # the skill, so Run is 'skipped': not a regression. Cron state already records
