@@ -1,32 +1,33 @@
 ### pr-review
-- time: 2027-01-01T23:02:12Z
-- run: 53213050829
+- time: 2027-01-01T23:08:22Z
+- run: 53213789970
 - mode: write
 - status: RUN_UNSET
-# PR Review: ukiyo-p/aeon#140
+## PR Review - 2027-01-01
 
-PR 140 ("feat: read SKILL.md frontmatter with one shared YAML parser") has one new issue at head `e2d7f4f2`, so it's **discussion-needed** rather than ready to approve. The review is posted as a comment with one inline finding.
+PR #140 (`ukiyo-p/aeon#140`, "feat: read SKILL.md frontmatter with one shared YAML parser") is ready to approve at its new head. The one issue left open from the last review is fixed, and all three test suites pass.
 
-**Verdict**: discussion-needed
-One issue: YAML implicit typing reaches the cache attributes, which the reader this replaces always treated as literal text. Not a blocker, because no skill declares `cache:` yet. It should be fixed before #112/#113 give it a caller.
+**Verdict**: approve-ready - no blockers.
+reviewed: bed0b4feecc8
 
-**Findings** (mirrored as inline comments):
-- [ISSUE] scripts/skill_frontmatter.py:141 - `salt: 2026-01-01` is now rejected (`expected a scalar, found date`), so the cache step fails closed. `salt: 1.10` and `salt: 010` are rewritten to `1.1` and `8`, so a salt bump can leave the cache key unchanged and restore a stale cache. The old reader passed all three through as literal text. Load the cache attributes as strings, or reject non-string values with a "quote it" error, and add tests for these forms.
+**Previously claimed fixes, checked at this head:**
+- **Cache values kept as written (fixed in bed0b4fe):** the YAML loader no longer converts dates, integers or floats. I ran `skill_frontmatter.py --records -` on a test input: `salt: 2026-01-01`, `key-file: 1.10` and `restore-keys: 010` come out exactly as written.
+- **Byte-order-mark strip written as an ASCII escape, and YAML errors only reported when the skill declares hooks (fixed in e2d7f4f2):** both still hold.
 
-reviewed: e2d7f4f2d90f
+**Tests I ran at bed0b4fe:**
+- `test_skill_frontmatter.py`: 67/67 OK
+- `test_skill_hooks.sh`: PASS, including the new reader matching the old awk parser on all 20 fixtures, and the `--key` check matching the awk `_fm` reader on all 960 real frontmatter fields
+- `validate-config.test.js`: 68/68 pass
+- Every added line in the diff is ASCII-only.
 
-**What I checked**
-- **Eligibility:** the helper returned `review:bot-different-model`. The head is new since the last review (that one was at `114f2f28`). No coderabbitai, copilot or claude review was posted in the last 30 minutes.
-- **Claimed fixes:** both rework replies on the earlier findings hold at `e2d7f4f2`:
-  - The BOM strip is now the ASCII escape `\ufeff`, and no added line in the diff has a non-ASCII character.
-  - YAML parse and duplicate-key errors are reported only when the frontmatter names `pre`, `post` or `cache`.
-- **Reproduced:** I ran `skill_frontmatter.py --records -` on a test file: a date salt produces a `bad` record, and `restore-keys: 1.10` comes out as `1.1`.
-- **Tests:** `test_skill_frontmatter.py` passed 64/64. `test_skill_hooks.sh` was **not** re-run, because the command needed approval.
-- **Threads:** the thread cleanup resolved 0. The three earlier threads on `scripts/skill_frontmatter.py` stay open because the new review cites that file again.
+**Other results:**
+- GitHub does not let this account approve its own PR, so the review was posted as a comment. The approve-ready result was still recorded on the PR.
+- 4 review threads that were fixed are now resolved. The other 3 had already been marked fixed at the previous head, and they still hold.
+- Skipped: none.
 
 ## Summary
-- Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0) of 1 PRs. Total: 0 critical, 1 issues.
-- ukiyo-p/aeon#140 — https://github.com/ukiyo-p/aeon/pull/140 : discussion-needed (review 6586591714, recorded at `e2d7f4f2d90f`).
-- Skipped: none.
-- Logged `PR_REVIEW_OK` to `memory/logs/2027-01-01.md` through `scripts/skill-log.sh` (run 53213050829). One combined notification was sent. No repo files were changed; the scratch files were under `/tmp`, and the temporary worktree has been removed.
-- **Follow-up:** `pr-rework` should make the cache attributes load as literal strings and add tests for date, float and octal salts. After that, re-review the new head.
+- Reviewed 1, skipped 0 of 1 PRs: ukiyo-p/aeon#140 — https://github.com/ukiyo-p/aeon/pull/140: approve-ready - 0 critical, 0 issues. Review: https://github.com/ukiyo-p/aeon/pull/140#pullrequestreview-6586619170
+- Sent one notification through `./notify`.
+- Logged `PR_REVIEW_OK` to `memory/logs/2027-01-01.md` with `scripts/skill-log.sh`.
+- Files created: `/tmp/pr140-review.md`, `/tmp/pr-review-notify.md`, `/tmp/pr-review-log.md`, and a git worktree of the PR branch at `/tmp/pr140` that is still there.
+- Follow-up: none needed from the review. The PR can be merged once someone who is not the author approves it.
