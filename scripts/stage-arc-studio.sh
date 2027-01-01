@@ -37,7 +37,7 @@ if ! command -v npm >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ -x "$CLI" ] && "$CLI" --version 2>/dev/null | grep -qxF "$ARC_STUDIO_CLI_VERSION"; then
+if [ -x "$CLI" ] && grep -qxF "$ARC_STUDIO_CLI_VERSION" < <("$CLI" --version 2>/dev/null); then
   log "cache hit ($PREFIX)"
 else
   log "cache miss, installing $ARC_STUDIO_CLI_VERSION"
