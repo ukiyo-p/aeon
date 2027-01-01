@@ -1,0 +1,63 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Rework - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "status_blocked",
+        "status_labeled",
+        "sep",
+        "reworked_label",
+        "pr_140"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Found 1 PRs needing rework (1 blocked by review, 0 labeled needs-rework).",
+        "variant": "body"
+      }
+    },
+    "status_blocked": {
+      "type": "Badge",
+      "props": {
+        "text": "1 blocked by review",
+        "variant": "destructive"
+      }
+    },
+    "status_labeled": {
+      "type": "Badge",
+      "props": {
+        "text": "0 labeled needs-rework",
+        "variant": "outline"
+      }
+    },
+    "sep": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "reworked_label": {
+      "type": "Text",
+      "props": {
+        "text": "Reworked 1:",
+        "variant": "lead"
+      }
+    },
+    "pr_140": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#140",
+        "href": "https://github.com/ukiyo-p/aeon/pull/140",
+        "source": "GitHub",
+        "score": "0 critical, 1 issues"
+      }
+    }
+  }
+}
