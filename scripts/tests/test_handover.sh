@@ -174,6 +174,13 @@ AEON_MODEL=grok-4.7 STATE="$TMP/labels" PATH="$TMP/bin:$PATH" \
 [ "$(now)" = 'bug,feature:model:grok-4.7' ] || fail "record from AEON_MODEL: $(now)"
 pass 'record with no model argument uses AEON_MODEL'
 
+if env -u AEON_MODEL STATE="$TMP/labels" PATH="$TMP/bin:$PATH" \
+  bash "$HANDOVER" record "$TARGET" feature >/dev/null 2>&1; then
+  fail 'record with AEON_MODEL unset succeeded'
+fi
+[ "$(now)" = 'bug,feature:model:grok-4.7' ] || fail "unset AEON_MODEL changed labels: $(now)"
+pass 'an unset AEON_MODEL fails and keeps the label'
+
 printf '%s\n' need:rework Needs-Rework need:discussion > "$TMP/labels"
 gh_run answered "$TARGET"
 [ "$(now)" = need:discussion ] || fail "answered: $(now)"

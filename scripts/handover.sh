@@ -518,7 +518,9 @@ main() {
     record)
       [ "$#" -ge 3 ] && [ "$#" -le 4 ] || usage
       if [ "$#" -eq 3 ]; then
-        record "$2" "$3" "${AEON_MODEL:-}"
+        # Unset is a lost environment, not an unknown model: keep the label.
+        [ -n "${AEON_MODEL+set}" ] || { echo "handover: AEON_MODEL is not set" >&2; return 2; }
+        record "$2" "$3" "$AEON_MODEL"
       else
         record "$2" "$3" "$4"
       fi
