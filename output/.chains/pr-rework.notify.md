@@ -1,14 +1,12 @@
 ### pr-rework
-- time: 2027-01-01T12:53:58Z
-- run: 53140732934
+- time: 2027-01-01T13:10:46Z
+- run: 53142860205
 - mode: write
 - status: RUN_UNSET
 **PR Rework - 2027-01-01**
-Found 4 PRs needing rework (4 blocked by review, 0 labeled needs-rework).
-Reworked 2: ukiyo-p/ukiyo#119, ukiyo-p/ukiyo#101
-Skipped 10 (approve-ready, discussion, no current decision).
+Found 1 PR needing rework (1 blocked by review, 1 also labeled need:rework).
+Skipped 10 (approve-ready / awaiting-review / discussion)
+Reworked 1:
+- [ukiyo-p/ukiyo#112](https://github.com/ukiyo-p/ukiyo/pull/112): 0 critical, 3 issues fixed (d7ef0ff)
 
-Needs a human, not reworked:
-- ukiyo-p/ukiyo#111 - key-hierarchy API gaps on a critical component (epoch key sharing, persistence, owner identity binding)
-- ukiyo-p/ukiyo#112 - janitor design findings (multi-resource delete, shared-blob pins, crash consistency, ledger locking)
-- ukiyo-p/ukiyo#119 - one thread open: ScrubNotApplied vs. a report reused after repair
+4 of 7 review threads are still open because they need a design decision: per-resource deletes for multi-replica blobs, a cross-instance ledger lock, snapshot/journal crash consistency, and which clock starts the restore window. The need:rework label was cleared; please decide these or re-label.

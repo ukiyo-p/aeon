@@ -1,0 +1,196 @@
+{
+  "root": "root",
+  "state": {},
+  "elements": {
+    "root": {
+      "type": "Card",
+      "props": {
+        "title": "PR Rework - 2027-01-01"
+      },
+      "children": [
+        "stats",
+        "sep1",
+        "summary",
+        "sep2",
+        "reworked_heading",
+        "pr_story",
+        "sep3",
+        "open_alert",
+        "open_heading",
+        "open_list"
+      ]
+    },
+    "stats": {
+      "type": "Grid",
+      "props": {
+        "columns": 4,
+        "gap": "md"
+      },
+      "children": [
+        "stat_found",
+        "stat_skipped",
+        "stat_reworked",
+        "stat_open"
+      ]
+    },
+    "stat_found": {
+      "type": "Stat",
+      "props": {
+        "label": "Found needing rework",
+        "value": "1"
+      }
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "10"
+      }
+    },
+    "stat_reworked": {
+      "type": "Stat",
+      "props": {
+        "label": "Reworked",
+        "value": "1"
+      }
+    },
+    "stat_open": {
+      "type": "Stat",
+      "props": {
+        "label": "Review threads still open",
+        "value": "4 of 7"
+      }
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "summary": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "t_found",
+        "badge_blocked",
+        "badge_label",
+        "t_skipped"
+      ]
+    },
+    "t_found": {
+      "type": "Text",
+      "props": {
+        "text": "Found 1 PR needing rework (1 blocked by review, 1 also labeled need:rework).",
+        "variant": "body"
+      }
+    },
+    "badge_blocked": {
+      "type": "Badge",
+      "props": {
+        "text": "blocked by review",
+        "variant": "destructive"
+      }
+    },
+    "badge_label": {
+      "type": "Badge",
+      "props": {
+        "text": "need:rework",
+        "variant": "outline"
+      }
+    },
+    "t_skipped": {
+      "type": "Text",
+      "props": {
+        "text": "Skipped 10 (approve-ready / awaiting-review / discussion)",
+        "variant": "body"
+      }
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "reworked_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reworked 1",
+        "level": "h3"
+      }
+    },
+    "pr_story": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#112",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/112",
+        "source": "ukiyo-p/ukiyo",
+        "score": "0 critical, 3 issues fixed (d7ef0ff)"
+      }
+    },
+    "sep3": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "open_alert": {
+      "type": "Alert",
+      "props": {
+        "title": "4 of 7 review threads still open",
+        "message": "These need a design decision. The need:rework label was cleared; please decide these or re-label.",
+        "type": "warning"
+      }
+    },
+    "open_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Open design decisions",
+        "level": "h4"
+      }
+    },
+    "open_list": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "open_1",
+        "open_2",
+        "open_3",
+        "open_4"
+      ]
+    },
+    "open_1": {
+      "type": "Text",
+      "props": {
+        "text": "1. Per-resource deletes for multi-replica blobs",
+        "variant": "body"
+      }
+    },
+    "open_2": {
+      "type": "Text",
+      "props": {
+        "text": "2. Cross-instance ledger lock",
+        "variant": "body"
+      }
+    },
+    "open_3": {
+      "type": "Text",
+      "props": {
+        "text": "3. Snapshot/journal crash consistency",
+        "variant": "body"
+      }
+    },
+    "open_4": {
+      "type": "Text",
+      "props": {
+        "text": "4. Which clock starts the restore window",
+        "variant": "body"
+      }
+    }
+  }
+}
