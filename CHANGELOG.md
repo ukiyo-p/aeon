@@ -11,6 +11,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **Refused commands on the `claude` harness.** Write mode now allows `scripts/skill-log.sh`, and `feature` records the model label from the Diel Cloud checkout instead of the target clone.
+
+### Fixed
+
 - **Three-record gate false failures.** A run that sends no notification now removes the previous run’s notify copy. A count in the chain or notify record fails only when the log entry counts the same unit differently, and skip lines fail only when the log records no skip at all.
 
 ### Added

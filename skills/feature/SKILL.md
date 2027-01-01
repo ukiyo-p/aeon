@@ -257,6 +257,8 @@ ${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}${DIELCLOUD_DISPATC
 Then record the model on the PR you just opened, so pr-review's same-model rule can see it:
 
 ```bash
+# Run from the Diel Cloud checkout (where this run started), never a target clone.
+cd <diel-cloud-checkout>
 ./scripts/handover.sh record "$REPO#<new PR number>" feature "$AEON_MODEL"
 ```
 
@@ -408,7 +410,7 @@ ${DIELCLOUD_DISPATCH_ID:+<!-- aeon-dispatch:$DIELCLOUD_DISPATCH_ID -->}${DIELCLO
 Built by [Diel Cloud](https://github.com/aeonfun/diel-cloud)}"
 ```
 
-Then record the model on the PR: `./scripts/handover.sh record "$REPO#<new PR number>" feature "$AEON_MODEL"`.
+Then record the model on the PR: `./scripts/handover.sh record "$REPO#<new PR number>" feature "$AEON_MODEL"`. First `cd` back to the Diel Cloud checkout (the directory this run started in) as its own command: `scripts/handover.sh` lives there, and a copy inside a target clone must never run.
 
 ### B8. Notify
 
@@ -484,7 +486,7 @@ gh pr create --title "chore: <what you changed>" --body "<concise body>
 ${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}${DIELCLOUD_DISPATCH_ID:+<!-- aeon-dispatch:$DIELCLOUD_DISPATCH_ID -->}"
 ```
 
-Then record the model on the PR: `./scripts/handover.sh record "<owner/repo>#<new PR number>" feature "$AEON_MODEL"`.
+Then record the model on the PR: `./scripts/handover.sh record "<owner/repo>#<new PR number>" feature "$AEON_MODEL"`. First `cd` back to the Diel Cloud checkout (the directory this run started in) as its own command: `scripts/handover.sh` lives there, and a copy inside a target clone must never run.
 
 When C2 picked an issue, put `Closes #N` in the PR body, then run the issue check (see "After opening a PR that closes an issue"). If the repo doesn't accept outside PRs or the clone fails, log `REPO_REVIVE_SKIP: <repo> - <reason>` and exit.
 
