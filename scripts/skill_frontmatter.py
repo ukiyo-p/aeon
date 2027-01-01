@@ -49,7 +49,8 @@ CACHE_SCALAR_KEYS = ("salt", "key-file", "restore-keys")
 # scripts/skill-hooks.sh; test_skill_frontmatter.py pins the three against each other.
 HOOK_PATH_RE = re.compile(r"^scripts/[a-zA-Z0-9_./-]+\.sh$")
 DELIMITER_RE = re.compile(r"^---[ \t]*$")
-RECORD_BREAKERS_RE = re.compile(r"[\t\r\n]+")
+HOOK_KEY_LINE_RE = re.compile(r"^\s*(pre|post|cache)\s*:")
+RECORD_BREAKERS_RE =re.compile(r"[\t\r\n]+")
 NOT_A_LIST = "must be a list of script paths (inline [a, b] or block - a)"
 
 
@@ -97,7 +98,7 @@ def frontmatter_lines(text):
     """
     body = []
     opened = False
-    text = text.lstrip("﻿")
+    text = text.lstrip("\ufeff")
     for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         stripped = line.strip()
         if not opened:
@@ -113,6 +114,17 @@ def frontmatter_lines(text):
     if opened:
         raise FrontmatterError("frontmatter opens with --- but is never closed")
     return None
+
+
+def _mentions_hook_key(lines):
+    """True when an unparseable document still names a hook key.
+
+    The hook contract only covers `pre`, `post` and `cache`. A skill that declares
+    none of them and merely has a YAML slip elsewhere (an unquoted colon in
+    `description:`) must not fail as though it declared a hook, so a parse failure
+    is reported only when a hook key could be in the document.
+    """
+    return any(HOOK_KEY_LINE_RE.match(line) for line in lines)
 
 
 def _scalar(value):
@@ -251,10 +263,12 @@ def read_document(text):
     try:
         data = yaml.load("\n".join(lines) + "\n", Loader=_strict_loader(yaml))
     except FrontmatterError as exc:
-        errors.append(str(exc))
+        if _mentions_hook_key(lines):
+            errors.append(str(exc))
         return result
     except Exception as exc:  # any YAMLError: fail closed, and name the cause
-        errors.append("frontmatter is not valid YAML: %s" % exc.__class__.__name__)
+        if _mentions_hook_key(lines):
+            errors.append("frontmatter is not valid YAML: %s" % exc.__class__.__name__)
         return result
     if data is None:
         return result

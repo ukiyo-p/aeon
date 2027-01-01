@@ -182,6 +182,15 @@ class TestFailClosed(unittest.TestCase):
         result = parse("metadata:\n  pre:\n - a\n  - b\n")
         self.assertIn("not valid YAML", " ".join(result["errors"]))
 
+    def test_yaml_slip_without_hooks_is_not_a_hook_error(self):
+        result = parse("name: t\ndescription: Use when: the user asks\n")
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["pre"], [])
+
+    def test_repeated_non_hook_key_is_not_a_hook_error(self):
+        result = parse("tags:\n  - a\ntags:\n  - b\n")
+        self.assertEqual(result["errors"], [])
+
     def test_duplicate_key_is_refused_not_last_wins(self):
         result = parse("metadata:\n  cache:\n    paths: ~/a\n    salt: v1\n  cache:\n    paths: ~/b\n")
         self.assertIn("duplicate frontmatter key", " ".join(result["errors"]))
@@ -373,7 +382,7 @@ class TestReviewFindings(unittest.TestCase):
         self.assertIn("never closed", " ".join(result["errors"]))
 
     def test_byte_order_mark_does_not_hide_the_frontmatter(self):
-        text = "﻿---\nmetadata:\n  pre:\n    - scripts/a.sh\n---\n"
+        text = "\ufeff---\nmetadata:\n  pre:\n    - scripts/a.sh\n---\n"
         self.assertEqual(sf.read_document(text)["pre"], ["scripts/a.sh"])
 
     def test_non_mapping_metadata_is_an_error(self):
