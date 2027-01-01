@@ -2264,6 +2264,97 @@ jobs:
           done
           if [ "$found" -eq 0 ]; then echo "No claude-code-router logs found (gateway was not a sidecar provider, or it never started)."; fi
 
+      - name: Read-only capability guard
+        # !cancelled() (same idiom "Send pending notifications" already uses for
+        # #912 R1, not always() - a manually-cancelled job should still skip
+        # this, only a genuine failure shouldn't): a bare `mode != ''` implies
+        # success() and skips this step entirely on a failed Run, so the "no
+        # output captured" branch below was previously unreachable in practice.
+        if: ${{ !cancelled() && steps.work.outputs.mode != '' && env.SKILL_MODE == 'read-only' }}
+        run: |
+          # read-only skills (mode: read-only) get no Write/Edit/git/gh, so they can't
+          # mutate the repo. Three jobs here: (1) record the run-log entry on their
+          # behalf (they couldn't) - through scripts/skill-log.sh, the one writer
+          # #90 names, so a read-only entry carries the same envelope (- time:,
+          # - run:, - mode:, - status:) a write-mode entry does instead of a bare
+          # heading, (2) reuse the output "Capture skill output"
+          # already staged so that entry carries the skill's real structured output
+          # under the "### <skill>" heading CLAUDE.md's Log contract (and every
+          # read-only skill's own SKILL.md) expects - a content-free/wrong-level
+          # stub here silently breaks each skill's own dedup/diff baseline, AND
+          # trips diel-cloud-doctor's own "wrong heading level" health check, (3) revert
+          # any code/config that slipped through a shell redirection. State/memory
+          # and output/ (incl. .chains/) are preserved for the commit step below -
+          # on a failed run specifically, "Commit read-only failure log" (next
+          # step) commits just the memory/logs/ entry, since "Commit results"
+          # still requires success() and stays that way (see that step's note).
+          SKILL="${{ steps.skill.outputs.name }}"
+          RUN_OUTCOME="${{ steps.run.outcome }}"
+          TODAY=$(date -u +%Y-%m-%d)
+          LOG="memory/logs/${TODAY}.md"
+          CAPTURED="output/.chains/${SKILL}.md"
+          RESULT=/tmp/skill-result.txt
+          HEADING="^### ${SKILL}[[:space:]]*$"
+          GUARD_BODY=$(mktemp)
+          # Never double-log: a stray self-written "### <skill>" entry from this
+          # run (more such headings now than in the checked-out file) is kept as is.
+          BEFORE=$(git show "HEAD:${LOG}" 2>/dev/null | grep -cE "$HEADING" || true)
+          NOW=$(grep -cE "$HEADING" "$LOG" 2>/dev/null || true)
+          if [ "${NOW:-0}" -gt "${BEFORE:-0}" ]; then
+            echo "read-only guard: $SKILL already logged itself this run; not appending a duplicate"
+          elif [ "$RUN_OUTCOME" = "success" ] && [ -s "$CAPTURED" ] && ! grep -qF '_No output captured._' "$CAPTURED"; then
+            # CAPTURED is the run result (see "Capture skill output"); the final
+            # output (where read-only skills put their log record) is appended too
+            # when it differs. Only the body goes to the writer: it drops an inner
+            # "### <skill>" line itself, so one entry keeps one heading.
+            { cat "$CAPTURED"; if [ -s "$RESULT" ] && ! cmp -s "$RESULT" "$CAPTURED"; then printf '\n'; cat "$RESULT"; fi; } > "$GUARD_BODY"
+            bash scripts/skill-log.sh append --skill "$SKILL" --mode read-only --log "$LOG" --body-file "$GUARD_BODY" \
+              || { echo "::error::read-only guard: skill-log.sh appended no entry for $SKILL"; exit 1; }
+          else
+            # A failed or output-less run gets the same envelope, with an explicit
+            # status token: leaving it to the writer's token scan would record
+            # RUN_UNSET for a run whose outcome this step already knows.
+            printf 'Run outcome=%s at %s UTC - no output captured; nothing to log.\n' "$RUN_OUTCOME" "$(date -u +%FT%TZ)" > "$GUARD_BODY"
+            case "$RUN_OUTCOME" in
+              cancelled) GUARD_STATUS=RUN_CANCELLED ;;
+              failure) GUARD_STATUS=RUN_FAILURE ;;
+              *) GUARD_STATUS=RUN_NO_OUTPUT ;;
+            esac
+            bash scripts/skill-log.sh append --skill "$SKILL" --mode read-only --status "$GUARD_STATUS" --log "$LOG" --body-file "$GUARD_BODY" \
+              || { echo "::error::read-only guard: skill-log.sh appended no entry for $SKILL ($RUN_OUTCOME)"; exit 1; }
+          fi
+          rm -f "$GUARD_BODY"
+          # Only paths that exist: one missing pathspec makes git checkout/clean
+          # refuse the whole list (./aeon is the old launcher shim, ./diel-cloud the new one).
+          CODE_PATHS=$(for p in skills .github apps/mcp-server apps/webhook apps/dashboard/app apps/dashboard/lib apps/dashboard/components scripts docs catalog bin *.md *.json *.yml diel-cloud aeon; do [ -e "$p" ] && printf '%s ' "$p"; done)
+          git checkout -- $CODE_PATHS 2>/dev/null || true
+          # Same path set as CODE_PATHS above. `git checkout` only reverts EDITS to
+          # TRACKED files - it cannot remove a file the run CREATED. The clean list
+          # used to cover 6 of those paths, so a new untracked file elsewhere (e.g.
+          # apps/dashboard/lib/x.ts, or a brand-new top-level dir) survived the guard
+          # and was committed by `git add -A` below. No -x, so gitignored build
+          # artifacts (node_modules, .next) are untouched; memory/ and output/ are in
+          # neither list and still commit by design.
+          git clean -fd -- $CODE_PATHS 2>/dev/null || true
+          echo "read-only guard: logged run + reverted code/config writes for $SKILL"
+
+      - name: Three-record gate
+        # #90.6: fail the run when the skill's log entry, captured output and
+        # notify copy disagree on the required facts, or when a captured run
+        # left no log entry at all. After Capture skill output and the read-only
+        # guard so all three records of this run exist. Grandfathered pre-writer
+        # entries are reported, not failed, so adoption tightens on next run.
+        if: ${{ !cancelled() && steps.work.outputs.mode != '' }}
+        # The notification steps follow this one so that its failure is alerted
+        # too; the reason goes where "Queue failure notification" reads it.
+        run: |
+          set -uo pipefail
+          OUT="${RUNNER_TEMP:-/tmp}/three-record-gate.out"
+          SKILL_LOG_REQUIRE_SAME_RUN=1 bash scripts/skill-log.sh gate --root . 2>&1 | tee "$OUT" && exit 0
+          ERR="${SKILL_ERROR_FILE:-/tmp/skill-error.txt}"
+          [ -s "$ERR" ] || printf 'Three-record gate failed: %s' "$(grep -E '^GATE_FAIL|^gate: ' "$OUT" | tail -n 1)" > "$ERR"
+          exit 1
+
       - name: Queue failure notification
         # A failed run must notify on its own: notifications are agent-initiated
         # (./notify), so a killed/timed-out agent never queues anything and the
@@ -2414,89 +2505,6 @@ jobs:
           else
             echo "::warning::Slack failure notification was rejected (HTTP $HTTP)"
           fi
-
-      - name: Read-only capability guard
-        # !cancelled() (same idiom "Send pending notifications" already uses for
-        # #912 R1, not always() - a manually-cancelled job should still skip
-        # this, only a genuine failure shouldn't): a bare `mode != ''` implies
-        # success() and skips this step entirely on a failed Run, so the "no
-        # output captured" branch below was previously unreachable in practice.
-        if: ${{ !cancelled() && steps.work.outputs.mode != '' && env.SKILL_MODE == 'read-only' }}
-        run: |
-          # read-only skills (mode: read-only) get no Write/Edit/git/gh, so they can't
-          # mutate the repo. Three jobs here: (1) record the run-log entry on their
-          # behalf (they couldn't) - through scripts/skill-log.sh, the one writer
-          # #90 names, so a read-only entry carries the same envelope (- time:,
-          # - run:, - mode:, - status:) a write-mode entry does instead of a bare
-          # heading, (2) reuse the output "Capture skill output"
-          # already staged so that entry carries the skill's real structured output
-          # under the "### <skill>" heading CLAUDE.md's Log contract (and every
-          # read-only skill's own SKILL.md) expects - a content-free/wrong-level
-          # stub here silently breaks each skill's own dedup/diff baseline, AND
-          # trips diel-cloud-doctor's own "wrong heading level" health check, (3) revert
-          # any code/config that slipped through a shell redirection. State/memory
-          # and output/ (incl. .chains/) are preserved for the commit step below -
-          # on a failed run specifically, "Commit read-only failure log" (next
-          # step) commits just the memory/logs/ entry, since "Commit results"
-          # still requires success() and stays that way (see that step's note).
-          SKILL="${{ steps.skill.outputs.name }}"
-          RUN_OUTCOME="${{ steps.run.outcome }}"
-          TODAY=$(date -u +%Y-%m-%d)
-          LOG="memory/logs/${TODAY}.md"
-          CAPTURED="output/.chains/${SKILL}.md"
-          RESULT=/tmp/skill-result.txt
-          HEADING="^### ${SKILL}[[:space:]]*$"
-          GUARD_BODY=$(mktemp)
-          # Never double-log: a stray self-written "### <skill>" entry from this
-          # run (more such headings now than in the checked-out file) is kept as is.
-          BEFORE=$(git show "HEAD:${LOG}" 2>/dev/null | grep -cE "$HEADING" || true)
-          NOW=$(grep -cE "$HEADING" "$LOG" 2>/dev/null || true)
-          if [ "${NOW:-0}" -gt "${BEFORE:-0}" ]; then
-            echo "read-only guard: $SKILL already logged itself this run; not appending a duplicate"
-          elif [ "$RUN_OUTCOME" = "success" ] && [ -s "$CAPTURED" ] && ! grep -qF '_No output captured._' "$CAPTURED"; then
-            # CAPTURED is the run result (see "Capture skill output"); the final
-            # output (where read-only skills put their log record) is appended too
-            # when it differs. Only the body goes to the writer: it drops an inner
-            # "### <skill>" line itself, so one entry keeps one heading.
-            { cat "$CAPTURED"; if [ -s "$RESULT" ] && ! cmp -s "$RESULT" "$CAPTURED"; then printf '\n'; cat "$RESULT"; fi; } > "$GUARD_BODY"
-            bash scripts/skill-log.sh append --skill "$SKILL" --mode read-only --log "$LOG" --body-file "$GUARD_BODY" \
-              || { echo "::error::read-only guard: skill-log.sh appended no entry for $SKILL"; exit 1; }
-          else
-            # A failed or output-less run gets the same envelope, with an explicit
-            # status token: leaving it to the writer's token scan would record
-            # RUN_UNSET for a run whose outcome this step already knows.
-            printf 'Run outcome=%s at %s UTC - no output captured; nothing to log.\n' "$RUN_OUTCOME" "$(date -u +%FT%TZ)" > "$GUARD_BODY"
-            case "$RUN_OUTCOME" in
-              cancelled) GUARD_STATUS=RUN_CANCELLED ;;
-              failure) GUARD_STATUS=RUN_FAILURE ;;
-              *) GUARD_STATUS=RUN_NO_OUTPUT ;;
-            esac
-            bash scripts/skill-log.sh append --skill "$SKILL" --mode read-only --status "$GUARD_STATUS" --log "$LOG" --body-file "$GUARD_BODY" \
-              || { echo "::error::read-only guard: skill-log.sh appended no entry for $SKILL ($RUN_OUTCOME)"; exit 1; }
-          fi
-          rm -f "$GUARD_BODY"
-          # Only paths that exist: one missing pathspec makes git checkout/clean
-          # refuse the whole list (./aeon is the old launcher shim, ./diel-cloud the new one).
-          CODE_PATHS=$(for p in skills .github apps/mcp-server apps/webhook apps/dashboard/app apps/dashboard/lib apps/dashboard/components scripts docs catalog bin *.md *.json *.yml diel-cloud aeon; do [ -e "$p" ] && printf '%s ' "$p"; done)
-          git checkout -- $CODE_PATHS 2>/dev/null || true
-          # Same path set as CODE_PATHS above. `git checkout` only reverts EDITS to
-          # TRACKED files - it cannot remove a file the run CREATED. The clean list
-          # used to cover 6 of those paths, so a new untracked file elsewhere (e.g.
-          # apps/dashboard/lib/x.ts, or a brand-new top-level dir) survived the guard
-          # and was committed by `git add -A` below. No -x, so gitignored build
-          # artifacts (node_modules, .next) are untouched; memory/ and output/ are in
-          # neither list and still commit by design.
-          git clean -fd -- $CODE_PATHS 2>/dev/null || true
-          echo "read-only guard: logged run + reverted code/config writes for $SKILL"
-
-      - name: Three-record gate
-        # #90.6: fail the run when the skill's log entry, captured output and
-        # notify copy disagree on the required facts, or when a captured run
-        # left no log entry at all. After Capture skill output and the read-only
-        # guard so all three records of this run exist. Grandfathered pre-writer
-        # entries are reported, not failed, so adoption tightens on next run.
-        if: ${{ !cancelled() && steps.work.outputs.mode != '' }}
-        run: SKILL_LOG_REQUIRE_SAME_RUN=1 bash scripts/skill-log.sh gate --root .
 
       - name: Commit read-only failure log
         # Deliberately its own narrow step rather than widening "Commit
