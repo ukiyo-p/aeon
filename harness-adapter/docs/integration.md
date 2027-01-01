@@ -86,8 +86,8 @@ Whichever you pick, the tree must contain `run-harness`, `adapters/`, and `lib/`
 Two steps **added**, five **modified**. Diff against upstream to review; the list
 is exhaustive.
 
-**Added - `Resolve harness` (id: `harness`)**, placed after *Install Claude Code*,
-before the new install step. Diel Cloud resolves the harness inline inside *Run*; the
+**Added - `Resolve harness` (id: `harness`)**, placed before the new install
+step. Diel Cloud resolves the harness inline inside *Run*; the
 added harnesses need a CLI installed first, and an install step cannot read a
 value resolved later. So resolution moves up here (logic is upstream's, verbatim),
 emitting three outputs: `HARNESS`, `HARNESS_MODEL`, `MODEL_ARG`.
@@ -101,9 +101,9 @@ emitting three outputs: `HARNESS`, `HARNESS_MODEL`, `MODEL_ARG`.
 > skills map otherwise kills the step with no message.
 
 **Added - `Install harness CLI`**, gated on
-`steps.harness.outputs.HARNESS != '' && != 'claude' && != 'grok'`. Installs the
-selected CLI, stages its OpenRouter config (§6), and installs bubblewrap + the
-AppArmor sysctl (§7).
+`steps.harness.outputs.HARNESS != ''`. Installs the selected CLI, claude
+included, and stages its provider config (§6). It replaces upstream's
+*Install Claude Code* step.
 
 **Modified - `Run`.** New leading branch
 `if [ "$HARNESS" != "claude" ] && [ "$HARNESS" != "grok" ]` that pipes the prompt

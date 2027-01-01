@@ -13,9 +13,8 @@
 # Usage:
 #   bash scripts/install-harness.sh [harness]      # or set $H
 #
-# claude is a no-op: workflows install it themselves (pinned + npm-cached) and it
-# needs no per-provider auth. Calling this with `claude` is therefore fine and
-# does nothing, so a caller can invoke it unconditionally.
+# claude is installed here like the others (pinned). It needs no per-provider
+# auth: its credentials are bound where it runs. An empty name is a no-op.
 #
 # Inputs (env):
 #   H            harness name (or $1)
@@ -138,10 +137,23 @@ clean_env() {
 #                  four). $HM is the OpenRouter model here.
 #   orcarouter   - vibe only. Stages ~/.vibe/config.toml at OrcaRouter's
 #                  OpenAI-compatible endpoint with ORCAROUTER_API_KEY.
+# The workflows cache ~/.npm for every harness; make sure it exists even for
+# those that download no npm package, so saving the cache has something to save.
+mkdir -p "$HOME/.npm"
+
 case "$H" in
-  claude|"")
-    # Installed by the workflow itself (pinned, npm-cached), no provider auth.
-    echo "claude: installed by the workflow (no per-provider auth needed)"
+  "")
+    echo "no harness named: nothing to install"
+    exit 0 ;;
+  claude)
+    # PINNED for supply-chain safety: a freshly published (or compromised)
+    # version is never pulled automatically. Bump deliberately after reviewing
+    # https://github.com/anthropics/claude-code/releases
+    # No --ignore-scripts: its postinstall puts the native binary in place. That
+    # is vendor code, so it runs under clean_env, away from the keys and tokens
+    # this step holds for the other harnesses.
+    clean_env npm install -g --prefer-offline @anthropic-ai/claude-code@2.1.301
+    echo "claude: CLI installed (no per-provider auth needed)"
     exit 0 ;;
   grok)
     # Install the pinned grok CLI + restore its auth (GROK_CREDENTIALS X-account
@@ -172,7 +184,7 @@ case "$H" in
     # fetch, so blocking lifecycle scripts is safe and denies a compromised
     # release an auto-run install hook in the run's secret env. If a future pin
     # needs a postinstall binary fetch, drop this flag (keep the pin).
-    npm install -g --ignore-scripts @openai/codex@0.159.3
+    npm install -g --ignore-scripts --prefer-offline @openai/codex@0.159.3
     mkdir -p "$HOME/.codex"
     # Codex's `approval_policy=never` still rejects commands its dangerous
     # command classifier flags. Allow only Aeon's stable, purpose-built runtime
@@ -226,7 +238,7 @@ TOML
     # flag and the json event shape the adapter reads, and its new deps carry no
     # install scripts (ci-harness-cli.yml runs it through the adapter).
     # --ignore-scripts: pi's postinstall is not needed headless.
-    npm install -g --ignore-scripts @earendil-works/pi-coding-agent@0.99.2
+    npm install -g --ignore-scripts --prefer-offline @earendil-works/pi-coding-agent@0.99.2
     # pi picks its provider from whichever key is in env at RUN time
     # (ANTHROPIC_API_KEY / OPENAI_API_KEY native, else OPENROUTER_API_KEY with
     # --model openrouter/…), so auth needs no config. On OpenRouter, models.json
@@ -251,7 +263,7 @@ TOML
     # --ignore-scripts stays safe. ci-harness-cli.yml runs it through the adapter
     # against a fake upstream. If a future pin needs a postinstall binary fetch,
     # drop --ignore-scripts (keep the pin).
-    npm install -g --ignore-scripts @moonshot-ai/kimi-code@2.1.1
+    npm install -g --ignore-scripts --prefer-offline @moonshot-ai/kimi-code@2.1.1
     mkdir -p "$HOME/.kimi-code"
     case "$AUTH_MODE" in
       native-oauth)
@@ -467,7 +479,7 @@ TOML
     # 0.30.2 = npm latest on 2026-12-15. Auth is env-only: adapters/qwen.sh maps
     # QWEN_API_KEY to the CLI's OpenAI-compatible env per run and writes its own
     # scratch settings, so nothing is staged under $HOME here.
-    npm install -g --ignore-scripts @qwen-code/qwen-code@0.30.2
+    npm install -g --ignore-scripts --prefer-offline @qwen-code/qwen-code@0.30.2
     need QWEN_API_KEY "a Qwen Token Plan API key (Alibaba Cloud Model Studio, Token Plan page)"
     echo "qwen: Token Plan key staged via QWEN_API_KEY (endpoint: ${QWEN_BASE_URL:-Model Studio Singapore default})" ;;
   cmd)
@@ -475,7 +487,7 @@ TOML
     # command-code 1.100.3 = npm latest on 2026-12-27. Auth is env-only
     # (COMMAND_CODE_API_KEY); adapters/cmd.sh runs under a scratch HOME, so
     # nothing is staged under the runner $HOME here. Requires Node.js 22+.
-    npm install -g --ignore-scripts command-code@1.100.3
+    npm install -g --ignore-scripts --prefer-offline command-code@1.100.3
     need COMMAND_CODE_API_KEY "a Command Code API key (Studio → API keys at commandcode.ai)"
     echo "cmd: Command Code key staged via COMMAND_CODE_API_KEY" ;;
   hermes)

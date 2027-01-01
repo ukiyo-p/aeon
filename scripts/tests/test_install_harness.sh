@@ -82,10 +82,19 @@ run() {
   return $?
 }
 
-# --- 1. claude is a no-op, unknown is fatal --------------------------------
-# Callers may invoke this unconditionally, so claude must succeed and do nothing.
-run claude && [ ! -e "$H_DIR/.codex" ] \
-  && pass "claude: no-op, exit 0" || bad "claude should be a no-op"
+# --- 1. claude installs like the rest, unknown is fatal ---------------------
+# Its postinstall is vendor code, so npm must not see the step's credentials.
+mv "$BIN/npm" "$BIN/npm.recorder"
+printf '%s\n' '#!/usr/bin/env bash' \
+  'printf "%s\\n" "$@" >> "$HOME/pkg.log"' \
+  'printf "[%s|%s|%s]\\n" "${GH_GLOBAL:-}" "${OPENROUTER_API_KEY:-}" "${ANTHROPIC_API_KEY:-}" > "$HOME/npm.env"' > "$BIN/npm"
+chmod +x "$BIN/npm"
+run claude GH_GLOBAL=ghp-x OPENROUTER_API_KEY=sk-x ANTHROPIC_API_KEY=sk-y \
+  && grep -q '^@anthropic-ai/claude-code@' "$H_DIR/pkg.log" \
+  && pass "claude: pinned npm install" || bad "claude should be installed"
+[ "$(cat "$H_DIR/npm.env" 2>/dev/null)" = '[||]' ] \
+  && pass "claude: npm sees no credentials" || bad "claude install leaks credentials to npm"
+mv "$BIN/npm.recorder" "$BIN/npm"
 if run banana; then bad "unknown harness must fail"; else
   grep -q "no install recipe" "$H_DIR/out.txt" \
     && pass "unknown harness exits non-zero with a named error" \

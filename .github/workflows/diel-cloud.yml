@@ -397,35 +397,12 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Cache Claude Code (npm)
-        if: steps.work.outputs.mode != ''
-        # ~/.npm is npm's content-addressable download cache - reusing it lets the
-        # pinned install run fully offline. Version is baked into the key (immutable,
-        # ~100% hit after the first run of a version, shared with messages.yml). Keep
-        # the version in the key in sync with the pin below. No restore-keys: an older
-        # cache carries a stale packument, and --prefer-offline trusts it, so a bumped
-        # pin fails with ETARGET forever (the failed install never saves a new key).
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.npm
-          key: claude-code-${{ runner.os }}-2.1.301
-
-      - name: Install Claude Code
-        if: steps.work.outputs.mode != ''
-        # Pinned for supply-chain safety - a freshly-published (or compromised)
-        # version is never pulled automatically. Bump deliberately after reviewing
-        # the release notes: https://github.com/anthropics/claude-code/releases
-        # (--prefer-offline uses the cached tarball above; keep the pin and the
-        # cache key version in sync.)
-        run: npm install -g @anthropic-ai/claude-code@2.1.301 --prefer-offline
-
       # ──────────────────────────────────────────────────────────────────────
       # Harness swap: resolve the harness HERE, not in "Run"
       #
       # Upstream resolves it inline in the Run step, which is fine when the only
-      # two values are claude (installed above) and grok (run-grok.sh installs
-      # itself). The four added harnesses need a CLI installed first, and an
-      # install step cannot read a value that does not exist yet.
+      # two values are claude and grok. The other harnesses need a CLI installed
+      # first, and an install step cannot read a value that does not exist yet.
       #
       # Gating the install on `inputs.harness` instead would silently break every
       # CRON run: a cron carries no dispatch input, so a repo that sets
@@ -479,15 +456,9 @@ jobs:
           # MODEL_ARG) and its human-readable summary to stderr.
           bash scripts/resolve-harness.sh "$SKILL_NAME" >> "$GITHUB_OUTPUT"
 
-      # Install/stage the harness CLI for every harness except claude (which is
-      # installed above and needs no per-provider auth). grok is included now:
-      # the run itself goes through `run-harness grok`, so grok's CLI + auth must
-      # be staged here just like the other adapter harnesses. It reuses
-      # `run-grok.sh setup` - the single source of truth for grok's pin and the
-      # GROK_CREDENTIALS/XAI_API_KEY restore - so nothing is duplicated.
       # bubblewrap is what harness-adapter/lib/sandbox.sh uses to make read-only
       # mean "the workspace physically cannot be written" on Linux. This used to
-      # live inside "Install harness CLI", which skips claude entirely and skipped
+      # live inside "Install harness CLI", which then skipped claude entirely and
       # grok by name - so those two had no sandbox available even when asked for
       # one, and run-harness would have degraded to "read-only is advisory" with
       # only a stderr notice. Now every harness gets it, so --mode read-only means
@@ -505,8 +476,25 @@ jobs:
         with:
           strict: 'false'
 
+      # Install/stage the CLI of the harness the run resolved to, claude included.
+      # grok goes through `run-grok.sh setup`, the single source of truth for
+      # grok's pin and the GROK_CREDENTIALS/XAI_API_KEY restore.
+      #
+      # One download cache for every harness. The key hashes the files that hold
+      # the pins, so a pin bump gets a fresh cache. No restore-keys: an older cache
+      # carries a stale packument, --prefer-offline trusts it, and a bumped pin
+      # then fails with ETARGET. Restore and save are split so the cache is saved
+      # right after the install, before an agent could write to ~/.npm.
+      - name: Restore harness CLI cache
+        id: harness-cache
+        if: steps.harness.outputs.HARNESS != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.npm
+          key: harness-cli-${{ runner.os }}-${{ steps.harness.outputs.HARNESS }}-${{ hashFiles('scripts/install-harness.sh', 'scripts/run-grok.sh') }}
+
       - name: Install harness CLI
-        if: steps.harness.outputs.HARNESS != '' && steps.harness.outputs.HARNESS != 'claude'
+        if: steps.harness.outputs.HARNESS != ''
         env:
           H: ${{ steps.harness.outputs.HARNESS }}
           HM: ${{ steps.harness.outputs.HARNESS_MODEL }}
@@ -557,7 +545,15 @@ jobs:
           # which is the part that drifted last time, is shared.
           bash scripts/install-harness.sh "$H"
           # Stage otel-cli for Tier-2 harness spans (no-op unless telemetry is on).
-          bash scripts/install-otel-cli.sh
+          if [ "$H" != claude ]; then bash scripts/install-otel-cli.sh; fi
+
+      - name: Save harness CLI cache
+        if: steps.harness.outputs.HARNESS != '' && steps.harness-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.npm
+          key: ${{ steps.harness-cache.outputs.cache-primary-key }}
 
       # Stage the Buzz CLI so ./notify can deliver to the Buzz channel. The script
       # self-gates: it is an instant no-op unless BUZZ_PRIVATE_KEY is set, so every
