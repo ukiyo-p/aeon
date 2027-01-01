@@ -33,16 +33,21 @@ Approval and disagreement are GitHub state, not labels.
 
 ## Labels
 
-Each skill records what it last ran against, one pair per namespace:
+No label names a commit. The head `pr-review` has reviewed is the `commit_id` of
+a review that carries a `**Verdict**` line and comes from an agent identity or an
+account with write access. Labels record only the model each skill last ran with:
 
-| Namespace | Commit label | Model label |
-|---|---|---|
-| `pr-review` | `pr-review:commit:<sha12>` | `pr-review:model:<slug>` |
-| `pr-rework` | `pr-rework:commit:<sha12>` | `pr-rework:model:<slug>` |
-| `feature` | `feature:commit:<sha12>` | `feature:model:<slug>` |
+| Namespace | Label |
+|---|---|
+| `pr-review` | `pr-review:model:<slug>` |
+| `pr-rework` | `pr-rework:model:<slug>` |
+| `feature` | `feature:model:<slug>` |
 
-`scripts/handover.sh record <owner/repo#pr> <namespace> <sha> [model]` replaces the
-pair and creates the labels on demand. `<slug>` is the model id lowercased, with
+`scripts/handover.sh record <owner/repo#pr> <namespace> <model>` replaces the
+namespace's label and creates it on demand. The label list grows only with new
+models.
+
+`<slug>` is the model id lowercased, with
 characters outside `[a-z0-9._-]` collapsed to `-`. A slug that would exceed
 GitHub's 50-character label limit is truncated and given a short hash.
 
@@ -69,7 +74,7 @@ First match wins.
 | 4 | draft | `skip:draft` | `skip:draft` | `skip:draft` |
 | 5 | external bot author | `skip:external-bot:<login>` | `skip:external-bot:<login>` | `skip:external-bot:<login>` |
 | 6 | bot PR written by this run's model | `skip:bot-same-model` | - | - |
-| 7 | `pr-review:commit:<head>` present | `skip:duplicate-sha` | `skip:approve-ready` if approved | `eligible` if approved, else `skip:not-approved` |
+| 7 | head reviewed by `pr-review` | `skip:duplicate-sha` | `skip:approve-ready` if approved | `eligible` if approved, else `skip:not-approved` |
 | 8 | otherwise | `review:<reason>` | `skip:no-current-decision` | `skip:no-current-decision` |
 
 An act token from rows 1 and 2 is held until rows 4 and 5 have had their say: a
@@ -82,10 +87,9 @@ Notes on the rows:
 - **Same model** compares `feature:model` and `pr-rework:model`, the skills that
   write code, with the reviewer model. `pr-review:model` does not count, or a push
   could not be re-reviewed by the model that reviewed it last.
-- `pr-rework` answers `skip:awaiting-review` when threads are still unresolved but
-  `pr-rework:commit` already names the head, so it does not rework its own push
-  again before `pr-review` has looked. A change request at that head or a
-  `need:rework` label still asks for work.
+- `pr-rework` answers `skip:awaiting-review` when threads are unresolved but the
+  head has no `pr-review` review yet, so it does not rework its own push before
+  anyone has looked. A change request or `need:rework` still asks for work.
 
 Exit codes: `0` act, `1` skip, `2` the state could not be read. A consumer that
 gets `2` must not act.

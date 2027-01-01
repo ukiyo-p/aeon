@@ -12,8 +12,8 @@ trap 'rm -rf "$TMP"' EXIT
 SHA=0123456789abcdef0123456789abcdef01234567
 NEXT=ffffffffffffffffffffffffffffffffffffffff
 TARGET=acme/demo#42
-HEAD='pr-review:commit:0123456789ab'
-OLD_HEAD='pr-review:commit:ffffffffffff'
+HEAD=''
+OLD_HEAD=''
 
 fail() { echo "FAIL - $1" >&2; exit 1; }
 pass() { echo "ok   - $1"; }
@@ -27,7 +27,7 @@ if [ -n "${GH_FORCE_TTY:-}" ] || [ "${CLICOLOR_FORCE:-0}" != 0 ]; then
   exit 1
 fi
 if [ "$1" = api ] && [ "$2" = --paginate ]; then
-  cat "$TEST_REVIEWS"
+  cat "$TEST_REVIEWS" || exit 1
   exit 0
 fi
 if [ "$1" = api ] && [[ "$2" == repos/*/issues/*/labels* ]]; then
@@ -144,19 +144,15 @@ grep -Fxq 'resolved 0' <<<"$out" || fail "current thread was resolved: $out"
 [ ! -s "$TMP/resolved" ] || fail 'current thread mutation ran'
 pass 'a current finding stays unresolved'
 
-# --- no decision at this head resolves nothing -------------------------------
-reviews '**Verdict**: approve-ready - no blockers.'
+# --- no review of this head resolves nothing ---------------------------------
+echo '[]' > "$TMP/reviews.json"
 thread_page "$THREADS"
 rc=0
-out=$(TEST_LABELS='bug' run_resolve) || rc=$?
-[ "$rc" -eq 1 ] && [ "$out" = 'skip:no-current-decision' ] || fail "unbound approval: out='$out' rc=$rc"
-[ ! -s "$TMP/resolved" ] || fail 'an unbound approval still resolved a thread'
-pass 'an approval not bound to a head resolves nothing'
-
-rc=0
-out=$(TEST_LABELS="$OLD_HEAD" run_resolve) || rc=$?
-[ "$rc" -eq 1 ] && [ "$out" = 'skip:no-current-decision' ] || fail "stale head: out='$out' rc=$rc"
-pass 'a decision bound to an older head resolves nothing'
+out=$(TEST_LABELS='' run_resolve) || rc=$?
+[ "$rc" -eq 1 ] && [ "$out" = 'skip:no-current-decision' ] || fail "unreviewed head: out='$out' rc=$rc"
+[ ! -s "$TMP/resolved" ] || fail 'an unreviewed head still resolved a thread'
+pass 'an unreviewed head resolves nothing'
+reviews '**Verdict**: approve-ready - no blockers.'
 
 # --- someone else's change request is not this run's to clear ----------------
 jq --arg sha "$SHA" '. + [{user:{login:"macmiranda"},state:"CHANGES_REQUESTED",submitted_at:"2026-12-29T19:00:00Z",commit_id:$sha,body:"no"}]' \
@@ -175,10 +171,12 @@ TEST_HEAD="$NEXT" TEST_LABELS="$HEAD" run_resolve >/dev/null 2>&1 || rc=$?
 pass 'a head that moved fails closed'
 
 rc=0
-out=$(TEST_LABELS_FAIL=1 TEST_LABELS="$HEAD" run_resolve 2>/dev/null) || rc=$?
-[ "$rc" -eq 2 ] || fail "unreadable labels should exit 2, got $rc"
-[ ! -s "$TMP/resolved" ] || fail 'unreadable labels still resolved a thread'
-pass 'unreadable labels fail closed instead of assuming a verdict'
+mv "$TMP/reviews.json" "$TMP/reviews.saved"
+out=$(TEST_LABELS='' run_resolve 2>/dev/null) || rc=$?
+mv "$TMP/reviews.saved" "$TMP/reviews.json"
+[ "$rc" -eq 2 ] || fail "unreadable reviews should exit 2, got $rc"
+[ ! -s "$TMP/resolved" ] || fail 'unreadable reviews still resolved a thread'
+pass 'unreadable reviews fail closed'
 
 # --- the skill points at the label contract ----------------------------------
 grep -Fq './scripts/pr-review-resolve.sh' "$SKILL" ||

@@ -12,8 +12,8 @@ trap 'rm -rf "$TMP"' EXIT
 SHA=0123456789abcdef0123456789abcdef01234567
 NEXT=ffffffffffffffffffffffffffffffffffffffff
 TARGET=acme/demo#42
-SEEN='pr-review:commit:0123456789ab'
-OLD='pr-review:commit:ffffffffffff'
+SEEN=true
+OLD=false
 BOT='ukiyo-runner-bot[bot]'
 REVIEWER=deepseek/deepseek-v4.1-flash
 SLUG=deepseek-deepseek-v4.1-flash
@@ -21,10 +21,15 @@ SLUG=deepseek-deepseek-v4.1-flash
 fail() { echo "FAIL - $1" >&2; exit 1; }
 pass() { echo "ok   - $1"; }
 
-# expect <label> <out> <rc> <consumer> <labels> [review] [unresolved] [author] [draft] [reviewer] [explicit]
+# expect <label> <out> <rc> <consumer> <reviewed|labels> [review] [unresolved] [author] [draft] [reviewer] [explicit]
 expect() {
-  local label="$1" want="$2" want_rc="$3" out rc=0
-  out=$(bash "$HANDOVER" decide "$4" "$TARGET" "$SHA" "${8:-macmiranda}" "${9:-false}" "$5" \
+  local label="$1" want="$2" want_rc="$3" out rc=0 reviewed=false labels="$5"
+  # "true" (alone or as the first item) means pr-review has reviewed this head.
+  case "$labels" in
+    true|false) reviewed=$labels labels='' ;;
+    true,*) reviewed=true labels=${labels#true,} ;;
+  esac
+  out=$(bash "$HANDOVER" decide "$4" "$TARGET" "$reviewed" "${8:-macmiranda}" "${9:-false}" "$labels" \
     "${6:-none}" "${7:-0}" "${10:-}" "${11:-false}") || rc=$?
   [ "$out" = "$want" ] && [ "$rc" -eq "$want_rc" ] ||
     fail "$label: out='$out' rc=$rc, want '$want' rc=$want_rc"
@@ -32,8 +37,8 @@ expect() {
 }
 
 [ -f "$DOC" ] || fail 'docs/handover-labels.md is missing'
-for token in 'pr-review:commit:<sha12>' 'pr-rework:commit:<sha12>' 'feature:commit:<sha12>' \
-  ':model:<slug>' 'issues: write' CHANGES_REQUESTED; do
+for token in commit_id 'pr-review:model:<slug>' 'pr-rework:model:<slug>' 'feature:model:<slug>' \
+   'issues: write' CHANGES_REQUESTED; do
   grep -Fq "$token" "$DOC" || fail "docs/handover-labels.md does not mention $token"
 done
 pass 'the contract is documented'
@@ -43,8 +48,8 @@ expect 'an undecided head is reviewed' review:human 0 pr-review ''
 for c in pr-rework auto-merge feature; do
   expect "an undecided head is not handed to $c" skip:no-current-decision 1 "$c" ''
 done
-expect 'an approval without a pr-review label is not merged' skip:no-current-decision 1 auto-merge '' approved
-expect 'a label for an older head is stale' skip:no-current-decision 1 auto-merge "$OLD" approved
+expect 'an approval without a pr-review review is not merged' skip:no-current-decision 1 auto-merge '' approved
+expect 'a review of an older head is stale' skip:no-current-decision 1 auto-merge "$OLD" approved
 expect 'a push reopens review' review:human 0 pr-review "$OLD"
 
 # --- reviewed at this head ----------------------------------------------------
@@ -60,14 +65,11 @@ for c in auto-merge feature; do
   expect "an unresolved thread blocks $c despite approval" skip:blocked 1 "$c" "$SEEN" approved 1
 done
 expect 'requested changes ask for rework' rework:blocked 0 pr-rework '' changes-requested
-expect 'an unresolved thread asks for rework' rework:blocked 0 pr-rework '' none 2
 expect 'pr-review still re-reviews a blocked new head' review:human 0 pr-review "$OLD" none 1
 expect 'an explicit request reviews a blocked reviewed head' review:explicit-request 0 \
   pr-review "$SEEN" changes-requested 0 macmiranda false '' true
-expect 'rework waits for review after its own push' skip:awaiting-review 1 \
-  pr-rework 'pr-rework:commit:0123456789ab' none 1
-expect 'a new change request reopens a reworked head' rework:blocked 0 \
-  pr-rework 'pr-rework:commit:0123456789ab' changes-requested
+expect 'rework waits while the head is unreviewed' skip:awaiting-review 1 pr-rework '' none 2
+expect 'threads on a reviewed head are reworked' rework:blocked 0 pr-rework "$SEEN" none 1
 expect 'a draft is not reworked even when blocked' skip:draft 1 pr-rework '' changes-requested 0 macmiranda true
 
 # --- rows 2 and 3: participant labels -----------------------------------------
@@ -108,13 +110,12 @@ long=$(printf 'm%.0s' $(seq 1 60))
 a=$(bash "$HANDOVER" model-label pr-rework "${long}a")
 b=$(bash "$HANDOVER" model-label pr-rework "${long}b")
 [ "${#a}" -le 50 ] && [ "$a" != "$b" ] || fail "long model ids: $a / $b"
-[ "$(bash "$HANDOVER" commit-label pr-review "$SHA")" = "$SEEN" ] || fail 'commit label'
 pass 'label names are bounded and distinct'
 
 # --- argument hygiene ---------------------------------------------------------
-for bad in "nobody $TARGET $SHA a false x none 0" "auto-merge $TARGET nosha a false x none 0" \
-  "auto-merge $TARGET $SHA a maybe x none 0" "auto-merge $TARGET $SHA a false x maybe 0" \
-  "auto-merge $TARGET $SHA a false x none many"; do
+for bad in "nobody $TARGET true a false x none 0" "auto-merge $TARGET maybe a false x none 0" \
+  "auto-merge $TARGET true a maybe x none 0" "auto-merge $TARGET true a false x maybe 0" \
+  "auto-merge $TARGET true a false x none many"; do
   rc=0
   # shellcheck disable=SC2086
   bash "$HANDOVER" decide $bad >/dev/null 2>&1 || rc=$?
@@ -148,14 +149,14 @@ chmod +x "$TMP/bin/gh"
 gh_run() { STATE="$TMP/labels" PATH="$TMP/bin:$PATH" bash "$HANDOVER" "$@"; }
 now() { sort "$TMP/labels" | paste -sd, -; }
 
-printf '%s\n' bug "$OLD" pr-review:model:old feature:commit:aaaaaaaaaaaa > "$TMP/labels"
-gh_run record "$TARGET" pr-review "$SHA" grok-4.7 >/dev/null
-gh_run record "$TARGET" pr-review "$SHA" grok-4.7 >/dev/null
-[ "$(now)" = "bug,feature:commit:aaaaaaaaaaaa,$SEEN,pr-review:model:grok-4.7" ] || fail "record: $(now)"
-pass 'record keeps exactly one pair per namespace'
+printf '%s\n' bug pr-review:model:old feature:model:kept > "$TMP/labels"
+gh_run record "$TARGET" pr-review grok-4.7 >/dev/null
+gh_run record "$TARGET" pr-review grok-4.7 >/dev/null
+[ "$(now)" = 'bug,feature:model:kept,pr-review:model:grok-4.7' ] || fail "record: $(now)"
+pass 'record keeps one model label per namespace'
 
-gh_run record "$TARGET" pr-review "$NEXT" >/dev/null
-[ "$(now)" = "bug,feature:commit:aaaaaaaaaaaa,$OLD" ] || fail "record without a model: $(now)"
+gh_run record "$TARGET" pr-review '' >/dev/null
+[ "$(now)" = 'bug,feature:model:kept' ] || fail "record without a model: $(now)"
 pass 'an unknown model leaves no stale model label'
 
 printf '%s\n' need:rework Needs-Rework need:discussion > "$TMP/labels"

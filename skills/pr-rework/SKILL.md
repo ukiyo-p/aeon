@@ -55,7 +55,7 @@ stdout is `rework:blocked`, `rework:labeled` or `skip:<reason>`. Exit `0` → re
 - `rework:labeled` - the `need:rework` label (or `needs-rework`)
 - `skip:draft`, `skip:external-bot:<login>` - never reworked, whatever else is true. Agent identities (`ukiyo-runner-bot[bot]`, `app/ukiyo-runner-bot`, `github-actions[bot]`) are not external bots; `dependabot[bot]` and friends are
 - `skip:discussion` - `need:discussion` is for a human
-- `skip:awaiting-review` - this skill already pushed this head
+- `skip:awaiting-review` - threads are open but `pr-review` has not reviewed this head yet
 - `skip:approve-ready`, `skip:no-current-decision` - nothing asks for a change
 
 ### 2. Fetch the findings
@@ -116,7 +116,7 @@ Run the repository's relevant tests **inside the clone**. Commit and push there:
 After the push succeeds, record it and clear the label it answered. Do this only on PRs actually reworked, never on a `skip:labeled-no-findings` PR, and never in dry-run mode:
 
 ```bash
-./scripts/handover.sh record owner/repo#NUMBER pr-rework "$NEW_HEAD_SHA" "$AEON_MODEL"
+./scripts/handover.sh record owner/repo#NUMBER pr-rework "$AEON_MODEL"
 ./scripts/handover.sh answered owner/repo#NUMBER
 ```
 

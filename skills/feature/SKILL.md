@@ -19,7 +19,7 @@ metadata:
 ---
 When the run prompt supplies a `Workflow correlation ID`, include the exact marker `<!-- aeon-dispatch:<ID> -->` in every PR body you create. This is a machine-checked chain receipt: do not alter, omit, or place it only in the final response.
 
-Every PR you open also records the commit and model that produced it, as labels, not a hidden comment: `./scripts/handover.sh record <owner/repo#N> feature <head-sha> "$AEON_MODEL"`. When `$AEON_MODEL` is `auto` or `default`, pass it as is - after the run the workflow replaces that placeholder with the model the harness actually ran. pr-review reads `feature:model` so a model does not review its own PR. See [docs/handover-labels.md](../../docs/handover-labels.md).
+Every PR you open also records the model that produced it, as a label, not a hidden comment: `./scripts/handover.sh record <owner/repo#N> feature "$AEON_MODEL"`. When `$AEON_MODEL` is `auto` or `default`, pass it as is - after the run the workflow replaces that placeholder with the model the harness actually ran. pr-review reads `feature:model` so a model does not review its own PR. See [docs/handover-labels.md](../../docs/handover-labels.md).
 
 > **${var}** - Selector `target[:arg] [--fix-issues]`, `target ∈ {watched, external, dormant}`. Empty or `watched` = ship one open-issue PR per watched repo; `external:<owner/repo>` = one best open-issue fix on that repo; `dormant` = revive via an eligible open issue. `repair:<owner/repo#N>@<sha>` is the dev-loop's bounded repair pass: update only that open PR at that exact reviewed SHA using the consumed review findings. A leading `build:<issue-url | owner/repo#N | #N>` is intercepted first and routed into the **external** branch on that issue (issue reference required - no free-text builds). Trailing `--fix-issues` switches the pick to `memory/MEMORY.md` and `repo-actions` (problems from recent runs with no formal issue yet) instead of open issues. Full grammar below.
 
@@ -43,8 +43,8 @@ the supplied SHA. Read the injected `pr-review` chain context, and require at le
 one `[CRITICAL]` or `[ISSUE]` finding in the review recorded at that SHA. A
 `need:discussion` label stops this pass: a human has to talk first. Checkout the PR's existing head branch; do not create a new branch
 or PR. Address only those actionable findings, run the repository's relevant tests,
-commit and push to the existing PR branch, then record the new head with
-`./scripts/handover.sh record <owner/repo#N> feature <new-head-sha> "$AEON_MODEL"`. If the target, SHA, review state, branch
+commit and push to the existing PR branch, then record the model with
+`./scripts/handover.sh record <owner/repo#N> feature "$AEON_MODEL"`. If the target, SHA, review state, branch
 permissions, or requested fix is ambiguous, make no change and report the blocker.
 One repair invocation is one pass: never recursively dispatch another agent or claim
 that a subsequent review passed.
@@ -254,10 +254,10 @@ gh pr create -R "$REPO" \
 ${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}${DIELCLOUD_DISPATCH_ID:+<!-- aeon-dispatch:$DIELCLOUD_DISPATCH_ID -->}"
 ```
 
-Then record the commit and model on the PR you just opened, so pr-review's same-model rule can see it:
+Then record the model on the PR you just opened, so pr-review's same-model rule can see it:
 
 ```bash
-./scripts/handover.sh record "$REPO#<new PR number>" feature "$(git rev-parse HEAD)" "$AEON_MODEL"
+./scripts/handover.sh record "$REPO#<new PR number>" feature "$AEON_MODEL"
 ```
 
 When step A3 picked an issue, put `Closes #N` in the body, then run the issue check (see "After opening a PR that closes an issue").
@@ -408,7 +408,7 @@ ${DIELCLOUD_DISPATCH_ID:+<!-- aeon-dispatch:$DIELCLOUD_DISPATCH_ID -->}${DIELCLO
 Built by [Diel Cloud](https://github.com/aeonfun/diel-cloud)}"
 ```
 
-Then record the commit and model on the PR: `./scripts/handover.sh record "$REPO#<new PR number>" feature "$(git rev-parse HEAD)" "$AEON_MODEL"`.
+Then record the model on the PR: `./scripts/handover.sh record "$REPO#<new PR number>" feature "$AEON_MODEL"`.
 
 ### B8. Notify
 
@@ -484,7 +484,7 @@ gh pr create --title "chore: <what you changed>" --body "<concise body>
 ${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}${DIELCLOUD_DISPATCH_ID:+<!-- aeon-dispatch:$DIELCLOUD_DISPATCH_ID -->}"
 ```
 
-Then record the commit and model on the PR: `./scripts/handover.sh record "<owner/repo>#<new PR number>" feature "$(git rev-parse HEAD)" "$AEON_MODEL"`.
+Then record the model on the PR: `./scripts/handover.sh record "<owner/repo>#<new PR number>" feature "$AEON_MODEL"`.
 
 When C2 picked an issue, put `Closes #N` in the PR body, then run the issue check (see "After opening a PR that closes an issue"). If the repo doesn't accept outside PRs or the clone fails, log `REPO_REVIVE_SKIP: <repo> - <reason>` and exit.
 

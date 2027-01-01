@@ -4,9 +4,8 @@
 # while the old thread stays unresolved, and an unresolved thread still blocks
 # merge when the base branch requires review-thread resolution.
 #
-# Threads are only touched once pr-review has decided this head
-# (pr-review:commit:<sha12>). The verdict comes from the findings in the review
-# it posted there.
+# Threads are only touched once pr-review has reviewed this head. The verdict
+# comes from the findings in that review.
 #
 # usage: pr-review-resolve.sh <owner/repo#pr> <40-char-head-sha>
 # stdout: resolved <n>, then one "resolved <thread-id> <path>" line per thread
@@ -48,23 +47,11 @@ if [ "$head" != "$sha" ]; then
   exit 2
 fi
 
-labels=$(gh_api "repos/$repo/issues/$number/labels?per_page=100" --jq '[.[].name] | join(",")') || {
-  echo "pr-review-resolve: could not read labels on $target" >&2
-  exit 2
-}
-lc=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
-
 # The finding paths come from the review text itself, which stays human-readable.
 reviews=$(gh_api --paginate "repos/$repo/pulls/$number/reviews" | jq -s 'add // []') || {
   echo "pr-review-resolve: could not read reviews for $target" >&2
   exit 2
 }
-# Interim: an old receipt is a decision too.
-receipt=$(legacy_receipt "$target" "$sha" "$reviews") || exit 2
-if ! label_present "$lc" "$(commit_label pr-review "$sha")" && [ -z "$receipt" ]; then
-  echo "skip:no-current-decision"
-  exit 1
-fi
 body=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
   def trusted:
     . == "ukiyo-runner-bot[bot]" or . == "ukiyo-runner-bot"

@@ -5,7 +5,7 @@
 # posted with the native state that matches them: APPROVE, REQUEST_CHANGES or
 # COMMENT. GitHub refuses the first two on the account's own PR; the review is
 # then posted as COMMENT, and a blocked one also gets `need:rework`. The
-# pr-review:commit / pr-review:model labels record what ran.
+# review's commit_id records the head; a pr-review:model label records the model.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -117,23 +117,19 @@ REVIEWS_AT_HEAD='[.[] | select(.user.login == $actor and .commit_id == $sha)]'
 # count of reviews this account posted at that head, for the log line.
 # exit 0 = decided (do not review again), 1 = not decided, 2 = could not tell.
 reviewed() {
-  local target="$1" sha="$2" repo number labels csv count actor
+  local target="$1" sha="$2" repo number all done_already count actor
   validate_target "$target" || return 2
   validate_head_sha "$sha" || return 2
   repo=${target%#*}
   number=${target##*#}
-  labels=$(commit_label pr-review "$sha") || return 2
-  csv=$(pr_labels_csv "$target") || return 2
-  if ! label_present ",$(printf '%s' "$csv" | tr '[:upper:]' '[:lower:]')," "$labels"; then
-    local all
-    all=$(fetch_reviews "$repo" "$number") || return 2
-    if [ -z "$(legacy_receipt "$target" "$sha" "$all")" ]; then
-      echo 0
-      return 1
-    fi
+  all=$(fetch_reviews "$repo" "$number") || return 2
+  done_already=$(head_reviewed "$target" "$sha" "$all") || return 2
+  if [ "$done_already" != true ]; then
+    echo 0
+    return 1
   fi
   actor=$(review_actor) || return 2
-  count=$(fetch_reviews "$repo" "$number" 2>/dev/null |
+  count=$(printf '%s' "$all" |
     jq -r --arg actor "$actor" --arg sha "$sha" "$REVIEWS_AT_HEAD | length") || count=0
   echo "${count:-0}"
   return 0
@@ -194,7 +190,7 @@ submit_review() {
   fi
   cat "$out"
   rm -f "$out"
-  record "$target" pr-review "$sha" "${AEON_MODEL:-}" >/dev/null || {
+  record "$target" pr-review "${AEON_MODEL:-}" >/dev/null || {
     echo "dev-loop review: review posted on $target but the labels were not applied" >&2
     return 2
   }
@@ -225,8 +221,8 @@ fetch_verified_body() {
   jq -r --arg actor "$actor" --arg sha "$sha" "${REVIEWS_AT_HEAD}[0].body" "$reviews"
 }
 
-# verify asserts the visible state matches the findings: this head is recorded as
-# reviewed, and a blocking verdict is actually blocking.
+# verify asserts the visible state matches the findings: a blocking verdict is
+# actually blocking. That the head was reviewed is shown by the review itself.
 verify_handover() {
   local target="$1" sha="$2" body_file="$3"
   local decision verdict labels state
@@ -234,10 +230,6 @@ verify_handover() {
   verdict=$(printf '%s' "$decision" | jq -r '.verdict')
   labels=$(pr_labels_csv "$target") || return 2
   labels=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
-  label_present "$labels" "$(commit_label pr-review "$sha")" || {
-    echo "dev-loop review: head ${sha:0:12} is not recorded as reviewed on $target" >&2
-    return 1
-  }
   state=$(review_state "$target" "$sha") || return 2
   if [ "$verdict" = blocked ] && [ "$state" != changes-requested ] &&
      ! wants_rework "$labels"; then

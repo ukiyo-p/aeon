@@ -12,7 +12,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 SHA=0123456789abcdef0123456789abcdef01234567
 TARGET=acme/demo#42
-SEEN='pr-review:commit:0123456789ab'
+SEEN=pr-review:model:grok-4.7
 REVIEWER=deepseek/deepseek-v4.1-flash
 REVIEWER_SLUG=deepseek-deepseek-v4.1-flash
 
@@ -129,10 +129,11 @@ pr_json() { # author labels...
 
 approval=$(jq -cn --arg sha "$SHA" \
   '[{user:{login:"macmiranda"},author_association:"MEMBER",state:"APPROVED",submitted_at:"1",commit_id:$sha}]')
+approval=$(jq -c '.[0].body="**Verdict**: approve-ready"' <<<"$approval")
 export TEST_REVIEWS="$approval"
 live 'auto-merge-pr merges an approved, reviewed head' eligible 0 \
   "$(pr_json 'macmiranda' "$SEEN")" auto-merge-pr "$TARGET"
-live 'auto-merge-pr refuses a PR with no decision at this head' skip:no-current-decision 1 \
+TEST_REVIEWS='[]' live 'auto-merge-pr refuses a PR with no review at this head' skip:no-current-decision 1 \
   "$(pr_json 'macmiranda')" auto-merge-pr "$TARGET"
 live 'auto-merge-pr blocks a needs-rework label over an approval' skip:needs-rework 1 \
   "$(pr_json 'macmiranda' "$SEEN" needs-rework)" auto-merge-pr "$TARGET"

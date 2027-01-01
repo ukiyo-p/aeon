@@ -10,9 +10,9 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 SHA=0123456789abcdef0123456789abcdef01234567
-HEAD='pr-review:commit:0123456789ab'
+HEAD=true
 NEXT=ffffffffffffffffffffffffffffffffffffffff
-OLD_HEAD='pr-review:commit:ffffffffffff'
+OLD_HEAD=false
 TARGET=acme/demo#42
 REVIEWER=deepseek/deepseek-v4.1-flash
 REVIEWER_SLUG=deepseek-deepseek-v4.1-flash
@@ -31,8 +31,11 @@ expect_model() { # want_out want_rc author labels reviewer label
 
 expect_decide() { # want_out want_rc author draft labels sha label
   local want_out="$1" want_rc="$2" author="$3" draft="$4" labels="$5" sha="$6" label="$7"
-  local out rc=0
-  out=$(AEON_MODEL="$REVIEWER" bash "$SKIP" decide "$TARGET" "$sha" "$author" "$draft" "$labels" none 0 "$REVIEWER") || rc=$?
+  local out rc=0 reviewed=false
+  # labels "true" means this head is reviewed; a push ($NEXT) never is.
+  [ "$labels" = true ] && [ "$sha" = "$SHA" ] && reviewed=true
+  case "$labels" in true|false) labels='' ;; esac
+  out=$(AEON_MODEL="$REVIEWER" bash "$SKIP" decide "$TARGET" "$reviewed" "$author" "$draft" "$labels" none 0 "$REVIEWER") || rc=$?
   [ "$out" = "$want_out" ] && [ "$rc" -eq "$want_rc" ] ||
     fail "$label: out='$out' rc=$rc, want '$want_out' rc=$want_rc"
   pass "$label"
@@ -87,7 +90,7 @@ expect_decide 'review:bot-unknown-model' 0 'ukiyo-runner-bot[bot]' false '' "$SH
 expect_decide 'skip:duplicate-sha' 1 'macmiranda' false "$HEAD" "$SHA" \
   'a PR already reviewed at this head is skipped'
 expect_decide 'review:human' 0 'macmiranda' false "$OLD_HEAD" "$SHA" \
-  'a label for an older head does not skip the new one'
+  'a review of an older head does not skip the new one'
 expect_decide 'review:human' 0 'macmiranda' false "$HEAD" "$NEXT" \
   'a push makes the PR reviewable again'
 expect_decide 'skip:bot-same-model' 1 'ukiyo-runner-bot[bot]' false "feature:model:$REVIEWER_SLUG" "$SHA" \

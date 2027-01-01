@@ -4,12 +4,12 @@
 # pr-review, pr-rework, auto-merge and the feature handoff decide what to do with
 # a pull request from ONE precedence table. Approval and disagreement are native
 # GitHub state: an APPROVED or CHANGES_REQUESTED review at the current head, and
-# unresolved review threads. Labels only record what each skill last did:
-#   <ns>:commit:<sha12>   the head that skill last ran against
-#   <ns>:model:<slug>     the model it ran with
-# where <ns> is pr-review, pr-rework or feature. A PR carries at most one pair
-# per namespace. Skip conditions are rules computed from state, never labels.
-# need:rework and need:discussion are participant-set stops.
+# unresolved review threads, and the head pr-review has reviewed is the
+# commit_id of its review. Labels only record the model each skill last ran with:
+#   <ns>:model:<slug>
+# where <ns> is pr-review, pr-rework or feature. No label names a commit, so the
+# repo's label list does not grow with every push. Skip conditions are rules
+# computed from state. need:rework and need:discussion are participant-set stops.
 #
 # Interim, read only: the old <!-- aeon-review: --> receipts in review bodies and
 # <!-- aeon-model: --> markers in PR bodies still count. Nothing writes them.
@@ -27,12 +27,12 @@ L_OLD_DISCUSSION='needs-discussion'
 LABEL_COLOR='0969da'
 
 usage() {
-  echo "usage: $0 decide <consumer> <owner/repo#pr> <40-char-head-sha> <author-login> <draft> <labels-csv> <approved|changes-requested|none> <unresolved-threads> [reviewer-model] [explicit]" >&2
+  echo "usage: $0 decide <consumer> <owner/repo#pr> <reviewed> <author-login> <draft> <labels-csv> <approved|changes-requested|none> <unresolved-threads> [reviewer-model] [explicit]" >&2
   echo "       $0 pr <owner/repo#pr> <consumer> [reviewer-model] [explicit]" >&2
-  echo "       $0 record <owner/repo#pr> <pr-review|pr-rework|feature> <40-char-head-sha> [model-id]" >&2
+  echo "       $0 record <owner/repo#pr> <pr-review|pr-rework|feature> <model-id>" >&2
   echo "       $0 answered <owner/repo#pr>" >&2
   echo "       $0 labels <owner/repo#pr> | state <owner/repo#pr> <40-char-head-sha> [pr-author]" >&2
-  echo "       $0 model-label <namespace> <model-id> | commit-label <namespace> <sha> | is-external-bot <login>" >&2
+  echo "       $0 model-label <namespace> <model-id> | is-external-bot <login>" >&2
   echo "consumers: pr-review, pr-rework, auto-merge, feature" >&2
   exit 64
 }
@@ -114,15 +114,6 @@ model_label() { # namespace model-id
   printf '%s%s\n' "$prefix" "$value"
 }
 
-commit_label() { # namespace sha
-  local sha="${2:-}"
-  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
-    echo "handover: commit label needs a 40-character sha" >&2
-    return 2
-  }
-  printf '%s:commit:%s\n' "$1" "${sha:0:12}"
-}
-
 # labels are matched case-insensitively: GitHub preserves the case a label was
 # created with, and two skills must not disagree because one typed "Needs-Rework".
 label_present() { # padded-csv label
@@ -176,19 +167,18 @@ model_decision() { # author labels-csv reviewer-model
 
 # The precedence table, first match wins.
 decide() {
-  local consumer="$1" target="$2" sha="$3" author="$4" draft="$5" labels="$6"
+  local consumer="$1" target="$2" reviewed="$3" author="$4" draft="$5" labels="$6"
   local review="$7" unresolved="$8" reviewer="${9:-}" explicit="${10:-false}"
   validate_consumer "$consumer" || return 2
   validate_target "$target" || return 2
-  validate_sha "$sha" || return 2
+  case "$reviewed" in true|false) ;; *) echo "handover: reviewed must be true or false" >&2; return 2 ;; esac
   case "$draft" in true|false) ;; *) echo "handover: draft must be true or false" >&2; return 2 ;; esac
   case "$explicit" in true|false) ;; *) echo "handover: explicit must be true or false" >&2; return 2 ;; esac
   case "$review" in approved|changes-requested|none) ;; *) echo "handover: unknown review state: $review" >&2; return 2 ;; esac
   [[ "$unresolved" =~ ^[0-9]+$ ]] || { echo "handover: unresolved thread count must be a number" >&2; return 2; }
 
-  local lc pending='' model reviewed=false
+  local lc pending='' model
   lc=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
-  label_present "$lc" "$(commit_label pr-review "$sha")" && reviewed=true
 
   # Rows 1-3 can ask pr-rework (or an explicitly requested pr-review) to ACT. An
   # ask never overrides a structural gate, so it is held until rows 4 and 5.
@@ -201,10 +191,9 @@ decide() {
     case "$consumer" in
       pr-review) [ "$explicit" = true ] && pending='review:explicit-request' ;;
       pr-rework)
-        # pr-rework already pushed this head; threads it answered stay open until
-        # pr-review looks again. Only a fresh change request reopens the work.
-        if [ "$review" != changes-requested ] && ! wants_rework "$lc" &&
-           label_present "$lc" "$(commit_label pr-rework "$sha")"; then
+        # Open threads on a head nobody has reviewed yet are usually the ones a
+        # push just answered, so wait. A change request or label still counts.
+        if [ "$review" != changes-requested ] && [ "$reviewed" = false ] && ! wants_rework "$lc"; then
           printf 'skip:awaiting-review\n'
           return 1
         fi
@@ -325,16 +314,14 @@ remove_label() { # repo number name
   gh_api -X DELETE "repos/$1/issues/$2/labels/$(encode_label "$3")" >/dev/null 2>&1
 }
 
-# Replace one namespace's commit/model pair. Other namespaces are left alone.
-# Re-running with the same arguments is a no-op apart from the API calls.
-record() { # target namespace sha [model-id]
-  local target="$1" ns="$2" sha="$3" model="${4:-}"
-  local commit mlabel='' existing line
+# Replace one namespace's model label. Other namespaces are left alone. An
+# unknown model removes the old label rather than leaving a wrong one.
+record() { # target namespace model-id
+  local target="$1" ns="$2" model="${3:-}"
+  local mlabel existing line
   validate_target "$target" || return 2
   validate_namespace "$ns" || return 2
-  validate_sha "$sha" || return 2
   split_target "$target"
-  commit=$(commit_label "$ns" "$sha")
   mlabel=$(model_label "$ns" "$model" || true)
   existing=$(current_labels "$REPO" "$NUMBER") || {
     echo "handover: could not read labels on $target" >&2
@@ -342,20 +329,20 @@ record() { # target namespace sha [model-id]
   }
   while IFS= read -r line; do
     case "$line" in
-      "$ns:commit:"*|"$ns:model:"*)
-        [ "$line" = "$commit" ] || [ "$line" = "$mlabel" ] ||
-          remove_label "$REPO" "$NUMBER" "$line" || {
-            echo "handover: could not remove $line from $target" >&2
-            return 2
-          }
+      "$ns:model:"*)
+        [ "$line" = "$mlabel" ] || remove_label "$REPO" "$NUMBER" "$line" || {
+          echo "handover: could not remove $line from $target" >&2
+          return 2
+        }
         ;;
     esac
   done <<< "$existing"
-  add_labels "$REPO" "$NUMBER" "$commit" ${mlabel:+"$mlabel"} || {
+  [ -n "$mlabel" ] || return 0
+  add_labels "$REPO" "$NUMBER" "$mlabel" || {
     echo "handover: could not record $ns on $target" >&2
     return 2
   }
-  printf 'recorded %s%s\n' "$commit" "${mlabel:+ $mlabel}"
+  printf 'recorded %s\n' "$mlabel"
 }
 
 # pr-rework pushed a fix, so the operator's needs-rework request is answered.
@@ -390,6 +377,22 @@ legacy_receipt() { # target sha reviews-json
       | select(.target == $target and .sha == $sha)
       | {at: $review.submitted_at, verdict} ]
     | sort_by(.at) | last | .verdict // empty
+  '
+}
+
+# Has this head been reviewed by pr-review? Its review carries a Verdict line
+# and comes from an agent identity or, when it runs on a personal token, an
+# account with write access. An old receipt counts too.
+head_reviewed() { # target sha reviews-json
+  local receipt
+  receipt=$(legacy_receipt "$1" "$2" "$3") || return 2
+  [ -n "$receipt" ] && { echo true; return 0; }
+  printf '%s' "$3" | jq -r --arg sha "$2" '
+    any(.[];
+      .commit_id == $sha and .state != "DISMISSED"
+      and ((.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
+        or (.user.login | IN("ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework")))
+      and ((.body // "") | test("(^|\n)\\*\\*Verdict\\*\\*:")))
   '
 }
 
@@ -472,7 +475,7 @@ pr_decide() { # target consumer [reviewer-model] [explicit]
   draft=$(printf '%s' "$pr" | jq -r '.draft // false')
   labels=$(printf '%s' "$pr" | jq -r '[.labels[]?.name] | join(",")')
   validate_sha "$sha" || return 2
-  local review unresolved reviews receipt lc marker
+  local review unresolved reviews reviewed lc marker
   review=$(review_state "$target" "$sha" "$author") || {
     echo "handover: could not read reviews on $target" >&2
     return 2
@@ -481,11 +484,9 @@ pr_decide() { # target consumer [reviewer-model] [explicit]
     echo "handover: could not read review threads on $target" >&2
     return 2
   }
-  # Interim: an old receipt marks the head reviewed, and an old body marker
-  # names the authoring model when no label does.
   reviews=$(fetch_pr_reviews "$target") || return 2
-  receipt=$(legacy_receipt "$target" "$sha" "$reviews") || return 2
-  [ -z "$receipt" ] || labels="$labels,$(commit_label pr-review "$sha")"
+  reviewed=$(head_reviewed "$target" "$sha" "$reviews") || return 2
+  # Interim: an old body marker names the authoring model when no label does.
   lc=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
   if ! has_namespace_label "$lc" feature model && ! has_namespace_label "$lc" pr-rework model; then
     marker=$(printf '%s' "$pr" | jq -r '
@@ -495,7 +496,7 @@ pr_decide() { # target consumer [reviewer-model] [explicit]
       labels="$labels,$marker"
     fi
   fi
-  decide "$consumer" "$target" "$sha" "$author" "$draft" "$labels" "$review" "$unresolved" "$reviewer" "$explicit"
+  decide "$consumer" "$target" "$reviewed" "$author" "$draft" "$labels" "$review" "$unresolved" "$reviewer" "$explicit"
 }
 
 main() {
@@ -509,8 +510,8 @@ main() {
       pr_decide "$2" "$3" "${4:-}" "${5:-false}"
       ;;
     record)
-      [ "$#" -ge 4 ] && [ "$#" -le 5 ] || usage
-      record "$2" "$3" "$4" "${5:-}"
+      [ "$#" -eq 4 ] || usage
+      record "$2" "$3" "$4"
       ;;
     answered)
       [ "$#" -eq 2 ] || usage
@@ -529,11 +530,6 @@ main() {
       [ "$#" -eq 3 ] || usage
       validate_namespace "$2" || return 2
       model_label "$2" "$3"
-      ;;
-    commit-label)
-      [ "$#" -eq 3 ] || usage
-      validate_namespace "$2" || return 2
-      commit_label "$2" "$3"
       ;;
     is-external-bot)
       [ "$#" -eq 2 ] || usage

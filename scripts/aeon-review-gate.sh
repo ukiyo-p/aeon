@@ -22,7 +22,7 @@ source "$HERE/handover.sh"
 
 usage() {
   echo "usage: $0 decide <consumer> <owner/repo#pr> <sha> <author> <draft> <labels-csv> <review-state> <unresolved> [reviewer-model] [explicit]" >&2
-  echo "       $0 auto-merge|rework|review <owner/repo#pr> <sha> <author> <draft> <labels-csv> <review-state> <unresolved> [reviewer-model] [explicit]" >&2
+  echo "       $0 auto-merge|rework|review <owner/repo#pr> <reviewed> <author> <draft> <labels-csv> <review-state> <unresolved> [reviewer-model] [explicit]" >&2
   echo "       $0 rework-author <author-login>" >&2
   echo "       $0 auto-merge-pr|rework-pr|review-pr <owner/repo#pr> [reviewer-model] [explicit]" >&2
   echo "       $0 labels <owner/repo#pr>" >&2
