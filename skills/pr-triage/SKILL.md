@@ -76,7 +76,7 @@ Skip a PR if any of the following hold:
 
 - `isDraft: true` - drafts are work-in-progress
 - title matches `^(WIP|\[WIP\]|Draft:)` (case-insensitive)
-- has any of the labels `no-triage`, `do-not-merge`, `wip`, `blocked`, `triage:accepted`, `triage:needs-changes`, `triage:deferred`, `triage:out-of-scope` (already triaged)
+- has any of the labels `no-triage`, `skip:merge`, `do-not-merge`, `wip`, `blocked`, `triage:accepted`, `triage:needs-changes`, `triage:deferred`, `triage:out-of-scope` (already triaged)
 - author is in the trusted set (see "What 'external' means")
 - this PR's `(number, headRefOid)` already appears in `memory/triaged-prs.json["owner/repo"]` (already triaged at this commit; new pushes re-triage)
 - the PR already has a comment whose body starts with `**Triage:**` and was posted within the last 7 days (defensive layer in case state file is wiped). Check via:

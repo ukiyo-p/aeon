@@ -113,6 +113,13 @@ WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/feature-pick-issue.sh:*),Bash(./scripts
 # pr-review asks GitHub whether it already reviewed a PR at its head commit, with
 # the same receipt count the dev-loop gate uses, before posting another review.
 WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/dev-loop-review.sh:*)"
+# pr-review closes the threads whose findings no longer stand.
+WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/pr-review-resolve.sh:*)"
+# pr-rework and auto-merge ask the gate what to act on; pr-review asks whether
+# to review a PR at all.
+WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/aeon-review-gate.sh:*),Bash(./scripts/pr-review-skip.sh:*)"
+# feature and pr-rework record a <skill>:model label on the PR (#139).
+WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/handover.sh:*)"
 # install-skill (the dashboard "Install" button's backend) must run the repo's own
 # hardened installer and the catalog regenerators its SKILL.md names. Without these
 # the claude harness denies the installer's first call (`--dry-run`) and the install
