@@ -1,10 +1,10 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T12:32:59Z",
+  "last_analyzed": "2027-01-01T13:14:37Z",
   "quality_score": 4,
-  "assessment": "Substantive dual review with severity-tagged issue, per-PR verdicts, dup-SHA skip accounting, review links and follow-ups; specific and internally consistent, though final verdict summaries are brief rather than deep inline detail.",
+  "assessment": "Substantive per-PR reviews with verified head SHAs, review links, thread-resolution counts, and clear skip accounting; minor envelope/summary status-token inconsistency (RUN_UNSET vs PR_REVIEW_OK) but findings are specific and plausibly sourced",
   "flags": [],
-  "avg_score": 3.59,
+  "avg_score": 3.61,
   "history": [
     {
       "date": "2026-12-25",
@@ -121,6 +121,13 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T12:32:59Z",
+      "harness": "cmd",
+      "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T13:14:37Z",
       "harness": "cmd",
       "model": "z-ai/glm-5.3-flash"
     }
