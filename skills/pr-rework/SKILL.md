@@ -62,7 +62,10 @@ stdout is `rework:blocked`, `rework:labeled` or `skip:<reason>`. Exit `0` → re
 
 Gather them from:
 
-- unresolved review threads (GraphQL `reviewThreads`, `isResolved == false`)
+- unresolved review threads (`isResolved == false`). Put the owner, repo and number straight into the query; a query with `$name` variables can be refused:
+  ```bash
+  gh api graphql -f query='query{repository(owner:"OWNER",name:"REPO"){pullRequest(number:NUMBER){reviewThreads(first:100){nodes{isResolved path line comments(first:20){nodes{databaseId author{login} body}}}}}}}'
+  ```
 - the `[CRITICAL]` and `[ISSUE]` bullets, and any other request, in reviews at the current head
 - for `rework:labeled`, comments from humans, especially those posted after the label was applied:
   ```bash
@@ -87,30 +90,65 @@ Also fetch the full review body to get the "why it matters" context for each fin
 
 The run's own checkout (`$GITHUB_WORKSPACE`) belongs to the workflow: the post-run steps (effective-model, standing-instruction restore, result commit) execute from it and expect it to remain on the run's starting branch. **Never** run `gh pr checkout`, `git checkout <branch>`, `git switch`, `git reset`, or `git worktree` operations in it.
 
-For each PR to rework, work in a throwaway clone (its origin is the target repo, so `git push origin HEAD` reaches the PR branch - a cross-repo worktree of the aeon checkout cannot do this because its origin stays the aeon repo):
+**Shell shape.** Each Bash call is one allowed command. The run refuses a call that sets a variable (`WORK=$(mktemp -d ...)`), groups commands in a subshell `( ... )`, or joins them with `&&` or `;`, and it does not allow `rm`. Write every path, number and SHA literally. Rework the PRs one at a time in this session, not in subagents: a `cd` made by a subagent does not carry to its next call.
+
+For each PR to rework, work in a throwaway clone (its origin is the target repo, so `git push origin HEAD` reaches the PR branch - a cross-repo worktree of the aeon checkout cannot do this because its origin stays the aeon repo). Run `pwd` once before the first clone and note the run checkout's path. Then clone into a path of this PR's own, here `/tmp/pr-rework/REPO-NUMBER`, one call each:
 
 ```bash
-WORK="$(mktemp -d "${RUNNER_TEMP:-/tmp}/pr-rework.XXXXXX")"
-gh repo clone owner/repo "$WORK/repo" -- --depth=50
-( cd "$WORK/repo" && gh pr checkout NUMBER -R owner/repo )
+gh repo clone owner/repo /tmp/pr-rework/REPO-NUMBER -- --depth=50
 ```
 
-Note: `gh pr checkout` has no `-C` option - run it inside a subshell, and use `git -C "$WORK/repo"` for git commands after the checkout.
+```bash
+cd /tmp/pr-rework/REPO-NUMBER
+```
 
-Wire git auth in the clone before committing: the workspace checkout's identity and credential helper do not apply to a fresh clone. Run `gh auth setup-git` once, set the clone's identity with `git -C "$WORK/repo" config user.name <name>` and `git -C "$WORK/repo" config user.email <email>` (match the repo's existing bot author), and run the push with `GIT_TERMINAL_PROMPT=0` set so a missing helper fails fast instead of hanging on a credential prompt.
+```bash
+gh pr checkout NUMBER -R owner/repo
+```
+
+`gh pr checkout` has no `-C` option, which is why the `cd` comes first. Wire git auth in the clone before committing, because the run checkout's identity and credential helper do not apply to a fresh clone. Run `gh auth setup-git` once, then set the clone's identity (match the repo's existing bot author):
+
+```bash
+git config user.name "<name>"
+```
+
+```bash
+git config user.email "<email>"
+```
 
 Read each finding and its "why it matters" context. Address the findings:
 - `[CRITICAL]` - must fix: correctness break, security hole, data loss, API break, regression
 - `[ISSUE]` - should fix: likely bug, missing edge case, wrong behavior
 - `need:rework` label - fix what the operator pointed at (see step 2); do not guess beyond it
 
-Run the repository's relevant tests **inside the clone**. Commit and push there:
+Run the repository's relevant tests while still in the clone. If a test command is refused, say which tests did not run.
+
+Stage only the files you edited, by name. Never `git add -A` or `git add .`: a test run leaves output behind that would land in the PR. A lockfile goes in when your change updates one the project commits. Then commit and push, one call each:
 
 ```bash
-( cd "$WORK/repo" && git add -A && git commit -m "fix: address pr-review findings
+git status --short
+```
 
-- [CRITICAL] path:line - description
-- [ISSUE] path:line - description" && git push origin HEAD )
+```bash
+git add path/to/edited-file path/to/other-edited-file
+```
+
+```bash
+git commit -m "fix: address pr-review findings" -m "- [CRITICAL] path:line - description" -m "- [ISSUE] path:line - description"
+```
+
+```bash
+git push origin HEAD
+```
+
+```bash
+git rev-parse HEAD
+```
+
+Then return to the run checkout, using the path `pwd` printed. The `./scripts/` helpers only resolve from there:
+
+```bash
+cd /path/printed/by/pwd
 ```
 
 After the push succeeds, record it and clear the label it answered. Do this only on PRs actually reworked, never on a `skip:labeled-no-findings` PR, and never in dry-run mode:
@@ -122,15 +160,15 @@ After the push succeeds, record it and clear the label it answered. Do this only
 
 Then, on each unresolved thread whose finding this push fixed, reply once. Start the reply with exactly `**Rework**: fixed in <pushed-sha>` and add one sentence on what changed:
 
+`COMMENT_ID` is the `databaseId` of the thread's first comment (step 2):
+
 ```bash
-gh api graphql \
-  -f query='mutation($id:ID!,$body:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$body}){comment{id}}}' \
-  -f id="$THREAD_ID" -f body="**Rework**: fixed in $NEW_SHA - <what changed>"
+gh api repos/owner/repo/pulls/NUMBER/comments/COMMENT_ID/replies -f body="**Rework**: fixed in PUSHED_SHA - <what changed>"
 ```
 
 Reply only where the code changed to address that thread. Never resolve review threads or dismiss reviews yourself: the next `pr-review` run checks each claimed fix and closes the threads that hold up. If a reply or recording fails, log it and leave the labels; the next run will rework again, which is the safe direction.
 
-Always clean up after the PR, success or failure: `rm -rf "$WORK"`. Never `cd` into the clone in a way that leaves later commands running there - use subshells or `git -C "$WORK/repo"` / absolute paths.
+Leave the clone where it is: the runner is discarded after the run. Always `cd` back to the run checkout, success or failure, before the next PR, the log or the notification.
 
 ### 4. Dry-run mode
 

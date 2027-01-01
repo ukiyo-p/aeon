@@ -83,7 +83,7 @@ Pick only via `./scripts/feature-pick-issue.sh`. Do **not** fall back to `repo-a
 Run `./scripts/feature-pick-issue.sh` and `./scripts/feature-open-pr.sh` from the Diel Cloud repository root, where those scripts live. Note that root before cloning, and `cd` back to it before calling either script.
 
 ```bash
-./scripts/feature-pick-issue.sh candidates "$REPO"
+./scripts/feature-pick-issue.sh candidates owner/repo
 ```
 
 - exit `0`: prints a JSON array of issue candidates (`number`, `title`, `url`, `body`, `tier`, `complexity`, `priority`), best first.
@@ -137,12 +137,12 @@ All branches read operator-controlled files under `memory/` (runtime config - re
 A scheduled run can pick the same work it picked yesterday: an issue stays open until its PR merges, and yesterday's PR may still be in review. As soon as a work item is picked and its branch name is set (A3, B2, C2), and before any clone or build for it, ask GitHub, not memory:
 
 ```bash
-./scripts/feature-open-pr.sh covered "$REPO" "$BRANCH" [<issue number, when building an issue>]
+./scripts/feature-open-pr.sh covered owner/repo BRANCH [<issue number, when building an issue>]
 ```
 
 - exit `0`: an open PR from this account already covers it (same head branch, or it references that issue), or the branch already exists on the remote. Log `FEATURE_SKIP: <repo> - already open: <printed URL or branch>`, send no notification, drop that work item and pick the next candidate (A3, B2, C2). Skip the repo only when no candidate is left.
 - exit `2`: GitHub could not be read. Treat it as covered and skip the repo (the next candidate would hit the same error); never open a PR blind.
-- exit `1`: nothing covers it. Build it, and create exactly `$BRANCH` later.
+- exit `1`: nothing covers it. Build it, and create exactly that branch later.
 
 Run it once per work item, at pick time. There is no second check at branch time: scheduled runs of this skill serialize on the workflow concurrency group, and a push to a branch that appeared in the meantime is rejected by git instead of opening a duplicate.
 
@@ -153,10 +153,18 @@ This only decides whether to open something new. It never pushes to an existing 
 When the PR body says `Closes #N`, check the claim before reporting it:
 
 ```bash
-./scripts/feature-open-pr.sh issue-open "$REPO" N
+./scripts/feature-open-pr.sh issue-open owner/repo N
 ```
 
 Exit `0` means #N is a real, open issue. Exit `1` prints what it is instead (`closed`, `pull-request`, `missing`): remove the `Closes #N` line with `gh pr edit`, say in the PR body which issue the change relates to, log `FEATURE_ISSUE_MISMATCH: <repo>#N <state>`, and name the mismatch in the notification rather than claiming the issue is fixed. Exit `2`: leave the PR as is and log `FEATURE_ISSUE_UNCHECKED: <repo>#N`.
+
+## Shell shape
+
+Each Bash call is one allowed command. The run refuses a call that sets a variable (`REPO=...`), expands one inside braces (`${VAR:+...}`, `${REPO##*/}`) or uses `rm`. `owner/repo`, `REPO-NAME`, `BRANCH` and `N` in the commands below are placeholders: write the real value into each command.
+
+Stage only the files you edited, by name. Never `git add -A` or `git add .`: a build or test run leaves output behind that would land in the PR. A lockfile goes in when your change updates one the project commits.
+
+For a PR body, write it to a file with the Write tool and pass `--body-file`. **Correlation ID:** if the run prompt gave a `Workflow correlation ID`, the last line of the body is the marker shown for that branch, with the ID written in place of `CORRELATION_ID`. Without one, leave the marker out. The dev-loop chain finds the PR by it.
 
 ## Git auth in a fresh clone
 
@@ -174,9 +182,9 @@ If `${var}` is `watched:<feature-spec>`, restrict the list to **the first repo o
 
 ### A2. For each repo in the list, run steps A3–A10 independently
 
-A failure on one repo must NOT stop the others - catch the failure, log it, continue. Use a fresh working directory per repo (e.g. `/tmp/feature-build-${repo-name}`).
+A failure on one repo must NOT stop the others - catch the failure, log it, continue. Use a fresh working directory per repo (e.g. `/tmp/feature-build-REPO-NAME`).
 
-Set `REPO` to the repo being processed (`REPO="owner/repo"`); the steps below and the shared checks above use it.
+Write this repo in place of `owner/repo` in the steps below and in the shared checks above.
 
 ### A3. Pick what to build for this repo
 
@@ -184,7 +192,7 @@ Follow **Work sources** for the active mode:
 
 **Default (no `--fix-issues`):**
 ```bash
-./scripts/feature-pick-issue.sh candidates "$REPO"
+./scripts/feature-pick-issue.sh candidates owner/repo
 ```
 - exit `0`: walk candidates (`ai-build` → `low-s` → judged `unlabeled-unrated`).
 - exit `1`: log `FEATURE_SKIP: <repo> - no eligible open issue` and **skip to the next repo. Do NOT send a notification for skipped repos.**
@@ -195,15 +203,18 @@ a. Check `output/articles/repo-actions-*.md` (most recent file) for ideas scoped
 b. Else check `memory/MEMORY.md` for concrete follow-ups / priorities tied to this repo.
 c. If neither yields an actionable item, log `FEATURE_SKIP: <repo> - no eligible MEMORY.md / repo-actions item` and skip (no notification).
 
-**Then, before cloning,** set `BRANCH="feat/<short-feature-name>"` for the picked item and run the open-PR check (see "Before building"), with the issue number when the item is an issue. On exit `0`, drop that item and take the next candidate from this list, checking each the same way; when none is left, skip the repo. On exit `2`, skip the repo.
+**Then, before cloning,** choose the branch name (`feat/<short-feature-name>`) for the picked item and run the open-PR check (see "Before building"), with the issue number when the item is an issue. On exit `0`, drop that item and take the next candidate from this list, checking each the same way; when none is left, skip the repo. On exit `2`, skip the repo.
 
 ### A4. Clone the repo
 
 Into a per-repo temp directory:
 
 ```bash
-gh repo clone "$REPO" /tmp/feature-build-${repo-name}
-cd /tmp/feature-build-${repo-name}
+gh repo clone owner/repo /tmp/feature-build-REPO-NAME
+```
+
+```bash
+cd /tmp/feature-build-REPO-NAME
 ```
 
 ### A5. Read the codebase
@@ -227,21 +238,30 @@ Write clean, complete code. No TODOs or placeholders. Match the existing code st
 
 ### A7. Branch and push
 
-Use the `$BRANCH` that passed the open-PR check in A3.
+Use the branch name that passed the open-PR check in A3. One call each:
 
 ```bash
-git checkout -b "$BRANCH"
-git add -A
+git checkout -b BRANCH
+```
+
+```bash
+git add path/to/edited-file path/to/other-edited-file
+```
+
+```bash
 git commit -m "feat: <description of what was built>"
-git push -u origin "$BRANCH"
+```
+
+```bash
+git push -u origin BRANCH
 ```
 
 ### A8. Open a PR
 
-```bash
-gh pr create -R "$REPO" \
-  --title "feat: <short description>" \
-  --body "## What
+Write the body to `/tmp/feature-pr-REPO-NAME.md`:
+
+```markdown
+## What
 <Description of the feature>
 
 ## Why
@@ -251,7 +271,11 @@ gh pr create -R "$REPO" \
 - file1: what changed
 - file2: what changed
 
-${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}${DIELCLOUD_DISPATCH_ID:+<!-- aeon-dispatch:$DIELCLOUD_DISPATCH_ID -->}"
+<!-- aeon-dispatch:CORRELATION_ID -->
+```
+
+```bash
+gh pr create -R owner/repo --title "feat: <short description>" --body-file /tmp/feature-pr-REPO-NAME.md
 ```
 
 Then record the model on the PR you just opened, so pr-review's same-model rule can see it:
@@ -321,29 +345,31 @@ Read `memory/MEMORY.md` for current priorities.
 
 Pick before cloning, so a repo with nothing eligible is skipped without a clone.
 
-- If `${var}` is `external:<owner/repo>#N` (or `build:` resolved to an issue) - fetch that issue and work on it. It must be open (`./scripts/feature-open-pr.sh issue-open "$REPO" N` exits `0`); otherwise log `EXTERNAL_SKIP: <repo>#N - not an open issue` and exit.
+- If `${var}` is `external:<owner/repo>#N` (or `build:` resolved to an issue) - fetch that issue and work on it. It must be open (`./scripts/feature-open-pr.sh issue-open owner/repo N` exits `0`); otherwise log `EXTERNAL_SKIP: <repo>#N - not an open issue` and exit.
 - If `${var}` is `external:<owner/repo>` - pick work on that repo using **Work sources** for the active mode (open issues by default; MEMORY.md / repo-actions with `--fix-issues`).
 - If `${var}` is `external` (no arg) - find a repo with an eligible source for the active mode:
   - Read `memory/topics/repos.md` for the full repo catalog with descriptions, stack, and opportunities.
   - If it doesn't exist, fall back to reading `memory/watched-repos.md` for the OWNER, then:
     ```bash
-    gh repo list ${OWNER} --limit 30 --json name,pushedAt,description,primaryLanguage \
+    gh repo list OWNER --limit 30 --json name,pushedAt,description,primaryLanguage \
       --jq 'sort_by(.pushedAt) | reverse | .[:15]'
     ```
   - Also check `memory/watched-repos.md` if it exists.
 
   Consider repos that are listed as **active** or **maintained** in the catalog, align with topics tracked in MEMORY.md, and haven't been enhanced by this skill recently (check last 7 days of logs). Apply **Work sources** to each in turn and use the first repo with eligible work. If none has any, log `EXTERNAL_SKIP: no eligible work source across candidates` and exit.
 
-For each candidate, set the branch for it (`BRANCH="ai/SHORT-DESCRIPTION"`) and run the open-PR check (see "Before building"), with the issue number when the candidate is an issue. On exit `0`, move to the next candidate; if the run named a specific `#N`, log the skip and exit without a PR. On exit `2`, exit without a PR. If no candidate is eligible, log `EXTERNAL_SKIP: <repo> - no eligible open issue` (default) or `EXTERNAL_SKIP: <repo> - no eligible MEMORY.md / repo-actions item` (`--fix-issues`) and exit without a PR.
+For each candidate, choose a branch name for it (`ai/SHORT-DESCRIPTION`) and run the open-PR check (see "Before building"), with the issue number when the candidate is an issue. On exit `0`, move to the next candidate; if the run named a specific `#N`, log the skip and exit without a PR. On exit `2`, exit without a PR. If no candidate is eligible, log `EXTERNAL_SKIP: <repo> - no eligible open issue` (default) or `EXTERNAL_SKIP: <repo> - no eligible MEMORY.md / repo-actions item` (`--fix-issues`) and exit without a PR.
 
 ### B3. Clone and understand the repo
 
+Clone into a directory of this repo's own. One call each:
+
 ```bash
-REPO="owner/repo"
-WORK_DIR="/tmp/external-work"
-rm -rf "$WORK_DIR"
-gh repo clone "$REPO" "$WORK_DIR" -- --depth 50
-cd "$WORK_DIR"
+gh repo clone owner/repo /tmp/external-work/REPO-NAME -- --depth 50
+```
+
+```bash
+cd /tmp/external-work/REPO-NAME
 ```
 
 Before doing anything, deeply understand the codebase:
@@ -351,8 +377,8 @@ Before doing anything, deeply understand the codebase:
 - Check the project structure, language, framework
 - Read `package.json` / `Cargo.toml` / `pyproject.toml` / `go.mod` etc.
 - Read recent commits: `git log --oneline -20`
-- Check open issues: `gh issue list --repo "$REPO" --state open --limit 10`
-- Check open PRs: `gh pr list --repo "$REPO" --state open --limit 5`
+- Check open issues: `gh issue list --repo owner/repo --state open --limit 10`
+- Check open PRs: `gh pr list --repo owner/repo --state open --limit 5`
 - Understand the test setup if tests exist
 
 ### B4. Scope the change
@@ -371,31 +397,38 @@ Write clean, production-ready code:
 
 ### B6. Create a branch and commit
 
-Use the `$BRANCH` that passed the open-PR check in B2.
+Use the branch name that passed the open-PR check in B2. One call each:
 
 ```bash
-git checkout -b "$BRANCH"
-git add -A
-git commit -m "TYPE: [description]
+git checkout -b BRANCH
+```
 
-[optional body explaining why]"
+```bash
+git add path/to/edited-file path/to/other-edited-file
+```
+
+```bash
+git commit -m "TYPE: [description]" -m "[optional body explaining why]"
 ```
 
 Use conventional commit types: `fix:`, `feat:`, `test:`, `docs:`, `chore:`. When the pick is an issue, add `Closes #N` to the commit body and the PR body, and run the issue check after B7 opens the PR.
 
 ### B7. Push and open a PR
 
-`$DIELCLOUD_DISPATCH_ID` is only set when chain-runner dispatched this run. Today that
+A correlation ID is only given when chain-runner dispatched this run. Today that
 means the `dev-loop` chain, i.e. an Diel Cloud Engineer test/dogfood PR, not a normal
 production run. The "Built by Diel Cloud" footer rides on the same condition as the
 dispatch marker for that reason: production external-branch PRs ship with no
 Diel Cloud/AI attribution in the body, only test-chain PRs do.
 
 ```bash
-git push -u origin "$BRANCH"
-gh pr create --repo "$REPO" \
-  --title "TYPE: [short description]" \
-  --body "## Summary
+git push -u origin BRANCH
+```
+
+Write the body to `/tmp/feature-pr-REPO-NAME.md`, with the footer and marker only when there is a correlation ID:
+
+```markdown
+## Summary
 [What and why - 1-2 sentences]
 
 ## Changes
@@ -404,10 +437,14 @@ gh pr create --repo "$REPO" \
 ## Context
 [The open issue this addresses, or (with --fix-issues) the MEMORY.md / repo-actions item]
 
-${DIELCLOUD_DISPATCH_ID:+<!-- aeon-dispatch:$DIELCLOUD_DISPATCH_ID -->}${DIELCLOUD_DISPATCH_ID:+
-
 ---
-Built by [Diel Cloud](https://github.com/aeonfun/diel-cloud)}"
+Built by [Diel Cloud](https://github.com/aeonfun/diel-cloud)
+
+<!-- aeon-dispatch:CORRELATION_ID -->
+```
+
+```bash
+gh pr create --repo owner/repo --title "TYPE: [short description]" --body-file /tmp/feature-pr-REPO-NAME.md
 ```
 
 Then record the model on the PR: `./scripts/handover.sh record "<owner/repo>#<new PR number>" feature`. First `cd` back to the Diel Cloud checkout (the directory this run started in) as its own command: `scripts/handover.sh` lives there, and a copy inside a target clone must never run.
@@ -438,12 +475,12 @@ If `${var}` is `dormant:<owner/repo>`, use that repo. Otherwise auto-select:
 - Parse `memory/watched-repos.md` into a list of `owner/repo` candidates. If missing/empty, log `REPO_REVIVE_NO_CONFIG` and exit cleanly (no notification).
 - For each candidate, fetch metadata via `gh api`:
   ```bash
-  gh api "repos/$REPO" --jq '{stars: .stargazers_count, pushed_at, archived, default_branch}'
+  gh api repos/owner/repo --jq '{stars: .stargazers_count, pushed_at, archived, default_branch}'
   ```
 - Filter to repos meeting ALL of these criteria:
   - Stars ≥ 100
   - Not archived
-  - `pushed_at` > 60 days ago (excluding pushes from this skill or other Diel Cloud bot accounts - check the most recent non-bot human commit via `gh api "repos/$REPO/commits?per_page=10"` and skip bot authors)
+  - `pushed_at` > 60 days ago (excluding pushes from this skill or other Diel Cloud bot accounts - check the most recent non-bot human commit via `gh api "repos/owner/repo/commits?per_page=10"` and skip bot authors)
   - Not already revived in the last 30 days (grep `memory/logs/` for `REPO_REVIVE_OK` lines mentioning this repo)
 - Score each: `score = stars × log10(days_dormant + 1)`
 - Order the repos by score, highest first
@@ -469,21 +506,44 @@ Do NOT attempt:
 
 ### C4. Make the improvement
 
-Clone, branch, change, commit, push, PR.
+Clone, branch, change, commit, push, PR. One call each, with today's date and the repo's star count written in:
 
 ```bash
-gh repo clone "$REPO" "/tmp/repo-revive-${REPO##*/}"
-cd "/tmp/repo-revive-${REPO##*/}"
-git checkout -b "chore/revive-${today}"
-# ... apply the targeted change ...
-git add -A
-git commit -m "chore: <what you changed>
+gh repo clone owner/repo /tmp/repo-revive-REPO-NAME
+```
 
-Periodic maintenance pass - repo is at ${STARS}★ and worth keeping fresh."
-git push -u origin "chore/revive-${today}"
-gh pr create --title "chore: <what you changed>" --body "<concise body>
+```bash
+cd /tmp/repo-revive-REPO-NAME
+```
 
-${AEON_DISPATCH_ID:+<!-- aeon-dispatch:$AEON_DISPATCH_ID -->}${DIELCLOUD_DISPATCH_ID:+<!-- aeon-dispatch:$DIELCLOUD_DISPATCH_ID -->}"
+```bash
+git checkout -b chore/revive-YYYY-MM-DD
+```
+
+Apply the targeted change, then:
+
+```bash
+git add path/to/edited-file path/to/other-edited-file
+```
+
+```bash
+git commit -m "chore: <what you changed>" -m "Periodic maintenance pass - repo is at N★ and worth keeping fresh."
+```
+
+```bash
+git push -u origin chore/revive-YYYY-MM-DD
+```
+
+Write the body to `/tmp/feature-pr-REPO-NAME.md`:
+
+```markdown
+<concise body>
+
+<!-- aeon-dispatch:CORRELATION_ID -->
+```
+
+```bash
+gh pr create --title "chore: <what you changed>" --body-file /tmp/feature-pr-REPO-NAME.md
 ```
 
 Then record the model on the PR: `./scripts/handover.sh record "<owner/repo>#<new PR number>" feature`. First `cd` back to the Diel Cloud checkout (the directory this run started in) as its own command: `scripts/handover.sh` lives there, and a copy inside a target clone must never run.
@@ -573,8 +633,8 @@ Notify only on signal. The **watched** branch sends one rich per-repo message pe
 All GitHub operations go through the `gh` CLI - it handles auth internally via `GH_TOKEN`/`GITHUB_TOKEN`, so no env-var-authenticated curl from bash is needed. `./notify` / `./notify -f` deliver reliably. For the one public-network exception - `curl -o` of a governance-file body (§A6/§B4) - if `curl` fails intermittently, that specific fetch is the only case where you may retry; do NOT route governance-file bodies through WebFetch (see §A6 for why).
 
 **No compound bash - one operation per call.** Branches work inside per-repo temp dirs, so the natural reflex is `cd /tmp/feature-build-x && git grep ...`. The non-interactive sandbox **auto-denies** any call chaining `&&`, `||`, `;`, or pipes (`|`) - it's rejected before it runs, burning a turn each. The working directory **persists across Bash calls**, so:
-- Run `cd /tmp/feature-build-${repo-name}` (or `/tmp/external-work`, `/tmp/repo-revive-${name}`) as its own call, then run each subsequent command separately.
-- Or skip `cd` entirely and pass the path directly: `git -C /tmp/feature-build-${repo-name} grep ...`, `gh repo clone owner/repo /tmp/feature-build-${repo-name}` followed by `gh ... -R owner/repo`.
+- Run `cd /tmp/feature-build-REPO-NAME` (or `/tmp/external-work/REPO-NAME`, `/tmp/repo-revive-REPO-NAME`) as its own call, then run each subsequent command separately.
+- Or skip `cd` entirely and pass the path directly: `git -C /tmp/feature-build-REPO-NAME grep ...`, `gh repo clone owner/repo /tmp/feature-build-REPO-NAME` followed by `gh ... -R owner/repo`.
 - `$(...)` subshells and `$VAR` expansion are also rejected in skill bash - compute literal values in the prompt instead.
 
 ## Environment Variables

@@ -77,10 +77,10 @@ grep -Fq '_INPUT_TARGET: ${{ inputs.target }}' "$RUNNER"
 grep -Fq 'var: "$chain_target"' "$CONFIG"
 grep -Fq 'var: "$feature_pr"' "$CONFIG"
 # The aeon-dispatch marker itself is a kept machine marker (matched by older runners).
-DISPATCH_VAR=DIELCLOUD_DISPATCH_ID
-DISPATCH_MARK="\${$DISPATCH_VAR:+<!-- aeon-dispatch:\$$DISPATCH_VAR -->}"
-grep -Fq "$DISPATCH_MARK" "$ROOT/skills/feature/SKILL.md"
-[ "$(grep -Fc "$DISPATCH_MARK" "$ROOT/skills/feature/SKILL.md")" -eq 3 ]
+# The skill writes the ID literally (a harness refuses a `${VAR:+...}` expansion),
+# so the workflow has to put it in the prompt.
+[ "$(grep -Fc '<!-- aeon-dispatch:CORRELATION_ID -->' "$ROOT/skills/feature/SKILL.md")" -eq 3 ]
+grep -Fq 'Workflow correlation ID: $DIELCLOUD_DISPATCH_ID' "$ROOT/.github/workflows/diel-cloud.yml"
 
 # A docs/lockfile/test-only early exit is still a completed review. Its GitHub
 # body must carry the same SHA-bound receipt the chain verifies; otherwise a

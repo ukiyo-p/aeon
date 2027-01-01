@@ -16,6 +16,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **`pr-rework` and `feature` taught commands the `claude` harness refuses.** `pr-rework` could not fix any PR. Both now use single commands with literal paths and stage only the files they edited instead of `git add -A`. `feature` writes PR bodies to a file, with the dev-loop correlation ID written in.
+
+### Fixed
+
 - **`scripts/handover.sh` was not executable**, so skills calling `./scripts/handover.sh` could not record model labels.
 
 ### Fixed
