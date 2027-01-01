@@ -11,6 +11,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Fixed
 
+- **`scripts/handover.sh` was not executable**, so skills calling `./scripts/handover.sh` could not record model labels.
+
+### Fixed
+
 - **Refused commands on the `claude` harness.** Write mode now allows `scripts/skill-log.sh`, and `feature` records the model label from the Diel Cloud checkout instead of the target clone.
 
 ### Fixed

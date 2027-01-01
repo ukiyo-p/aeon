@@ -254,6 +254,15 @@ FENCED=$(awk '
 [ -z "$FENCED" ] && pass "no skill code block redirects into a file or uses a jq \$name variable" \
   || bad "skill code blocks use refused shapes (pipe into the consumer, -o, a node writer, or literal jq values instead): $FENCED"
 
+# A skill runs these by path, so the committed file must be executable. Suites
+# that call them through `bash` cannot catch a 100644 script.
+NOEXEC=""
+for f in $(grep -ohE '(^|[^A-Za-z0-9_/])\./scripts/[A-Za-z0-9_./-]+\.sh' skills/*/SKILL.md | grep -oE 'scripts/.*' | sort -u); do
+  [ -f "$f" ] && [ ! -x "$f" ] && NOEXEC="$NOEXEC $f"
+done
+[ -z "$NOEXEC" ] && pass "every ./scripts/*.sh a skill runs is executable" \
+  || bad "skills run these by path but they are not executable:$NOEXEC"
+
 echo "---"
 [ "$fail" = "0" ] && echo "ALL PASS" || echo "SOME FAILED"
 exit "$fail"
