@@ -420,7 +420,9 @@ review_state() { # target sha [pr-author]
          | select(agent and .user.login == $author and .state == "COMMENTED")
          | select((.body // "") | test("(^|\n)\\*\\*Verdict\\*\\*:")) ]
        | sort_by(.submitted_at) | last
-       | (.body // "") | test("(^|\n)\\*\\*Verdict\\*\\*:[ \t]*approve-ready")) as $own_clean
+       # Only the first verdict line counts: a later one can be quoted text.
+       | [ (.body // "") | match("(^|\n)\\*\\*Verdict\\*\\*:[ \t]*([^\r\n]*)").captures[1].string ][0]
+       | . != null and test("^approve-ready($|[^A-Za-z-])")) as $own_clean
     | if any($latest[]; .state == "CHANGES_REQUESTED")
          or ($receipt | IN("blocked", "discussion-needed")) then "changes-requested"
       elif any($latest[]; .state == "APPROVED" and may_approve)

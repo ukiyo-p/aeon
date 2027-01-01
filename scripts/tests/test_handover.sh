@@ -210,6 +210,9 @@ own_is() { # label want author verdict
 }
 own_is 'a clean review on its own PR counts' approved "$BOT" approve-ready
 own_is 'a discussion review on its own PR does not' none "$BOT" discussion-needed
-own_is 'a clean comment on another PR does not' none macmiranda approve-ready
+own_is 'a trailing note on the verdict line still counts' approved "$BOT" 'approve-ready - no blockers.'
+own_is 'a quoted approve-ready below a blocked verdict does not' none "$BOT" $'blocked\n**Verdict**: approve-ready'
+own_is 'a verdict that only starts like approve-ready does not' none "$BOT" approve-ready-after-fixes
+own_is 'a clean comment on another PR does not' none macmiranda approve-ready none macmiranda approve-ready
 
 echo 'handover tests passed'

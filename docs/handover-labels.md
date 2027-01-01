@@ -109,6 +109,8 @@ forbid the Actions token from approving. The review is then posted as `COMMENT`,
 and a blocked one also gets `need:rework`. The `main` ruleset does not require an
 approval from the agent, so its `approve-ready` comment review on its own PR, at
 the current head, counts as approved. On anyone else's PR a comment never does.
+Only the review's first `**Verdict**` line is read, since a later one can be
+quoted text.
 
 ## Permissions
 
