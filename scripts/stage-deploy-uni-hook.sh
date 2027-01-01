@@ -27,7 +27,7 @@ TPL="$ROOT/skills/deploy-uni-hook/templates"
 log() { echo "stage-deploy-uni-hook: $*"; }
 
 # 1) Foundry (forge/cast/anvil) -> ~/.foundry/bin, made resolvable in later steps.
-# The workflow's "Install Foundry (deploy-uni-hook)" step (foundry-rs/foundry-
+# The skill's install-foundry.sh hook (formerly foundry-rs/foundry-
 # toolchain) normally puts forge on PATH before this runs, so this fallback is a
 # no-op there. Kept for non-workflow callers. Do NOT silence stderr: the old
 # `curl … | bash >/dev/null 2>&1` hid the release-CDN rate-limit that left forge
