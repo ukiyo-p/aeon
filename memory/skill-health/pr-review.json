@@ -1,10 +1,7 @@
 {
-  "skill": "pr-review",
-  "last_analyzed": "2027-01-01T13:14:37Z",
-  "quality_score": 4,
-  "assessment": "Substantive per-PR reviews with verified head SHAs, review links, thread-resolution counts, and clear skip accounting; minor envelope/summary status-token inconsistency (RUN_UNSET vs PR_REVIEW_OK) but findings are specific and plausibly sourced",
+  "assessment": "Completed the survey of 11 open PRs with a clear per-PR skip rationale, specific commit and timestamp references, and a written log entry, but the header status reads RUN_UNSET while the log says PR_REVIEW_OK, and the skip breakdown reports 0 recent bot reviews despite citing four bot verdicts.",
+  "avg_score": 3.58,
   "flags": [],
-  "avg_score": 3.61,
   "history": [
     {
       "date": "2026-12-25",
@@ -130,6 +127,15 @@
       "ts": "2027-01-01T13:14:37Z",
       "harness": "cmd",
       "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 3,
+      "ts": "2027-01-01T13:16:29Z",
+      "harness": "claude"
     }
-  ]
+  ],
+  "last_analyzed": "2027-01-01T13:16:29Z",
+  "quality_score": 3,
+  "skill": "pr-review"
 }

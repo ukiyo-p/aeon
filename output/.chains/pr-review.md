@@ -1,31 +1,37 @@
 ### pr-review
-- time: 2027-01-01T13:14:31Z
-- run: 53143114953
+- time: 2027-01-01T13:16:23Z
+- run: 53143228234
 - mode: write
 - status: RUN_UNSET
-**Verdict**: approve-ready - no blockers.
-reviewed: cf6936be34f9
+## PR Review, 2027-01-01 (all watched repos)
 
-**Verdict**: approve-ready - no blockers.
-reviewed: 31a272462a46
+I reviewed 0 PRs and skipped 11 across ukiyo-p/ukiyo (9 open) and ukiyo-p/aeon (2 open). Breakdown of skips: 11 duplicate commit, 0 drafts, 0 bots, 0 same-model, 0 with a recent bot review.
 
-**Verdict**: approve-ready - no blockers.
-reviewed: d7ef0ffb2b68
+GitHub already has a verdict at the current commit of every open PR, so none needed a new review:
 
-**Verdict**: approve-ready - no blockers.
-reviewed: e07a74202b88
+- ukiyo-p/ukiyo#128: skipped, already reviewed at this commit
+- ukiyo-p/ukiyo#127: skipped, already reviewed at this commit
+- ukiyo-p/ukiyo#126: skipped, already reviewed at this commit
+- ukiyo-p/ukiyo#119: skipped, already reviewed at this commit
+- ukiyo-p/ukiyo#114: skipped, already reviewed at this commit
+- ukiyo-p/ukiyo#113: skipped, already reviewed at this commit
+- ukiyo-p/ukiyo#112: skipped, already reviewed at this commit
+- ukiyo-p/ukiyo#111: skipped, already reviewed at this commit
+- ukiyo-p/ukiyo#101: skipped, already reviewed at this commit
+- ukiyo-p/aeon#140: skipped, already reviewed at this commit
+- ukiyo-p/aeon#137: skipped, already reviewed at this commit
 
-Reviewed 4, skipped 7 (drafts: 0, bots: 0, dup-SHA: 7, bot-reviewed-recently: 0) of 11 open PRs; 0 critical, 0 issues. Resolved stale threads: #101 3, #111 1, #112 3, #119 7; 0 on the skips. Notification sent (queued e2098d71); logged `PR_REVIEW_OK` via skill-log (run 53143114953).
+**One gap in the logs:** pr-rework pushed new commits to ukiyo #119 (e07a742), #112 (d7ef0ff), #111 (31a2724) and #101 (cf6936b) after the last logged pr-review run at 12:32Z. I checked GitHub directly: each of those commits has a `**Verdict**: approve-ready - no blockers.` review from ukiyo-runner-bot[bot], posted between 13:13:28Z and 13:13:46Z. No log entry exists for the run that posted them, so it lost its log record after posting. Those verdicts count on GitHub, and I did not review those PRs again.
 
-- ukiyo-p/ukiyo#101 (archive inventory export) - all three pr-rework claims verified at head `cf6936be34f9`: trailer + record-count check, final-newline truncation refusal, size-changed copies excluded from the policy evaluation. https://github.com/ukiyo-p/ukiyo/pull/101
-- ukiyo-p/ukiyo#111 (key hierarchy) - genesis endorsement now refuses a previous version (`AlbumKeyring::create` guard + test), verified at `31a272462a46`. https://github.com/ukiyo-p/ukiyo/pull/111
-- ukiyo-p/ukiyo#112 (janitor retention, over the 3000-line cap - top-5 largest files reviewed) - pin on shared entries protects even when that entry was released, restored-request retry refused with `RequestClosed`, ledger filename stripped once; verified at `d7ef0ffb2b68`. https://github.com/ukiyo-p/ukiyo/pull/112
-- ukiyo-p/ukiyo#119 (operator protection view) - base64url/JWT key-shape parity, render escaping, `Unsatisfiable` counts + `Unclaimed` gap, `StaleReplication`, `Deleted`-exclusion from `copies_remaining`; verified at `e07a74202b88`. https://github.com/ukiyo-p/ukiyo/pull/119
-- Skipped (dup-SHA, already reviewed at these heads): #113, #114, #126, #127, #128, aeon#137, aeon#140.
+**Review threads:** `pr-review-resolve.sh` ran on all 11 PRs and closed none (`resolved 0` each time).
+
+Total: 11 PRs, 0 issues, 0 critical. Every PR was skipped, so no notification was sent.
 
 ## Summary
-- Reviewed 4 PRs on ukiyo-p/ukiyo (#101, #111, #112, #119), all approve-ready with 0 findings; each pr-rework claim was checked against code at the current head before the verdict.
-- Posted reviews: [101](https://github.com/ukiyo-p/ukiyo/pull/101#pullrequestreview-6583513372), [111](https://github.com/ukiyo-p/ukiyo/pull/111#pullrequestreview-6583513802), [112](https://github.com/ukiyo-p/ukiyo/pull/112#pullrequestreview-6583514187), [119](https://github.com/ukiyo-p/ukiyo/pull/119#pullrequestreview-6583514632) (APPROVE refused on own PRs, posted as COMMENT per helper; counts as approved).
-- Resolved 14 stale pr-rework threads; ran thread cleanup on all 7 dup-SHA skips (0 to resolve).
-- Notified via `./notify -f` (queued e2098d71) and logged through `scripts/skill-log.sh` (run 53143114953, `PR_REVIEW_OK`).
-- Follow-ups: all four PRs now await CODEOWNER review by macmiranda; the other 7 remain queued at their reviewed heads.
+- Ran the default review mode over both watched repos. Reviewed 0, skipped 11, all because a verdict already exists at the current commit.
+- Confirmed that missing-log gap on GitHub for ukiyo #119/#112/#111/#101.
+- Ran the thread resolver on all 11 PRs; it closed 0 threads.
+- Files modified: `memory/logs/2027-01-01.md` (one `### pr-review` entry added via `scripts/skill-log.sh`, status `PR_REVIEW_OK`). Scratch file: `/tmp/pr-review-log-body.md`.
+- Follow-up:
+  - The approve-ready verdicts on ukiyo #119/#111/#112/#101 are still waiting for a code owner to review them.
+  - Some run around 13:13Z posted reviews but wrote no log entry. It's worth checking for a health issue.
