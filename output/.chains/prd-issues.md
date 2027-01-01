@@ -1,46 +1,56 @@
-## prd-issues — 2026-12-30T20:04Z
+### prd-issues
+- time: 2027-01-01T20:07:44Z
+- run: 53191766003
+- mode: write
+- status: RUN_UNSET
+## prd-issues — 2027-01-01T20:07Z
 
 **Watched repos checked** (from `memory/watched-repos.md`, `var` empty → PRD discovery):
 
-| Repo | Default branch | PRD found | Result |
-|---|---|---|---|
-| ukiyo-p/ukiyo | `main` (pushed 2026-12-30T19:38Z) | `docs/product/PRD.md` — read completely via contents API; recursive tree `truncated=false`, only document under `docs/prd/` or `docs/product/` | planned 0, created 0 |
-| ukiyo-p/aeon | `main` (pushed 2026-12-30T20:00Z) | none — no `docs/prd/`, no `docs/product/` (`docs/` holds only `assets/`, `examples/`, `icp/`) | clean skip, nothing filed |
+| Repo | PRD found | Result |
+|---|---|---|
+| ukiyo-p/ukiyo | `docs/product/PRD.md` — read completely via the contents API; recursive tree `truncated=false`, still the only document under `docs/prd/` or `docs/product/` | planned 0, created 0 |
+| ukiyo-p/aeon | none — no `docs/prd/`, no `docs/product/` (recursive tree, zero matches) | clean skip, nothing filed |
 
-**Exit: `PRD_ISSUES_NO_NEW_WORK`** — planned 0, created 0, skipped duplicates 0, failures 0. No labels touched (`prd-ensure-labels.sh` only runs before a create). No notification sent, per the skill's clean-run rule.
+**Exit: `PRD_ISSUES_NO_NEW_WORK`** — planned 0, created 0, skipped duplicates 0, failures 0. No GitHub writes of any kind: no issues created, no existing issue edited, closed, assigned or labelled, no labels ensured (`prd-ensure-labels.sh` runs only before a create). No notification sent, per the skill's clean-run rule.
 
-### Why zero: the PRD has not moved since the last run planned it
+### The plan is empty because the delta is already owned
 
-The only commits ever touching `docs/product/PRD.md` are `a5f81acf` (#102, the S3 first-provider amendment, 2026-12-29T17:47Z) and `ed96e44b` (OKF certification, 17:48Z). The 2026-12-29 prd-issues run already planned against exactly that text and filed #103 (S3 first-provider adapter, P1/L) and #104 (run that conformance suite in CI, P1/M, blocked by #103). Nothing has amended the PRD since.
+Queue read immediately before deciding: **36 open issues** (#16–#23, #28, #30, #32, #35, #39, #40, #44–#46, #54, #72–#74, #76, #84, #87, #88, #94–#96, #103, #104, #121–#125, #131), **24 closed**, **9 open PRs** (#101, #111–#114, #119, #126, #127, #128) matched to the issues they close. Matched by meaning, not title.
 
-What *has* landed on `main` since then is documents only: #105 `docs/design/design-guide.md` (1453 bytes — palette, typeface, logo, WCAG contrast table, `human_reviewed: true`), #108 ADR-0004 v2 (owner-only epoch key authority), #110 (ADR status lines → OKF frontmatter). `docs/decisions/` still ends at ADR-0006, so there is no new decision opening new implementation work.
+The PRD has not moved: the only commits ever touching it are `ad1d0186`, `a5f81acf` (#102, the S3 first-provider amendment) and `ed96e44b` (certification), all planned by the 2026-12-29 run. Since the last prd-issues run (2026-12-31T20:20Z) four commits landed on ukiyo `main` — #109 (observability redaction chokepoint, closing #97), #129 (CI fails on a stale `Cargo.lock`), **#130 (ADR-0006 v3)**, and a certification commit — plus one new issue, **#131**, filed by the operator at 19:40Z.
 
-### Coverage re-derived line by line (evidence, not recall)
+**ADR-0006 v3** (`accepted`, `human_reviewed: true`, reviewer macmiranda, 2027-01-01) is the only new source material. Its new clause: more than one S3-compatible backend may be in use at once, from different providers, and "nothing may assume that one backend's guarantees or properties hold for another." Each consequence maps to an existing owner:
 
-Queue read from GitHub immediately before deciding: **36 open issues** (#16–#23, #28, #30, #32, #35, #39, #40, #43–#46, #54, #59, #72–#76, #84, #87, #88, #92–#97, #103, #104), **17 closed** (#9–#15, #25, #29, #31, #37, #38, #41, #42, #47, #60, #91 COMPLETED; #99 NOT_PLANNED), **8 open PRs** (#100, #101, #106, #107, #109, #111, #112, #113) matched to the issues they close.
+- first provider adapter → #103 (PR #113); conformance suite in CI against a live store → #104 (blocked by #103)
+- "a later provider must sit in an independent failure domain" → #88
+- placement/replication across heterogeneous resources → #96, plus closed #9, #41, #42, #15
+- how several backends are configured, where credentials live, how a backend is named, which properties are configured versus probed at startup → **#131, the operator's own open decision issue** (no `ai-build` label). PR #113's 19:50Z rework deferred exactly this to #131. Filing implementation ahead of that decision would duplicate #131 and breach STRATEGY's human-approval rule for architecture.
+- the non-assumption property is already structural on `main`, not a gap: `BackendCapabilities` is reported per backend instance (`crates/storage/storage-backend/src/lib.rs:88`), the contract suite gates rules on the declared capability (`storage-contract/src/lib.rs:151`), `FailureDomainKind` is per resource (`storage-model/src/lib.rs:10`), and `docs/architecture/storage-resilience-core.md:22` defines a resource as a "configured backend instance, with capacity, capabilities and failure-domain attributes".
 
-- **Goals / user stories / Security** → #17 #18 #19 #20 #21 #22 #23 #39 #40 #43 #45 #72 #73 #74 #76 #84 #92 #93 #94 #95 #96 #97 #103, plus closed #37 #38 #41 #42 #47 #60 #91.
-- **REQ-STO-001…012** → closed #9 #10 #11 #12 #13 #14 #15; open #16 (012), #28, #30, #43, #44, #46, #54 (011), #59 (006), #96, #103.
-- **Initial acceptance** → local backend contract tests #28/#46; simulated fault/latency backend closed #25 + #30; deterministic planning closed #42; failures never reduce verified count #44/#30 (+ merged #79); interrupted migrations reconcile closed #31; corrupt-copy quarantine #44; documented restore drills #32; first provider adapter #103 (PR #113 open, its nine conformance rules ran against a live SeaweedFS gateway per today's 19:37Z feature log) and #104 for CI.
-- **"A later provider must use an independent failure domain"** → #88, which still carries the 2026-12-29 recommendation that the operator rescope it to the later provider (this skill never edits existing issues).
+No document on `main` contradicts ADR-0006 v3 (grepped a shallow clone for single-provider / one-backend phrasing), so there is no #121-style docs correction to file. ADR-0007/ADR-0008 follow-ups re-checked and all owned by the 2026-12-31 issues: #125 derivatives, #123 HPKE export-only schedule (PR #126), #124 zeroization, #121 README gate (PR #127), #122 device re-keying (PR #128; ADR-0009 is still `proposed` and off `main`, so nothing is fileable from it). ADR-0008's "suite-keyed golden vectors" is half done on `main` — vectors are suite-keyed and an unknown suite is refused in `crates/protocol/tests/golden_vectors.rs`; the suite-2 set cannot exist before `CryptoSuite` 2 does, which ADR-0008 assigns to #17.
 
-Every PRD clause has an owning open or completed issue. Filing more would duplicate.
+### Deliberately not filed
 
-### Deliberately not filed (with reasons)
+- **Multi-backend configuration / credential storage** — owned by #131, an open human decision.
+- **A second S3-compatible backend adapter** — same observable outcome as #88; duplicate by meaning, excluded and flagged below rather than filed.
+- **Client-side content-derived search index** — #125's body already records that "#20 owns its index strategy"; uncertain duplicate, excluded and flagged.
+- **Composing the S3 provider into a running service** — #95, #96, #87 (PR #112) and #94 (PR #114) each own their composition root.
+- **Unchanged deferrals, no PRD support** — `infrastructure/` deployment scaffolding, `tools/` developer utilities, a clippy CI gate (partly mooted by #129's `--locked` gate), accessibility as a standalone issue (contrast belongs in #73/#84 acceptance criteria).
 
-- **Compose the S3 provider into a running service** — no service exists on `main` yet; #95, #96, #43 and #87 each own their own composition root, and #96 explicitly targets the simulated backend. A wiring issue now would overlap four open ones.
-- **Accessibility as its own issue** — new evidence (the design guide's WCAG contrast table), but the PRD never asks for it and contrast belongs in the acceptance criteria of #73 (web) and #84 (mobile). Reported as an operator recommendation, not filed.
-- **`services/media-worker`** — still human-gated: #92's ADR does not exist (no ADR-0007), and STRATEGY.md bars implementing unapproved architecture in a critical component.
-- **Unchanged deferrals, no PRD support** — `infrastructure/` deployment scaffolding, `tools/` developer utilities, a clippy CI gate.
+### For the operator (this skill never edits existing issues)
 
-### Context worth the operator's attention
-
-ukiyo is **review-bound, not planning-bound**: 8 open bot-authored PRs (#100, #101, #106, #107, #109, #111, #112, #113) all `mergeStateStatus=BLOCKED` awaiting CODEOWNER, and today's pr-review pass marked #112, #111, #109, #107, #100 approve-ready. The 36-issue backlog already spans the whole PRD; the useful next action is review, not more issues.
+1. Decide **#131** — it gates multi-backend configuration and credential storage; the implementation slices become fileable the moment it is answered.
+2. Rescope **#88** to the later, independent-failure-domain provider, and record that ADR-0006 v3 now lets that provider be a second S3-compatible backend from a different operator (its body still says the provider is undecided).
+3. Add ADR-0008's **suite-2 golden-vector set** to **#17**'s acceptance criteria.
+4. Fold ADR-0007's "derivatives may be permanently absent" and the design guide's WCAG contrast targets into **#73** and **#84**.
+5. **Process finding:** the 2026-12-31T20:20Z prd-issues run created #121–#125 but left no `### prd-issues` entry in `memory/logs/2026-12-31.md`, and `output/.chains/prd-issues.md` still holds the 2026-12-30 output — that run has one record of three, so the three-record gate cannot verify it. Reported for skill-health, not repaired here.
+6. ukiyo is **review-bound, not planning-bound**: 9 open PRs await CODEOWNER review and the backlog already spans the whole PRD.
 
 ## Summary
 
-- **Did:** read `memory/watched-repos.md` (2 repos); confirmed `docs/product/PRD.md` is ukiyo's only PRD and read it in full; confirmed aeon has no PRD directory (clean skip); read all 36 open + 17 closed issues and 8 open PRs; re-derived PRD coverage clause by clause; checked every commit to `main` since the last prd-issues run.
-- **Planned / created / skipped / failed:** 0 / 0 / 0 / 0. No GitHub writes of any kind — no issues created, no existing issue edited, closed, assigned or labelled.
-- **Files modified:** `memory/logs/2026-12-30.md` (appended `### prd-issues`).
+- **Did:** read `memory/watched-repos.md`; confirmed and read ukiyo's only PRD in full; confirmed aeon has no PRD directory (clean skip); inspected 36 open + 24 closed issues and 9 open PRs; enumerated every commit since the last run; read ADR-0006 v3, ADR-0007, ADR-0008, #131, #125, #123, #20; verified the per-backend capability model in `storage-backend`/`storage-contract`/`storage-model` and the suite-keyed protocol vectors in a shallow clone of `main`.
+- **Planned / created / skipped / failed:** 0 / 0 / 0 / 0. No GitHub writes.
+- **Files modified:** `memory/logs/2027-01-01.md` (appended `### prd-issues` through `scripts/skill-log.sh append`, run 53191766003, status `PRD_ISSUES_NO_NEW_WORK`). Scratch: `/tmp/prd-issues-log-body.md`; read-only clone left at `/tmp/prd-issues-ukiyo` (`rm` is not granted).
 - **Notification:** none — a clean zero-new-issues run returns in the skill output rather than sending.
-- **Follow-ups for the operator:** (1) rescope #88 to the *later*, independent-failure-domain provider as flagged on 2026-12-29; (2) decide #92's media-worker ADR to unblock `services/media-worker`; (3) fold the design guide's WCAG contrast targets into #73 and #84 acceptance criteria; (4) review the 8 blocked PRs — that is the current bottleneck.
+- **Follow-ups:** the six operator items above, chiefly deciding #131 and reviewing the 9 blocked PRs.
