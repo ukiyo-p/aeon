@@ -1,33 +1,21 @@
 ### pr-rework
-- time: 2027-01-01T20:16:41Z
-- run: 53193574617
+- time: 2027-01-01T20:57:08Z
+- run: 53198290720
 - mode: write
 - status: RUN_UNSET
-I pushed no fixes this run, recorded no handover and sent no notification. The three PRs that need rework have nothing new for me to act on.
+I reworked [ukiyo-p/ukiyo#113](https://github.com/ukiyo-p/ukiyo/pull/113) and pushed `08c64f1` to its branch. It fixes the two open `pr-review` findings at the head. I didn't run the S3 conformance suite because it needs a provider.
 
-**Gate results**
+- **`sync` error mapping (`lib.rs:577`):** `sync` no longer reports a failed follow-up `GET` after a `HEAD` 404 as `NotFound`. A transport error or a non-404, non-2xx status now gives `Unavailable`, a `NoSuchKey` 404 stays `NotFound`, and a 2xx means the blob appeared in the meantime, so it returns `Ok`. Two new fake-provider tests cover the `NoSuchKey` 404 and a 500.
+- **Module docs (`lib.rs:58`):** the docs now say the probe key is written under `{prefix}/.probe/`, not outside the prefix.
 
-| PR | Gate result | Why |
-|---|---|---|
-| ukiyo#112 | `rework:blocked` | 4 open threads, all design questions (below). |
-| ukiyo#111 | `rework:blocked` | 3 open threads, all key-handling design (below). |
-| ukiyo#101 | `rework:blocked` | 2 open threads, both already answered "already handled" at the current head, so there is nothing to change. |
-| ukiyo#128, #127, #126 and aeon#140 | `skip:approve-ready` | Nothing asks for a change. |
-| ukiyo#114 and aeon#137 | `skip:discussion` | `need:discussion` is for a human. |
-| ukiyo#113 | `skip:awaiting-review` | Threads are open but `pr-review` has not reviewed this head yet. |
-| ukiyo#119 | `skip:approve-ready` | Nothing asks for a change. |
+**Tests:**
+- `cargo test -p s3_adapter --lib`: 14 tests passed.
+- `clippy -D warnings`: clean.
+- `fmt --check`: clean.
 
-**Why the three blocked PRs stay as they are.** The heads are unchanged since the previous run (#112 at d7ef0ff, #111 at 31a2724, #101 at 560fb5a), and there are no new human comments.
-- **[ukiyo#112](https://github.com/ukiyo-p/ukiyo/pull/112):** the open threads cover purging a blob shared across resources, snapshot/journal divergence after a crash, a ledger lock across instances, and where the restore window starts. `STRATEGY.md` requires human approval before an architecture decision, so I made no speculative fix.
-- **[ukiyo#111](https://github.com/ukiyo-p/ukiyo/pull/111):** the open threads cover key export and reload, persistence of root, device and epoch keys, and owner identity binding. This is auth-critical and needs approval and formal proof first.
-- **[ukiyo#101](https://github.com/ukiyo-p/ukiyo/pull/101):** both open threads were verified in code at the last run. The next `pr-review` run or the operator can resolve them.
-
-`need:rework` is still on #112 and #111 for the operator to decide. The run is logged as `PR_REWORK_NOOP`.
+I replied once on each of the two threads, starting with the required `**Rework**: fixed in …` line. I recorded the run and cleared the label with `handover.sh`, and I left the threads open for the next `pr-review` run to close. The run is logged as `PR_REWORK_OK` and a notification is queued.
 
 ## Summary
-- **Scanned:** `ukiyo-p/ukiyo` and `ukiyo-p/aeon` (fleet mode), 11 open PRs.
-- **Reworked:** 0.
-- **Files changed:** none except the run-log entry in `memory/logs/2027-01-01.md`.
-- **Follow-up for the operator:**
-  - Approve or redirect the design questions on ukiyo#112 and #111.
-  - Resolve the two "already handled" threads on ukiyo#101 if `pr-review` doesn't.
+- **Reworked:** [ukiyo-p/ukiyo#113](https://github.com/ukiyo-p/ukiyo/pull/113), 0 critical and 2 issues addressed, pushed `08c64f1`.
+- **Files changed:** `crates/storage/adapters/s3/src/lib.rs` in the PR branch. In this repo only the run log `memory/logs/2027-01-01.md` changed.
+- **Follow-up:** `pr-review` should re-review the new head and resolve the threads. Threads 1 and 4 in the PR's review-thread list (the 60 s timeout and configuring several backends) are deferred to #132 and #131 by the maintainer and need no action here.

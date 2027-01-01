@@ -1,0 +1,64 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Rework - 2027-01-01"
+      },
+      "children": [
+        "stack"
+      ]
+    },
+    "stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "summary",
+        "sep",
+        "reworkedHeading",
+        "pr113",
+        "pr113detail"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Found 1 PRs needing rework (1 blocked by review, 0 labeled needs-rework).",
+        "variant": "body"
+      }
+    },
+    "sep": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "reworkedHeading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reworked 1",
+        "level": "h3"
+      }
+    },
+    "pr113": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#113",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/113",
+        "source": "GitHub"
+      }
+    },
+    "pr113detail": {
+      "type": "Text",
+      "props": {
+        "text": "0 critical, 2 issues",
+        "variant": "muted"
+      }
+    }
+  }
+}
