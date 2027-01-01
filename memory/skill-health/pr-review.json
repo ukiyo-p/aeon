@@ -1,10 +1,10 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T21:00:37Z",
-  "quality_score": 3,
-  "assessment": "Substantive per-PR review with a severity-tagged finding, file:line reference, concrete fix suggestion and verdict, but the run status reads RUN_UNSET and the posted-review, thread-resolution and notification actions are self-reported and cannot be checked from the output.",
+  "last_analyzed": "2027-01-01T21:32:42Z",
+  "quality_score": 4,
+  "assessment": "Substantive, well-structured deep review with specific file/line references, CI status, and posting details that a real GitHub tool run could plausibly produce; the stray 'RUN_UNSET' status field is a minor metadata oddity.",
   "flags": [],
-  "avg_score": 3.52,
+  "avg_score": 3.54,
   "history": [
     {
       "date": "2026-12-25",
@@ -183,6 +183,12 @@
       "date": "2027-01-01",
       "score": 3,
       "ts": "2027-01-01T21:00:37Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T21:32:42Z",
       "harness": "claude"
     }
   ]
