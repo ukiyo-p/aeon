@@ -123,7 +123,7 @@ Read each finding and its "why it matters" context. Address the findings:
 
 Run the repository's relevant tests while still in the clone. If a test command is refused, say which tests did not run.
 
-Stage only the files you edited, by name. Never `git add -A` or `git add .`: a test run leaves build output and lockfiles the repository does not track, and they would land in the PR. Then commit and push, one call each:
+Stage only the files you edited, by name. Never `git add -A` or `git add .`: a test run leaves output behind that would land in the PR. A lockfile goes in when your change updates one the project commits. Then commit and push, one call each:
 
 ```bash
 git status --short
