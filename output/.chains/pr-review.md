@@ -1,35 +1,38 @@
 ### pr-review
-- time: 2027-01-01T22:41:50Z
-- run: 53210741116
+- time: 2027-01-01T22:49:31Z
+- run: 53211457010
 - mode: write
 - status: RUN_UNSET
-## PR review: ukiyo-p/aeon#137 (extract the 15 per-skill workflow steps into SKILL.md hooks)
+## PR Review: ukiyo-p/aeon#140, "feat: read SKILL.md frontmatter with one shared YAML parser"
 
-I re-reviewed the PR at its new head and found no blockers. GitHub refused an APPROVE from this account, so the review went up as a COMMENT, and the helper recorded the verdict as approve-ready.
+**Verdict**: discussion-needed
+Two issues. The reader now requires the whole frontmatter to be strict YAML, which is wider than the hook contract it replaces. The invisible U+FEFF flagged at 88dd3dc is still there. Neither is a blocker.
 
-```text
-**Verdict**: approve-ready - no blockers.
-reviewed: 4d942750053d
-```
+**Findings** (mirrored as inline comments):
+- [ISSUE] scripts/skill_frontmatter.py:257 - A YAML error or duplicate key in *any* frontmatter field becomes a hook error. A skill that declares no hooks but has a common unquoted `description: Use when: the user asks` (ScannerError) or a repeated `tags:` now fails validate-config invariant 8. If the skill is pack-imported, the message is the wrong one: "imported from a skill pack but declares metadata hooks" (`validate-config.js:920` counts `errors` as declarations, and `:931` fires before the errors print). Once #112/#113 wire the runtime, the same `bad` record fails `pre` for that skill. The old readers ignored non-hook keys. Either scope the error to the case where `pre`/`post`/`cache` is present (or the document cannot be located at all), or name it as a frontmatter-validity rule and word the D6 message correctly.
+- [ISSUE] scripts/skill_frontmatter.py:100 - `lstrip(...)` still has a literal invisible U+FEFF, and so does `scripts/tests/test_skill_frontmatter.py:376`. This breaks the PR's "Diff is ASCII-only" claim and the repo's no-non-ASCII constraint. The earlier thread has no rework reply. Use the ASCII escape instead (backslash, then `ufeff`, inside the quotes) in both places.
 
-**Why it was reviewed again:** the head moved from `990667d` (approved earlier today) to `4d942750`. The skip helper returned `review:bot-different-model`. The recent reviews on this head came from `macmiranda`, who is not a bot reviewer, so the "bot reviewed in the last 30 min" skip did not apply.
+reviewed: 114f2f28d136
 
-**The three claimed fixes:** each of the three `**Rework**: fixed in 4d942750` replies (posted by `macmiranda`, signed "Posted by Claude") holds up in the code at this head:
-- **PATH and environment carry between hooks** (was High): `run_hook` in `scripts/skill-hooks.sh` now re-applies each hook's new `GITHUB_PATH` and `GITHUB_ENV` lines before the next hook runs, including the multi-line `NAME<<DELIM` form. `cmd_pre` loops over a here-string rather than a pipe, so the updated PATH survives into later hooks. Hooks now get no stdin. A new two-hook test in `scripts/tests/test_skill_hooks.sh` covers this.
-- **Tampered Foundry binaries could persist in the cache** (was Medium-low): `scripts/install-foundry.sh` now caches only the release tarball, checks its sha256 on every run and rebuilds `~/.foundry/bin` from scratch. I fetched both pinned digests from the v1.11.0 release assets (`efd0d8fe…`, `cd35b56b…`) and they match.
-- **Remotion restore prefix** (was Low): `cmd_cache` now builds `restore-keys` without the lockfile digest (`remotion-Linux-X64-v1-`), which matches the old step 32. The test was updated to expect `${KEY%-*}-`.
+**What I checked at 114f2f28:**
+- **Tests:** all pass.
+  - `test_skill_frontmatter.py`: 62/62 OK
+  - `test_skill_hooks.sh`: PASS (oracle 20/20, marshal 20/20, `--key` 960/960)
+  - `validate-config.test.js`: 68/68
+- **Finding 1 reproduced:** I ran `analyzeSkillHooks` on a fixture tree with two skills whose `description:` has an unquoted colon. The repo-owned skill gets `FAIL ... frontmatter is not valid YAML: ScannerError`. The pack-imported skill gets the wrong D6 message, "declares metadata hooks".
+- **Claimed fix confirmed:** the earlier memoisation finding (`collect` in a subshell) is fixed. The cache is gone, and the new review no longer cites that path, so the resolver closed that thread.
 
-**New problems:** none. The hook counts in `validate-config.test.js` (8 skills, 12 hook paths) match the declarations, and the parity table matches the 15 skill-conditioned steps.
-
-**State now:**
-- The PR is mergeable. Every check has passed except `gate`, which has no result yet (the PR shows as UNSTABLE).
-- The base branch is `feat/shared-frontmatter-reader`, not `main`.
-- The `need:discussion` label is still on the PR.
-- The thread-resolve helper ran and closed 0 threads, so the 3 human review threads are still open for the operator to resolve.
-- The PR body's "Finding 1" about the remotion restore prefix is now out of date. This affects the description only, not the code.
+**Skip checks:**
+- The helper returned `review:bot-different-model`.
+- No review from the 30-minute bot list (coderabbitai, copilot-pull-request-reviewer, claude) was found.
+- No earlier verdict exists at this head.
 
 ## Summary
-- Reviewed 1, skipped 0 of 1 PRs. Total: 1 PRs, 0 critical, 0 issues.
-- ukiyo-p/aeon#137 — https://github.com/ukiyo-p/aeon/pull/137: approve-ready, review https://github.com/ukiyo-p/aeon/pull/137#pullrequestreview-6586489422
-- Sent one notification with `./notify -f`. Logged `PR_REVIEW_OK` to `memory/logs/2027-01-01.md` through `scripts/skill-log.sh`. Scratch files are in `/tmp`; I did not modify any repo files directly.
-- **Your follow-up:** resolve the 3 open review threads and clear `need:discussion` if you agree. #137 can only merge after its base PR (the `feat/shared-frontmatter-reader` branch) does.
+- Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).
+- ukiyo-p/aeon#140 — https://github.com/ukiyo-p/aeon/pull/140: discussion-needed - 0 critical, 2 issues.
+- **Posted:** the review through `scripts/dev-loop-review.sh submit` (https://github.com/ukiyo-p/aeon/pull/140#pullrequestreview-6586530812), with 2 inline comments on the finding lines.
+- **Resolved threads:** ukiyo-p/aeon#140 1 (the outdated `skill-hooks.sh` memoisation thread).
+- **Notify:** sent one combined message.
+- **Logged:** `memory/logs/2027-01-01.md` via `scripts/skill-log.sh` (`PR_REVIEW_OK`, run 53211457010).
+- **Files:** the only repo change is the log entry. Scratch files are in `/tmp`, and the temporary worktree is removed.
+- **Follow-up:** `pr-rework` needs to either scope the YAML-validity errors to hook declarations or make them an explicit rule with the right D6 message, and replace the two literal BOM characters with the ASCII escape.
