@@ -1,12 +1,10 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T12:12:49Z",
+  "last_analyzed": "2027-01-01T12:32:59Z",
   "quality_score": 4,
-  "assessment": "Substantive deep review of 9 PRs with severity-tagged findings, verdicts, verified rework claims, and a genuine new cross-PR Cargo.lock finding; only blemish is the RUN_UNSET log envelope despite the body naming PR_REVIEW_OK.",
-  "flags": [
-    "generic_content"
-  ],
-  "avg_score": 3.56,
+  "assessment": "Substantive dual review with severity-tagged issue, per-PR verdicts, dup-SHA skip accounting, review links and follow-ups; specific and internally consistent, though final verdict summaries are brief rather than deep inline detail.",
+  "flags": [],
+  "avg_score": 3.59,
   "history": [
     {
       "date": "2026-12-25",
@@ -116,6 +114,13 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T12:12:49Z",
+      "harness": "cmd",
+      "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T12:32:59Z",
       "harness": "cmd",
       "model": "z-ai/glm-5.3-flash"
     }
