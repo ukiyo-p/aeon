@@ -1,6 +1,17 @@
 ---
 title: Configuration & advanced reference
 description: Runtime and configuration reference for Diel Cloud - scheduling, chaining, reactive triggers, capability modes, MCP, LLM gateways, strategy and soul, and the security/access controls. Moved out of the README to keep it readable.
+format: OKF-1
+id: configuration
+version: 1
+status: proposed
+created: 2026-07-09T18:53:05Z
+updated: 2027-01-02T00:00:00Z
+author: Diel Cloud contributors
+generator: manual and AI-assisted edits
+human_reviewed: false
+reviewer: null
+review_date: null
 ---
 
 # Configuration & advanced reference

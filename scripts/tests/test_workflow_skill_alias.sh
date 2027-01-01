@@ -128,7 +128,11 @@ if grep -nE "(grep|awk|sed)[^#]* (aeon|diel-cloud)\.yml" "$A" "$WF/scheduler.yml
 else ok; fi
 n=$(grep -c 'skill_entry.sh "$SKILL_CONFIG_KEY" "$CONFIG_FILE"' "$A")
 eq "per-skill config reads use the config key and file" "$n" 2
-if grep -q "steps.skilldir.outputs.legacy == 'weekly-aeoncard'" "$A"; then ok; else bad "weekly card rasterizer gate is not alias aware"; fi
+# The rasterizer is a weekly-card metadata.pre hook: alias aware as long as the
+# hook step reads the resolved directory, whichever name was dispatched.
+pre_dir=$(yq '.jobs.run.steps[] | select(.id == "skill_pre") | .env.SKILL_DIR' "$A")
+case "$pre_dir" in *steps.skilldir.outputs.dir*) ok ;; *) bad "skill pre hooks do not run on the resolved skill dir" ;; esac
+if grep -qF 'scripts/stage-weekly-card-rasterizer.sh' "$ROOT/skills/weekly-card/SKILL.md"; then ok; else bad "weekly-card does not declare its rasterizer hook"; fi
 for f in "$RUNNER_NAME" chain-runner.yml; do
   if grep -qF "vars.DIELCLOUD_RUNNER || vars.AEON_RUNNER" "$WF/$f"; then ok; else bad "$f runs-on lacks the DIELCLOUD_RUNNER fallback"; fi
 done
