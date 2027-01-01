@@ -1,10 +1,10 @@
 {
   "skill": "github-monitor",
-  "last_analyzed": "2026-12-31T09:46:43Z",
+  "last_analyzed": "2027-01-01T09:49:05Z",
   "quality_score": 4,
-  "assessment": "Correct monitor-view run on both watched repos: all cited PR numbers, timestamps, reviewer requests, and newest issue IDs verified against the GitHub API; correctly silent with GITHUB_MONITOR_OK and a proper log entry, though a quiet-day result with limited insight.",
+  "assessment": "Substantive, well-structured monitor run: scanned two watched repos, tiered 12 new issues with IDs/titles/labels/timestamps, documented PR/release status with staleness rationale, dedup check, and source health - verifiable specifics, though it left the run status token unset (RUN_UNSET).",
   "flags": [],
-  "avg_score": 3.3,
+  "avg_score": 3.36,
   "history": [
     {
       "date": "2026-12-08",
@@ -71,6 +71,13 @@
       "date": "2026-12-31",
       "score": 4,
       "ts": "2026-12-31T09:46:43Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T09:49:05Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }
