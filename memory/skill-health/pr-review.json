@@ -1,7 +1,10 @@
 {
-  "assessment": "Completed the survey of 11 open PRs with a clear per-PR skip rationale, specific commit and timestamp references, and a written log entry, but the header status reads RUN_UNSET while the log says PR_REVIEW_OK, and the skip breakdown reports 0 recent bot reviews despite citing four bot verdicts.",
-  "avg_score": 3.58,
+  "skill": "pr-review",
+  "last_analyzed": "2027-01-01T13:29:24Z",
+  "quality_score": 3,
+  "assessment": "Correct no-op run: all 11 PRs were skipped with verifiable SHAs and script outputs, but the header status RUN_UNSET conflicts with the logged PR_REVIEW_OK and the '0 critical, 0 issues' totals imply a review that never ran.",
   "flags": [],
+  "avg_score": 3.55,
   "history": [
     {
       "date": "2026-12-25",
@@ -133,9 +136,12 @@
       "score": 3,
       "ts": "2027-01-01T13:16:29Z",
       "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 3,
+      "ts": "2027-01-01T13:29:24Z",
+      "harness": "claude"
     }
-  ],
-  "last_analyzed": "2027-01-01T13:16:29Z",
-  "quality_score": 3,
-  "skill": "pr-review"
+  ]
 }

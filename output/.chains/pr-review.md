@@ -1,37 +1,34 @@
 ### pr-review
-- time: 2027-01-01T13:16:23Z
-- run: 53143228234
+- time: 2027-01-01T13:29:18Z
+- run: 53145056432
 - mode: write
 - status: RUN_UNSET
-## PR Review, 2027-01-01 (all watched repos)
+No PRs were reviewed this run. All 11 open PRs across the two watched repos already have a `**Verdict**` review on GitHub at their current head commit, so no new reviews were posted and no notification was sent.
 
-I reviewed 0 PRs and skipped 11 across ukiyo-p/ukiyo (9 open) and ukiyo-p/aeon (2 open). Breakdown of skips: 11 duplicate commit, 0 drafts, 0 bots, 0 same-model, 0 with a recent bot review.
+**Skipped: 0 reviewed, 11 skipped (all already reviewed at the current head) of 11 PRs**
 
-GitHub already has a verdict at the current commit of every open PR, so none needed a new review:
+| Repo | PR | Head | Reason |
+|---|---|---|---|
+| ukiyo-p/ukiyo | #128 | 24da33ecd1c7 | already reviewed at this head |
+| ukiyo-p/ukiyo | #127 | 3169c1086e77 | already reviewed at this head |
+| ukiyo-p/ukiyo | #126 | 3916f81046ce | already reviewed at this head |
+| ukiyo-p/ukiyo | #119 | e07a74202b88 | already reviewed at this head |
+| ukiyo-p/ukiyo | #114 | 0024b13976a7 | already reviewed at this head |
+| ukiyo-p/ukiyo | #113 | 2329e0d9e7a8 | already reviewed at this head |
+| ukiyo-p/ukiyo | #112 | d7ef0ffb2b68 | already reviewed at this head |
+| ukiyo-p/ukiyo | #111 | 31a272462a46 | already reviewed at this head |
+| ukiyo-p/ukiyo | #101 | cf6936be34f9 | already reviewed at this head |
+| ukiyo-p/aeon | #140 | 7ba025ef59bf | already reviewed at this head |
+| ukiyo-p/aeon | #137 | 990667d107eb | already reviewed at this head |
 
-- ukiyo-p/ukiyo#128: skipped, already reviewed at this commit
-- ukiyo-p/ukiyo#127: skipped, already reviewed at this commit
-- ukiyo-p/ukiyo#126: skipped, already reviewed at this commit
-- ukiyo-p/ukiyo#119: skipped, already reviewed at this commit
-- ukiyo-p/ukiyo#114: skipped, already reviewed at this commit
-- ukiyo-p/ukiyo#113: skipped, already reviewed at this commit
-- ukiyo-p/ukiyo#112: skipped, already reviewed at this commit
-- ukiyo-p/ukiyo#111: skipped, already reviewed at this commit
-- ukiyo-p/ukiyo#101: skipped, already reviewed at this commit
-- ukiyo-p/aeon#140: skipped, already reviewed at this commit
-- ukiyo-p/aeon#137: skipped, already reviewed at this commit
-
-**One gap in the logs:** pr-rework pushed new commits to ukiyo #119 (e07a742), #112 (d7ef0ff), #111 (31a2724) and #101 (cf6936b) after the last logged pr-review run at 12:32Z. I checked GitHub directly: each of those commits has a `**Verdict**: approve-ready - no blockers.` review from ukiyo-runner-bot[bot], posted between 13:13:28Z and 13:13:46Z. No log entry exists for the run that posted them, so it lost its log record after posting. Those verdicts count on GitHub, and I did not review those PRs again.
-
-**Review threads:** `pr-review-resolve.sh` ran on all 11 PRs and closed none (`resolved 0` each time).
-
-Total: 11 PRs, 0 issues, 0 critical. Every PR was skipped, so no notification was sent.
+- **Skip decisions:** `./scripts/pr-review-skip.sh decide-pr` returned `skip:duplicate-sha` for all 11 PRs. None were drafts or WIP, and none carried a `skip:review` label.
+- **Thread cleanup:** The skill still runs thread cleanup on already-reviewed PRs. `./scripts/pr-review-resolve.sh` printed `resolved 0` on every PR, so no threads needed closing.
+- **Still waiting on a human:** #114 and #113 in ukiyo, and #137 in aeon, carry the `need:discussion` label.
+- **Totals:** 11 PRs, 0 critical, 0 issues.
 
 ## Summary
-- Ran the default review mode over both watched repos. Reviewed 0, skipped 11, all because a verdict already exists at the current commit.
-- Confirmed that missing-log gap on GitHub for ukiyo #119/#112/#111/#101.
-- Ran the thread resolver on all 11 PRs; it closed 0 threads.
-- Files modified: `memory/logs/2027-01-01.md` (one `### pr-review` entry added via `scripts/skill-log.sh`, status `PR_REVIEW_OK`). Scratch file: `/tmp/pr-review-log-body.md`.
-- Follow-up:
-  - The approve-ready verdicts on ukiyo #119/#111/#112/#101 are still waiting for a code owner to review them.
-  - Some run around 13:13Z posted reviews but wrote no log entry. It's worth checking for a health issue.
+- **Did:** listed the open PRs in ukiyo-p/ukiyo (9) and ukiyo-p/aeon (2), ran the skip check on each, ran thread cleanup on all 11, and logged the run.
+- **Reviewed PRs:** none, so there are no PR links.
+- **Notification:** none sent, because every PR was skipped.
+- **Files changed:** `memory/logs/2027-01-01.md` got a `### pr-review` entry with status `PR_REVIEW_OK` for run 53145056432. The log text was drafted in `/tmp/pr-review-log-body.md`, outside the repo.
+- **Follow-up:** the next run will review any PR that gets a new head commit. The three `need:discussion` PRs need an operator decision.
