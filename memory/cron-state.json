@@ -50,15 +50,15 @@
     "last_failed": "2026-12-13T12:10:08Z"
   },
   "feature": {
-    "last_status": "dispatched",
-    "last_success": "2027-01-01T11:11:28Z",
-    "total_runs": 71,
-    "total_successes": 60,
+    "last_status": "success",
+    "last_success": "2027-01-01T13:16:48Z",
+    "total_runs": 72,
+    "total_successes": 61,
     "total_failures": 11,
     "consecutive_failures": 0,
     "success_rate": 0.85,
     "last_error": null,
-    "last_quality_score": 3,
+    "last_quality_score": 4,
     "last_failed": "2026-12-31T21:37:20Z",
     "last_dispatch": "2027-01-01T13:15:21Z"
   },
