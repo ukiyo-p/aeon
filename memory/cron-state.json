@@ -63,8 +63,8 @@
     "last_dispatch": "2027-01-01T15:15:19Z"
   },
   "heartbeat": {
-    "last_dispatch": "2027-01-01T12:15:21Z",
-    "last_status": "success",
+    "last_dispatch": "2027-01-01T16:15:25Z",
+    "last_status": "dispatched",
     "last_success": "2027-01-01T12:17:54Z",
     "total_runs": 38,
     "total_successes": 35,
@@ -99,7 +99,7 @@
     "last_quality_score": 4
   },
   "pr-rework": {
-    "last_status": "success",
+    "last_status": "dispatched",
     "last_success": "2027-01-01T14:17:01Z",
     "total_runs": 28,
     "total_successes": 28,
@@ -107,7 +107,7 @@
     "consecutive_failures": 0,
     "success_rate": 1,
     "last_error": null,
-    "last_dispatch": "2027-01-01T14:15:20Z",
+    "last_dispatch": "2027-01-01T16:15:25Z",
     "last_quality_score": 3
   },
   "auto-merge": {
