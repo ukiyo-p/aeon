@@ -11,6 +11,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
+- **`pr-rework` links the PRs it reworked** in its notification, log and summary, as `pr-review` does.
+
+### Changed
+
 - **Gate failures are notified.** The failure-notification steps now run after the three-record gate, so a gate failure sends an alert.
 - **Three-record gate: count mismatches warn.** A count in the chain or notify record that the log entry does not back no longer fails the run. Missing log entries, run ids, status tokens, targets and skip claims still do.
 
