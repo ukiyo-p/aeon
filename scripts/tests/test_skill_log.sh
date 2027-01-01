@@ -312,6 +312,18 @@ printf '%s' "$out" | grep -q 'count fact log=notify=4 repos' \
   && pass "fact parity checks count facts in the notify copy too" \
   || bad "notify count drift missed: $out"
 
+# Wording and layout differences are not disagreements.
+printf -- '- Reviewed 0, skipped 12 of 8 PRs\n- Skipped: 12 (all reviewed)\nFLEET_OK\n' >"$TMP/words-body.md"
+bash "$WRITER" append --skill fleet-words --run-id 78 --stdout --body-file "$TMP/words-body.md" >"$TMP/words-log.md"
+printf '12 skipped, 8 PRs, 2 repos\nSkipped: ukiyo#1\nSkipped: ukiyo#2\nFLEET_OK\n' >"$TMP/words-chain.md"
+sed -i.bak 's/^- Skipped: 12 (all reviewed)$/- Skipped: 12 (ukiyo#1, #2)/' "$TMP/words-log.md"
+out=$(bash "$WRITER" verify --skill fleet-words --field facts --log "$TMP/words-log.md" --chain "$TMP/words-chain.md" 2>&1) \
+  && pass "a count the log words differently or never states is accepted" \
+  || bad "wording difference failed fact parity: $out"
+out=$(bash "$WRITER" verify --skill fleet-words --field skips --log "$TMP/words-log.md" --chain "$TMP/words-chain.md" 2>&1) \
+  && pass "splitting skips over more lines than the log is accepted" \
+  || bad "skip layout failed parity: $out"
+
 # --- the capture step keeps the run result as the chain artifact ----------
 
 . "$ROOT/scripts/tests/lib/runner-paths.sh"
@@ -333,6 +345,7 @@ run_capture() {
   mkdir -p "$dir/output/.chains"
   pending="$dir/pending"
   mkdir -p "$pending"
+  [ -n "${3:-}" ] && printf '%s' "$3" >"$dir/output/.chains/heartbeat.notify.md"
   [ -n "${2:-}" ] && printf '%s' "$2" >"$pending/.pending-heartbeat.md"
   local result="$dir/skill-result.txt"
   if [ -n "${1:-}" ]; then printf '%s' "$1" >"$result"; else result="/nonexistent-$RANDOM"; fi
@@ -371,6 +384,11 @@ out=$(run_capture '## Summary
 - 2 repos swept')|" ] \
   && pass "a quiet run writes no notify copy" \
   || bad "quiet run wrote a notify copy: $out"
+
+out=$(run_capture 'done' '' 'message from an earlier run')
+[ "$out" = "$(captured RUN_UNSET 'done')|" ] \
+  && pass "a quiet run removes an earlier run's notify copy" \
+  || bad "stale notify copy survived: $out"
 
 out=$(run_capture '' '')
 [ "$out" = "$(captured RUN_NO_OUTPUT '_No output captured._')|" ] \

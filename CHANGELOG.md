@@ -9,6 +9,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Three-record gate false failures.** A run that sends no notification now removes the previous run’s notify copy. A count in the chain or notify record fails only when the log entry counts the same unit differently, and skip lines fail only when the log records no skip at all.
+
 ### Added
 
 - **Skill frontmatter hook runtime.** `scripts/skill-hooks.sh` is the reader and executor for the `metadata.pre` / `metadata.post` / `metadata.cache` contract ADR-0001 settles: `pre <skill-dir>` runs the declared scripts in order under fail-closed semantics (a hook that exits non-zero stops the sequence and the job, and no hook after it runs), `post <skill-dir>` does the same after `Run`, and `cache <skill-dir>` resolves the cache map to one `path` / `key` / optional `restore-keys` step output, deriving the key as `<skill>-<RUNNER_OS>-<RUNNER_ARCH>-<salt>[-<first-12-of-sha256(key-file)>]` because a `${{ }}` written in frontmatter reaches a step output as literal text. Hooks are repo-owned only (ADR-0001 D6): a path must match `^scripts/[a-zA-Z0-9_./-]+\.sh$`, exist in the checkout, and the skill must not be one `skills.lock` records as imported from a pack. `scripts/validate-config.js` gains invariant 8, the same rule applied at config time, and `scripts/tests/test_skill_hooks.sh` (lane 6) cross-checks the awk reader against the Node one on 20 fixtures so the runner and the gate cannot drift. The dashboard upload route rejects an uploaded SKILL.md declaring any of the three keys. Nothing calls the new subcommands yet - Phase 3 (#112) extracts the 15 step bodies and Phase 4 (#113) swaps them for generic steps - and no skill declares the keys today, so the runtime is inert until the workflow is rewired. (#111)

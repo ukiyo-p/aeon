@@ -209,13 +209,14 @@ count_skips() {
   grep -cE '^[*#[:space:]>_-]*([A-Z][A-Z0-9_]*SKIP[: ]|Skipped:)' "$1" 2>/dev/null || true
 }
 
-# #90.1 fact parity: a count is a fact, not wording. Every "<N> <unit>" claim
-# in a chain artifact or notify message must appear in the log entry (the log
-# is the fuller record the next run dedupes against). The notify message can be
-# shorter, not numerically different.
+# #90.1 fact parity: a count is a fact, not wording. A "<N> <unit>" claim in a
+# chain artifact or notify message fails when the log entry counts the same unit
+# and none of its numbers is N. A unit the log never counts that way is not a
+# disagreement: the records are written separately, so "Reviewed 0, skipped 12"
+# and "12 skipped" are the same fact.
 fact_counts() {
   grep -ohE '(^|[^#[:alnum:]_/-])[0-9]+ (repos|repository|repositories|PRs|pull requests|issues|suites|checks|passed|failed|skipped|grandfathered|compared|enabled|skills)' "$1" 2>/dev/null |
-    sed -E 's/^[^0-9]*//' | tr '[:upper:]' '[:lower:]' | sort -u || true
+    sed -E 's/^[^0-9]*//' | tr '[:upper:]' '[:lower:]' | LC_ALL=C sort -u || true
 }
 
 # The specific targets named on SKIP lines (e.g. "FEATURE_SKIP: ukiyo-p/ukiyo
@@ -467,13 +468,13 @@ verify)
   if [ "$field" = all ] || [ "$field" = skips ]; then
     if [ -f "$chain_file" ]; then
       chain_skips="$(count_skips "$chain_file")"
-      if [ "$chain_skips" -gt "$log_skips" ]; then
+      if [ "$log_skips" -eq 0 ] && [ "$chain_skips" -gt 0 ]; then
         report "$skill" "skip lines" "$log_skips" "chain=$chain_skips"
       fi
     fi
     if [ -n "$notify_file" ] && [ -f "$notify_file" ]; then
       notify_skips="$(count_skips "$notify_file")"
-      if [ "$notify_skips" -gt "$log_skips" ]; then
+      if [ "$log_skips" -eq 0 ] && [ "$notify_skips" -gt 0 ]; then
         report "$skill" "notify skip lines" "$notify_skips" "log=$log_skips"
       fi
     fi
@@ -490,9 +491,9 @@ verify)
       [ "$rec" = "$notify_file" ] && label=notify
       while IFS= read -r fact; do
         [ -n "$fact" ] || continue
-        grep -qF -- "$fact" "$fact_block" ||
-          report "$skill" "count fact" "$label=$fact" "not in log"
-      done < <(fact_counts "$rec" | comm -13 <(fact_counts "$fact_block") -)
+        fact_counts "$fact_block" | grep -E "^[0-9]+ ${fact#* }\$" >/dev/null || continue
+        report "$skill" "count fact" "$label=$fact" "not in log"
+      done < <(fact_counts "$rec" | LC_ALL=C comm -13 <(fact_counts "$fact_block") -)
       extra="$(extra_claims "$fact_block" "$rec")"
       if [ -n "$extra" ]; then
         report "$skill" "skip claims" "$label names $extra" "not in log"
