@@ -116,7 +116,7 @@ Run the repository's relevant tests **inside the clone**. Commit and push there:
 After the push succeeds, record it and clear the label it answered. Do this only on PRs actually reworked, never on a `skip:labeled-no-findings` PR, and never in dry-run mode:
 
 ```bash
-./scripts/handover.sh record owner/repo#NUMBER pr-rework "$AEON_MODEL"
+./scripts/handover.sh record owner/repo#NUMBER pr-rework
 ./scripts/handover.sh answered owner/repo#NUMBER
 ```
 

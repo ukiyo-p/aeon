@@ -43,6 +43,13 @@ for token in commit_id 'pr-review:model:<slug>' 'pr-rework:model:<slug>' 'featur
 done
 pass 'the contract is documented'
 
+# Skills invoke these directly as ./scripts/<name>.sh; that needs the executable bit.
+while IFS= read -r script; do
+  [ -x "$ROOT/$script" ] ||
+    fail "$script is invoked as ./$script by a skill but is not executable"
+done < <(grep -rohE '\./scripts/[A-Za-z0-9_.-]+\.sh' "$ROOT/skills" --include='*.md' | sed 's|^\./||' | sort -u)
+pass 'every script a skill invokes as ./scripts/... is executable'
+
 # --- nothing decided ----------------------------------------------------------
 expect 'an undecided head is reviewed' review:human 0 pr-review ''
 for c in pr-rework auto-merge feature; do
@@ -161,6 +168,18 @@ pass 'record keeps one model label per namespace'
 gh_run record "$TARGET" pr-review '' >/dev/null
 [ "$(now)" = 'bug,feature:model:kept' ] || fail "record without a model: $(now)"
 pass 'an unknown model leaves no stale model label'
+
+AEON_MODEL=grok-4.7 STATE="$TMP/labels" PATH="$TMP/bin:$PATH" \
+  bash "$HANDOVER" record "$TARGET" feature >/dev/null
+[ "$(now)" = 'bug,feature:model:grok-4.7' ] || fail "record from AEON_MODEL: $(now)"
+pass 'record with no model argument uses AEON_MODEL'
+
+if env -u AEON_MODEL STATE="$TMP/labels" PATH="$TMP/bin:$PATH" \
+  bash "$HANDOVER" record "$TARGET" feature >/dev/null 2>&1; then
+  fail 'record with AEON_MODEL unset succeeded'
+fi
+[ "$(now)" = 'bug,feature:model:grok-4.7' ] || fail "unset AEON_MODEL changed labels: $(now)"
+pass 'an unset AEON_MODEL fails and keeps the label'
 
 printf '%s\n' need:rework Needs-Rework need:discussion > "$TMP/labels"
 gh_run answered "$TARGET"
