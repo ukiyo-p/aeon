@@ -1687,6 +1687,10 @@ jobs:
           if [ -f "$PENDING" ]; then
             bash scripts/skill-log.sh header --skill "$SKILL" --mode "$MODE" --run-id "$RUN_ID" \
               --body-file "$PENDING" > "output/.chains/${SKILL}.notify.md"
+          else
+            # A quiet run must not leave an earlier run's message behind: the
+            # three-record gate would compare it against this run's log entry.
+            rm -f "output/.chains/${SKILL}.notify.md"
           fi
           echo "::notice::Skill output captured to output/.chains/${SKILL}.md ($(wc -c < "output/.chains/${SKILL}.md") bytes)"
 
