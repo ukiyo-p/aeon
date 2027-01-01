@@ -186,8 +186,10 @@ Append through the one writer: write the block below to a scratch file and run `
 - Reworked: M PRs (pushed fixes; recorded on X)
 - Skipped: K (awaiting review / approve-ready / no current decision / discussion / external-bot / draft / labeled-no-findings)
 - PRs reworked:
-  - owner/repo#N - findings addressed: X critical, Y issues
+  - owner/repo#N https://github.com/owner/repo/pull/N - findings addressed: X critical, Y issues
 ```
+
+Your final output's `## Summary` links every reworked PR to `https://github.com/owner/repo/pull/N` too.
 
 ### 6. Notify
 
@@ -196,9 +198,12 @@ Send via `./notify` only if any PRs were reworked or any critical findings were 
 ```
 **PR Rework - ${today}**
 Found N PRs needing rework (B blocked by review, L labeled needs-rework).
-Reworked M: owner/repo#A, owner/repo#B
 Skipped K (already approved / stale / external-bot / draft / labeled-no-findings)
+Reworked M:
+- [owner/repo#N](https://github.com/owner/repo/pull/N): X critical, Y issues
 ```
+
+Every reworked-PR line must carry its `https://github.com/owner/repo/pull/N` link. A PR named for any other reason, such as `skip:labeled-no-findings`, is linked the same way.
 
 A `skip:labeled-no-findings` PR is also worth reporting on its own: the operator labeled it, so they expect action. Name it and say no actionable finding was found, so they can comment what to fix.
 
