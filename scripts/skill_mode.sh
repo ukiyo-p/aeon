@@ -118,6 +118,9 @@ WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/pr-review-resolve.sh:*)"
 # pr-rework and auto-merge ask the gate what to act on; pr-review asks whether
 # to review a PR at all.
 WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/aeon-review-gate.sh:*),Bash(./scripts/pr-review-skip.sh:*)"
+# Skills append their run log with `bash scripts/skill-log.sh`; refused, the run
+# leaves no entry and the three-record gate fails.
+WRITE_TOOLS="$WRITE_TOOLS,Bash(bash scripts/skill-log.sh:*),Bash(./scripts/skill-log.sh:*)"
 # feature and pr-rework record a <skill>:model label on the PR (#139).
 WRITE_TOOLS="$WRITE_TOOLS,Bash(./scripts/handover.sh:*)"
 # install-skill (the dashboard "Install" button's backend) must run the repo's own
