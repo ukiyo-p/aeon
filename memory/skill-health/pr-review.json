@@ -1,10 +1,12 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T15:33:08Z",
-  "quality_score": 4,
-  "assessment": "Substantive per-PR review with a severity-tagged finding, verdict, and skip accounting that adds up; specific IDs and SHAs read as real tool output, but the header status RUN_UNSET contradicts the logged PR_REVIEW_OK.",
-  "flags": [],
-  "avg_score": 3.55,
+  "last_analyzed": "2027-01-01T17:33:45Z",
+  "quality_score": 3,
+  "assessment": "Completes the per-PR review job with specific, internally consistent findings, verdicts, and skip reasons, but the header status reads RUN_UNSET while the summary says PR_REVIEW_OK, and the specific claims cannot be verified from the output alone.",
+  "flags": [
+    "low_quality"
+  ],
+  "avg_score": 3.52,
   "history": [
     {
       "date": "2026-12-25",
@@ -153,6 +155,12 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T15:33:08Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 3,
+      "ts": "2027-01-01T17:33:45Z",
       "harness": "claude"
     }
   ]
