@@ -1,0 +1,142 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Rework - 2027-01-01"
+      },
+      "children": [
+        "summary_stack",
+        "sep1",
+        "needs_heading",
+        "needs_stack"
+      ]
+    },
+    "summary_stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "found_text",
+        "reworked_text",
+        "skipped_text",
+        "stats_grid"
+      ]
+    },
+    "found_text": {
+      "type": "Text",
+      "props": {
+        "text": "Found 4 PRs needing rework (4 blocked by review, 0 labeled needs-rework).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "reworked_text": {
+      "type": "Text",
+      "props": {
+        "text": "Reworked 2: ukiyo-p/ukiyo#119, ukiyo-p/ukiyo#101",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "skipped_text": {
+      "type": "Text",
+      "props": {
+        "text": "Skipped 10 (approve-ready, discussion, no current decision).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "stats_grid": {
+      "type": "Grid",
+      "props": {
+        "columns": 3,
+        "gap": "md"
+      },
+      "children": [
+        "stat_found",
+        "stat_reworked",
+        "stat_skipped"
+      ]
+    },
+    "stat_found": {
+      "type": "Stat",
+      "props": {
+        "label": "PRs needing rework",
+        "value": "4"
+      },
+      "children": []
+    },
+    "stat_reworked": {
+      "type": "Stat",
+      "props": {
+        "label": "Reworked",
+        "value": "2"
+      },
+      "children": []
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "10"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "needs_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Needs a human, not reworked:",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "needs_stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "needs_111",
+        "needs_112",
+        "needs_119"
+      ]
+    },
+    "needs_111": {
+      "type": "Text",
+      "props": {
+        "text": "ukiyo-p/ukiyo#111 - key-hierarchy API gaps on a critical component (epoch key sharing, persistence, owner identity binding)",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "needs_112": {
+      "type": "Text",
+      "props": {
+        "text": "ukiyo-p/ukiyo#112 - janitor design findings (multi-resource delete, shared-blob pins, crash consistency, ledger locking)",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "needs_119": {
+      "type": "Text",
+      "props": {
+        "text": "ukiyo-p/ukiyo#119 - one thread open: ScrubNotApplied vs. a report reused after repair",
+        "variant": "body"
+      },
+      "children": []
+    }
+  }
+}

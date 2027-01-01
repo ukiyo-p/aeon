@@ -1,10 +1,10 @@
 {
   "skill": "pr-rework",
-  "last_analyzed": "2027-01-01T12:31:45Z",
-  "quality_score": 3,
-  "assessment": "Correctly completed a no-op run: 0 PRs reworked, each blocked or skipped PR given a reason, and the 13 listed PRs match the stated counts. Docked because the header status field reads an unset placeholder (RUN_UNSET) and the commit hashes and log path cannot be checked from this output.",
+  "last_analyzed": "2027-01-01T12:54:02Z",
+  "quality_score": 4,
+  "assessment": "Substantive, well-structured rework report with specific PR numbers, commit SHAs, test counts, and a clear reworked/needs-human split; it is unverifiable from here, and the unset status field is a minor template defect.",
   "flags": [],
-  "avg_score": 3.75,
+  "avg_score": 3.8,
   "history": [
     {
       "date": "2026-12-25",
@@ -29,6 +29,12 @@
       "date": "2027-01-01",
       "score": 3,
       "ts": "2027-01-01T12:31:45Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T12:54:02Z",
       "harness": "claude"
     }
   ]

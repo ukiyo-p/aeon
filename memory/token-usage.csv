@@ -262,3 +262,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2027-01-01,heartbeat,deepseek/deepseek-v4.1-flash,74514,10725,488960,0
 2027-01-01,pr-rework,claude-sonnet-5-5,20,4376,377993,36280
 2027-01-01,pr-review,z-ai/glm-5.3-flash,80968,9954,1271200,0
+2027-01-01,pr-rework,claude-sonnet-5-5,130,38307,7167736,171949
