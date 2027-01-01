@@ -213,7 +213,9 @@ decide() {
   fi
 
   # Row 3 - something a human is expected to discuss.
-  if [ -z "$pending" ] && wants_discussion "$lc"; then
+  # It also beats rows 1 and 2 for pr-rework: no code is written until the
+  # discussion is over.
+  if wants_discussion "$lc"; then
     case "$consumer" in
       pr-review) ;;
       pr-rework) printf 'skip:discussion\n'; return 1 ;;

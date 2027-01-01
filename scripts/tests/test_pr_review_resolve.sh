@@ -178,6 +178,31 @@ mv "$TMP/reviews.saved" "$TMP/reviews.json"
 [ ! -s "$TMP/resolved" ] || fail 'unreadable reviews still resolved a thread'
 pass 'unreadable reviews fail closed'
 
+# --- a claimed fix closes a participant's thread once a later review approves -
+claim() { # id author last-author last-body created
+  jq -cn --arg id "$1" --arg a "$2" --arg l "$3" --arg b "$4" --arg t "$5" \
+    '{id:$id,isResolved:false,isOutdated:false,path:"src/lib.rs",
+      comments:{nodes:[{author:{login:$a},body:"please fix"}]},
+      latest:{nodes:[{author:{login:$l},body:$b,createdAt:$t}]}}'
+}
+FIXED='**Rework**: fixed in 0123456 - done'
+BEFORE=2026-12-29T17:00:00Z
+thread_page "$(jq -cs . <<<"$(
+  claim CLAIMED macmiranda ukiyo-runner-bot "$FIXED" "$BEFORE"
+  claim DISPUTED macmiranda macmiranda 'still broken' "$BEFORE"
+  claim FORGED macmiranda stranger "$FIXED" "$BEFORE"
+  claim UNCHECKED macmiranda ukiyo-runner-bot "$FIXED" 2026-12-29T19:00:00Z
+)")"
+reviews '**Verdict**: approve-ready - no blockers.'
+out=$(TEST_LABELS='' run_resolve) || fail "claimed-fix resolve exited $?"
+[ "$(cat "$TMP/resolved")" = CLAIMED ] || fail "claimed fixes resolved wrongly: $(cat "$TMP/resolved")"
+pass 'only a claim the approving review could check closes the thread'
+
+reviews $'**Verdict**: discussion-needed\n- [ISSUE] src/other.rs:1 - broken.'
+out=$(TEST_LABELS='' run_resolve) || fail "claimed-fix blocked resolve exited $?"
+[ ! -s "$TMP/resolved" ] || fail 'a claim closed a thread without an approval'
+pass 'a claimed fix waits for approval'
+
 # --- the skill points at the label contract ----------------------------------
 grep -Fq './scripts/pr-review-resolve.sh' "$SKILL" ||
   fail 'pr-review skill does not call scripts/pr-review-resolve.sh'

@@ -84,6 +84,11 @@ Notes on the rows:
 
 - `pr-review` falls through rows 1 to 3. It is the only skill that can decide a
   new head, so stopping it there would leave a fixed PR blocked for good.
+- `need:discussion` beats rows 1 and 2 for `pr-rework`.
+- **Claimed fixes.** `pr-rework` replies `**Rework**: fixed in <sha>` on each
+  thread it fixed. `pr-review` checks the claim, and `pr-review-resolve.sh`
+  closes the thread, whoever opened it, once a later review approves that head.
+  A reply from anyone after the claim keeps the thread open.
 - **Same model** compares `feature:model` and `pr-rework:model`, the skills that
   write code, with the reviewer model. `pr-review:model` does not count, or a push
   could not be re-reviewed by the model that reviewed it last.

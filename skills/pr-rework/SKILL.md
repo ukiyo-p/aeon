@@ -120,7 +120,15 @@ After the push succeeds, record it and clear the label it answered. Do this only
 ./scripts/handover.sh answered owner/repo#NUMBER
 ```
 
-Do not resolve review threads or dismiss reviews: the next `pr-review` run resolves its own fixed threads, and a participant's thread is theirs to close. If recording fails, log it and leave the labels; the next run will rework again, which is the safe direction.
+Then, on each unresolved thread whose finding this push fixed, reply once. Start the reply with exactly `**Rework**: fixed in <pushed-sha>` and add one sentence on what changed:
+
+```bash
+gh api graphql \
+  -f query='mutation($id:ID!,$body:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$body}){comment{id}}}' \
+  -f id="$THREAD_ID" -f body="**Rework**: fixed in $NEW_SHA - <what changed>"
+```
+
+Reply only where the code changed to address that thread. Never resolve review threads or dismiss reviews yourself: the next `pr-review` run checks each claimed fix and closes the threads that hold up. If a reply or recording fails, log it and leave the labels; the next run will rework again, which is the safe direction.
 
 Always clean up after the PR, success or failure: `rm -rf "$WORK"`. Never `cd` into the clone in a way that leaves later commands running there - use subshells or `git -C "$WORK/repo"` / absolute paths.
 

@@ -77,6 +77,9 @@ expect 'needs-rework asks pr-rework' rework:labeled 0 pr-rework 'bug,Needs-Rewor
 expect 'needs-rework stops auto-merge' skip:needs-rework 1 auto-merge "$SEEN,needs-rework" approved
 expect 'needs-rework stops feature' skip:needs-rework 1 feature 'needs-rework'
 expect 'needs-discussion stops pr-rework' skip:discussion 1 pr-rework 'needs-discussion'
+expect 'need:discussion beats open threads' skip:discussion 1 pr-rework "$SEEN,need:discussion" none 2
+expect 'need:discussion beats requested changes' skip:discussion 1 pr-rework "$SEEN,need:discussion" changes-requested
+expect 'need:discussion beats need:rework' skip:discussion 1 pr-rework "$SEEN,need:rework,need:discussion"
 expect 'needs-discussion stops auto-merge' skip:needs-discussion 1 auto-merge "$SEEN,needs-discussion" approved
 expect 'needs-rework-x is not needs-rework' skip:no-current-decision 1 pr-rework 'needs-rework-x'
 

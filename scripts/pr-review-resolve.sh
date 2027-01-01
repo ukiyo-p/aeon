@@ -7,6 +7,10 @@
 # Threads are only touched once pr-review has reviewed this head. The verdict
 # comes from the findings in that review.
 #
+# pr-review's own findings close under the rules below. Anyone else's thread
+# closes only when pr-rework replied that it fixed it and a later review of this
+# head approves.
+#
 # usage: pr-review-resolve.sh <owner/repo#pr> <40-char-head-sha>
 # stdout: resolved <n>, then one "resolved <thread-id> <path>" line per thread
 # exit 0: lookup succeeded (n may be 0)
@@ -52,7 +56,7 @@ reviews=$(gh_api --paginate "repos/$repo/pulls/$number/reviews" | jq -s 'add // 
   echo "pr-review-resolve: could not read reviews for $target" >&2
   exit 2
 }
-body=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
+decision=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
   def trusted:
     . == "ukiyo-runner-bot[bot]" or . == "ukiyo-runner-bot"
     or . == "github-actions[bot]" or . == "aeonframework";
@@ -64,7 +68,6 @@ body=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
   ]
   | sort_by(.submitted_at)
   | last // empty
-  | .body
 ') || {
   echo "pr-review-resolve: could not parse reviews for $target" >&2
   exit 2
@@ -81,10 +84,12 @@ if [ "$others" != 0 ]; then
   echo "skip:blocked"
   exit 1
 fi
-if [ -z "$body" ]; then
+if [ -z "$decision" ]; then
   echo "skip:no-current-decision"
   exit 1
 fi
+body=$(printf '%s' "$decision" | jq -r .body) || exit 2
+reviewed_at=$(printf '%s' "$decision" | jq -r .submitted_at) || exit 2
 if grep -qE '^- \[CRITICAL\] ' <<<"$body"; then
   verdict='blocked'
 elif grep -qE '^- \[ISSUE\] ' <<<"$body"; then
@@ -102,7 +107,7 @@ while :; do
   if [ -z "$cursor" ]; then
     # shellcheck disable=SC2016 # GraphQL variables are not shell expansions
     page=$(gh_api graphql \
-      -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path comments(first:1){nodes{author{login} body}}}}}}}' \
+      -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path comments(first:1){nodes{author{login} body}} latest:comments(last:1){nodes{author{login} body createdAt}}}}}}}' \
       -f o="$owner" -f r="$name" -F n="$number") || {
       echo "pr-review-resolve: could not read review threads for $target" >&2
       exit 2
@@ -110,7 +115,7 @@ while :; do
   else
     # shellcheck disable=SC2016 # GraphQL variables are not shell expansions
     page=$(gh_api graphql \
-      -f query='query($o:String!,$r:String!,$n:Int!,$c:String!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100,after:$c){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path comments(first:1){nodes{author{login} body}}}}}}}' \
+      -f query='query($o:String!,$r:String!,$n:Int!,$c:String!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100,after:$c){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path comments(first:1){nodes{author{login} body}} latest:comments(last:1){nodes{author{login} body createdAt}}}}}}}' \
       -f o="$owner" -f r="$name" -F n="$number" -f c="$cursor") || {
       echo "pr-review-resolve: could not read review threads for $target" >&2
       exit 2
@@ -139,19 +144,28 @@ while :; do
   [ "$has_next" = true ] || break
 done
 
-candidates=$(printf '%s' "$threads" | jq -r --arg verdict "$verdict" --argjson cited "$cited_paths" '
+candidates=$(printf '%s' "$threads" | jq -r --arg verdict "$verdict" --argjson cited "$cited_paths" --arg reviewed_at "$reviewed_at" '
   def trusted:
     . == "ukiyo-runner-bot[bot]" or . == "ukiyo-runner-bot"
-    or . == "github-actions[bot]" or . == "aeonframework";
+    or . == "github-actions[bot]" or . == "github-actions" or . == "aeonframework";
+  # pr-review wrote the finding.
+  def own_finding:
+    (.comments.nodes[0] // null) as $root
+    | $root != null and ($root.author.login | trusted)
+      and ($root.body | test("^\\[(CRITICAL|ISSUE)\\]"));
+  # pr-rework says it fixed it, nobody has answered since, and the approving
+  # review came after that claim, so it had the claim to check.
+  def reworked:
+    (.latest.nodes[0] // null) as $last
+    | $last != null and ($last.author.login | trusted)
+      and ($last.body | test("^\\*\\*Rework\\*\\*: fixed in [0-9a-f]{7,40}"))
+      and $last.createdAt < $reviewed_at;
   .[]
   | select(.isResolved == false)
-  | .comments.nodes[0] as $root
-  | select($root != null)
-  | select($root.author.login | trusted)
-  | select($root.body | test("^\\[(CRITICAL|ISSUE)\\]"))
   | select(
-      $verdict == "approve-ready"
-      or (.isOutdated == true and ((.path // "") as $path | ($cited | index($path) | not)))
+      (own_finding and ($verdict == "approve-ready"
+        or (.isOutdated == true and ((.path // "") as $path | ($cited | index($path) | not)))))
+      or ($verdict == "approve-ready" and reworked)
     )
   | [.id, (.path // "")]
   | @tsv
