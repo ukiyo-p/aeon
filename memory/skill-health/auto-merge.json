@@ -1,8 +1,8 @@
 {
   "skill": "auto-merge",
-  "last_analyzed": "2026-12-31T09:58:22Z",
+  "last_analyzed": "2027-01-01T21:40:39Z",
   "quality_score": 4,
-  "assessment": "Accurate, specific summary of a real auto-merge run: three PRs queued to the merge queue with sizes/authors, merge-queue -d limitation explained, and #109 deferred by the per-run cap; matches logs and PR data.",
+  "assessment": "Complete, internally consistent auto-merge run report: 9 skips with concrete reasons, 2 queued PRs with merge-queue explanation, totals matching considered count, plus state/log/notify bookkeeping; only caveat is zero merges and no direct links to back the queue-entry claims.",
   "flags": [],
   "avg_score": 4,
   "history": [
@@ -87,6 +87,13 @@
       "date": "2026-12-31",
       "score": 4,
       "ts": "2026-12-31T09:58:22Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T21:40:39Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }

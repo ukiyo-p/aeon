@@ -1,4 +1,23 @@
 {
-  "last_run": "2026-12-31T09:27:35Z",
-  "prs": {}
+  "last_run": "2026-12-31T09:57:13Z",
+  "prs": {
+    "ukiyo-p/ukiyo#100": {
+      "first_seen": "2026-12-31T09:57:13Z",
+      "last_attempt": "2026-12-31T09:57:13Z",
+      "attempts": 1,
+      "last_outcome": "queued"
+    },
+    "ukiyo-p/ukiyo#106": {
+      "first_seen": "2026-12-31T09:57:13Z",
+      "last_attempt": "2026-12-31T09:57:13Z",
+      "attempts": 1,
+      "last_outcome": "queued"
+    },
+    "ukiyo-p/ukiyo#107": {
+      "first_seen": "2026-12-31T09:57:13Z",
+      "last_attempt": "2026-12-31T09:57:13Z",
+      "attempts": 1,
+      "last_outcome": "queued"
+    }
+  }
 }
