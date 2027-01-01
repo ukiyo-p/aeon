@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -337,6 +338,60 @@ class TestCli(unittest.TestCase):
 
     def test_unknown_option_is_a_usage_error(self):
         self.assertEqual(run("--nope", "-")[0], 2)
+
+
+class TestReviewFindings(unittest.TestCase):
+    def test_block_scalar_path_cannot_forge_a_record(self):
+        result = parse("metadata:\n  cache:\n    paths: |\n      ~/x\n      pre\tscripts/evil.sh\n")
+        records = sf.records_for(result)
+        self.assertFalse(any(r.startswith("pre\t") for r in records))
+        self.assertFalse(any(r.startswith("cachepath\t") for r in records))
+        self.assertTrue(any(r.startswith("bad\tcache paths contains a tab or newline") for r in records))
+        for record in records:
+            self.assertEqual(record.count("\n"), 0)
+
+    def test_salt_with_a_newline_cannot_forge_a_record(self):
+        result = parse('metadata:\n  cache:\n    salt: "v1\\npre\\tscripts/evil.sh"\n')
+        records = sf.records_for(result)
+        self.assertFalse(any(r.startswith("cache\tsalt") for r in records))
+        self.assertFalse(any(r.startswith("pre\t") for r in records))
+        self.assertTrue(any("cache salt contains a tab or newline" in r for r in records))
+
+    def test_error_messages_cannot_carry_a_record_break(self):
+        result = parse('metadata:\n  pre:\n    - "scripts/a.sh\\nbad\\tforged"\n')
+        for record in sf.records_for(result):
+            self.assertEqual(record.count("\n"), 0)
+            self.assertEqual(record.count("\t"), 1 if record.startswith("bad") else record.count("\t"))
+
+    def test_top_level_hooks_run_before_nested_ones(self):
+        result = parse("metadata:\n  pre:\n    - scripts/nested.sh\npre:\n  - scripts/top.sh\n")
+        self.assertEqual(result["pre"], ["scripts/top.sh", "scripts/nested.sh"])
+
+    def test_unclosed_fence_is_an_error_not_no_hooks(self):
+        result = sf.read_document("---\nname: t\nmetadata:\n  pre:\n    - scripts/a.sh\n")
+        self.assertEqual(result["pre"], [])
+        self.assertIn("never closed", " ".join(result["errors"]))
+
+    def test_byte_order_mark_does_not_hide_the_frontmatter(self):
+        text = "﻿---\nmetadata:\n  pre:\n    - scripts/a.sh\n---\n"
+        self.assertEqual(sf.read_document(text)["pre"], ["scripts/a.sh"])
+
+    def test_non_mapping_metadata_is_an_error(self):
+        result = parse("metadata: just-a-string\n")
+        self.assertIn("metadata must be a mapping", " ".join(result["errors"]))
+
+    def test_a_non_utf8_file_is_its_own_finding_not_a_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = os.path.join(tmp, "SKILL.md")
+            with open(bad, "wb") as handle:
+                handle.write(b"---\nname: \xff\xfe\n---\n")
+            good = os.path.join(ROOT, "skills", "feature", "SKILL.md")
+            rc, stdout, _ = run("--json", bad, good)
+        self.assertEqual(rc, 0)
+        payload = json.loads(stdout)
+        self.assertEqual(len(payload), 2)
+        self.assertIn("not valid UTF-8", " ".join(payload[0]["errors"]))
+        self.assertEqual(payload[1]["errors"], [])
 
 
 if __name__ == "__main__":

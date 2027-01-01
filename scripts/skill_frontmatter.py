@@ -49,6 +49,7 @@ CACHE_SCALAR_KEYS = ("salt", "key-file", "restore-keys")
 # scripts/skill-hooks.sh; test_skill_frontmatter.py pins the three against each other.
 HOOK_PATH_RE = re.compile(r"^scripts/[a-zA-Z0-9_./-]+\.sh$")
 DELIMITER_RE = re.compile(r"^---[ \t]*$")
+RECORD_BREAKERS_RE = re.compile(r"[\t\r\n]+")
 NOT_A_LIST = "must be a list of script paths (inline [a, b] or block - a)"
 
 
@@ -96,6 +97,7 @@ def frontmatter_lines(text):
     """
     body = []
     opened = False
+    text = text.lstrip("﻿")
     for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         stripped = line.strip()
         if not opened:
@@ -108,6 +110,8 @@ def frontmatter_lines(text):
         if DELIMITER_RE.match(line):
             return body
         body.append(line)
+    if opened:
+        raise FrontmatterError("frontmatter opens with --- but is never closed")
     return None
 
 
@@ -232,7 +236,11 @@ def read_document(text):
     result = {"pre": [], "post": [], "cache": cache, "errors": errors}
     result["scalars"] = {}
 
-    lines = frontmatter_lines(text)
+    try:
+        lines = frontmatter_lines(text)
+    except FrontmatterError as exc:
+        errors.append(str(exc))
+        return result
     if lines is None:
         return result
     try:
@@ -257,6 +265,7 @@ def read_document(text):
     result["scalars"] = data
     metadata = data.get("metadata")
     if metadata is not None and not isinstance(metadata, dict):
+        errors.append("metadata must be a mapping, found %s" % type(metadata).__name__)
         metadata = {}
 
     # A legacy top-level `pre:` reads the same as `metadata.pre:`; both forms are
@@ -267,7 +276,7 @@ def read_document(text):
     for scope in scopes:
         for key in HOOK_KEYS:
             if key in scope:
-                result[key] = _hook_list(key, scope[key], errors) + result[key]
+                result[key] = result[key] + _hook_list(key, scope[key], errors)
         if "cache" in scope:
             _cache_map(scope["cache"], cache["paths"], cache, errors)
     return result
@@ -276,13 +285,26 @@ def read_document(text):
 def records_for(result):
     """The TAB record stream scripts/skill-hooks.sh consumes."""
     out = []
+    errors = list(result["errors"])
+
+    def safe(label, value):
+        if RECORD_BREAKERS_RE.search(value):
+            errors.append("%s contains a tab or newline" % label)
+            return False
+        return True
+
     for key in HOOK_KEYS:
-        out.extend("%s\t%s" % (key, path) for path in result[key])
-    out.extend("cachepath\t%s" % path for path in result["cache"]["paths"])
+        out.extend("%s\t%s" % (key, path) for path in result[key] if safe(key, path))
+    out.extend(
+        "cachepath\t%s" % path
+        for path in result["cache"]["paths"]
+        if safe("cache paths", path)
+    )
     for key in CACHE_SCALAR_KEYS:
-        if result["cache"][key]:
-            out.append("cache\t%s\t%s" % (key, result["cache"][key]))
-    out.extend("bad\t%s" % message for message in result["errors"])
+        value = result["cache"][key]
+        if value and safe("cache %s" % key, value):
+            out.append("cache\t%s\t%s" % (key, value))
+    out.extend("bad\t%s" % RECORD_BREAKERS_RE.sub(" ", message) for message in errors)
     return out
 
 
@@ -306,16 +328,15 @@ def read_path(path):
     if path == "-":
         return read_document(sys.stdin.read())
     try:
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, "r", encoding="utf-8-sig") as handle:
             text = handle.read()
     except OSError as exc:
         raise FrontmatterError(
             "cannot read %s: %s" % (path, exc.strerror or exc.__class__.__name__)
         )
-    try:
-        return read_document(text)
     except UnicodeDecodeError:
         raise FrontmatterError("%s is not valid UTF-8" % path)
+    return read_document(text)
 
 
 def read_path_safe(path):
