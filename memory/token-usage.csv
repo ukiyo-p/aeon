@@ -282,3 +282,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2027-01-01,pr-review,claude-opus-5-5,28,8830,905535,75215
 2027-01-01,pr-rework,claude-sonnet-5-5,88,28022,3359407,93581
 2027-01-01,prd-issues,qwen3.8-max,1753096,25407,1660178,0
+2027-01-01,pr-rework,claude-sonnet-5-5,18,3843,363455,43695

@@ -1,10 +1,10 @@
 {
   "skill": "pr-rework",
-  "last_analyzed": "2027-01-01T19:50:20Z",
-  "quality_score": 4,
-  "assessment": "Substantive, specific rework report that names the PR, commit, files and line-level fixes, and is candid about gaps (SeaweedFS not run, two threads left open); minor defect: the status field reads RUN_UNSET.",
+  "last_analyzed": "2027-01-01T20:16:47Z",
+  "quality_score": 3,
+  "assessment": "Completed a legitimate no-op: each blocked or skipped PR has a stated gate reason and specific, plausible references (PR numbers, head SHAs), but the header's status field reads RUN_UNSET, a defect in the report.",
   "flags": [],
-  "avg_score": 3.7,
+  "avg_score": 3.64,
   "history": [
     {
       "date": "2026-12-25",
@@ -65,6 +65,12 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T19:50:20Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 3,
+      "ts": "2027-01-01T20:16:47Z",
       "harness": "claude"
     }
   ]
