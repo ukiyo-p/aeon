@@ -29,7 +29,7 @@ LABEL_COLOR='0969da'
 usage() {
   echo "usage: $0 decide <consumer> <owner/repo#pr> <reviewed> <author-login> <draft> <labels-csv> <approved|changes-requested|none> <unresolved-threads> [reviewer-model] [explicit]" >&2
   echo "       $0 pr <owner/repo#pr> <consumer> [reviewer-model] [explicit]" >&2
-  echo "       $0 record <owner/repo#pr> <pr-review|pr-rework|feature> <model-id>" >&2
+  echo "       $0 record <owner/repo#pr> <pr-review|pr-rework|feature> [model-id]" >&2
   echo "       $0 answered <owner/repo#pr>" >&2
   echo "       $0 labels <owner/repo#pr> | state <owner/repo#pr> <40-char-head-sha> [pr-author]" >&2
   echo "       $0 model-label <namespace> <model-id> | is-external-bot <login>" >&2
@@ -317,8 +317,10 @@ remove_label() { # repo number name
 }
 
 # Replace one namespace's model label. Other namespaces are left alone. An
-# unknown model removes the old label rather than leaving a wrong one.
-record() { # target namespace model-id
+# omitted model id is read from AEON_MODEL, so a skill never has to put a shell
+# expansion on its command line. An unknown model removes the old label rather
+# than leaving a wrong one.
+record() { # target namespace [model-id]
   local target="$1" ns="$2" model="${3:-}"
   local mlabel existing line
   validate_target "$target" || return 2
@@ -514,8 +516,12 @@ main() {
       pr_decide "$2" "$3" "${4:-}" "${5:-false}"
       ;;
     record)
-      [ "$#" -eq 4 ] || usage
-      record "$2" "$3" "$4"
+      [ "$#" -ge 3 ] && [ "$#" -le 4 ] || usage
+      if [ "$#" -eq 3 ]; then
+        record "$2" "$3" "${AEON_MODEL:-}"
+      else
+        record "$2" "$3" "$4"
+      fi
       ;;
     answered)
       [ "$#" -eq 2 ] || usage
