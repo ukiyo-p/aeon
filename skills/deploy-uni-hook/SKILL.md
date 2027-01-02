@@ -17,8 +17,6 @@ metadata:
     - onchain_writes
     - writes_external_host
     - sends_notifications
-  # Hooks (ADR-0001). install-foundry.sh fails closed, because a rate-limited
-  # install once left a deploy run green with no toolchain.
   pre:
     - scripts/install-foundry.sh
     - scripts/stage-deploy-uni-hook.sh

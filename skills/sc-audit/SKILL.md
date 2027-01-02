@@ -18,8 +18,6 @@ metadata:
     - RESEND_API_KEY?
     - RESEND_FROM?
     - RESEND_REPLY_TO?
-  # Hooks (ADR-0001). stage-sc-audit.sh authenticates its release-asset lookups with
-  # GH_TOKEN, which the generic pre step carries (ADR-0001 D6).
   pre:
     - scripts/install-foundry.sh
     - scripts/stage-sc-audit.sh

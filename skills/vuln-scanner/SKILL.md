@@ -16,8 +16,6 @@ metadata:
     - RESEND_API_KEY?
     - RESEND_FROM?
     - RESEND_REPLY_TO?
-  # Hooks (ADR-0001). The post hook is the evidence check; it runs before Capture
-  # skill output.
   pre:
     - scripts/install-foundry.sh
     - scripts/stage-vuln-scanner.sh
