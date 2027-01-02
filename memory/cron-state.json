@@ -111,7 +111,7 @@
     "last_quality_score": 4
   },
   "auto-merge": {
-    "last_status": "success",
+    "last_status": "dispatched",
     "last_success": "2027-01-01T21:40:44Z",
     "total_runs": 20,
     "total_successes": 20,
@@ -119,7 +119,7 @@
     "consecutive_failures": 0,
     "success_rate": 1,
     "last_error": null,
-    "last_dispatch": "2026-12-26T15:39:10Z",
+    "last_dispatch": "2027-01-02T14:30:26Z",
     "last_quality_score": 4
   },
   "memory-flush": {
