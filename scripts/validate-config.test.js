@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const {
-  analyzeCheckout, resolveWorkflowPath, collectReactiveRefs, validateWhen, validateChainWhen, validateSchedule, dowToNumbers, collectSchedules, collectSkillEntries, analyzeSkillKeys, suggestSkillKey, readSkillHooks, analyzeSkillHooks, skillLockNames,
+  analyzeCheckout, resolveWorkflowPath, collectReactiveRefs, validateWhen, validateChainWhen, validateSchedule, dowToNumbers, collectSchedules, collectSkillEntries, analyzeSkillKeys, suggestSkillKey, readSkillHooks, readSkillHooksBatch, analyzeSkillHooks, skillLockNames,
 } = require('./validate-config.js');
 
 // Build a throwaway skills tree so analyzeSkillHooks can be pointed at fixtures
@@ -729,6 +729,40 @@ test('readSkillHooks: an unknown cache attribute is reported, not dropped', () =
 test('readSkillHooks: nothing outside the frontmatter block is read', () => {
   const h = readSkillHooks('---\nname: x\n---\n\nSome prose:\n\npre:\n  - scripts/evil.sh\n');
   assert.deepEqual(h.pre, []);
+});
+
+// The three below are what a real parser buys and the two line readers could not
+// express (#133). A duplicated key used to resolve silently to whichever block the
+// scanner happened to reach last; a tag used to read as an ordinary scalar.
+test('readSkillHooks: a duplicated cache: block is a finding, not a silent last-wins', () => {
+  const h = readSkillHooks('---\nmetadata:\n  cache:\n    paths: ~/a\n  cache:\n    paths: ~/b\n---\n');
+  assert.match(h.errors.join(' '), /duplicate frontmatter key/);
+  assert.deepEqual(h.cache.paths, []);
+});
+
+test('readSkillHooks: malformed YAML fails the gate instead of reading as no hooks', () => {
+  const h = readSkillHooks('---\nmetadata:\n  pre:\n - a\n  - b\n---\n');
+  assert.match(h.errors.join(' '), /not valid YAML/);
+});
+
+test('readSkillHooks: a YAML tag is refused rather than constructed', () => {
+  const h = readSkillHooks("---\nmetadata:\n  pre: !!python/object/apply:os.system ['true']\n---\n");
+  assert.deepEqual(h.pre, []);
+  assert.ok(h.errors.length > 0);
+});
+
+test('readSkillHooksBatch: one call answers every file, and a bad one carries its own error', () => {
+  const root = hookTree({ one: 'metadata:\n  pre:\n    - scripts/ok.sh', two: 'category: dev' });
+  try {
+    const files = ['one', 'two'].map((n) => path.join(root, 'skills', n, 'SKILL.md'));
+    const batch = readSkillHooksBatch(files.concat([path.join(root, 'skills', 'gone', 'SKILL.md')]));
+    assert.equal(batch.problem, undefined);
+    assert.deepEqual(batch.records[0].pre, ['scripts/ok.sh']);
+    assert.deepEqual(batch.records[1].pre, []);
+    assert.match(batch.records[2].errors.join(' '), /cannot read /);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('analyzeSkillHooks: a repo-owned hook whose script exists passes', () => {

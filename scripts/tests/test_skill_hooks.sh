@@ -9,6 +9,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 SRC="scripts/skill-hooks.sh"
+READER="scripts/skill_frontmatter.py"
 fail=0
 pass() { echo "ok   - $1"; }
 bad()  { echo "FAIL - $1"; fail=1; }
@@ -18,6 +19,7 @@ cleanup() { rm -rf "$T"; }
 trap cleanup EXIT
 mkdir -p "$T/scripts" "$T/skills"
 cp "$SRC" "$T/scripts/skill-hooks.sh"
+cp "$READER" "$T/scripts/skill_frontmatter.py"
 H="$T/scripts/skill-hooks.sh"
 
 # A hook script that reports the argument it was handed, so the $1 convention is
@@ -289,12 +291,129 @@ printf '%s' "$OUT" | grep -q 'declares 2 hook script(s)' && pass "check counts t
 bash "$H" pre '../escape' >/dev/null 2>&1 && bad "a traversal-shaped skill dir is refused" || pass "a traversal-shaped skill dir is refused"
 bash "$H" pre 'a/b' >/dev/null 2>&1 && bad "a nested skill dir is refused" || pass "a nested skill dir is refused"
 
-# --- the two readers must agree ----------------------------------------------
-# ADR-0001 D2 accepts TWO scoped frontmatter readers - awk in the runtime, JS in
-# the gate - instead of a YAML dependency (that is what #133 exists to retire).
-# That is only safe while they parse identically: a hook the runner honors but CI
-# rejects, or the reverse, is exactly the drift checks 1-7 exist to prevent. Every
-# fixture built above goes through both and the parsed surface must match.
+# --- the shared reader reproduces the parser it replaced ----------------------
+# #133 retires the awk reader that used to live in fm_records and the JS twin in
+# validate-config.js in favour of scripts/skill_frontmatter.py. A swap of the only
+# parser is exactly the change that must not be graded on "it still looks right":
+# the retired program is kept here, frozen, and every fixture built above has to
+# parse the same way through the new one as it did through the old. The oracle is
+# test-only, so production carries one parser while the migration stays pinned.
+oracle_records() {
+  awk '
+    function clean(s) {
+      sub(/[ \t]#.*$/, "", s)
+      gsub(/^[ \t]+|[ \t]+$/, "", s)
+      gsub(/^["'\'']|["'\'']$/, "", s)
+      return s
+    }
+    function beginkey(t, i,   key, rest, s, n, parts, j, v) {
+      key = t; sub(/:.*/, "", key)
+      rest = t; sub(/^[^:]*:[ \t]*/, "", rest)
+      cur = key; curind = i; cfield = ""
+      if (key == "cache") {
+        if (rest != "") print "bad\tcache: must be a map of attributes, not an inline value"
+        return
+      }
+      if (rest == "") return
+      if (rest !~ /^\[/) {
+        print "bad\t" key ": must be a list of script paths (inline [a, b] or block - a)"
+        cur = ""
+        return
+      }
+      s = rest; sub(/^\[[ \t]*/, "", s); sub(/[ \t]*\].*$/, "", s)
+      n = split(s, parts, ",")
+      for (j = 1; j <= n; j++) { v = clean(parts[j]); if (v != "") print key "\t" v }
+      cur = ""
+    }
+    {
+      line = $0
+      sub(/\r$/, "", line)
+      if (line ~ /^[ \t]*$/) next
+      if (line ~ /^[ \t]*#/) next
+      if (line ~ /^---[ \t]*$/) { if (!open) { open = 1; next } exit }
+      if (!open) next
+      match(line, /^[ \t]*/); ind = RLENGTH
+      txt = substr(line, ind + 1)
+      if (ind == 0) {
+        inmeta = 0; cur = ""; cfield = ""; curind = -1
+        if (txt ~ /^metadata:[ \t]*$/) { inmeta = 1; next }
+        if (txt ~ /^(pre|post|cache):/) beginkey(txt, 0)
+        next
+      }
+      if (cur != "" && ind <= curind && txt !~ /^-/) {
+        if (txt ~ /^(pre|post|cache):/) { beginkey(txt, ind); next }
+        cur = ""; cfield = ""; next
+      }
+      if (inmeta && cur == "" && txt ~ /^(pre|post|cache):/) { beginkey(txt, ind); next }
+      if (cur == "") next
+      if (txt ~ /^-([ \t]|$)/) {
+        v = clean(substr(txt, 2))
+        if (v == "") next
+        if (cur == "cache") { if (cfield == "paths") print "cachepath\t" v }
+        else print cur "\t" v
+        next
+      }
+      if (cur == "cache" && txt ~ /^[A-Za-z][A-Za-z0-9_-]*:/) {
+        key = txt; sub(/:.*/, "", key)
+        rest = txt; sub(/^[^:]*:[ \t]*/, "", rest)
+        cfield = key; cind = ind
+        if (key == "paths" && rest == "") next
+        if (rest ~ /^\[/) {
+          s = rest; sub(/^\[[ \t]*/, "", s); sub(/[ \t]*\].*$/, "", s)
+          n = split(s, parts, ",")
+          for (i = 1; i <= n; i++) { v = clean(parts[i]); if (v != "") print "cachepath\t" v }
+          cfield = ""
+          next
+        }
+        print "cache\t" key "\t" clean(rest)
+        next
+      }
+    }
+  ' "$1" | sort
+}
+
+# The record kinds and values must match. Two deliberate differences are normalised
+# away first: the old reader emitted a scalar `paths:` as a `cache` record where the
+# new one emits the same value as a `cachepath` record, and shape problems the old
+# reader left for its caller to catch are now reported as `bad` records here. Neither
+# changes what gets executed. Order within a kind may not matter either, so both
+# sides are sorted.
+normalise_oracle() {
+  awk -F'\t' '
+    $1 == "cache" && $2 == "paths" && $3 != "" { print "cachepath\t" $3; next }
+    $1 == "cache" && $2 != "salt" && $2 != "key-file" && $2 != "restore-keys" { next }
+    { print }
+  ' | sort
+}
+
+same=0
+for d in "$T"/skills/*/; do
+  name="$(basename "$d")"
+  [ -f "$d/SKILL.md" ] || continue
+  want="$(oracle_records "$d/SKILL.md" | normalise_oracle)"
+  got="$(bash "$H" records "$name" | awk -F'\t' '$1 != "bad"' | sort)"
+  if [ "$want" = "$got" ]; then
+    same=$((same + 1))
+  else
+    bad "the shared reader reproduces the retired awk parser on $name"
+    printf '   oracle: %s\n   reader: %s\n' "$(printf '%s' "$want" | tr '\n' ';')" "$(printf '%s' "$got" | tr '\n' ';')"
+  fi
+done
+[ "$same" -ge 15 ] && pass "the shared reader reproduces the retired parser on all $same fixtures" \
+  || bad "the shared reader reproduces the retired parser (only $same compared)"
+
+# The shape problems the old reader pushed onto its caller are the reader's own now,
+# so at least one fixture has to arrive carrying one. cache3 declares `max-size`,
+# which nothing in the old parser objected to.
+bash "$H" records cache3 2>&1 | grep -q 'unknown metadata.cache key: max-size' \
+  && pass "an unknown cache attribute is caught by the reader, not only the caller" \
+  || bad "an unknown cache attribute is caught by the reader, not only the caller"
+
+# --- the two callers must marshal it the same way ----------------------------
+# The runtime and the gate read the same parser now, so this no longer proves the
+# parsers agree. It proves something narrower but still load-bearing: that the bash
+# record stream and the Node JSON mapping carry the same declarations, so a hook
+# cannot be visible to one caller and invisible to the other.
 VC="$PWD/scripts/validate-config.js"
 agree=0
 for d in "$T"/skills/*/; do
@@ -308,10 +427,42 @@ for d in "$T"/skills/*/; do
   if [ "$B_PRE|$B_POST|$B_PATHS" = "$J" ]; then
     agree=$((agree + 1))
   else
-    bad "bash and node agree on $name (bash: '$B_PRE|$B_POST|$B_PATHS' node: '$J')"
+    bad "the bash and node callers marshal the reader alike on $name (bash: '$B_PRE|$B_POST|$B_PATHS' node: '$J')"
   fi
 done
-[ "$agree" -ge 15 ] && pass "both readers agree on all $agree fixtures" || bad "both readers agree on all fixtures (only $agree compared)"
+[ "$agree" -ge 15 ] && pass "both callers agree on all $agree fixtures" || bad "both callers agree on all fixtures (only $agree compared)"
+
+# --- --key is a drop-in for the awk scalar reader ---------------------------
+# scripts/skill_mode.sh still reads scalars with its own awk `_fm`. #133 lists
+# retiring it as optional, and that retirement is only safe once `--key` answers
+# identically over the real inventory, so the comparison is made here rather than
+# assumed: every skill in the repo, every scalar the runner reads off frontmatter.
+PY="$PWD/scripts/skill_frontmatter.py"
+scalar_mismatch=0
+scalar_checked=0
+for f in "$PWD"/skills/*/SKILL.md; do
+  [ -f "$f" ] || continue
+  for k in name category mode effort reasoning_effort max_turns best_of_n verify timeout title; do
+    want="$(awk -v key="$k" -v strip="^[ \t\"']+|[ \t\"']+\$" '
+      { sub(/\r$/,"") }
+      /^---$/{n++; next}
+      n!=1{next}
+      /^[^ \t#]/{inmeta=0}
+      /^metadata:/{inmeta=1}
+      $0 ~ "^"key":" || (inmeta && $0 ~ "^[ \t]+"key":") {
+        v=$0; sub("^[ \t]*"key":[ \t]*","",v); sub(/[ \t]*#.*$/,"",v);
+        gsub(strip,"",v); print v; exit
+      }' "$f")"
+    got="$(python3 "$PY" --key "$k" "$f")"
+    scalar_checked=$((scalar_checked + 1))
+    [ "$want" = "$got" ] || scalar_mismatch=$((scalar_mismatch + 1))
+  done
+done
+[ "$scalar_checked" -ge 100 ] || bad "--key compared against _fm on only $scalar_checked fields"
+[ "$scalar_mismatch" -eq 0 ] \
+  && pass "--key matches the awk _fm reader on all $scalar_checked real frontmatter fields" \
+  || bad "--key disagrees with _fm on $scalar_mismatch of $scalar_checked real frontmatter fields"
+
 
 # --- the runtime is inert on the real repo -----------------------------------
 # No skill in this repo declares hooks yet (Phase 3, #112, adds them), so the
