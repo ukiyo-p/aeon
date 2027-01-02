@@ -1,17 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T07:14:36Z",
+  "last_analyzed": "2027-01-02T07:25:13Z",
   "quality_score": 4,
-  "assessment": "Substantive per-PR review with a severity-tagged critical finding, specific file and line references, a clear verdict, and a concrete follow-up; minor defect of an unset status field (RUN_UNSET) in the header.",
+  "assessment": "Substantive per-PR review with a clear verdict, severity-tagged findings (CRITICAL/NIT), specific file-level claims, and a posted review link; the RUN_UNSET status field is a minor template artifact, and the specifics could not be independently verified here.",
   "flags": [],
-  "avg_score": 3.7,
+  "avg_score": 3.73,
   "history": [
-    {
-      "date": "2027-01-01",
-      "score": 3,
-      "ts": "2027-01-01T19:32:13Z",
-      "harness": "claude"
-    },
     {
       "date": "2027-01-01",
       "score": 4,
@@ -184,6 +178,12 @@
       "date": "2027-01-02",
       "score": 4,
       "ts": "2027-01-02T07:14:36Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 4,
+      "ts": "2027-01-02T07:25:13Z",
       "harness": "claude"
     }
   ]
