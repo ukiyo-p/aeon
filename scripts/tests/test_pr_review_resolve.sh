@@ -26,6 +26,10 @@ if [ -n "${GH_FORCE_TTY:-}" ] || [ "${CLICOLOR_FORCE:-0}" != 0 ]; then
   echo "stub gh: color was not cleared" >&2
   exit 1
 fi
+if [ "$1" = api ] && [ "$2" = --paginate ] && [[ "$3" == */comments ]]; then
+  cat "$TEST_COMMENTS" || exit 1
+  exit 0
+fi
 if [ "$1" = api ] && [ "$2" = --paginate ]; then
   cat "$TEST_REVIEWS" || exit 1
   exit 0
@@ -90,6 +94,7 @@ run_resolve() {
     TEST_RESOLVED="$TMP/resolved" \
     TEST_REVIEWS="$TMP/reviews.json" \
     TEST_THREADS="$TMP/threads.json" \
+    TEST_COMMENTS="$TMP/comments.json" \
     TEST_LABELS="$TEST_LABELS" \
     TEST_SHA="$SHA" \
     TEST_HEAD="${TEST_HEAD:-$SHA}" \
@@ -202,6 +207,17 @@ reviews $'**Verdict**: discussion-needed\n- [ISSUE] src/other.rs:1 - broken.'
 out=$(TEST_LABELS='' run_resolve) || fail "claimed-fix blocked resolve exited $?"
 [ ! -s "$TMP/resolved" ] || fail 'a claim closed a thread without an approval'
 pass 'a claimed fix waits for approval'
+
+# --- the findings are read from the review's inline comments -------------------
+jq -cn --arg sha "$SHA" '[{id:7,user:{login:"ukiyo-runner-bot[bot]"},submitted_at:"2026-12-29T18:00:00Z",commit_id:$sha,body:"**Verdict**: discussion-needed"}]' > "$TMP/reviews.json"
+echo '[{"pull_request_review_id":7,"path":"src/lib.rs","line":12,"body":"[ISSUE] still broken."}]' > "$TMP/comments.json"
+thread_page '[
+  {"id":"THREAD_OPEN","isResolved":false,"isOutdated":true,"path":"src/lib.rs","comments":{"nodes":[{"author":{"login":"ukiyo-runner-bot[bot]"},"body":"[ISSUE] still broken"}]}},
+  {"id":"THREAD_GONE","isResolved":false,"isOutdated":true,"path":"src/old.rs","comments":{"nodes":[{"author":{"login":"github-actions[bot]"},"body":"[CRITICAL] fixed elsewhere"}]}}
+]'
+out=$(TEST_LABELS='' run_resolve) || fail "inline-findings resolve exited $?"
+[ "$(cat "$TMP/resolved")" = THREAD_GONE ] || fail "inline findings ignored: $(cat "$TMP/resolved")"
+pass 'a path cited only by an inline comment keeps its thread open'
 
 # --- the skill points at the label contract ----------------------------------
 grep -Fq './scripts/pr-review-resolve.sh' "$SKILL" ||

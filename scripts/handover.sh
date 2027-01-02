@@ -365,6 +365,24 @@ fetch_pr_reviews() { # target
   gh_api --paginate "repos/$REPO/pulls/$NUMBER/reviews" | jq -s 'add // []'
 }
 
+# pr-review keeps its findings on the diff, not in the review body. Readers that
+# need them as `- [TAG] path:line - text` lines rebuild them from the comments.
+inline_findings() { # stdin: JSON array of review comments
+  jq -r '.[] | select(.in_reply_to_id == null)
+    | . as $c
+    | (.body // "" | capture("^\\[(?<tag>CRITICAL|ISSUE)\\][ \t]*(?<text>(.|\n)*)"))
+    | "- [\(.tag)] \($c.path):\($c.line // $c.original_line // 0) - \(.text | gsub("\\s+"; " "))"'
+}
+
+# A posted review's body, followed by the findings in its inline comments.
+review_text() { # owner/repo number review-id body
+  printf '%s\n' "$4"
+  [ -n "$3" ] || return 0
+  gh_api --paginate "repos/$1/pulls/$2/comments" |
+    jq -s --argjson id "$3" '(add // []) | map(select(.pull_request_review_id == $id))' |
+    inline_findings
+}
+
 # Has this head been reviewed by pr-review? Its review carries a Verdict line
 # and comes from an agent identity or, when it runs on a personal token, an
 # account with write access.

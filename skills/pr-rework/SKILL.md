@@ -66,7 +66,7 @@ Gather them from:
   ```bash
   gh api graphql -f query='query{repository(owner:"OWNER",name:"REPO"){pullRequest(number:NUMBER){reviewThreads(first:100){nodes{isResolved path line comments(first:20){nodes{databaseId author{login} body}}}}}}}'
   ```
-- the `[CRITICAL]` and `[ISSUE]` bullets, and any other request, in reviews at the current head
+- the reviews at the current head: any request in the body, and any `[CRITICAL]` or `[ISSUE]` bullet there (a finding with no diff line to sit on)
 - for `rework:labeled`, comments from humans, especially those posted after the label was applied:
   ```bash
   gh api repos/owner/repo/issues/NUMBER/events \
@@ -76,7 +76,7 @@ Gather them from:
 
 If an operator-labeled PR yields no concrete finding from any of those sources, do not invent changes. Skip it as `skip:labeled-no-findings`, leave the label in place, and report it so the operator can say what to fix (see step 6).
 
-To read the review bodies:
+To read those bullets:
 
 ```bash
 gh api repos/owner/repo/pulls/NUMBER/reviews \
@@ -84,7 +84,7 @@ gh api repos/owner/repo/pulls/NUMBER/reviews \
   | grep -E "^\s*- \[(CRITICAL|ISSUE)\]"
 ```
 
-Also fetch the full review body to get the "why it matters" context for each finding.
+Each inline finding's "why it matters" is in its thread; `pr-review` does not repeat it in the review body.
 
 ### 3. Fix in an isolated checkout
 

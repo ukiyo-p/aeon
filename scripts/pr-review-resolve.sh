@@ -51,7 +51,7 @@ if [ "$head" != "$sha" ]; then
   exit 2
 fi
 
-# The finding paths come from the review text itself, which stays human-readable.
+# The findings are the review's inline comments, plus any listed in its body.
 reviews=$(gh_api --paginate "repos/$repo/pulls/$number/reviews" | jq -s 'add // []') || {
   echo "pr-review-resolve: could not read reviews for $target" >&2
   exit 2
@@ -64,7 +64,7 @@ decision=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
     | select(.user.login | trusted)
     | select(.commit_id == $sha)
     | select((.body // "") | test("(^|\n)\\*\\*Verdict\\*\\*:"))
-    | {submitted_at, body: (.body // "")}
+    | {id, submitted_at, body: (.body // "")}
   ]
   | sort_by(.submitted_at)
   | last // empty
@@ -89,6 +89,11 @@ if [ -z "$decision" ]; then
   exit 1
 fi
 body=$(printf '%s' "$decision" | jq -r .body) || exit 2
+review_id=$(printf '%s' "$decision" | jq -r '.id // empty') || exit 2
+body=$(review_text "$repo" "$number" "$review_id" "$body") || {
+  echo "pr-review-resolve: could not read review comments for $target" >&2
+  exit 2
+}
 reviewed_at=$(printf '%s' "$decision" | jq -r .submitted_at) || exit 2
 if grep -qE '^- \[CRITICAL\] ' <<<"$body"; then
   verdict='blocked'
