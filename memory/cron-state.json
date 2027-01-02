@@ -87,9 +87,9 @@
   },
   "pr-review": {
     "last_status": "success",
-    "last_success": "2027-01-02T06:32:58Z",
-    "total_runs": 72,
-    "total_successes": 70,
+    "last_success": "2027-01-02T06:36:09Z",
+    "total_runs": 73,
+    "total_successes": 71,
     "total_failures": 2,
     "consecutive_failures": 0,
     "success_rate": 0.97,
