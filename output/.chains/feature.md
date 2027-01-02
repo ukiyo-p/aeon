@@ -1,23 +1,24 @@
 ### feature
-- time: 2027-01-02T13:16:01Z
-- run: 53302480677
+- time: 2027-01-02T15:16:09Z
+- run: 53316063398
 - mode: write
 - status: RUN_UNSET
-The feature run (watched sweep) opened no PR this run, because neither watched repo had an issue it could build. I sent no notification, and the log entry is appended as `FEATURE_OK`.
+I opened no PR this run, because neither watched repo had an issue the skill could build. I sent no notification and appended the log entry (`FEATURE_OK`).
 
 **ukiyo-p/ukiyo**
-- Open PRs already cover #123 (#126), #39 (#111), #87 (#112), #94 (#114) and #16 (#101).
-- #74 is delivered by merged PR #119, but the issue is still open. It needs an operator close.
-- #44, #28 and #30 were already delivered on main per earlier runs.
-- #18 needs an architecture call that overlaps open PR #114.
-- #131 is a decision issue, and #133 needs `services/api` (#95), which doesn't exist yet.
-- #132 (S3 upload timeouts) is now unblocked because #113 merged. I skipped it because the fix means choosing between patching `attohttpc` upstream and replacing the HTTP client. That choice needs human approval first.
+- **Already covered by open PRs:** #123, #39, #87, #94 and #16, by open PRs #126, #111, #112, #114 and #101.
+- **Already delivered:** #46 ("Verify storage contract suite runs in CI") is done on main. The suite lives in `crates/storage/storage-contract`, and `cargo-test.yml` runs it on every PR and push. The README says how to add a backend. The issue is still open and needs an operator close.
+- **Need an architecture call:** #54 and #18 overlap the open #112 and #114. #132 is a dependency and architecture choice.
+- **Not yet buildable:** #131 is a decision issue. #133 needs `services/api` (#95), which doesn't exist.
 
 **ukiyo-p/aeon**
-- #173 hardens secret and OIDC access in the Run step. That is credential handling, so it needs an approved design and a proof before anyone builds it.
-- #148 still depends on operator actions: installing the review App and removing the own-PR approval exception.
+- **#173:** it hardens how the Run step reaches secrets and OIDC tokens. That is a credential-handling component, so it needs an approved design and proof first.
+- **#148:** the remaining items are operator actions.
 
 ## Summary
-- Checked both watched repos against open PRs, merged PRs and the issue-pick rules.
-- Files modified: `memory/logs/2027-01-02.md`, appended through `scripts/skill-log.sh`.
-- Follow-ups for the operator: close ukiyo #74, #44, #28 and #30 if their criteria are met. Approve a direction for #132 and #173.
+- **Outcome:** `FEATURE_OK` with every candidate skipped, for the reasons above.
+- **Files:** I appended the entry to `memory/logs/2027-01-02.md` with `scripts/skill-log.sh`.
+- **For the operator:**
+  - Close ukiyo #46 along with #44, #28 and #30, since merged work already meets their criteria.
+  - Make the architecture calls on #111, #112 and #114.
+  - Approve a design for aeon #173.
