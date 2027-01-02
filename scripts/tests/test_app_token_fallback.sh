@@ -74,18 +74,20 @@ emit("mint with: owner defaults to the repo owner (org)", withm.get("owner") == 
 emit("mint has no continue-on-error", mint.get("continue-on-error") is not True)
 
 # The #163 mints are a no-op check: nothing may depend on them or fail with them.
-for who, sid in (("runner", "app-runner"), ("reviewer", "app-reviewer")):
-    probe = step(f"Mint {who} app token (no-op)")
-    secret = "${{ secrets.GH_%s_CLIENT_ID }}" % who.upper()
-    emit(f"{who} no-op mint cannot fail the run", probe.get("continue-on-error") is True)
-    emit(f"{who} no-op mint takes only a client id and metadata read",
-         probe.get("with") == {"client-id": secret, "permission-metadata": "read"})
-    emit(f"{who} no-op mint is gated on its secret check",
-         probe.get("if") == f"steps.app-federation.outputs.{who} == 'true'")
-    emit(f"{who} no-op token is never read",
-         f"steps.{sid}.outputs.token" not in json.dumps(wf, default=str))
-emit("no-op mints run on main only",
-     step("Check app federation secrets").get("if") == "github.ref == 'refs/heads/main'")
+# Only the live runner has them: a fork's kept full aeon.yml does not.
+if label == "diel-cloud.yml":
+    for who, sid in (("runner", "app-runner"), ("reviewer", "app-reviewer")):
+        probe = step(f"Mint {who} app token (no-op)")
+        secret = "${{ secrets.GH_%s_CLIENT_ID }}" % who.upper()
+        emit(f"{who} no-op mint cannot fail the run", probe.get("continue-on-error") is True)
+        emit(f"{who} no-op mint takes only a client id and metadata read",
+             probe.get("with") == {"client-id": secret, "permission-metadata": "read"})
+        emit(f"{who} no-op mint is gated on its secret check",
+             probe.get("if") == f"steps.app-federation.outputs.{who} == 'true'")
+        emit(f"{who} no-op token is never read",
+             f"steps.{sid}.outputs.token" not in json.dumps(wf, default=str))
+    emit("no-op mints run on main only",
+         step("Check app federation secrets").get("if") == "github.ref == 'refs/heads/main'")
 
 offenders = [
     f"{jid}#{s.get('name') or s.get('id') or i}"
