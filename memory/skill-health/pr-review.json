@@ -1,18 +1,13 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T03:59:13Z",
+  "last_analyzed": "2027-01-02T04:01:09Z",
   "quality_score": 3,
-  "assessment": "Completes the per-PR review job with a verdict, reasoning, and a reviewer note, and its specifics are plausible for a real GitHub and CI run, but I cannot verify the SHAs, test counts, or review URL from the output alone, and the header still shows status RUN_UNSET.",
-  "flags": [],
-  "avg_score": 3.63,
+  "assessment": "Completed a single-PR review with a clear verdict, scope, and verifiable links, but the status field reads RUN_UNSET, the review has no severity-tagged findings or inline comments, and the specific IDs and URLs could not be checked from here.",
+  "flags": [
+    "low_quality"
+  ],
+  "avg_score": 3.6,
   "history": [
-    {
-      "date": "2026-12-29",
-      "score": 4,
-      "ts": "2026-12-29T22:02:32Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
     {
       "date": "2026-12-30",
       "score": 3,
@@ -192,6 +187,12 @@
       "date": "2027-01-02",
       "score": 3,
       "ts": "2027-01-02T03:59:13Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 3,
+      "ts": "2027-01-02T04:01:09Z",
       "harness": "claude"
     }
   ]
