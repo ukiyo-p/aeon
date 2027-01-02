@@ -2,9 +2,9 @@
 # AEON_MODEL export. Which harness or model a skill runs on is operator config
 # and deliberately not asserted here.
 #
-# feature writes <!-- aeon-model:$AEON_MODEL --> on PRs it opens; pr-review
-# compares that marker to $AEON_MODEL and skips only a same-model match.
-# Unmarked bot PRs stay reviewable. The live runner is diel-cloud.yml, whose
+# feature labels the PRs it opens feature:model:<AEON_MODEL>; pr-review compares
+# that label to $AEON_MODEL and skips only a same-model match.
+# Unlabelled bot PRs stay reviewable. The live runner is diel-cloud.yml, whose
 # Run step is inlined (aeon.yml executes scripts/run-skill.sh, which already
 # exports the variable). An empty AEON_MODEL cannot match a recorded model,
 # so those PRs stay reviewable.

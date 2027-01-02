@@ -132,7 +132,7 @@
 6 | name resolver tests (Diel Cloud bridge, shell) | bash scripts/tests/test_names.sh
 2 | skill alias map tests (old key runs new skill when present) | bash scripts/tests/test_skill_aliases.sh
 9 | workflow skill alias resolution tests (Diel Cloud bridge) | bash scripts/tests/test_workflow_skill_alias.sh
-8 | Rewrite aeon-model markers tests | bash scripts/tests/test_rewrite_aeon_model_markers.sh
+8 | placeholder model label rewrite tests | bash scripts/tests/test_rewrite_model_labels.sh
 8 | ICP skill-pack parser and state tests | node scripts/tests/test_icp_skill_pack.mjs
 
 1 | filing-registry sync-with-change (last_synced) | bash scripts/tests/test_filing_registry_sync.sh
