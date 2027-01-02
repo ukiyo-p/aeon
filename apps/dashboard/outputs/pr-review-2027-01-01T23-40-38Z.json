@@ -1,0 +1,153 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "counts",
+        "sep1",
+        "skipHeading",
+        "skipTable",
+        "sep2",
+        "reviewHeading",
+        "pr1",
+        "prStatus"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "lead"
+      }
+    },
+    "counts": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "statReviewed",
+        "statSkipped"
+      ]
+    },
+    "statReviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      }
+    },
+    "statSkipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      }
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "skipHeading": {
+      "type": "Heading",
+      "props": {
+        "text": "Skip Breakdown",
+        "level": "h3"
+      }
+    },
+    "skipTable": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Category",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Same-model",
+            "0"
+          ],
+          [
+            "Dup-SHA",
+            "0"
+          ],
+          [
+            "Bot-reviewed-recently",
+            "0"
+          ]
+        ]
+      }
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "reviewHeading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reviewed",
+        "level": "h3"
+      }
+    },
+    "pr1": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#160",
+        "href": "https://github.com/ukiyo-p/aeon/pull/160",
+        "source": "GitHub"
+      }
+    },
+    "prStatus": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "badgeApprove",
+        "badgeCritical",
+        "badgeIssues"
+      ]
+    },
+    "badgeApprove": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "default"
+      }
+    },
+    "badgeCritical": {
+      "type": "Badge",
+      "props": {
+        "text": "0 critical",
+        "variant": "outline"
+      }
+    },
+    "badgeIssues": {
+      "type": "Badge",
+      "props": {
+        "text": "0 issues",
+        "variant": "outline"
+      }
+    }
+  }
+}

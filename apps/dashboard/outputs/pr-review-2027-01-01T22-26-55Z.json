@@ -1,0 +1,148 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-01"
+      },
+      "children": [
+        "intro",
+        "stats",
+        "sep1",
+        "prHeading",
+        "prStack",
+        "sep2",
+        "skipHeading",
+        "skipTable"
+      ]
+    },
+    "intro": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "stats": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "md"
+      },
+      "children": [
+        "statReviewed",
+        "statSkipped"
+      ]
+    },
+    "statReviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      },
+      "children": []
+    },
+    "statSkipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "prHeading": {
+      "type": "Heading",
+      "props": {
+        "text": "Pull Requests",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "prStack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "pr",
+        "prBadge"
+      ]
+    },
+    "pr": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#134",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/134",
+        "source": "0 critical, 0 issues",
+        "score": "approve-ready"
+      },
+      "children": []
+    },
+    "prBadge": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "default"
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "skipHeading": {
+      "type": "Heading",
+      "props": {
+        "text": "Skip Breakdown",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "skipTable": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Category",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Same-model bots",
+            "0"
+          ],
+          [
+            "Dup-SHA",
+            "0"
+          ],
+          [
+            "Bot-reviewed recently",
+            "0"
+          ]
+        ]
+      },
+      "children": []
+    }
+  }
+}

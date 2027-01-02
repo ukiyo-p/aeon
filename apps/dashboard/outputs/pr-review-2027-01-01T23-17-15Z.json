@@ -1,0 +1,130 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "grid",
+        "skipTable",
+        "sep1",
+        "prLink",
+        "prStack"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "grid": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "reviewedStat",
+        "skippedStat"
+      ]
+    },
+    "reviewedStat": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      },
+      "children": []
+    },
+    "skippedStat": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      },
+      "children": []
+    },
+    "skipTable": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Skip reason",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Same-model bots",
+            "0"
+          ],
+          [
+            "Dup-SHA",
+            "0"
+          ],
+          [
+            "Bot-reviewed recently",
+            "0"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "prLink": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#137",
+        "href": "https://github.com/ukiyo-p/aeon/pull/137",
+        "source": "GitHub"
+      },
+      "children": []
+    },
+    "prStack": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "prBadge",
+        "prText"
+      ]
+    },
+    "prBadge": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "default"
+      },
+      "children": []
+    },
+    "prText": {
+      "type": "Text",
+      "props": {
+        "text": "0 critical, 0 issues",
+        "variant": "muted"
+      },
+      "children": []
+    }
+  }
+}

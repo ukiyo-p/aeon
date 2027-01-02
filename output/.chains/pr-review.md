@@ -1,32 +1,28 @@
 ### pr-review
-- time: 2027-01-01T22:21:54Z
-- run: 53208458536
+- time: 2027-01-01T23:40:32Z
+- run: 53217587414
 - mode: write
 - status: RUN_UNSET
-I reviewed ukiyo-p/ukiyo#134 ("ci: run the S3 conformance suite against a live gateway") and marked it blocked. The new CI check meant to catch skipped tests can never fire, so a run that tested nothing could still pass.
+I reviewed ukiyo-p/aeon#160 and approved it with no findings. The review is posted on GitHub as `APPROVE`.
 
-**Verdict**: blocked: the skip guard reads only stdout, so a silent skip still looks green
-reviewed: 5dc18bdf852f
+### ukiyo-p/aeon#160 - chore: verify hooked runs and drop stale comments (#115)
+**Verdict**: approve-ready - no blockers.
+reviewed: b6a22f20fda9
 
-**Findings** (mirrored as inline comments):
-- [CRITICAL] .github/workflows/cargo-test.yml:28 - `| tee` captures stdout only, but the skip line is `eprintln!` to stderr, so the skip grep can never fire; if `S3Config::from_env()` fails, all nine rules skip-and-pass and the job is green having tested nothing. Use `2>&1 | tee` and `shell: bash` (pipefail).
+The PR changes 4 files (+9/-12). It only edits comments in `scripts/memory-flush-idle-gate.sh` and `scripts/skill-hooks.sh`, plus one comment and one test fixture in the tests. I checked the new wording against the code at this head:
+- **Workflow condition:** `.github/workflows/diel-cloud.yml` has the `Skill pre` step (`id: skill_pre`, line 702). `Run` is conditioned on `steps.skill_pre.outputs.skip != 'true'` (line 796), which matches the new comments and the updated fixture in `scripts/validate-config.test.js`.
+- **No leftover old references:** `scripts/validate-config.js` no longer mentions `steps.idle`.
+- **Test comment:** `skills/feature/SKILL.md` declares no hooks, so the new comment in `scripts/tests/test_skill_hooks.sh` is accurate.
 
-**Why this matters:**
-- In `crates/storage/adapters/s3/tests/conformance.rs`, the function `run()` writes `s3 conformance: <rule> skipped - no storage provider configured` to stderr and then returns. The `#[test]` still passes.
-- So the fallback check for `test result: ok. 9 passed; 0 failed; 0 ignored` also matches when all nine rules were skipped. Neither step catches a run where nothing was tested, yet the PR body and `tests/storage-contract/README.md` both say "a silent skip cannot look green".
-- It doesn't bite today. The script exports `UKIYO_S3_ENDPOINT`, `_BUCKET`, `_REGION`, `_ACCESS_KEY_ID` and `_SECRET_ACCESS_KEY`, which are the names the adapter reads, so the rules should actually run. The hole opens as soon as an env variable is renamed or a new one becomes required.
-- The step sets no `shell:`, so GitHub runs it without pipefail. If the script fails, this step stays green and the failure only shows up as a missing line in the next step.
+Other checks:
+- **Skip helper:** returned `review:human`. The PR has no earlier reviews, so none by a bot in the last 30 minutes and none at this head.
+- **Threads:** no pr-rework fix claims to check, and the thread cleanup resolved 0.
 
-**Review status:**
-- The bot reviewing here is a different model from the one that opened the PR (the PR is labelled `feature:model:claude-sonnet-5-5`), and no review had been posted yet.
-- GitHub refused REQUEST_CHANGES because this account opened the PR, so the review went up as a COMMENT. The helper still recorded it as blocked.
-- No open review threads claimed a fix, and the cleanup step resolved 0 threads.
-
-Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).
+The PR is stacked: its base is `claude/skill-hooks-workflow-swap`, not `main`. It should merge after #140, #137 and #159, in that order.
 
 ## Summary
-- Reviewed ukiyo-p/ukiyo#134 — https://github.com/ukiyo-p/ukiyo/pull/134: blocked, 1 critical, 0 issues. The review is at https://github.com/ukiyo-p/ukiyo/pull/134#pullrequestreview-6586400725 with one inline comment.
-- Sent the notification with `./notify -f /tmp/pr-review-notify.md`.
-- Logged the run with `PR_REVIEW_OK` to `memory/logs/2027-01-01.md` (run 53208458536) through `scripts/skill-log.sh`.
-- Scratch files: `/tmp/pr134-body.md`, `/tmp/pr134-comments.json`, `/tmp/pr-review-log.md`, `/tmp/pr-review-notify.md`.
-- Next step: `pr-rework` should change line 28 of `.github/workflows/cargo-test.yml` to `2>&1 | tee` and add `shell: bash`; the next head will be reviewed again. Separately, a repo admin has to make `s3-conformance` a required check once it shows up.
+- Reviewed 1, skipped 0 of 1 PRs: 0 critical, 0 issues.
+  - ukiyo-p/aeon#160 — https://github.com/ukiyo-p/aeon/pull/160 (approve-ready, review 6586759235)
+- Sent one notification with `./notify -f /tmp/pr-review-notify.md`.
+- Logged the run to `memory/logs/2027-01-01.md` as `PR_REVIEW_OK` (run 53217587414). No repo files were changed.
+- **Follow-up:** merge #140, #137 and #159 first, then #160.

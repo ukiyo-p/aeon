@@ -294,3 +294,16 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2027-01-01,auto-merge,deepseek/deepseek-v4.1-flash,130462,22402,3489280,0
 2027-01-01,pr-review,claude-opus-5-5,30,7395,768686,48989
 2027-01-01,pr-rework,claude-sonnet-5-5,42,4156,767227,28091
+2027-01-01,pr-review,claude-opus-5-5,24,4407,587336,47312
+2027-01-01,pr-review,claude-opus-5-5,42,9006,1844675,101803
+2027-01-01,pr-review,claude-opus-5-5,34,7673,1408276,106045
+2027-01-01,pr-rework,claude-sonnet-5-5,52,6560,1155818,39546
+2027-01-01,pr-review,claude-opus-5-5,46,11015,1905014,90274
+2027-01-01,pr-rework,claude-sonnet-5-5,54,7168,1313984,54028
+2027-01-01,pr-review,claude-opus-5-5,42,9673,1551219,82278
+2027-01-01,pr-review,claude-opus-5-5,48,10588,1775702,81052
+2027-01-01,pr-rework,claude-sonnet-5-5,48,5682,1098646,43306
+2027-01-01,pr-review,claude-opus-5-5,36,5748,1137154,63223
+2027-01-01,pr-review,claude-opus-5-5,36,8973,1373435,103140
+2027-01-01,pr-review,claude-opus-5-5,46,8473,1705025,87740
+2027-01-01,pr-review,claude-opus-5-5,26,3390,622315,42302

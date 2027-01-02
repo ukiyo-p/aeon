@@ -1,22 +1,20 @@
 ### pr-rework
-- time: 2027-01-01T22:24:26Z
-- run: 53208858767
+- time: 2027-01-01T23:05:00Z
+- run: 53213478278
 - mode: write
 - status: RUN_UNSET
-I pushed a fix for the one critical finding on ukiyo-p/ukiyo#134 to the PR branch. Nothing was run: the workflow change is only parse-checked, and the `s3-conformance` job and the S3 suite haven't run on the new commit.
+I reworked PR #140 and pushed one fix as `bed0b4fe` on `feat/shared-frontmatter-reader`. Python tests pass, but the shell-hook test did not run.
 
-**Finding**: `pr-review` said the skip guard in the `s3-conformance` job could never fire. The skip message is printed with `eprintln!` (stderr), but `| tee` only captures stdout. If `S3Config::from_env()` failed, all nine rules would skip, still count as passed, and the job would go green having tested nothing.
+The gate returned `rework:blocked`. One finding was still open: YAML's implicit typing was rewriting the cache attributes (`salt`, `key-file`, `restore-keys`). `salt: 2026-01-01` was rejected, and `1.10` and `010` became `1.1` and `8`. The loader in `scripts/skill_frontmatter.py` now keeps dates and numbers as literal text, as the old readers did. Booleans still normalise to `true`/`false`. I added three tests, for the date, float and octal-looking forms.
 
-**Fix**: commit `16450d2` in `.github/workflows/cargo-test.yml` makes two changes to the conformance step:
-- It pipes stderr into the log with `2>&1 | tee`, so the skip grep can match.
-- It sets `shell: bash`, so pipefail is on and a script failure fails that step.
+`scripts/tests/test_skill_frontmatter.py` passes 67/67. `scripts/tests/test_skill_hooks.sh` was refused by the run, so it did not run.
 
-I confirmed the grep pattern matches the `eprintln!` text in `conformance.rs`, and the workflow YAML parses.
+I replied on the `cache` thread with the fix commit. I did not resolve any thread. Two other threads are still open, but they already have rework replies from earlier runs. `pr-review` will check those claims on its next pass.
 
-I replied on the review thread with the fix SHA and left the thread unresolved for the next `pr-review` run to check. I recorded the handover and cleared the answered label, appended the log entry (`PR_REWORK_OK`) and sent the notification.
+I recorded the rework with the handover helper, logged it (`PR_REWORK_OK`), and sent the notification.
 
 ## Summary
-- **Reworked**: [ukiyo-p/ukiyo#134](https://github.com/ukiyo-p/ukiyo/pull/134) (1 critical, 0 issues)
-- **Modified**: `.github/workflows/cargo-test.yml` on branch `ai/s3-conformance-ci`
-- **Log**: `memory/logs/2027-01-01.md`
-- **Follow-up**: the PR's CI will run the `s3-conformance` job on the new commit, and `pr-review` needs to confirm the fix and resolve the thread.
+- **Reworked:** [ukiyo-p/aeon#140](https://github.com/ukiyo-p/aeon/pull/140), 0 critical and 1 issue addressed.
+- **Files modified (in the PR branch):** `scripts/skill_frontmatter.py`, `scripts/tests/test_skill_frontmatter.py`.
+- **Files written here:** `memory/logs/2027-01-01.md`, through the log writer.
+- **Follow-up:** the next `pr-review` run should check the claimed fixes and close the threads that hold up. `test_skill_hooks.sh` still needs a run where it is permitted.
