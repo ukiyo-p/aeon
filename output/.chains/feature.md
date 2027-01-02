@@ -1,26 +1,23 @@
 ### feature
-- time: 2027-01-01T21:16:40Z
-- run: 53200776135
+- time: 2027-01-02T13:16:01Z
+- run: 53302480677
 - mode: write
 - status: RUN_UNSET
-No PR shipped this run: neither watched repo had an open issue that could be built right now. I logged the skips and sent no notification.
+The feature run (watched sweep) opened no PR this run, because neither watched repo had an issue it could build. I sent no notification, and the log entry is appended as `FEATURE_OK`.
 
-## ukiyo-p/ukiyo
-- **Already covered by open PRs:** #123, #103, #121, #122, #39, #87, #94, #16 and #74.
-- **Already built:** #44 (quarantine) is implemented by merged PR #81 and #89, #28 by #34, and #30 by #67, #63 and #69. The issues are still open, so the operator can close them if those PRs meet the acceptance criteria.
-- **#18 (albums):** it needs an architecture call on the album lifecycle and persistence. That overlaps open PR #114, which is marked `need:discussion`, and STRATEGY.md requires human approval first.
-- **#131:** it is a decision issue, not code.
-- **#132:** it depends on the S3 adapter in PR #113, which is not merged.
-- **#133:** it needs `services/api` (#95), which does not exist yet.
+**ukiyo-p/ukiyo**
+- Open PRs already cover #123 (#126), #39 (#111), #87 (#112), #94 (#114) and #16 (#101).
+- #74 is delivered by merged PR #119, but the issue is still open. It needs an operator close.
+- #44, #28 and #30 were already delivered on main per earlier runs.
+- #18 needs an architecture call that overlaps open PR #114.
+- #131 is a decision issue, and #133 needs `services/api` (#95), which doesn't exist yet.
+- #132 (S3 upload timeouts) is now unblocked because #113 merged. I skipped it because the fix means choosing between patching `attohttpc` upstream and replacing the HTTP client. That choice needs human approval first.
 
-## ukiyo-p/aeon
-- **#112 and #133:** covered by open PRs #137 and #140.
-- **#109:** it is XL and needs human sign-off on the hook contract.
-- **#113, #114 and #115:** they depend on PRs #137 and #140, which are still open.
-- **#147:** it waits until no open PR depends on the old markers, and PRs #137 and #140 still do.
-- **#148:** it needs a second GitHub App installed by a human.
+**ukiyo-p/aeon**
+- #173 hardens secret and OIDC access in the Run step. That is credential handling, so it needs an approved design and a proof before anyone builds it.
+- #148 still depends on operator actions: installing the review App and removing the own-PR approval exception.
 
 ## Summary
-- Swept both watched repos, picked nothing to build, opened no PRs, and sent no notification.
-- Logged `FEATURE_OK` with per-repo `FEATURE_SKIP` lines in `memory/logs/2027-01-01.md` through the log writer.
-- **Follow-up for the operator:** close ukiyo-p/ukiyo #44, #28 and #30 if the merged PRs meet their acceptance criteria.
+- Checked both watched repos against open PRs, merged PRs and the issue-pick rules.
+- Files modified: `memory/logs/2027-01-02.md`, appended through `scripts/skill-log.sh`.
+- Follow-ups for the operator: close ukiyo #74, #44, #28 and #30 if their criteria are met. Approve a direction for #132 and #173.
