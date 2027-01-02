@@ -99,7 +99,7 @@
     "last_quality_score": 4
   },
   "pr-rework": {
-    "last_status": "success",
+    "last_status": "dispatched",
     "last_success": "2027-01-02T09:52:47Z",
     "total_runs": 39,
     "total_successes": 39,
@@ -107,7 +107,7 @@
     "consecutive_failures": 0,
     "success_rate": 1,
     "last_error": null,
-    "last_dispatch": "2027-01-01T20:15:19Z",
+    "last_dispatch": "2027-01-02T14:15:19Z",
     "last_quality_score": 4
   },
   "auto-merge": {
