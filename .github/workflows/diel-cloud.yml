@@ -251,6 +251,47 @@ jobs:
             echo "name=feature" >> "$GITHUB_OUTPUT"
           fi
 
+      # No-op check for #148 / #163: mint a token for each of the two GitHub Apps
+      # through workload federation (no private key) and report which app
+      # answered. Nothing uses these tokens yet, so they are narrowed to
+      # metadata and every failure is ignored. A federation policy trusts this
+      # file on main only, so other refs skip.
+      - name: Check app federation secrets
+        id: app-federation
+        if: github.ref == 'refs/heads/main'
+        env:
+          RUNNER_ID: ${{ secrets.GH_RUNNER_CLIENT_ID }}
+          REVIEWER_ID: ${{ secrets.GH_REVIEWER_CLIENT_ID }}
+        run: |
+          if [ -n "$RUNNER_ID" ]; then echo "runner=true"; fi >> "$GITHUB_OUTPUT"
+          if [ -n "$REVIEWER_ID" ]; then echo "reviewer=true"; fi >> "$GITHUB_OUTPUT"
+
+      - name: Mint runner app token (no-op)
+        id: app-runner
+        if: steps.app-federation.outputs.runner == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.GH_RUNNER_CLIENT_ID }}
+          permission-metadata: read
+
+      - name: Mint reviewer app token (no-op)
+        id: app-reviewer
+        if: steps.app-federation.outputs.reviewer == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.GH_REVIEWER_CLIENT_ID }}
+          permission-metadata: read
+
+      - name: Report app federation
+        if: steps.app-federation.outcome == 'success'
+        env:
+          RUNNER: ${{ steps.app-runner.outcome }} ${{ steps.app-runner.outputs.app-slug }}
+          REVIEWER: ${{ steps.app-reviewer.outcome }} ${{ steps.app-reviewer.outputs.app-slug }}
+        run: |
+          echo "::notice title=App federation::runner: $RUNNER | reviewer: $REVIEWER"
+
       # Rename bridge: .github/workflows/aeon.yml is normally the dispatch-only
       # shim (marker line below; no issues trigger). A fork that edited its old
       # runner keeps that file as a full runner until the migrate PR, so:
