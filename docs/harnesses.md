@@ -8,10 +8,10 @@ created: 2026-12-31T12:03:30Z
 updated: 2027-01-02T05:00:00Z
 author: AI-generated (AEON feature skill)
 generator: AEON feature skill (qwen/qwen3.8-flash)
-status: proposed
-human_reviewed: false
-reviewer: null
-review_date: null
+status: accepted
+human_reviewed: true
+reviewer: macmiranda
+review_date: 2027-01-02
 ---
 
 # Harnesses - advanced behavior
