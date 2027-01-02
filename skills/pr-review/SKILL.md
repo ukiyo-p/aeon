@@ -192,7 +192,8 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    Exit `2` means the lookup or a resolve call failed: log `resolve-unavailable`
    and let the next run retry.
    The helper resolves only unresolved `[CRITICAL]` and `[ISSUE]` threads
-   opened by `ukiyo-runner-bot`, `ukiyo-runner-bot[bot]`,
+   opened by `ukiyo-runner`, `ukiyo-runner[bot]`, `ukiyo-runner-bot`,
+   `ukiyo-runner-bot[bot]`,
    `github-actions[bot]`, or `aeonframework`. It resolves every such thread
    when the review at the current head has no findings. Otherwise it resolves a
    thread only when that thread is outdated and the current review no longer

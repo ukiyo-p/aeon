@@ -69,7 +69,7 @@ validate_namespace() {
 # Logins this instance authors and reviews as. They are never external bots.
 is_agent_identity() {
   case "${1:-}" in
-    'ukiyo-runner-bot[bot]'|'app/ukiyo-runner-bot'|'github-actions[bot]') return 0 ;;
+    'ukiyo-runner-bot[bot]'|'app/ukiyo-runner-bot'|'ukiyo-runner[bot]'|'app/ukiyo-runner'|'github-actions[bot]') return 0 ;;
   esac
   return 1
 }
@@ -391,7 +391,7 @@ head_reviewed() { # target sha reviews-json
     any(.[];
       .commit_id == $sha and .state != "DISMISSED"
       and ((.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
-        or (.user.login | IN("ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework")))
+        or (.user.login | IN("ukiyo-runner[bot]", "ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework")))
       and ((.body // "") | test("(^|\n)\\*\\*Verdict\\*\\*:")))
   '
 }
@@ -407,7 +407,7 @@ review_state() { # target sha [pr-author]
   local reviews
   reviews=$(fetch_pr_reviews "$1") || return 2
   printf '%s' "$reviews" | jq -r --arg sha "$2" --arg author "${3:-}" '
-    def agent: .user.login | IN("ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework");
+    def agent: .user.login | IN("ukiyo-runner[bot]", "ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework");
     def may_approve: (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) or agent;
     [ .[] | select(.commit_id == $sha) ] as $head
     | [ $head[] | select(.state | IN("APPROVED", "CHANGES_REQUESTED", "DISMISSED")) ]
