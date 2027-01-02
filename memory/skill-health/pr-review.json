@@ -1,18 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T06:08:24Z",
+  "last_analyzed": "2027-01-02T06:11:39Z",
   "quality_score": 4,
-  "assessment": "Substantive per-PR deep review with one severity-tagged inline finding, a clear verdict, specific file/line/commit references, and honest notes on pending checks and the missing thread-resolve result; minor deduction for the odd 'status: RUN_UNSET' metadata line, and the specific IDs and side effects cannot be verified from the output alone.",
+  "assessment": "Substantive, specific per-PR review with a concrete fix, verification notes, and honest reporting of an unresolved thread; minor header inconsistency (status RUN_UNSET vs. PR_REVIEW_OK) but specifics are plausibly obtained from a real review run.",
   "flags": [],
   "avg_score": 3.57,
   "history": [
-    {
-      "date": "2027-01-01",
-      "score": 4,
-      "ts": "2027-01-01T12:32:59Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
     {
       "date": "2027-01-01",
       "score": 4,
@@ -186,6 +179,12 @@
       "date": "2027-01-02",
       "score": 4,
       "ts": "2027-01-02T06:08:24Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 4,
+      "ts": "2027-01-02T06:11:39Z",
       "harness": "claude"
     }
   ]
