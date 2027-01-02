@@ -18,14 +18,38 @@ Related, separate bug: `votes` and ledger `read` called `repos/{owner}/{repo}` (
 
 [source: logs/2026-12-22#feature]
 
-## ci-tests.yml was removed on purpose
+## ci-tests.yml: deleted, then operator-restored
 
-`.github/workflows/ci-tests.yml` is absent because `1e9cc64e` ("remove ci test from upstream", macmiranda, 2026-12-08) deleted it. Upstream `aeonfun/diel-cloud` still has the file. Restoring it would revert an operator decision. Lane suites that the workflow would have run are not enforced on PRs here; run them locally when a change needs them.
+`.github/workflows/ci-tests.yml` was deleted by `1e9cc64e` ("remove ci test from upstream", macmiranda, 2026-12-08); upstream `aeonfun/diel-cloud` still had the file, and the lane suites under `scripts/tests/ci-lanes.txt` went unenforced on PRs for a period. By 2026-12-31 the operator had restored `ci-tests.yml` on main, and it now runs the lanes and triggers on `memory/logs/**` and `output/.chains/**` (#125). Earlier entries saying the lanes are not enforced here are superseded; run `bash scripts/tests/run_ci_lane.sh --check` locally when a change needs it.
 
-[source: logs/2026-12-23#feature]
+[source: logs/2026-12-31#pr-review]
 
 ## OKF certification reset
 
 `docs/architecture/storage-resilience-core.md` (ukiyo, version 4, `human_reviewed: true`, reviewer macmiranda, `review_date: 2026-12-17`) is stale: it still calls the fault simulator and local-fs adapter follow-up work, though both merged 2026-12-19. Per `docs/OKF.md`, a substantive revision must increment `version` and reset `status: proposed`, `human_reviewed: false`, `reviewer: null`, `review_date: null`. Correcting the prose un-certifies a human-reviewed doc. Named in the contract-test PR body; not bundled.
 
 [source: logs/2026-12-23#feature]
+
+## Merge state: use auto-merge-state.sh, not gh pr list
+
+`gh pr list`'s `mergeStateStatus` can report `BLOCKED` while the PR is actually `CLEAN` (2026-12-30: ukiyo PRs #114 and #115 read `BLOCKED` via `gh pr list` but `./scripts/auto-merge-state.sh ukiyo-p/ukiyo 115` printed `CLEAN`). The auto-merge skill forbids deciding merge state from `gh pr list`; read `./scripts/auto-merge-state.sh` (GraphQL merge state and `mergeQueueEntry`) instead.
+
+[source: logs/2026-12-30#feature]
+
+## Fresh-clone git auth and identity
+
+`gh repo clone` / `gh pr checkout` into a fresh clone do not carry the workspace's git identity or credential helper: the first commit fails with "Author identity unknown" and the first push hangs on a `Username for 'https://github.com'` prompt until the 180 s timeout. Run `gh auth setup-git` once, set clone-local `user.name`/`user.email` (match the repo's bot author), and push with `GIT_TERMINAL_PROMPT=0` so a remaining gap fails fast. Added to the feature and pr-rework skills by aeon #116.
+
+[source: logs/2026-12-31#self-improve]
+
+## Runner service availability
+
+Before ruling work out as "no service in this runner": PostgreSQL 16 binaries are at `/usr/lib/postgresql/16/bin` (`initdb`, `pg_ctl`, `postgres`) and `docker`/`podman` exist, so live-DB acceptance criteria are verifiable (the 2026-12-30 catalog-persistence PR #114 was built and tested that way after four runs had skipped #94 on the false premise that no PostgreSQL existed).
+
+[source: logs/2026-12-30#feature]
+
+## Rust toolchain is not preinstalled
+
+The runner has no `cargo` on PATH by default but does have rustup. Run `rustup toolchain install stable --profile minimal --component rustfmt --component clippy` before Rust work, or the first `cargo` call fails with "rustup could not choose a version of cargo to run".
+
+[source: logs/2026-12-31#feature]
