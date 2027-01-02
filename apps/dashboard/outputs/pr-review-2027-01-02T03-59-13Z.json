@@ -1,0 +1,61 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "✅ PR Review",
+        "description": "Skill: pr-review"
+      },
+      "children": [
+        "heading",
+        "summary",
+        "divider",
+        "pr_item",
+        "pr_link"
+      ]
+    },
+    "heading": {
+      "type": "Heading",
+      "props": {
+        "text": "PR Review - 2027-01-02",
+        "level": "h2"
+      },
+      "children": []
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "divider": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr_item": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#159",
+        "href": "https://github.com/ukiyo-p/aeon/pull/159",
+        "source": "approve-ready",
+        "score": "0 critical, 0 issues"
+      },
+      "children": []
+    },
+    "pr_link": {
+      "type": "Link",
+      "props": {
+        "label": "🔗 https://github.com/ukiyo-p/aeon/pull/159",
+        "href": "https://github.com/ukiyo-p/aeon/pull/159"
+      },
+      "children": []
+    }
+  }
+}
