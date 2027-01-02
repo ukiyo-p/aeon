@@ -1,14 +1,11 @@
 {
-  "assessment": "Substantive deep review of a single PR with a clear verdict, concrete checked claims (merge-commit matching, loop safety, unchanged sections), stated limitations (only stubbed API runs), and checkable identifiers; minor deductions for the RUN_UNSET status field and no severity-tagged findings or inline comments listed.",
-  "avg_score": 3.7,
+  "skill": "pr-review",
+  "last_analyzed": "2027-01-02T09:11:03Z",
+  "quality_score": 4,
+  "assessment": "Substantive follow-up review with a clear verdict, specific and internally consistent commit, test, and file references, and a posted-review claim; the header's status field reads RUN_UNSET, a template defect.",
   "flags": [],
+  "avg_score": 3.7,
   "history": [
-    {
-      "date": "2027-01-01",
-      "score": 4,
-      "ts": "2027-01-01T22:55:17Z",
-      "harness": "claude"
-    },
     {
       "date": "2027-01-01",
       "score": 4,
@@ -182,9 +179,12 @@
       "score": 4,
       "ts": "2027-01-02T09:00:00Z",
       "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 4,
+      "ts": "2027-01-02T09:11:03Z",
+      "harness": "claude"
     }
-  ],
-  "last_analyzed": "2027-01-02T09:00:00Z",
-  "quality_score": 4,
-  "skill": "pr-review"
+  ]
 }

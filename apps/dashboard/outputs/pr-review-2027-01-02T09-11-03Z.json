@@ -1,0 +1,106 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-02"
+      },
+      "children": [
+        "stack"
+      ]
+    },
+    "stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "summary",
+        "skipped",
+        "sep",
+        "pr-link",
+        "status-text",
+        "status-badge",
+        "findings-grid"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "skipped": {
+      "type": "Text",
+      "props": {
+        "text": "Skipped breakdown: drafts 0, bots 0 (same-model 0), dup-SHA 0, bot-reviewed-recently 0.",
+        "variant": "muted"
+      },
+      "children": []
+    },
+    "sep": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr-link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#179",
+        "href": "https://github.com/ukiyo-p/aeon/pull/179",
+        "source": "GitHub"
+      },
+      "children": []
+    },
+    "status-text": {
+      "type": "Text",
+      "props": {
+        "text": "approve-ready - 0 critical, 0 issues",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "status-badge": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "default"
+      },
+      "children": []
+    },
+    "findings-grid": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "stat-critical",
+        "stat-issues"
+      ]
+    },
+    "stat-critical": {
+      "type": "Stat",
+      "props": {
+        "label": "Critical",
+        "value": "0"
+      },
+      "children": []
+    },
+    "stat-issues": {
+      "type": "Stat",
+      "props": {
+        "label": "Issues",
+        "value": "0"
+      },
+      "children": []
+    }
+  }
+}
