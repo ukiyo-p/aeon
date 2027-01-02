@@ -43,6 +43,12 @@ describe("resolveServiceMark", () => {
     assert.equal(core.get("GLM_API_KEY"), "Core");
   });
 
+  it("offers both GitHub App client IDs under Keys", () => {
+    const groups = new Map(BUILTIN_SECRETS.map(secret => [secret.name, secret.group]));
+    assert.equal(groups.get("GH_RUNNER_CLIENT_ID"), "Skill Keys");
+    assert.equal(groups.get("GH_REVIEWER_CLIENT_ID"), "Skill Keys");
+  });
+
   it("lists each catalogued secret once", () => {
     const names = BUILTIN_SECRETS.map(secret => secret.name);
     assert.equal(

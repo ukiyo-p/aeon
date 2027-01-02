@@ -263,6 +263,18 @@ export const BUILTIN_SECRETS: Omit<Secret, 'isSet'>[] = [
       "GitHub App private key - the .pem from the App's 'Private keys' settings: the FULL PEM block (BEGIN/END lines included), never just the body. Only the workflow's token-mint step reads it; it is never injected into a skill run and never leaves the runner. Set with ./aeon secrets set GH_APP_PRIVATE_KEY --stdin (stdin only, never argv or chat)",
   },
   {
+    name: 'GH_RUNNER_CLIENT_ID',
+    group: 'Skill Keys',
+    description:
+      'Client ID (not the App ID) of the runner GitHub App. Runs on main currently only check that a token can be minted; nothing uses it yet. Create a private, organization-owned App with Contents / Pull requests / Issues: Read & write, Workflows: write, Metadata: read, and install it on this repo. In the organization: Settings > Developer settings > GitHub Apps > Edit > Credentials > Workload federation > New policy, then pick this repo, workflow file .github/workflows/diel-cloud.yml, branch main. No private key needed',
+  },
+  {
+    name: 'GH_REVIEWER_CLIENT_ID',
+    group: 'Skill Keys',
+    description:
+      'Client ID (not the App ID) of a second, review-only GitHub App, so approvals come from an account other than the author. Runs on main currently only check that a token can be minted; nothing uses it yet. Create a private, organization-owned App with Pull requests: Read & write, Contents: read, Metadata: read, and install it on this repo. In the organization: Settings > Developer settings > GitHub Apps > Edit > Credentials > Workload federation > New policy, then pick this repo, workflow file .github/workflows/diel-cloud.yml, branch main. No private key needed',
+  },
+  {
     name: 'GH_READ_PAT',
     group: 'Skill Keys',
     description:

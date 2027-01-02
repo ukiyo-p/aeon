@@ -9,6 +9,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ## [Unreleased]
 
+### Added
+
+- `GH_RUNNER_CLIENT_ID` and `GH_REVIEWER_CLIENT_ID` can be set from the dashboard's Keys, with how to set up each GitHub App and its workload federation policy. (#148)
+
 ### Fixed
 
 - Reviews and PRs from the new runner app, `ukiyo-runner[bot]`, count as an agent identity. Its approvals were being ignored, and its finding threads never closed.
