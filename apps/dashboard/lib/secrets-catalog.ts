@@ -254,13 +254,13 @@ export const BUILTIN_SECRETS: Omit<Secret, 'isSet'>[] = [
     name: 'GH_APP_ID',
     group: 'Skill Keys',
     description:
-      "Deprecated GitHub App ID. Skill runs use GH_RUNNER_CLIENT_ID now; only the OKF review metadata workflow still reads this, with GH_APP_PRIVATE_KEY",
+      'Deprecated GitHub App ID. Skill runs use GH_RUNNER_CLIENT_ID now; only the OKF review metadata workflow still reads this, with GH_APP_PRIVATE_KEY',
   },
   {
     name: 'GH_APP_PRIVATE_KEY',
     group: 'Skill Keys',
     description:
-      "Deprecated: the private key paired with GH_APP_ID, the full PEM block. Only the OKF review metadata workflow still reads it",
+      'Deprecated: the private key paired with GH_APP_ID, the full PEM block. Only the OKF review metadata workflow still reads it',
   },
   {
     name: 'GH_RUNNER_CLIENT_ID',
