@@ -1,24 +1,24 @@
 ### pr-review
-- time: 2027-01-02T06:32:40Z
-- run: 53260512927
+- time: 2027-01-02T06:35:50Z
+- run: 53260823562
 - mode: write
 - status: RUN_UNSET
-## PR Review: ukiyo-p/aeon#171
+I approved PR #171. The one earlier finding is fixed, but its thread is still open, because the helper on main that closes threads doesn't yet recognise the new bot login. That is the bug this PR fixes.
 
-"fix: treat ukiyo-runner[bot] as an agent identity (#148)", by macmiranda (a human PR; the skip helper returned `review:human`).
+## ukiyo-p/aeon#171: fix: treat ukiyo-runner[bot] as an agent identity (#148)
 
-**Verdict**: discussion-needed
-reviewed: 5d7665781a69
+**Verdict**: approve-ready - no blockers.
+reviewed: 954059f49607
 
-- [ISSUE] scripts/pr-review-resolve.sh:155 - This adds the thread-author login `ukiyo-runner`, which is exactly what left threads open on #170. But `scripts/tests/test_pr_review_resolve.sh` still only uses `ukiyo-runner-bot` authors, so no test fails if this list, or the review-side list at lines 61-62, drifts again.
-
-The fix itself looks complete. I searched the repo, leaving out logs and output, and every hardcoded agent-identity list gets the new login: `handover.sh` (3 places), `pr-review-resolve.sh` (3), the `aeon-review-gate.sh` notes, the `pr-review` and `pr-rework` skill files, and the trusted authors in `watched-repos.md`. `state_store.sh` needs no change because it checks the token's own login at runtime. The `handover.sh` changes come with tests in `test_handover.sh` and `test_aeon_review_gate.sh`. Only the resolve-helper change, which is the bug reported on #170, has none.
-
-**Thread cleanup:** the resolve helper returned `skip:no-current-decision`, so no threads were closed. This is the same bug the PR fixes: this review was posted as `ukiyo-runner[bot]`, and the helper on `main` doesn't trust that login yet. It will see this review once #171 merges.
+- **The earlier finding is fixed.** The previous review (at `5d766578`) said the thread-closing change in `scripts/pr-review-resolve.sh` had no test. The new commit `954059f4` adds one: a finding thread opened by `ukiyo-runner` gets closed once `ukiyo-runner[bot]` approves.
+- **The touched tests pass at this head:** `test_pr_review_resolve.sh` (13 ok), `test_handover.sh` (all ok, including both new runner-app cases) and `test_aeon_review_gate.sh` (22 ok).
+- **No identity list was missed.** I searched every script, skill and workflow for the old bot name and for `github-actions[bot]`. Every hard-coded list of agent logins now includes the new runner app. `state_store.sh` and `dev-loop-review.sh` work out the login at run time, so they need no change.
+- **Nothing else found** at CRITICAL or ISSUE level.
+- **Thread cleanup:** `pr-review-resolve.sh` exited 1 with `skip:no-current-decision`. The copy on main doesn't count `ukiyo-runner[bot]`'s approval, so the old `[ISSUE]` thread at `scripts/pr-review-resolve.sh:155` stays open. I did not run the PR's own unmerged copy of the script. If branch protection requires resolved threads, you'll need to resolve that one by hand before merging.
 
 ## Summary
-- Reviewed 1, skipped 0 of 1 PRs: 0 critical, 1 issues.
-- ukiyo-p/aeon#171 — https://github.com/ukiyo-p/aeon/pull/171 (discussion-needed, posted as a COMMENT review with 1 inline finding: https://github.com/ukiyo-p/aeon/pull/171#pullrequestreview-6588608632)
-- Sent one notification with `./notify`.
-- Files: `memory/logs/2027-01-02.md` (appended with `skill-log.sh`, status `PR_REVIEW_OK`). Scratch files are in `/tmp`.
-- Follow-up: the author should add a `test_pr_review_resolve.sh` case where the finding thread's first comment is by `ukiyo-runner` and the review by `ukiyo-runner[bot]`, and check that the thread gets resolved. Once #171 merges, the next run will clean up threads on PRs reviewed by the new app.
+- Reviewed 1, skipped 0 of 1 PRs: ukiyo-p/aeon#171 — https://github.com/ukiyo-p/aeon/pull/171 — approve-ready, 0 critical, 0 issues.
+- Posted an APPROVE review (review 6588619990); `dev-loop-review.sh submit` recorded the `pr-review:model` label.
+- Sent one notification and logged `PR_REVIEW_OK` to `memory/logs/2027-01-02.md`.
+- No repo files changed apart from the log. I removed the temporary worktree; the local `pr-171` branch ref is still there.
+- **Your follow-up:** resolve the stale thread on #171 by hand if needed. Future runs will close these threads on their own once #171 is merged.

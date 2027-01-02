@@ -1,17 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T06:32:45Z",
+  "last_analyzed": "2027-01-02T06:35:55Z",
   "quality_score": 4,
-  "assessment": "Substantive, structured per-PR review with a severity-tagged finding, specific file and line references, a verdict, and a clear explanation of the skipped thread cleanup; specifics are internally consistent and plausibly sourced from the repo and GitHub, though the repo search is asserted rather than shown and the status field reads RUN_UNSET.",
+  "assessment": "Substantive, severity-tagged per-PR review with a clear verdict, specific file and line references, test results, and an honest note about the unresolved thread. Internally consistent, though the header's status field reads RUN_UNSET and the specific IDs cannot be checked from here.",
   "flags": [],
-  "avg_score": 3.6,
+  "avg_score": 3.63,
   "history": [
-    {
-      "date": "2027-01-01",
-      "score": 3,
-      "ts": "2027-01-01T13:29:24Z",
-      "harness": "claude"
-    },
     {
       "date": "2027-01-01",
       "score": 3,
@@ -184,6 +178,12 @@
       "date": "2027-01-02",
       "score": 4,
       "ts": "2027-01-02T06:32:45Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 4,
+      "ts": "2027-01-02T06:35:55Z",
       "harness": "claude"
     }
   ]
