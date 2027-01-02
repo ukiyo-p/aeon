@@ -1,0 +1,158 @@
+{
+  "root": "card-main",
+  "state": {},
+  "elements": {
+    "card-main": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-02"
+      },
+      "children": [
+        "summary-text",
+        "stats-grid",
+        "sep-1",
+        "reviewed-heading",
+        "pr-1-link",
+        "pr-1-status",
+        "pr-2-link",
+        "pr-2-status",
+        "sep-2",
+        "skipped-heading",
+        "skip-table"
+      ]
+    },
+    "summary-text": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 2, skipped 5 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 5, bot-reviewed-recently: 0).",
+        "variant": "lead"
+      },
+      "children": []
+    },
+    "stats-grid": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "stat-reviewed",
+        "stat-skipped"
+      ]
+    },
+    "stat-reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "2"
+      },
+      "children": []
+    },
+    "stat-skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "5"
+      },
+      "children": []
+    },
+    "sep-1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "reviewed-heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reviewed",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "pr-1-link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#180",
+        "href": "https://github.com/ukiyo-p/aeon/pull/180",
+        "source": "github.com",
+        "score": "approve-ready"
+      },
+      "children": []
+    },
+    "pr-1-status": {
+      "type": "Text",
+      "props": {
+        "text": "0 critical, 0 issues",
+        "variant": "muted"
+      },
+      "children": []
+    },
+    "pr-2-link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#137",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/137",
+        "source": "github.com",
+        "score": "approve-ready"
+      },
+      "children": []
+    },
+    "pr-2-status": {
+      "type": "Text",
+      "props": {
+        "text": "0 critical, 0 issues",
+        "variant": "muted"
+      },
+      "children": []
+    },
+    "sep-2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "skipped-heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Skipped",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "skip-table": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Skip reason",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Same-model (within bots)",
+            "0"
+          ],
+          [
+            "Dup-SHA",
+            "5"
+          ],
+          [
+            "Bot-reviewed-recently",
+            "0"
+          ]
+        ]
+      },
+      "children": []
+    }
+  }
+}

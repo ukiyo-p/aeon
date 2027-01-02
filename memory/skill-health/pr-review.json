@@ -1,17 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T09:11:03Z",
-  "quality_score": 4,
-  "assessment": "Substantive follow-up review with a clear verdict, specific and internally consistent commit, test, and file references, and a posted-review claim; the header's status field reads RUN_UNSET, a template defect.",
+  "last_analyzed": "2027-01-02T09:47:28Z",
+  "quality_score": 3,
+  "assessment": "Completes the PR-review job with clear per-PR verdicts, skip logic, and a consistent run record, but the deep review is thin (no severity-tagged findings or inline comments shown) and claims like the 8/8 test pass and thread cleanup are asserted without supporting evidence in the output.",
   "flags": [],
-  "avg_score": 3.7,
+  "avg_score": 3.67,
   "history": [
-    {
-      "date": "2027-01-01",
-      "score": 4,
-      "ts": "2027-01-01T23:02:18Z",
-      "harness": "claude"
-    },
     {
       "date": "2027-01-01",
       "score": 3,
@@ -184,6 +178,12 @@
       "date": "2027-01-02",
       "score": 4,
       "ts": "2027-01-02T09:11:03Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 3,
+      "ts": "2027-01-02T09:47:28Z",
       "harness": "claude"
     }
   ]
