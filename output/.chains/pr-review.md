@@ -1,25 +1,21 @@
 ### pr-review
-- time: 2027-01-02T07:27:30Z
-- run: 53266108537
+- time: 2027-01-02T07:29:52Z
+- run: 53266296803
 - mode: write
-- status: PR_REVIEW_OK
-PR #128 got no new review this run. Its current head was already reviewed yesterday, so posting again would have duplicated it.
+- status: RUN_UNSET
+## PR Review: ukiyo-p/aeon#176
 
-## PR review: ukiyo-p/ukiyo#128
+**Verdict**: approve-ready - no blockers.
+reviewed: 553a4699ce5e
 
-**ukiyo-p/ukiyo#128**, "docs: decide device re-keying as prospective containment (#122)". It adds one file, `docs/decisions/ADR-0009-device-rekeying.md` (+171 lines, docs only).
+This PR changes only `docs/CONFIGURATION.md`, so I posted the short docs-only approval. It was reviewable because a human (`macmiranda`) opened it, it is not a draft, it has no skip labels, and no bot had reviewed it recently.
 
-- **Skipped:** `duplicate-sha`. Head `24da33ecd1c7` already has a review from ukiyo-runner[bot], posted 2027-01-01T12:10:55Z: "Docs-only change - no blockers. **Verdict**: approve-ready - no blockers." The skip helper returned `skip:duplicate-sha`, and a head only gets reviewed again after new commits, a rebase or a force-push.
-- **Thread cleanup:** ran the cleanup step at this head. It returned `resolved 0`, so there were no stale bot-opened finding threads to close.
-- **No new verdict was posted**, since skipped PRs don't get one.
-- **Still needs you:** the PR body says ADR-0009 stays `proposed` (with `human_reviewed: false`) until you approve it. No implementation issue can be filed before that. The docs-only approval covers the file, not the design decision.
-
-Reviewed 0, skipped 1 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 1, bot-reviewed-recently: 0) of 1 PRs. Total: 1 PRs, 0 issues.
+- **The claim checks out.** `scripts/dev-loop-review.sh:132` sets `REVIEWER_APP_LOGIN='ukiyo-reviewer[bot]'`, and `handover.sh` and `pr-review-resolve.sh` also contain that login. So the doc is right to name all three scripts. `scripts/aeon-review-gate.sh` mentions the login only in a comment, so leaving it off the list is correct.
+- **The metadata change is expected.** `status` went from `accepted` to `proposed` and `human_reviewed` was set back to `false`. That is the normal reset when a certified doc is edited. The operator needs to sign it off again.
+- **Review threads:** none were closed (`resolved 0`).
 
 ## Summary
-- Checked ukiyo-p/ukiyo#128 (https://github.com/ukiyo-p/ukiyo/pull/128) and skipped it because head `24da33ecd1c7` was already reviewed. No verdict posted, 0 threads resolved.
-- No notification sent, because every PR in scope was skipped.
-- **Files modified:** `memory/logs/2027-01-02.md`, with one `### pr-review` entry (run 53266108537, `PR_REVIEW_OK`) added through `scripts/skill-log.sh`.
-- **Follow-up:** you need to approve or reject the ADR-0009 design before any implementation issue is filed.
-
-PR_REVIEW_OK
+- Reviewed ukiyo-p/aeon#176 — https://github.com/ukiyo-p/aeon/pull/176 (docs-only), approve-ready, 0 critical, 0 issues. Posted as review 6588817754.
+- Skipped 0 PRs. Sent one notification. Log entry added to `memory/logs/2027-01-02.md` with status `PR_REVIEW_OK`.
+- No repository files changed apart from that log entry. Scratch files are in `/tmp`.
+- **Your follow-up:** after merging, set `human_reviewed` back to true on `docs/CONFIGURATION.md`.

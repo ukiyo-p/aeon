@@ -1,0 +1,42 @@
+{
+  "root": "card_pr_review",
+  "state": {},
+  "elements": {
+    "card_pr_review": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-02"
+      },
+      "children": [
+        "summary_text",
+        "divider_1",
+        "pr_story_1"
+      ]
+    },
+    "summary_text": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "divider_1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr_story_1": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#176",
+        "href": "https://github.com/ukiyo-p/aeon/pull/176",
+        "source": "ukiyo-p/aeon",
+        "score": "approve-ready - 0 critical, 0 issues"
+      },
+      "children": []
+    }
+  }
+}

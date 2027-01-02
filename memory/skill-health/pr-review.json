@@ -1,17 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T07:27:35Z",
+  "last_analyzed": "2027-01-02T07:29:57Z",
   "quality_score": 4,
-  "assessment": "Correct, completed run: it skipped PR #128 under the duplicate-SHA rule and explained why with specific, internally consistent details (head SHA, prior review timestamp, cleanup count, skip tallies), though it produced no new findings or verdict to check.",
+  "assessment": "Completed the per-PR review with a verdict and concrete, checkable references (script paths and line numbers, the reviewer login, review ID, and log path), though the header status field reads RUN_UNSET while the log records PR_REVIEW_OK.",
   "flags": [],
   "avg_score": 3.73,
   "history": [
-    {
-      "date": "2027-01-01",
-      "score": 4,
-      "ts": "2027-01-01T20:41:17Z",
-      "harness": "claude"
-    },
     {
       "date": "2027-01-01",
       "score": 3,
@@ -184,6 +178,12 @@
       "date": "2027-01-02",
       "score": 4,
       "ts": "2027-01-02T07:27:35Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 4,
+      "ts": "2027-01-02T07:29:57Z",
       "harness": "claude"
     }
   ]
