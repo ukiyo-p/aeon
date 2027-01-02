@@ -1,0 +1,95 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review"
+      },
+      "children": [
+        "heading",
+        "summary",
+        "sep1",
+        "pr_stack",
+        "sep2",
+        "footer_link"
+      ]
+    },
+    "heading": {
+      "type": "Heading",
+      "props": {
+        "text": "PR Review - 2027-01-02",
+        "level": "h2"
+      },
+      "children": []
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr_stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "pr_link",
+        "pr_status",
+        "pr_counts"
+      ]
+    },
+    "pr_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#174",
+        "href": "https://github.com/ukiyo-p/aeon/pull/174",
+        "source": "GitHub"
+      },
+      "children": []
+    },
+    "pr_status": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "default"
+      },
+      "children": []
+    },
+    "pr_counts": {
+      "type": "Text",
+      "props": {
+        "text": "0 critical, 0 issues",
+        "variant": "muted"
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "footer_link": {
+      "type": "Link",
+      "props": {
+        "label": "https://github.com/ukiyo-p/aeon/pull/174",
+        "href": "https://github.com/ukiyo-p/aeon/pull/174"
+      },
+      "children": []
+    }
+  }
+}
