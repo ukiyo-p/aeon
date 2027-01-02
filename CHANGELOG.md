@@ -9,6 +9,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ## [Unreleased]
 
+### Fixed
+
+- Reviews and PRs from the new runner app, `ukiyo-runner[bot]`, count as an agent identity. Its approvals were being ignored, and its finding threads never closed.
+
 ### Removed
 
 - The interim readers of `<!-- aeon-review: -->` receipts and `<!-- aeon-model: -->` markers. Only native reviews and `<skill>:model:` labels count now. `rewrite-aeon-model-markers.sh`, which rewrites placeholder labels, is renamed to `rewrite-model-labels.sh`. (#147)

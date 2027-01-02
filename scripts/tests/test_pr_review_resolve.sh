@@ -219,6 +219,14 @@ out=$(TEST_LABELS='' run_resolve) || fail "inline-findings resolve exited $?"
 [ "$(cat "$TMP/resolved")" = THREAD_GONE ] || fail "inline findings ignored: $(cat "$TMP/resolved")"
 pass 'a path cited only by an inline comment keeps its thread open'
 
+# --- the current runner app closes its own findings ----------------------------
+jq -cn --arg sha "$SHA" '[{user:{login:"ukiyo-runner[bot]"},submitted_at:"2026-12-29T18:00:00Z",commit_id:$sha,body:"**Verdict**: approve-ready - no blockers."}]' > "$TMP/reviews.json"
+echo '[]' > "$TMP/comments.json"
+thread_page '[{"id":"THREAD_APP","isResolved":false,"isOutdated":true,"path":"src/lib.rs","comments":{"nodes":[{"author":{"login":"ukiyo-runner"},"body":"[ISSUE] old bug"}]}}]'
+out=$(TEST_LABELS='' run_resolve) || fail "runner app resolve exited $?"
+[ "$(cat "$TMP/resolved")" = THREAD_APP ] || fail "the runner app's finding stayed open: $out"
+pass "the runner app's approval closes its own finding"
+
 # --- the skill points at the label contract ----------------------------------
 grep -Fq './scripts/pr-review-resolve.sh' "$SKILL" ||
   fail 'pr-review skill does not call scripts/pr-review-resolve.sh'

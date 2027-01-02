@@ -53,7 +53,7 @@ stdout is `rework:blocked`, `rework:labeled` or `skip:<reason>`. Exit `0` → re
 
 - `rework:blocked` - `CHANGES_REQUESTED` at the current head, or an unresolved review thread, from any participant
 - `rework:labeled` - the `need:rework` label (or `needs-rework`)
-- `skip:draft`, `skip:external-bot:<login>` - never reworked, whatever else is true. Agent identities (`ukiyo-runner-bot[bot]`, `app/ukiyo-runner-bot`, `github-actions[bot]`) are not external bots; `dependabot[bot]` and friends are
+- `skip:draft`, `skip:external-bot:<login>` - never reworked, whatever else is true. Agent identities (`ukiyo-runner[bot]`, `app/ukiyo-runner`, `ukiyo-runner-bot[bot]`, `app/ukiyo-runner-bot`, `github-actions[bot]`) are not external bots; `dependabot[bot]` and friends are
 - `skip:discussion` - `need:discussion` is for a human
 - `skip:awaiting-review` - threads are open but `pr-review` has not reviewed this head yet
 - `skip:approve-ready`, `skip:no-current-decision` - nothing asks for a change
@@ -80,7 +80,7 @@ To read those bullets:
 
 ```bash
 gh api repos/owner/repo/pulls/NUMBER/reviews \
-  --jq '.[] | select(.user.login == "ukiyo-runner-bot[bot]" or .user.login == "github-actions[bot]") | .body' \
+  --jq '.[] | select(.user.login == "ukiyo-runner[bot]" or .user.login == "ukiyo-runner-bot[bot]" or .user.login == "github-actions[bot]") | .body' \
   | grep -E "^\s*- \[(CRITICAL|ISSUE)\]"
 ```
 
@@ -217,7 +217,7 @@ Use `gh` CLI for all GitHub operations - it handles auth internally. Use `git pu
 
 - **Never** push directly to `main`. Always push to the existing PR branch.
 - **Never** rework external-bot PRs (`dependabot[bot]`, `renovate[bot]`, and other non-agent `[bot]` / `app/` authors). Those route to `auto-merge` - even when labeled `need:rework`.
-- **Do** rework `ukiyo-runner-bot[bot]` (and `app/ukiyo-runner-bot` / `github-actions[bot]`) PRs the gate answers `rework:` for.
+- **Do** rework `ukiyo-runner[bot]`, `app/ukiyo-runner`, `ukiyo-runner-bot[bot]` (and `app/ukiyo-runner-bot` / `github-actions[bot]`) PRs the gate answers `rework:` for.
 - **Never** rework a draft PR, `need:rework` label or not.
 - **Never** invent findings. If step 2 finds no concrete defect, skip as `skip:labeled-no-findings` and leave the label for the operator.
 - **Record the run only after a fix is pushed**, and never in dry-run mode.

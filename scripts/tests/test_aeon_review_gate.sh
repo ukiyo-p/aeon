@@ -66,6 +66,10 @@ pass 'skills delegate the handover to the shared label contract'
 # --- author classification (unchanged by the label scheme) -------------------
 expect_gate rework-author 'rework:agent-bot' 0 'ukiyo-runner-bot[bot] is an agent identity' \
   'ukiyo-runner-bot[bot]'
+expect_gate rework-author 'rework:agent-bot' 0 'ukiyo-runner[bot] is an agent identity' \
+  'ukiyo-runner[bot]'
+expect_gate rework-author 'rework:agent-bot' 0 'app/ukiyo-runner is an agent identity' \
+  'app/ukiyo-runner'
 expect_gate rework-author 'rework:agent-bot' 0 'app/ukiyo-runner-bot is an agent identity' \
   'app/ukiyo-runner-bot'
 expect_gate rework-author 'rework:agent-bot' 0 'github-actions[bot] is an agent identity' \

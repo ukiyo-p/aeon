@@ -211,6 +211,13 @@ state_is 'a push invalidates an approval' none "$(review a MEMBER APPROVED 1 "$N
 [ "$(REVIEWS='[]' gh_run state "$TARGET" "$SHA" | tail -1)" = 2 ] || fail 'unresolved threads across pages'
 pass 'unresolved threads are counted across pages'
 
+# --- the current runner app is an agent identity -------------------------------
+state_is 'an approval from the runner app counts' approved "$(review 'ukiyo-runner[bot]' NONE APPROVED 1)"
+own_app=$(review 'ukiyo-runner[bot]' NONE COMMENTED 1 | jq -c '.body="**Verdict**: approve-ready - no blockers."')
+out=$(REVIEWS="[$own_app]" gh_run state "$TARGET" "$SHA" 'ukiyo-runner[bot]')
+[ "${out%%$'\n'*}" = approved ] || fail "the runner app's clean review on its own PR: $out"
+pass "the runner app's clean review on its own PR counts"
+
 # --- hidden annotations are not review state ----------------------------------
 receipt() { # verdict
   review "$BOT" NONE COMMENTED 1 | jq -c --arg b "<!-- aeon-review:{\"schema\":1,\"target\":\"$TARGET\",\"sha\":\"$SHA\",\"verdict\":\"$1\"} -->" '.body=$b'

@@ -58,7 +58,8 @@ reviews=$(gh_api --paginate "repos/$repo/pulls/$number/reviews" | jq -s 'add // 
 }
 decision=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
   def trusted:
-    . == "ukiyo-runner-bot[bot]" or . == "ukiyo-runner-bot"
+    . == "ukiyo-runner[bot]" or . == "ukiyo-runner"
+    or . == "ukiyo-runner-bot[bot]" or . == "ukiyo-runner-bot"
     or . == "github-actions[bot]" or . == "aeonframework";
   [ .[]
     | select(.user.login | trusted)
@@ -75,7 +76,7 @@ decision=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
 # Someone else asking for changes at this head is not this run's to clear.
 others=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
   [ .[] | select(.commit_id == $sha)
-    | select(.user.login | IN("ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework") | not)
+    | select(.user.login | IN("ukiyo-runner[bot]", "ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework") | not)
     | select(.state | IN("APPROVED", "CHANGES_REQUESTED", "DISMISSED")) ]
   | group_by(.user.login) | map(sort_by(.submitted_at) | last)
   | map(select(.state == "CHANGES_REQUESTED")) | length
@@ -151,7 +152,8 @@ done
 
 candidates=$(printf '%s' "$threads" | jq -r --arg verdict "$verdict" --argjson cited "$cited_paths" --arg reviewed_at "$reviewed_at" '
   def trusted:
-    . == "ukiyo-runner-bot[bot]" or . == "ukiyo-runner-bot"
+    . == "ukiyo-runner[bot]" or . == "ukiyo-runner"
+    or . == "ukiyo-runner-bot[bot]" or . == "ukiyo-runner-bot"
     or . == "github-actions[bot]" or . == "github-actions" or . == "aeonframework";
   # pr-review wrote the finding.
   def own_finding:
