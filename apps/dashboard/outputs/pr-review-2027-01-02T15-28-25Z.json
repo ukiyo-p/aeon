@@ -1,0 +1,174 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-02",
+        "description": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0)."
+      },
+      "children": [
+        "summary_grid",
+        "sep_1",
+        "skip_heading",
+        "skip_table",
+        "sep_2",
+        "pr_heading",
+        "pr_stack"
+      ]
+    },
+    "summary_grid": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "stat_reviewed",
+        "stat_skipped"
+      ]
+    },
+    "stat_reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      }
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      }
+    },
+    "sep_1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "skip_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Skip breakdown",
+        "level": "h3"
+      }
+    },
+    "skip_table": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Skip reason",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Bots (same-model)",
+            "0"
+          ],
+          [
+            "Duplicate SHA",
+            "0"
+          ],
+          [
+            "Bot-reviewed recently",
+            "0"
+          ]
+        ]
+      }
+    },
+    "sep_2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "pr_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Pull requests",
+        "level": "h3"
+      }
+    },
+    "pr_stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "pr_story",
+        "pr_status_row",
+        "pr_critical_grid",
+        "pr_note"
+      ]
+    },
+    "pr_story": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#139",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/139",
+        "source": "GitHub"
+      }
+    },
+    "pr_status_row": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "pr_status_badge"
+      ]
+    },
+    "pr_status_badge": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "default"
+      }
+    },
+    "pr_critical_grid": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "stat_critical",
+        "stat_issues"
+      ]
+    },
+    "stat_critical": {
+      "type": "Stat",
+      "props": {
+        "label": "Critical",
+        "value": "0"
+      }
+    },
+    "stat_issues": {
+      "type": "Stat",
+      "props": {
+        "label": "Issues",
+        "value": "0"
+      }
+    },
+    "pr_note": {
+      "type": "Text",
+      "props": {
+        "text": "Earlier merge_group finding fixed at 1e77841bb6ca; 1 thread resolved.",
+        "variant": "muted"
+      }
+    }
+  }
+}
