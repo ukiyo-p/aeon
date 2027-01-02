@@ -66,7 +66,7 @@ decision=$(printf '%s' "$reviews" | jq -r --arg sha "$sha" '
     | select(.user.login | trusted)
     | select(.commit_id == $sha)
     | select((.body // "") | test("(^|\n)\\*\\*Verdict\\*\\*:"))
-    | {id, submitted_at, body: (.body // "")}
+    | {id, submitted_at, state, body: (.body // "")}
   ]
   | sort_by(.submitted_at)
   | last // empty
@@ -97,6 +97,7 @@ body=$(review_text "$repo" "$number" "$review_id" "$body") || {
   exit 2
 }
 reviewed_at=$(printf '%s' "$decision" | jq -r .submitted_at) || exit 2
+review_state=$(printf '%s' "$decision" | jq -r '.state // ""') || exit 2
 if grep -qE '^- \[CRITICAL\] ' <<<"$body"; then
   verdict='blocked'
 elif grep -qE '^- \[ISSUE\] ' <<<"$body"; then
@@ -151,7 +152,7 @@ while :; do
   [ "$has_next" = true ] || break
 done
 
-candidates=$(printf '%s' "$threads" | jq -r --arg verdict "$verdict" --argjson cited "$cited_paths" --arg reviewed_at "$reviewed_at" '
+candidates=$(printf '%s' "$threads" | jq -r --arg verdict "$verdict" --argjson cited "$cited_paths" --arg reviewed_at "$reviewed_at" --arg state "$review_state" '
   def trusted:
     . == "ukiyo-runner[bot]" or . == "ukiyo-runner"
     or . == "ukiyo-reviewer[bot]" or . == "ukiyo-reviewer"
@@ -174,7 +175,7 @@ candidates=$(printf '%s' "$threads" | jq -r --arg verdict "$verdict" --argjson c
   | select(
       (own_finding and ($verdict == "approve-ready"
         or (.isOutdated == true and ((.path // "") as $path | ($cited | index($path) | not)))))
-      or ($verdict == "approve-ready" and reworked)
+      or ($verdict == "approve-ready" and $state == "APPROVED" and reworked)
     )
   | [.id, (.path // "")]
   | @tsv
