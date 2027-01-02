@@ -1,0 +1,250 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-02"
+      },
+      "children": [
+        "summary_text",
+        "stats_row",
+        "sep1",
+        "reviewed_heading",
+        "pr126",
+        "pr114",
+        "pr112",
+        "pr111",
+        "pr101",
+        "sep2",
+        "skipped_heading",
+        "skip_table"
+      ]
+    },
+    "summary_text": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 5, skipped 1 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 1, bot-reviewed-recently: 0).",
+        "variant": "body"
+      }
+    },
+    "stats_row": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "md"
+      },
+      "children": [
+        "stat_reviewed",
+        "stat_skipped"
+      ]
+    },
+    "stat_reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "5"
+      }
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "1"
+      }
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "reviewed_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reviewed PRs",
+        "level": "h3"
+      }
+    },
+    "pr126": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "link126",
+        "badge126"
+      ]
+    },
+    "link126": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#126",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/126",
+        "source": "ukiyo-p/ukiyo",
+        "score": "0 critical, 0 issues"
+      }
+    },
+    "badge126": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "secondary"
+      }
+    },
+    "pr114": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "link114",
+        "badge114"
+      ]
+    },
+    "link114": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#114",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/114",
+        "source": "ukiyo-p/ukiyo",
+        "score": "1 critical, 3 issues"
+      }
+    },
+    "badge114": {
+      "type": "Badge",
+      "props": {
+        "text": "blocked",
+        "variant": "destructive"
+      }
+    },
+    "pr112": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "link112",
+        "badge112"
+      ]
+    },
+    "link112": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#112",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/112",
+        "source": "ukiyo-p/ukiyo",
+        "score": "1 critical, 4 issues"
+      }
+    },
+    "badge112": {
+      "type": "Badge",
+      "props": {
+        "text": "blocked",
+        "variant": "destructive"
+      }
+    },
+    "pr111": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "link111",
+        "badge111"
+      ]
+    },
+    "link111": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#111",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/111",
+        "source": "ukiyo-p/ukiyo",
+        "score": "1 critical, 1 issues"
+      }
+    },
+    "badge111": {
+      "type": "Badge",
+      "props": {
+        "text": "blocked",
+        "variant": "destructive"
+      }
+    },
+    "pr101": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "link101",
+        "badge101"
+      ]
+    },
+    "link101": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#101",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/101",
+        "source": "ukiyo-p/ukiyo",
+        "score": "0 critical, 1 issues"
+      }
+    },
+    "badge101": {
+      "type": "Badge",
+      "props": {
+        "text": "discussion-needed",
+        "variant": "outline"
+      }
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "skipped_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Skipped",
+        "level": "h3"
+      }
+    },
+    "skip_table": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Skip reason",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Same-model bots (within bots)",
+            "0"
+          ],
+          [
+            "Dup-SHA",
+            "1"
+          ],
+          [
+            "Bot-reviewed-recently",
+            "0"
+          ]
+        ]
+      }
+    }
+  }
+}

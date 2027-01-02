@@ -1,17 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T09:47:28Z",
-  "quality_score": 3,
-  "assessment": "Completes the PR-review job with clear per-PR verdicts, skip logic, and a consistent run record, but the deep review is thin (no severity-tagged findings or inline comments shown) and claims like the 8/8 test pass and thread cleanup are asserted without supporting evidence in the output.",
+  "last_analyzed": "2027-01-02T13:35:13Z",
+  "quality_score": 4,
+  "assessment": "Substantive per-PR deep review with severity-tagged findings, file:line references, verdicts, and disclosed limits; counts are internally consistent, though the header status reads RUN_UNSET and conflicts with the logged PR_REVIEW_OK.",
   "flags": [],
-  "avg_score": 3.67,
+  "avg_score": 3.7,
   "history": [
-    {
-      "date": "2027-01-01",
-      "score": 3,
-      "ts": "2027-01-01T23:08:28Z",
-      "harness": "claude"
-    },
     {
       "date": "2027-01-01",
       "score": 4,
@@ -184,6 +178,12 @@
       "date": "2027-01-02",
       "score": 3,
       "ts": "2027-01-02T09:47:28Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 4,
+      "ts": "2027-01-02T13:35:13Z",
       "harness": "claude"
     }
   ]

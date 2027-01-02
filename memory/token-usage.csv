@@ -342,3 +342,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2027-01-02,skill-health,deepseek/deepseek-v4.1-flash,246586,74499,7410176,0
 2027-01-02,heartbeat,deepseek/deepseek-v4.1-flash,96388,14731,1017344,0
 2027-01-02,feature,claude-sonnet-5-5,14,2608,405918,72449
+2027-01-02,pr-review,claude-opus-5-5,24,9119,940249,17475
