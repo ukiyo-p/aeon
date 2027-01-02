@@ -1,30 +1,28 @@
 ### pr-review
-- time: 2027-01-02T08:12:51Z
-- run: 53270537415
+- time: 2027-01-02T08:29:14Z
+- run: 53272232465
 - mode: write
 - status: RUN_UNSET
-I reviewed PR #135 in ukiyo and approved it with no findings.
+I reviewed PR #135 and approved it with no findings. This is the current head, a1a570aab5c4, pushed after this morning's review at eacee99, which is now dismissed.
 
-## ukiyo-p/ukiyo#135: ci: certify OKF documents with the reviewer app
+**ukiyo-p/ukiyo#135** (ci: certify OKF documents with the signing app)
 
 **Verdict**: approve-ready - no blockers.
-reviewed: eacee99df759
+reviewed: a1a570aab5c4
 
-The PR changes one workflow file, `.github/workflows/okf-review-metadata.yml` (12 lines added, 8 removed). Instead of using the `ukiyo-bot` private key, it now gets a token from the `ukiyo-reviewer` app by logging in with GitHub's workflow identity (workload federation).
+What I checked in `.github/workflows/okf-review-metadata.yml`:
+- **Trigger:** switching to `pull_request_target` on `closed` is safe here. The job checks out `main` only, and it runs only on merge (`merged == true`). No code from the PR is checked out or run. The only PR values it reads are the number and `merged_at`, both passed through `env`, so there is no expression injection.
+- **Action pin:** `actions/create-github-app-token@acaece7d` is the tag `v3.5.0`. That version's `action.yml` says that with `client-id`, `id-token: write` and no `private-key`, it gets the token by signing in with GitHub Actions OIDC. It also provides the `app-slug` output that the commit step uses.
+- **Token scope:** the token is limited to `contents: write` and `pull-requests: read`. Dropping `repositories:` is fine, because it defaults to the current repo.
+- **Review threads:** the PR had none, including none claiming a rework fix, and none needed resolving.
 
-- **Trigger change is safe:** the trigger moves from `pull_request` to `pull_request_target`. The job only runs when the PR was merged, checks out `main`, and never checks out or runs PR code. So running with secrets under `pull_request_target` doesn't expose them to PR authors.
-- **Failure mode is safe:** under `pull_request_target`, the run's ref is the PR's base branch. A PR merged into a branch other than `main` can't get a token, because the federation policy trusts `main` only. Certification is skipped rather than marking unreviewed documents as accepted.
-- **Pinned action checks out:** commit `acaece7d` matches tag v3.5.0 of `actions/create-github-app-token`. That version supports this login when `client-id` is given without `private-key`, and the job's `id-token: write` permission is set, which it needs.
-- **Token is narrow:** contents write and pull-requests read, on this repo only. The commit author is now `ukiyo-reviewer[bot]`, and the certification rules are unchanged.
+I left one minor point out of the review. The commit email `<slug>[bot]@users.noreply.github.com` has no numeric user-ID prefix, so commits won't link to the bot account on GitHub. The old workflow had the same issue, and it doesn't affect whether the workflow works.
 
-Before merging, you need to do two admin steps from the PR checklist, or certification will fail and documents will stay `proposed`:
-1. Add the `GH_REVIEWER_CLIENT_ID` secret to the repo.
-2. Add a federation policy on `ukiyo-reviewer` covering this workflow file and branch `main` (including `pull_request_target` if the policy filters by event). The action only supports this login for a private app owned by the same organization as the repo; I couldn't check from here whether `ukiyo-reviewer` is.
-
-Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0). Resolved threads: 0. Total: 1 PRs, 0 issues.
+The PR only works after the admin steps in its "Before merging" checklist are done: create the signer app, add the `GH_SIGNER_CLIENT_ID` secret, add the app to the ruleset bypass list, and add the federation policy. Until then, certification fails and documents stay `proposed`. This review doesn't check any of those settings.
 
 ## Summary
-- Reviewed ukiyo-p/ukiyo#135 — https://github.com/ukiyo-p/ukiyo/pull/135: approve-ready, 0 critical, 0 issues, recorded at `eacee99df759` (review https://github.com/ukiyo-p/ukiyo/pull/135#pullrequestreview-6588977221).
-- There were no review threads left to resolve.
-- Sent the PR Review notification and added a `PR_REVIEW_OK` entry to `memory/logs/2027-01-02.md`.
-- No repo files were changed apart from the log entry.
+- Reviewed 1, skipped 0 of 1 PRs. Total: 0 critical, 0 issues.
+- ukiyo-p/ukiyo#135 — https://github.com/ukiyo-p/ukiyo/pull/135: approve-ready at a1a570aab5c4, posted as an APPROVE review (https://github.com/ukiyo-p/ukiyo/pull/135#pullrequestreview-6589035494). Resolved threads: 0.
+- Notification queued with `./notify`. Log entry added to `memory/logs/2027-01-02.md` with status `PR_REVIEW_OK` (run 53272232465).
+- Scratch files, not in the repo: `/tmp/pr135-body.md`, `/tmp/pr-review-notify.md`, `/tmp/pr-review-log.md`.
+- Follow-up: an admin needs to finish the PR's "Before merging" checklist before merging.
