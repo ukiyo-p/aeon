@@ -1,0 +1,87 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-02"
+      },
+      "children": [
+        "summary",
+        "stats",
+        "sep1",
+        "pr-link",
+        "result-badge",
+        "result"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "stats": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "md"
+      },
+      "children": [
+        "stat-reviewed",
+        "stat-skipped"
+      ]
+    },
+    "stat-reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      },
+      "children": []
+    },
+    "stat-skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr-link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#136",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/136",
+        "source": "GitHub PR"
+      },
+      "children": []
+    },
+    "result-badge": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "secondary"
+      },
+      "children": []
+    },
+    "result": {
+      "type": "Text",
+      "props": {
+        "text": "approve-ready - 0 critical, 0 issues",
+        "variant": "body"
+      },
+      "children": []
+    }
+  }
+}

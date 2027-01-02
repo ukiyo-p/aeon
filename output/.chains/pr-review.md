@@ -1,28 +1,27 @@
 ### pr-review
-- time: 2027-01-02T08:29:18Z
-- run: 53272229754
+- time: 2027-01-02T08:59:54Z
+- run: 53275313920
 - mode: write
 - status: RUN_UNSET
-I approved ukiyo-p/aeon#178 at its new head, with no blocking findings. The review is posted on GitHub as `APPROVE`.
-
-**ukiyo-p/aeon#178** (feat: certify OKF documents with a signing app and drop the app key)
+I reviewed ukiyo-p/ukiyo#136 and posted an approve-ready review on GitHub. It found no blockers.
 
 **Verdict**: approve-ready - no blockers.
-reviewed: 983290a2d348
+reviewed: e3a950438203
 
-- **Why it was reviewed again:** my last review blocked it at `f207c7eb`. This is a new head and a human PR, so it was eligible.
-- **Earlier CRITICAL (reviewer app could push to `main`):** fixed. Certification now uses a separate signing app (`GH_SIGNER_CLIENT_ID`), and only `okf-review-metadata.yml` can mint its token. The reviewer app's docs and dashboard text are back to Contents: read. A new test fails if `diel-cloud.yml` ever reads the signer's client ID.
-- **Earlier ISSUE (setup text named only the `diel-cloud.yml` policy):** fixed. `docs/CONFIGURATION.md` and the dashboard text now name the certify workflow's federation policy and the `main` ruleset bypass.
-- **Switch to `pull_request_target`:** looks safe. The workflow checks out `main` only and gets the file list from the API, not from PR code. It still runs only when `macmiranda` merges. Because this trigger runs the workflow file from the base branch, a PR that edits the workflow can't get the signer token.
-- **Leftover references:** a repo-wide search finds nothing else that reads `GH_APP_ID` or `GH_APP_PRIVATE_KEY`. The PR removes the last ones in the workflow, the dashboard catalog and the icon map.
-- **Commit author change:** certify commits are now authored by `<app-slug>[bot]` instead of `ukiyo-runner-bot`. Nothing depends on that name, so this is safe.
-- **Threads:** the two old review threads are now resolved.
+**What the PR does:** it changes one file, `.github/workflows/okf-review-metadata.yml` (34 lines added, 34 removed). Certification now runs on a push to `main` instead of `pull_request_target`. For each pushed commit, the workflow asks GitHub which PRs it belongs to. It keeps only a PR whose merge commit is that exact commit and whose base branch is `main`. It then takes that PR's changed `docs/**/*.md` files and uses the PR's merge date as the review date.
 
-Before merging, an admin still has to do the settings in the PR checklist: create the signing app, add its federation policy for `okf-review-metadata.yml` on `main`, add it to the `main` ruleset bypass list, and set the `GH_SIGNER_CLIENT_ID` secret. Without these, certification fails and documents stay `proposed`.
+**What I checked:**
+- **Batched merges:** if one push brings in several merge commits, for example from a merge queue, each PR is still found.
+- **No loop:** the certification commit the workflow pushes itself belongs to no merged PR, so it re-triggers the workflow but certifies nothing.
+- **Unchanged parts:** the certification rules, the checkout step and the signer-app token step are the same as in #135, which was approved earlier today.
+
+**Before merging:** the PR's own checklist says the signing app's federation policy must allow the `push` event. If it doesn't, the token step will fail visibly rather than skip silently. The PR author also notes that the merge-commit matching can only be proven by a real merge that changes a document. The script was only run against stubbed API responses.
+
+No review threads needed resolving (0 resolved). Nothing was skipped.
 
 ## Summary
-- Reviewed 1, skipped 0 of 1 PRs: ukiyo-p/aeon#178 — https://github.com/ukiyo-p/aeon/pull/178 — approve-ready, 0 critical, 0 issues.
-- Posted the review: https://github.com/ukiyo-p/aeon/pull/178#pullrequestreview-6589035821
-- Sent one summary notification.
-- Logged the run to `memory/logs/2027-01-02.md` (status `PR_REVIEW_OK`).
-- Follow-up: the admin steps above, before merge.
+- Reviewed 1, skipped 0 of 1 PRs; 0 critical, 0 issues.
+- ukiyo-p/ukiyo#136 — https://github.com/ukiyo-p/ukiyo/pull/136 (review: https://github.com/ukiyo-p/ukiyo/pull/136#pullrequestreview-6589149718)
+- **Files:** added a `PR_REVIEW_OK` entry to `memory/logs/2027-01-02.md`; scratch files in `/tmp`.
+- **Notification:** sent the one-line summary through `./notify`.
+- **Your action:** update the signer app's federation policy to allow `push` for this workflow, then merge.
