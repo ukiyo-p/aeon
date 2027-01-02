@@ -297,9 +297,9 @@ cmd_pre() {
     run_hook "$dir" "$s" || { rc=1; break; }
   done <<< "$out"
   [ "$rc" -eq 0 ] || return 1
-  # The idle gate (today's step 10) is a pre hook that writes skip=true, and
-  # Phase 4 moves Run's `if:` onto steps.skill_pre.outputs.skip. Surface it in
-  # the log; the file itself is the step's, already written by the hook.
+  # A pre hook may write skip=true (the memory-flush idle gate does), which
+  # Run's `if:` reads as steps.skill_pre.outputs.skip. Surface it in the log;
+  # the file itself is the step's, already written by the hook.
   if [ -n "${GITHUB_OUTPUT:-}" ] && [ -f "$GITHUB_OUTPUT" ] \
      && grep -q '^skip=true$' "$GITHUB_OUTPUT"; then
     echo "::notice::skill-hooks: $dir requested skip"

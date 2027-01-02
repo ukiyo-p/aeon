@@ -12,9 +12,7 @@ metadata:
   capabilities:
     - external_api
     - sends_notifications
-  # Hooks (ADR-0001). key-file is the lockfile because hashFiles() is a workflow
-  # expression a shell cannot call, so the resolver digests the file instead.
-  # remotion is the only skill that opts into restore-keys.
+  # key-file is the lockfile, so a dependency change gets a new cache key.
   pre:
     - scripts/stage-remotion.sh
   cache:

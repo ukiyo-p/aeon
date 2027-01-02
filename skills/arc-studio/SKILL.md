@@ -17,11 +17,8 @@ metadata:
     - writes_external_host
     - onchain_writes
     - sends_notifications
-  # Hooks (ADR-0001). The salt carries the CLI pin and the Node major from Setup
-  # Node.js, and both move together; no restore-keys, because an older install is
-  # the wrong binary (ADR-0001 D2). arc-studio is mode: read-only, so this hook
-  # needs the human review ADR-0001 D6 requires for a read-only skill declaring
-  # hooks.
+  # No restore-keys: an older install is the wrong binary. The salt carries the
+  # CLI pin and the Node major from Setup Node.js, which move together.
   pre:
     - scripts/stage-arc-studio.sh
   cache:

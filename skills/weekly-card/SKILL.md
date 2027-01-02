@@ -11,9 +11,6 @@ metadata:
     - meta
   capabilities:
     - sends_notifications
-  # Hooks (ADR-0001). Hooks resolve from skills/<dir>/SKILL.md, so the legacy
-  # dispatch key weekly-aeoncard gets this hook too, with no alias check. The apt
-  # timeout lives inside the script.
   pre:
     - scripts/stage-weekly-card-rasterizer.sh
 ---

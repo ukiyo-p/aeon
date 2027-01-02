@@ -8,7 +8,6 @@ metadata:
   var: ""
   tags:
     - meta
-  # Hooks (ADR-0001). The pre hook is the idle gate: its skip=true stops Run.
   pre:
     - scripts/memory-flush-idle-gate.sh
 ---
