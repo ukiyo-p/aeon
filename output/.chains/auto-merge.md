@@ -1,33 +1,27 @@
 ### auto-merge
-- time: 2027-01-01T21:40:34Z
-- run: 53203289673
+- time: 2027-01-02T14:33:05Z
+- run: 53310858527
 - mode: write
-- status: AUTO_MERGE_QUEUED
-## Auto Merge - 2027-01-01
+- status: AUTO_MERGE_MERGED
+Merged `ukiyo-p/aeon#180` after it passed every gate; the five ukiyo PRs failed the confirmed merge-state gate and other safety gates.
 
-Queued 2 PR(s) on ukiyo-p/ukiyo:
-- #127: docs: record that ADR-0007 is accepted in the media-worker README (+9/-5, by app/ukiyo-runner-bot) - queued for main; still open, waiting to merge into the base branch
-- #113: feat: store blobs on an S3-compatible provider (#103) (+2477/-1, by app/ukiyo-runner-bot) - queued for main; still open, waiting to merge into the base branch
+**Auto Merge - 2027-01-02**
+Merged 1 PR on ukiyo-p/aeon:
+- #180: ci: do not re-run OKF certification on its own commit (+8/-3, by @macmiranda) - squash merged `b87dcd165f7b9003cf05735dc519ddde7beaaefd`
 
-Note: ukiyo-p/ukiyo has a merge queue enabled; `gh pr merge --squash --delete-branch` was refused by GitHub, so squash merge was issued as `gh pr merge --squash`. Both PRs were confirmed `OPEN` with `mergeQueueEntry.state=QUEUED` (no merge SHA yet).
+Skipped 5 of 6 open PRs:
+- ukiyo-p/ukiyo#126 SKIP:mergeStateStatus=BLOCKED (also size-cap:645-lines, check-failed:CodeQL)
+- ukiyo-p/ukiyo#114 SKIP:mergeStateStatus=BLOCKED (also check-failed:test, review-decision=CHANGES_REQUESTED)
+- ukiyo-p/ukiyo#112 SKIP:mergeStateStatus=BLOCKED (also size-cap:4478-lines, label:need:rework)
+- ukiyo-p/ukiyo#111 SKIP:mergeStateStatus=BLOCKED (also size-cap:1815-lines, check-failed:CodeQL, label:need:rework)
+- ukiyo-p/ukiyo#101 SKIP:mergeStateStatus=BLOCKED (also size-cap:1780-lines)
 
-Skipped 9 of 11 open PRs:
-- ukiyo-p/ukiyo#128 SKIP:mergeStateStatus=BLOCKED
-- ukiyo-p/ukiyo#126 SKIP:size-cap:568-lines
-- ukiyo-p/ukiyo#119 SKIP:size-cap:3019-lines
-- ukiyo-p/ukiyo#114 SKIP:size-cap:4002-lines
-- ukiyo-p/ukiyo#112 SKIP:size-cap:4464-lines
-- ukiyo-p/ukiyo#111 SKIP:size-cap:1815-lines
-- ukiyo-p/ukiyo#101 SKIP:size-cap:1742-lines
-- ukiyo-p/aeon#140 SKIP:size-cap:1364-lines
-- ukiyo-p/aeon#137 SKIP:size-cap:788-lines
-
-Totals: merged=0 queued=2 qualified=2 considered=11 retry_capped=0
+Totals: merged=1 queued=0 qualified=1 considered=6 retry_capped=0
 
 ## Summary
-- Confirmed merge state per PR with `./scripts/auto-merge-state.sh` (#127/#113/aeon#140 CLEAN; rest BLOCKED or DIRTY) and checked merge-queue entries via per-PR GraphQL (all null before merge).
-- Applied the safety policy: 2 PRs qualified (#127, #113 with `auto-merge-large`), passed `./scripts/aeon-review-gate.sh auto-merge-pr` as `eligible`, and were accepted into ukiyo-p/ukiyo's merge queue (confirmed QUEUED, not MERGED).
-- Updated `memory/topics/auto-merge-state.json` (attempts=1, last_outcome=queued for #127/#113; stale entries for merged #100/#106/#107 removed; `last_run` 2027-01-01T21:38:29Z; backup in `.bak`; `jq empty` clean).
-- Logged via `scripts/skill-log.sh append` to `memory/logs/2027-01-01.md` and sent notification (queued 570fc280).
+- Confirmed per-PR merge state with `./scripts/auto-merge-state.sh` (#180 CLEAN; ukiyo #126/#114/#112/#111/#101 BLOCKED) and verified #180 has no merge-queue entry.
+- Applied the safety policy: #180 (allowlisted human author macmiranda, 11 lines, base `main`, non-fork, non-draft, no opt-out labels, APPROVED, review gate `eligible`, all checks SUCCESS, 0 prior attempts) merged and confirmed `MERGED` at `b87dcd165f7b9003cf05735dc519ddde7beaaefd`.
+- Updated `memory/topics/auto-merge-state.json` (entry for #180 attempts=1, last_outcome=merged; removed stale #127/#113 entries; backup at `.bak`; `jq empty` clean).
+- Logged via `scripts/skill-log.sh append` to `memory/logs/2027-01-02.md` and sent notification (queued 3c92154a).
 
-AUTO_MERGE_QUEUED
+AUTO_MERGE_MERGED

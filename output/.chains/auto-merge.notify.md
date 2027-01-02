@@ -1,11 +1,10 @@
 ### auto-merge
-- time: 2027-01-01T21:40:34Z
-- run: 53203289673
+- time: 2027-01-02T14:33:05Z
+- run: 53310858527
 - mode: write
-- status: AUTO_MERGE_QUEUED
-**Auto Merge - 2027-01-01**
-Queued 2 PR(s) on ukiyo-p/ukiyo:
-- #127: docs: record that ADR-0007 is accepted in the media-worker README (+9/-5, by @app/ukiyo-runner-bot) - queued for main; still open, waiting to merge into the base branch
-- #113: feat: store blobs on an S3-compatible provider (#103) (+2477/-1, by @app/ukiyo-runner-bot) - queued for main; still open, waiting to merge into the base branch
+- status: RUN_UNSET
+✅ Auto Merge
 
-AUTO_MERGE_QUEUED
+**Auto Merge - 2027-01-02**
+Merged 1 PR(s) on ukiyo-p/aeon:
+- #180: ci: do not re-run OKF certification on its own commit (+8/-3, by @macmiranda) - squash merged b87dcd16

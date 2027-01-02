@@ -1,10 +1,10 @@
 {
   "skill": "auto-merge",
-  "last_analyzed": "2027-01-01T21:40:39Z",
-  "quality_score": 4,
-  "assessment": "Complete, internally consistent auto-merge run report: 9 skips with concrete reasons, 2 queued PRs with merge-queue explanation, totals matching considered count, plus state/log/notify bookkeeping; only caveat is zero merges and no direct links to back the queue-entry claims.",
+  "last_analyzed": "2027-01-02T14:33:20Z",
+  "quality_score": 5,
+  "assessment": "Correct auto-merge run: verified real squash-merge of aeon#180 (SHA matches GitHub, author macmiranda, +8/-3), per-PR skip reasons with concrete gate causes, accurate totals, and consistent state/log updates.",
   "flags": [],
-  "avg_score": 4,
+  "avg_score": 4.07,
   "history": [
     {
       "date": "2026-12-27",
@@ -94,6 +94,13 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T21:40:39Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 5,
+      "ts": "2027-01-02T14:33:20Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }
