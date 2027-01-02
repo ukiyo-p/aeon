@@ -148,7 +148,8 @@ emit("Install harness CLI keeps GH_GLOBAL bind",
 blob = step("Run")["env"]["ALL_SECRETS"]
 emit("ALL_SECRETS keeps GH_GLOBAL", '"GH_GLOBAL"' in blob)
 emit("ALL_SECRETS excludes app secrets",
-     not any(n in blob for n in ("GH_RUNNER_CLIENT_ID", "GH_REVIEWER_CLIENT_ID")))
+     not any(n in blob for n in ("GH_RUNNER_CLIENT_ID", "GH_REVIEWER_CLIENT_ID",
+                                 "GH_SIGNER_CLIENT_ID")))
 emit("Run env still binds XAI_API_KEY",
      step("Run")["env"].get("XAI_API_KEY") == "${{ secrets.XAI_API_KEY }}")
 
@@ -197,6 +198,13 @@ else
   ok "no workflow reads GH_APP_ID or GH_APP_PRIVATE_KEY"
 fi
 
+# The signer can push past main's ruleset, so the model's workflow never reads it.
+if grep -q 'GH_SIGNER_CLIENT_ID' "$REPO/.github/workflows/diel-cloud.yml"; then
+  bad "diel-cloud.yml reads the signing app's client id"
+else
+  ok "diel-cloud.yml never reads the signing app's client id"
+fi
+
 # --- the OKF certify workflow runs on main and never touches PR code --------
 OKF="$REPO/.github/workflows/okf-review-metadata.yml"
 if [ -f "$OKF" ]; then
@@ -210,7 +218,7 @@ mint = next(s for s in job["steps"] if s.get("id") == "app-token")
 ok = (list(on) == ["pull_request_target"]
       and [s["with"].get("ref") for s in checkouts] == ["main"]
       and job["permissions"].get("id-token") == "write"
-      and mint["with"].get("client-id") == "${{ secrets.GH_REVIEWER_CLIENT_ID }}"
+      and mint["with"].get("client-id") == "${{ secrets.GH_SIGNER_CLIENT_ID }}"
       and "private-key" not in mint["with"])
 sys.exit(0 if ok else 1)
 PY

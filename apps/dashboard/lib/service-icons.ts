@@ -67,6 +67,7 @@ const DOMAINS: Record<string, string> = {
   GH_SECRETS_PAT: 'github.com',
   GH_RUNNER_CLIENT_ID: 'github.com',
   GH_REVIEWER_CLIENT_ID: 'github.com',
+  GH_SIGNER_CLIENT_ID: 'github.com',
   BASE_RPC_URL: 'base.org',
   PAGESPEED_API_KEY: 'google.com',
   GSC_SERVICE_ACCOUNT_JSON: 'google.com',

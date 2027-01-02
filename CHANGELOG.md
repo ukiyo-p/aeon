@@ -11,7 +11,7 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Removed
 
-- `GH_APP_ID` and `GH_APP_PRIVATE_KEY` are no longer read or listed in the dashboard. The OKF certify workflow now mints its token through workload federation with `GH_REVIEWER_CLIENT_ID`, so the reviewer app needs Contents: write, a federation policy for `okf-review-metadata.yml` on `main`, and a bypass on a ruleset that protects `main`. The secrets can then be deleted. (#169)
+- `GH_APP_ID` and `GH_APP_PRIVATE_KEY` are no longer read or listed in the dashboard. The OKF certify workflow now mints its token through workload federation with `GH_SIGNER_CLIENT_ID`, a separate signing app that needs Contents: write, a federation policy for `okf-review-metadata.yml` on `main`, and a bypass on a ruleset that protects `main`. The secrets can then be deleted. (#169)
 
 ### Added
 
