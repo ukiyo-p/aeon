@@ -1,10 +1,10 @@
 {
   "skill": "github-monitor",
-  "last_analyzed": "2027-01-01T09:49:05Z",
-  "quality_score": 4,
-  "assessment": "Substantive, well-structured monitor run: scanned two watched repos, tiered 12 new issues with IDs/titles/labels/timestamps, documented PR/release status with staleness rationale, dedup check, and source health - verifiable specifics, though it left the run status token unset (RUN_UNSET).",
+  "last_analyzed": "2027-01-02T09:46:49Z",
+  "quality_score": 3,
+  "assessment": "Completed the monitor view cleanly for both watched repos with per-repo status, PR/release/triage breakdown, and a clear 0-action verdict; specifics like issue/PR numbers are plausible real data, though the output is thin (raw issue list, no per-item context) and the log envelope shows RUN_UNSET while the summary claims GITHUB_MONITOR_OK.",
   "flags": [],
-  "avg_score": 3.36,
+  "avg_score": 3.33,
   "history": [
     {
       "date": "2026-12-08",
@@ -78,6 +78,13 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T09:49:05Z",
+      "harness": "cmd",
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 3,
+      "ts": "2027-01-02T09:46:49Z",
       "harness": "cmd",
       "model": "deepseek/deepseek-v4.1-flash"
     }

@@ -1,16 +1,12 @@
 ### github-monitor
-- time: 2027-01-01T09:48:56Z
-- run: 53121162548
+- time: 2027-01-02T09:46:42Z
+- run: 53280223374
 - mode: write
 - status: RUN_UNSET
-ℹ️ GitHub Monitor
-
 **GitHub Monitor** - 2 repos scanned, 0 need action
 ▶ INFO
-  • Triage ukiyo-p/ukiyo!125 - new issue, ai-build/effort:L, opened 14h ago - https://github.com/ukiyo-p/ukiyo/issues/125
-  • Triage ukiyo-p/ukiyo!124 - new issue, ai-build/effort:S, opened 14h ago - https://github.com/ukiyo-p/ukiyo/issues/124
-  • Triage ukiyo-p/ukiyo!123 - new issue, ai-build/effort:M, opened 14h ago - https://github.com/ukiyo-p/ukiyo/issues/123
-  • Triage ukiyo-p/ukiyo!122 - new issue, ai-build/effort:S, opened 14h ago - https://github.com/ukiyo-p/ukiyo/issues/122
-  • Triage ukiyo-p/ukiyo!121 - new issue, ai-build/effort:S, opened 14h ago - https://github.com/ukiyo-p/ukiyo/issues/121
-  • …and 7 more
+  • Triage ukiyo-p/ukiyo!131 - no priority label, opened 14h ago - https://github.com/ukiyo-p/ukiyo/issues/131
+  • Triage ukiyo-p/ukiyo!132 - no priority label, opened 13h ago - https://github.com/ukiyo-p/ukiyo/issues/132
+  • Triage ukiyo-p/ukiyo!133 - no priority label, opened 13h ago - https://github.com/ukiyo-p/ukiyo/issues/133
+  • Triage ukiyo-p/aeon!173 - no priority label, opened 3h ago - https://github.com/ukiyo-p/aeon/issues/173
 sources: ukiyo-p/ukiyo=ok ukiyo-p/aeon=ok
