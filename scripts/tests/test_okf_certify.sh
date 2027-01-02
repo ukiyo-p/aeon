@@ -44,7 +44,7 @@ def certify(pushed, pulls, merged_by="macmiranda"):
 
     git = []
     urllib.request.urlopen = urlopen
-    subprocess.run = lambda command, **_: git.append(command[1])
+    subprocess.run = lambda command, **_: git.append(command)
     os.environ.update(GH_REPOSITORY="o/r", GH_TOKEN="t",
                       PUSHED_SHAS=json.dumps(pushed), APP_SLUG="signer")
     try:
@@ -53,7 +53,10 @@ def certify(pushed, pulls, merged_by="macmiranda"):
         assert not stop.code, stop.code
     text = open("docs/a.md", encoding="utf-8").read()
     done = "human_reviewed: true" in text and "review_date: 2027-01-02" in text
-    assert done == ("push" in git), f"file and push disagree: {git}"
+    pushed_back = any(command[1] == "push" for command in git)
+    assert done == pushed_back, f"file and push disagree: {git}"
+    # Its own docs/ commit must not start the workflow again.
+    assert all("[skip ci]" in c[-1] for c in git if c[1] == "commit"), git
     return done
 
 def pull(merge_sha, base="main", merged_at="2027-01-02T09:00:00Z"):
