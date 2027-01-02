@@ -260,7 +260,7 @@ export const BUILTIN_SECRETS: Omit<Secret, 'isSet'>[] = [
     name: 'GH_REVIEWER_CLIENT_ID',
     group: 'Skill Keys',
     description:
-      'Client ID (not the App ID) of a second, review-only GitHub App, so approvals come from an account other than the author. Optional. pr-review runs on main post their review with it. Create a private, organization-owned App with Pull requests and Contents: Read & write, Metadata: read, and install it on this repo. In the organization: Settings > Developer settings > GitHub Apps > Edit > Credentials > Workload federation > New policy, then pick this repo, workflow file .github/workflows/diel-cloud.yml, branch main. No private key needed',
+      'Client ID (not the App ID) of a second, review-only GitHub App, so approvals come from an account other than the author. Optional. pr-review runs on main post their review with it. Create a private, organization-owned App with Pull requests and Contents: Read & write, Metadata: read, and install it on this repo. In the organization: Settings > Developer settings > GitHub Apps > Edit > Credentials > Workload federation > New policy, then pick this repo, workflow file .github/workflows/diel-cloud.yml, branch main. Add a second policy for .github/workflows/okf-review-metadata.yml, and add the App to the bypass list of any ruleset on main, so OKF certification can push. No private key needed',
   },
   {
     name: 'GH_READ_PAT',
