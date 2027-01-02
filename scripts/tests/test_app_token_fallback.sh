@@ -148,8 +148,8 @@ emit("Install harness CLI keeps GH_GLOBAL bind",
 blob = step("Run")["env"]["ALL_SECRETS"]
 emit("ALL_SECRETS keeps GH_GLOBAL", '"GH_GLOBAL"' in blob)
 emit("ALL_SECRETS excludes app secrets",
-     not any(n in blob for n in ("GH_APP_ID", "GH_APP_PRIVATE_KEY",
-                                 "GH_RUNNER_CLIENT_ID", "GH_REVIEWER_CLIENT_ID")))
+     not any(n in blob for n in ("GH_RUNNER_CLIENT_ID", "GH_REVIEWER_CLIENT_ID",
+                                 "GH_SIGNER_CLIENT_ID")))
 emit("Run env still binds XAI_API_KEY",
      step("Run")["env"].get("XAI_API_KEY") == "${{ secrets.XAI_API_KEY }}")
 
@@ -190,6 +190,44 @@ PY
 }
 
 check_runner "$REPO/.github/workflows/diel-cloud.yml" "diel-cloud.yml"
+
+# --- no workflow reads the retired app id or private key -------------------
+if grep -rqE 'secrets\.(GH_APP_ID|GH_APP_PRIVATE_KEY)' "$REPO/.github/workflows"; then
+  bad "a workflow still reads GH_APP_ID or GH_APP_PRIVATE_KEY"
+else
+  ok "no workflow reads GH_APP_ID or GH_APP_PRIVATE_KEY"
+fi
+
+# The signer can push past main's ruleset, so the model's workflow never reads it.
+if grep -q 'GH_SIGNER_CLIENT_ID' "$REPO/.github/workflows/diel-cloud.yml"; then
+  bad "diel-cloud.yml reads the signing app's client id"
+else
+  ok "diel-cloud.yml never reads the signing app's client id"
+fi
+
+# --- the OKF certify workflow runs on main and never touches PR code --------
+OKF="$REPO/.github/workflows/okf-review-metadata.yml"
+if [ -f "$OKF" ]; then
+  if python3 - "$OKF" <<'PY'
+import sys, yaml
+wf = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))
+job = wf["jobs"]["certify"]
+on = wf.get("on", wf.get(True))
+checkouts = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/checkout@")]
+mint = next(s for s in job["steps"] if s.get("id") == "app-token")
+ok = (list(on) == ["pull_request_target"]
+      and [s["with"].get("ref") for s in checkouts] == ["main"]
+      and job["permissions"].get("id-token") == "write"
+      and mint["with"].get("client-id") == "${{ secrets.GH_SIGNER_CLIENT_ID }}"
+      and "private-key" not in mint["with"])
+sys.exit(0 if ok else 1)
+PY
+  then
+    ok "OKF certify mints by federation, on pull_request_target, checking out main only"
+  else
+    bad "OKF certify trigger, checkout or mint changed"
+  fi
+fi
 
 # --- shadow unset mirrored in the sourced resolver -------------------------
 grep -qE '^ *unset ALL_SECRETS GH_GLOBAL GH_TOKEN GITHUB_TOKEN AEON_GH_TOKEN' "$RPS" \
