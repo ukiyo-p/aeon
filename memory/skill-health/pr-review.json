@@ -1,20 +1,13 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T04:01:09Z",
-  "quality_score": 3,
-  "assessment": "Completed a single-PR review with a clear verdict, scope, and verifiable links, but the status field reads RUN_UNSET, the review has no severity-tagged findings or inline comments, and the specific IDs and URLs could not be checked from here.",
+  "last_analyzed": "2027-01-02T04:14:13Z",
+  "quality_score": 2,
+  "assessment": "Posts an approval despite the skip helper returning review:human, then says the PR is left for a code owner; the status field reads RUN_UNSET, and there are no severity-tagged findings to check the 'no findings' verdict against.",
   "flags": [
     "low_quality"
   ],
-  "avg_score": 3.6,
+  "avg_score": 3.57,
   "history": [
-    {
-      "date": "2026-12-30",
-      "score": 3,
-      "ts": "2026-12-30T13:19:02Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
     {
       "date": "2026-12-30",
       "score": 2,
@@ -193,6 +186,12 @@
       "date": "2027-01-02",
       "score": 3,
       "ts": "2027-01-02T04:01:09Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 2,
+      "ts": "2027-01-02T04:14:13Z",
       "harness": "claude"
     }
   ]
