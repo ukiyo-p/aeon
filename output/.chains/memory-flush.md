@@ -1,13 +1,18 @@
 ### memory-flush
-- time: 2027-01-02T06:23:49Z
-- run: 53259666007
+- time: 2027-01-02T07:03:47Z
+- run: 53263574611
 - mode: write
 - status: RUN_UNSET
-Scanned the single in-window log (2027-01-02). Today's activity was routine `pr-review` runs on aeon #159, #160, #161, #162, and #170, with one durable finding: GraphQL review-thread comments show `author.login` as `ukiyo-runner`, while `scripts/pr-review-resolve.sh` only trusts `ukiyo-runner-bot[bot]`/`ukiyo-runner-bot`/`github-actions[bot]`/`aeonframework` — so the bot's own `[ISSUE]` threads stay open. I verified this directly on aeon #170 (both threads are authored by `ukiyo-runner`) and recorded it in `memory/topics/lessons.md` with a one-line index in `MEMORY.md`.
+Memory flush complete for scan window 2027-01-02 to 2027-01-02 (1 in-window log read: `memory/logs/2027-01-02.md`; no gap clamp, log rotation archived 0 months, 28 daily files remain).
 
-Nothing stale to prune: no Open Improvement PRs section existed (`gh pr list --search "improve:"` returned empty), Next Priorities remain current, and MEMORY.md is within budget (~3.1 KB, 37 lines). Run logged via `scripts/skill-log.sh` and watermark stamped.
+**Promoted / pruned**
+- **Pruned resolved lesson**: the `pr-review-resolve.sh` reviewer-login gap (`author.login` = `ukiyo-runner`, seen on aeon #170) is fixed — aeon #171 merged 2027-01-02 and `trusted` now matches `ukiyo-runner[bot]`/`ukiyo-runner` with a regression test. Removed the stale line from MEMORY.md Lessons Learned; marked it RESOLVED in `memory/topics/lessons.md` rather than deleting the history.
+- **Refreshed Next Priorities**: the old line (aeon #113-#115 after #137/#140, #147 pending, #148 needs a second App) was stale — verified #113-#115, #147, #109 closed and 0 open PRs in aeon. Replaced with the current open aeon work: #165/#167/#168/#169/#173 (token-federation follow-ups) and #148 (second GitHub App for reviews).
+- Post-flush log entries were routine pr-review runs on aeon #171 (x2), #172, #174 — all approve-ready and merged; no new durable lessons, features, articles, or digests.
+- No Open Improvement PRs section (`gh pr list --search "improve:"` returned `[]`). No article/digest rows to add. No new topic files, so no index update needed.
+
+**Verification**: MEMORY.md at 2940 bytes / 35 lines / no over-long lines — within the 8 KB budget. Logged the run via `scripts/skill-log.sh append` and stamped the watermark (`last_consolidated=2027-01-02`) as the final action.
 
 ## Summary
-- Promoted lesson about the `ukiyo-runner` review-thread login variant to `memory/topics/lessons.md` and `memory/MEMORY.md`.
-- Verified the finding against aeon #170 review threads.
-- Logged `MEMORY_FLUSH_OK` to `memory/logs/2027-01-02.md` and ran `memory_prep.py stamp`.
+- Files changed: `memory/MEMORY.md` (pruned resolved lesson, refreshed Next Priorities), `memory/topics/lessons.md` (marked login-variant bug RESOLVED), `memory/logs/2027-01-02.md` (appended `### memory-flush` entry, status `MEMORY_FLUSH_OK`), `memory/memory-flush-state.json` + MEMORY.md date mirror (stamped).
+- No notification sent (routine clean flush, no signal for the operator). Follow-up: the open aeon issues listed in Next Priorities (#165/#167/#168/#169/#173, #148) remain the next feature queue.

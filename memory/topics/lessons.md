@@ -10,7 +10,7 @@ Resolution that landed: `/user` first when readable; on 403, parse `gh auth stat
 
 Related, separate bug: `votes` and ledger `read` called `repos/{owner}/{repo}` (checkout) while `ensure`/`comment`/`append` honor `GH_REPO`. On a fork the checkout is not the ledger repo, so a voted thread or fold reads as empty (aeon #43, #46).
 
-Related, login-variant bug: review-thread comments posted by the reviewer return GraphQL `author.login` = `ukiyo-runner` (no `-bot[bot]` suffix). `scripts/pr-review-resolve.sh`'s `trusted` list only matches `ukiyo-runner-bot[bot]` / `ukiyo-runner-bot` / `github-actions[bot]` / `aeonframework`, so the bot's own `[ISSUE]` threads are not recognized as `own_finding` and stay open (seen on aeon #170: 2 stale threads left open).
+Related, login-variant bug (RESOLVED): review-thread comments posted by the reviewer return GraphQL `author.login` = `ukiyo-runner` (no `-bot[bot]` suffix), so `scripts/pr-review-resolve.sh`'s `trusted` list only matched `ukiyo-runner-bot[bot]` / `ukiyo-runner-bot` / `github-actions[bot]` / `aeonframework` and the bot's own `[ISSUE]` threads stayed open (seen on aeon #170: 2 stale threads left open). Fixed by aeon #171 (merged 2027-01-02), which adds `ukiyo-runner` and `ukiyo-runner[bot]` to `trusted` with a regression test.
 
 [source: logs/2027-01-02#pr-review]
 

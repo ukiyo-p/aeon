@@ -26,11 +26,10 @@
 - Fresh clones need `gh auth setup-git`, a local user.name/email, and `GIT_TERMINAL_PROMPT=0` on push (documented in feature/pr-rework skills, aeon #116). [source: logs/2026-12-31#self-improve]
 - Runner has no cargo preinstalled but has rustup: install `stable --profile minimal --component rustfmt --component clippy` before Rust work. [source: logs/2026-12-31#feature]
 - Before ruling work out as "no service here": PostgreSQL 16 is at `/usr/lib/postgresql/16/bin` (initdb/pg_ctl); docker/podman exist. [source: logs/2026-12-30#feature]
-- `pr-review-resolve.sh` trusts `ukiyo-runner-bot[bot]`, but review-thread `author.login` is `ukiyo-runner`, so the bot's own threads don't auto-resolve (aeon #170). [source: logs/2027-01-02#pr-review]
 
 ## Next Priorities
 - Operator: ukiyo's open bot-PR queue awaits CODEOWNER review - review-bound, not planning-bound. [source: logs/2027-01-01#prd-issues]
 - Human architecture calls: ukiyo #111 key-hierarchy API/proof and #112 janitor purge/lock/crash design. [source: logs/2027-01-01#pr-rework]
 - Operator edits flagged by prd-issues: decide ukiyo #131, rescope #88, add ADR-0007/0008 follow-ups to #17/#73/#84. [source: logs/2027-01-01#prd-issues]
 - Operator: close ukiyo #44/#28/#30 if their criteria are met by merged PRs (#81/#89, #34, #67/#63/#69). [source: logs/2027-01-01#feature]
-- Next feature work: aeon #113-#115 (Phase 4-5 of #109) after #137/#140 merge; #147 waits on marker-dependent PRs, #148 needs a second GitHub App. [source: logs/2027-01-01#feature]
+- Next feature work in aeon: open issues #165/#167/#168/#169/#173 (token-federation follow-ups) and #148 (second GitHub App for reviews). [source: logs/2027-01-02#pr-review]
