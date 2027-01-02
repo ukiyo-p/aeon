@@ -74,9 +74,9 @@ STUB
 chmod +x "$TMP/bin/gh"
 
 # The review body is the source of the verdict and of the cited paths.
-reviews() { # body
-  jq -cn --arg body "$1" --arg sha "$SHA" \
-    '[{user:{login:"ukiyo-runner-bot[bot]"},submitted_at:"2026-12-29T18:00:00Z",commit_id:$sha,body:$body}]' \
+reviews() { # body [state]
+  jq -cn --arg body "$1" --arg sha "$SHA" --arg state "${2:-APPROVED}" \
+    '[{user:{login:"ukiyo-runner-bot[bot]"},state:$state,submitted_at:"2026-12-29T18:00:00Z",commit_id:$sha,body:$body}]' \
     > "$TMP/reviews.json"
 }
 
@@ -202,6 +202,11 @@ reviews '**Verdict**: approve-ready - no blockers.'
 out=$(TEST_LABELS='' run_resolve) || fail "claimed-fix resolve exited $?"
 [ "$(cat "$TMP/resolved")" = CLAIMED ] || fail "claimed fixes resolved wrongly: $(cat "$TMP/resolved")"
 pass 'only a claim the approving review could check closes the thread'
+
+reviews '**Verdict**: approve-ready - no blockers.' COMMENTED
+out=$(TEST_LABELS='' run_resolve) || fail "claimed-fix comment resolve exited $?"
+[ ! -s "$TMP/resolved" ] || fail "a comment review closed a participant's thread: $(cat "$TMP/resolved")"
+pass 'an approve-ready comment does not close a claimed fix'
 
 reviews $'**Verdict**: discussion-needed\n- [ISSUE] src/other.rs:1 - broken.'
 out=$(TEST_LABELS='' run_resolve) || fail "claimed-fix blocked resolve exited $?"
