@@ -17,6 +17,15 @@ metadata:
     - RESEND_API_KEY?
     - RESEND_FROM?
     - RESEND_REPLY_TO?
+  # Hooks (ADR-0001, #109). Inert until #113 lands the generic steps; today these
+  # bodies run as steps 26 and 27. No restore-keys on purpose: an older PocketIC
+  # server does not match the pin stage-canister-audit.sh downloads, so a prefix
+  # restore would hand the skill the wrong binary (ADR-0001 D2).
+  pre:
+    - scripts/stage-canister-audit.sh
+  cache:
+    paths: ~/.diel-cloud-canister/bin
+    salt: v1-pocketic16.1.0
 ---
 
 > **${var}** - Target selector. Three forms:

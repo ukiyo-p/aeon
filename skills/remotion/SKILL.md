@@ -12,6 +12,17 @@ metadata:
   capabilities:
     - external_api
     - sends_notifications
+  # Hooks (ADR-0001, #109). Inert until #113 lands the generic steps; today these
+  # bodies run as steps 32 and 33. key-file is the lockfile because hashFiles() is a
+  # workflow expression a shell cannot call, so the resolver digests the file instead.
+  # remotion is the only skill that opts into restore-keys, matching step 32.
+  pre:
+    - scripts/stage-remotion.sh
+  cache:
+    paths: skills/remotion/project/node_modules
+    salt: v1
+    key-file: skills/remotion/project/package-lock.json
+    restore-keys: "true"
 ---
 
 > **${var}** - the video brief: what the video should be about. Examples: `"explain what Uniswap v4 hooks are"`, `"recap this week's Diel Cloud ships"`, `"a 20s teaser for the $aeon token"`. Optional trailing flags:

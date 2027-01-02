@@ -16,6 +16,17 @@ metadata:
     - RESEND_API_KEY?
     - RESEND_FROM?
     - RESEND_REPLY_TO?
+  # Hooks (ADR-0001, #109). Inert until the generic pre/post/cache steps land in
+  # #113; today the same bodies run as steps 22, 23 and 42 of the run workflow.
+  # The post hook is the evidence check, and it stays before Capture skill output.
+  pre:
+    - scripts/install-foundry.sh
+    - scripts/stage-vuln-scanner.sh
+  post:
+    - scripts/verify-vuln-scanner-evidence.sh
+  cache:
+    paths: ~/.foundry
+    salt: v1
 ---
 <!-- autoresearch: variation B - responsible-disclosure-first: private reports for code vulns, public PRs only for already-disclosed dep CVEs -->
 

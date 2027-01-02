@@ -8,6 +8,10 @@ metadata:
   var: ""
   tags:
     - meta
+  # Hooks (ADR-0001, #109). Inert until the generic pre/post/cache steps land in
+  # #113; today the same body runs as the "Idle gate (memory-flush)" step.
+  pre:
+    - scripts/memory-flush-idle-gate.sh
 ---
 > **${var}** - Topic to focus on. If empty, flushes all recent activity.
 

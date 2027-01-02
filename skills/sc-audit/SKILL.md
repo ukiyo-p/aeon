@@ -18,6 +18,15 @@ metadata:
     - RESEND_API_KEY?
     - RESEND_FROM?
     - RESEND_REPLY_TO?
+  # Hooks (ADR-0001, #109). Inert until #113 lands the generic steps; today these
+  # bodies run as steps 24 and 25. stage-sc-audit.sh authenticates its release-asset
+  # lookups with GH_TOKEN, which the generic pre step carries (ADR-0001 D6).
+  pre:
+    - scripts/install-foundry.sh
+    - scripts/stage-sc-audit.sh
+  cache:
+    paths: ~/.foundry
+    salt: v1
 ---
 
 > **${var}** - Target selector. Four forms:
