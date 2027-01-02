@@ -215,7 +215,7 @@ job = wf["jobs"]["certify"]
 on = wf.get("on", wf.get(True))
 checkouts = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/checkout@")]
 mint = next(s for s in job["steps"] if s.get("id") == "app-token")
-ok = (list(on) == ["pull_request_target"]
+ok = (list(on) == ["push"] and on["push"].get("branches") == ["main"]
       and [s["with"].get("ref") for s in checkouts] == ["main"]
       and job["permissions"].get("id-token") == "write"
       and mint["with"].get("client-id") == "${{ secrets.GH_SIGNER_CLIENT_ID }}"
@@ -223,7 +223,7 @@ ok = (list(on) == ["pull_request_target"]
 sys.exit(0 if ok else 1)
 PY
   then
-    ok "OKF certify mints by federation, on pull_request_target, checking out main only"
+    ok "OKF certify mints by federation, on pushes to main, checking out main only"
   else
     bad "OKF certify trigger, checkout or mint changed"
   fi

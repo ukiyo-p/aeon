@@ -9,6 +9,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ## [Unreleased]
 
+### Fixed
+
+- OKF certification runs on the push to `main` that a merge produces. GitHub blocks `pull_request_target` on public repositories by default, so the run failed at startup. The signing app's federation policy must allow the `push` event. The review-only app needs Contents: write, or its approvals do not count.
+
 ### Removed
 
 - `GH_APP_ID` and `GH_APP_PRIVATE_KEY` are no longer read or listed in the dashboard. The OKF certify workflow now mints its token through workload federation with `GH_SIGNER_CLIENT_ID`, a separate signing app that needs Contents: write, a federation policy for `okf-review-metadata.yml` on `main`, and a bypass on a ruleset that protects `main`. The secrets can then be deleted. (#169)
