@@ -1,17 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T15:05:11Z",
+  "last_analyzed": "2027-01-02T15:25:33Z",
   "quality_score": 4,
-  "assessment": "Completed the per-PR review with concrete, checkable findings (file:line, specific test and CI references), consistent counts, and a clear verdict per PR; minor blemishes include an unset status field (RUN_UNSET) and a loose 'approved' vs 'approve-ready' wording.",
+  "assessment": "Substantive, actionable per-PR review with a concrete file:line finding and a posted-review link; minor deduction for the RUN_UNSET status conflicting with the PR_REVIEW_OK log entry.",
   "flags": [],
   "avg_score": 3.7,
   "history": [
-    {
-      "date": "2027-01-01",
-      "score": 4,
-      "ts": "2027-01-01T23:28:43Z",
-      "harness": "claude"
-    },
     {
       "date": "2027-01-01",
       "score": 4,
@@ -184,6 +178,12 @@
       "date": "2027-01-02",
       "score": 4,
       "ts": "2027-01-02T15:05:11Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 4,
+      "ts": "2027-01-02T15:25:33Z",
       "harness": "claude"
     }
   ]
