@@ -3,15 +3,15 @@ title: Configuration & advanced reference
 description: Runtime and configuration reference for Diel Cloud - scheduling, chaining, reactive triggers, capability modes, MCP, LLM gateways, strategy and soul, and the security/access controls. Moved out of the README to keep it readable.
 format: OKF-1
 id: configuration
-version: 4
-status: accepted
+version: 5
+status: proposed
 created: 2026-07-09T18:53:05Z
-updated: 2027-01-02T07:30:00Z
+updated: 2027-01-02T08:10:00Z
 author: Diel Cloud contributors
 generator: manual and AI-assisted edits
-human_reviewed: true
-reviewer: macmiranda
-review_date: 2027-01-02
+human_reviewed: false
+reviewer: null
+review_date: null
 ---
 
 # Configuration & advanced reference
@@ -205,7 +205,7 @@ To turn it on:
 
 The run workflow then mints a token per run and routes checkout, git pushes, `gh` calls and the notification step through it. Scheduled and chained runs dispatch `.github/workflows/diel-cloud.yml`. Runs on another branch, or started by a different workflow through `workflow_call`, are not covered by the policy and use `GH_GLOBAL` / `GITHUB_TOKEN`. Keep `GH_GLOBAL` **set** during rollout and afterwards if you use the skills below - the Run step keeps a classic-PAT escape hatch: a skill that declares `requires: GH_GLOBAL` (advisories / PVR) gets the PAT back as its ambient `GITHUB_TOKEN`/`GH_TOKEN` for that run. A refused token (missing or mismatched policy) fails the job closed, with no silent fallback to the PAT.
 
-**Review-only App (optional).** GitHub does not let an author approve their own PR. Create a second App the same way, with **Pull requests: Read & write** and **Contents: Read-only**, install it on the repositories `pr-review` covers, add the same federation policy, and store its client ID as `GH_REVIEWER_CLIENT_ID`. `pr-review` runs on `main` then post the review with it. If the token is refused, or the App is not installed on the reviewed repository, the run's own account posts the review as before. The review-only App's login is written into `scripts/handover.sh`, `scripts/pr-review-resolve.sh` and `scripts/dev-loop-review.sh` (`REVIEWER_APP_LOGIN`), so put your App's `<slug>[bot]` in all three.
+**Review-only App (optional).** GitHub does not let an author approve their own PR. Create a second App the same way, with **Pull requests: Read & write** and **Contents: Read & write** (the OKF certify workflow pushes with it), install it on the repositories `pr-review` covers, add the same federation policy, and store its client ID as `GH_REVIEWER_CLIENT_ID`. `pr-review` runs on `main` then post the review with it. If the token is refused, or the App is not installed on the reviewed repository, the run's own account posts the review as before. The review-only App's login is written into `scripts/handover.sh`, `scripts/pr-review-resolve.sh` and `scripts/dev-loop-review.sh` (`REVIEWER_APP_LOGIN`), so put your App's `<slug>[bot]` in all three.
 
 Known constraints of app mode:
 
