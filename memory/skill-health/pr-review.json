@@ -1,18 +1,13 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T04:41:39Z",
-  "quality_score": 4,
-  "assessment": "Substantive per-PR review with checkable specifics (commit SHAs, file:line references, test pass counts, prior-finding follow-up) and a clear approve-ready verdict; minor deduction for the header status RUN_UNSET conflicting with the logged PR_REVIEW_OK.",
-  "flags": [],
-  "avg_score": 3.6,
+  "last_analyzed": "2027-01-02T05:24:21Z",
+  "quality_score": 3,
+  "assessment": "Substantive, specific per-PR review with a verdict, rationale, and test results, but the header status (RUN_UNSET) contradicts the log entry (PR_REVIEW_OK), and the opening line is confusing.",
+  "flags": [
+    "low_quality"
+  ],
+  "avg_score": 3.57,
   "history": [
-    {
-      "date": "2026-12-31",
-      "score": 4,
-      "ts": "2026-12-31T15:20:18Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
     {
       "date": "2027-01-01",
       "score": 4,
@@ -188,6 +183,12 @@
       "date": "2027-01-02",
       "score": 4,
       "ts": "2027-01-02T04:41:39Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 3,
+      "ts": "2027-01-02T05:24:21Z",
       "harness": "claude"
     }
   ]
