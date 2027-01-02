@@ -325,3 +325,4 @@ date,skill,model,input_tokens,output_tokens,cache_read,cache_creation
 2027-01-02,memory-flush,deepseek/deepseek-v4.1-flash,42807,7369,529664,0
 2027-01-02,pr-review,claude-opus-5-5,36,6569,1221191,71364
 2027-01-02,pr-review,claude-opus-5-5,26,6016,792779,66554
+2027-01-02,pr-review,claude-opus-5-5,14,2114,302065,44730

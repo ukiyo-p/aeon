@@ -1,24 +1,25 @@
 ### pr-review
-- time: 2027-01-02T07:25:08Z
-- run: 53265784588
+- time: 2027-01-02T07:27:30Z
+- run: 53266108537
 - mode: write
-- status: RUN_UNSET
-I reviewed PR ukiyo-p/aeon#175 ("feat: post pr-review reviews with the review-only app (#167)") at its new head and approved it. The review posted as a native `APPROVE`.
+- status: PR_REVIEW_OK
+PR #128 got no new review this run. Its current head was already reviewed yesterday, so posting again would have duplicated it.
 
-**Verdict**: approve-ready - no blockers.
-reviewed: 9270d761ef1e
+## PR review: ukiyo-p/ukiyo#128
 
-- **Earlier blocker is fixed.** The review at the previous head was blocked by a [CRITICAL]: `dev-loop-review.sh verify` and `body` could not find a review posted by `ukiyo-reviewer[bot]`. At `9270d761`, the check that finds reviews at the head also matches the reviewer app's login, and `verify`, `body` and `reviewed` all go through it. A new test covers `verify` and `body` with no reviewer token set.
-- **The reviewer app's login is added everywhere it needs to be.** That is `handover.sh` (agent identity, `head_reviewed`, `review_state`), `pr-review-resolve.sh` (trusted logins and the list of other reviewers) and the `pr-rework` skill's review reader. Nothing is missing from the login lists in this repo.
-- **Falling back to the run's own account is limited to the right errors.** Only an HTTP 403 or 404 on the reviewer post switches to the run's account. Other failures, such as a 422 or a 5xx, exit 2 without retrying, and tests cover all three paths.
-- **Workflow gate:** the reviewer token is minted only when pr-review runs from `diel-cloud.yml` on `main` with the client ID set. Chain runs still get it, because `chain-runner.yml` starts them with `gh workflow run`, not `workflow_call`. The token can only write pull requests, and only the Run step receives it.
-- **Known risk, not filed as a finding:** the model in a pr-review run holds a token that can approve PRs. The PR body says so and leaves it to #165.
-- **Dropped [NIT]:** the `# shellcheck disable=SC2016` comment in `scripts/dev-loop-review.sh` now sits above a different line from the one it was meant for. It no longer matters because that line now uses double quotes.
-- **CI:** every check passed except `gate` and `test`, which were still pending when I reviewed.
+**ukiyo-p/ukiyo#128**, "docs: decide device re-keying as prospective containment (#122)". It adds one file, `docs/decisions/ADR-0009-device-rekeying.md` (+171 lines, docs only).
+
+- **Skipped:** `duplicate-sha`. Head `24da33ecd1c7` already has a review from ukiyo-runner[bot], posted 2027-01-01T12:10:55Z: "Docs-only change - no blockers. **Verdict**: approve-ready - no blockers." The skip helper returned `skip:duplicate-sha`, and a head only gets reviewed again after new commits, a rebase or a force-push.
+- **Thread cleanup:** ran the cleanup step at this head. It returned `resolved 0`, so there were no stale bot-opened finding threads to close.
+- **No new verdict was posted**, since skipped PRs don't get one.
+- **Still needs you:** the PR body says ADR-0009 stays `proposed` (with `human_reviewed: false`) until you approve it. No implementation issue can be filed before that. The docs-only approval covers the file, not the design decision.
+
+Reviewed 0, skipped 1 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 1, bot-reviewed-recently: 0) of 1 PRs. Total: 1 PRs, 0 issues.
 
 ## Summary
-- Reviewed 1 PR, skipped 0: ukiyo-p/aeon#175 — https://github.com/ukiyo-p/aeon/pull/175, approve-ready, 0 critical, 0 issues.
-- Posted the review: https://github.com/ukiyo-p/aeon/pull/175#pullrequestreview-6588800457. The `pr-review:model` label was recorded.
-- Resolved 1 thread, the fixed [CRITICAL] on `scripts/dev-loop-review.sh`.
-- Sent one notification and appended the `PR_REVIEW_OK` log entry to `memory/logs/2027-01-02.md`.
-- Follow-up: wait for the pending `gate` and `test` checks before merging. As the PR body says, only a run on `main` will show whether the reviewer app has Pull requests: Read & write.
+- Checked ukiyo-p/ukiyo#128 (https://github.com/ukiyo-p/ukiyo/pull/128) and skipped it because head `24da33ecd1c7` was already reviewed. No verdict posted, 0 threads resolved.
+- No notification sent, because every PR in scope was skipped.
+- **Files modified:** `memory/logs/2027-01-02.md`, with one `### pr-review` entry (run 53266108537, `PR_REVIEW_OK`) added through `scripts/skill-log.sh`.
+- **Follow-up:** you need to approve or reject the ADR-0009 design before any implementation issue is filed.
+
+PR_REVIEW_OK
