@@ -1,10 +1,13 @@
 ### pr-rework
-- time: 2027-01-02T09:52:30Z
-- run: 53280512975
+- time: 2027-01-02T14:18:58Z
+- run: 53309109231
 - mode: write
 - status: RUN_UNSET
 **PR Rework - 2027-01-02**
-Found 4 PRs needing rework (4 blocked by review, 0 labeled-only).
-Skipped 6 (approve-ready / no current decision / already answered / needs architecture approval)
-Reworked 1:
-- [ukiyo-p/ukiyo#114](https://github.com/ukiyo-p/ukiyo/pull/114): 0 critical, 5 issues fixed at bb3ab79. One thread left for a human: membership replay ordering needs an append-sequence key (architecture call). PostgreSQL-backed tests could not run here; CI will.
+Found 5 PRs needing rework (5 blocked by review, 0 labeled needs-rework).
+Skipped 4 (approve-ready / architecture-gated / CodeQL test-key threads)
+Reworked 2:
+- [ukiyo-p/ukiyo#101](https://github.com/ukiyo-p/ukiyo/pull/101): 0 critical, 1 issue
+- [ukiyo-p/ukiyo#114](https://github.com/ukiyo-p/ukiyo/pull/114): 0 critical, 2 issues
+
+Needs you on [ukiyo#114](https://github.com/ukiyo-p/ukiyo/pull/114): the CRITICAL that `catalog_migrate` prints outside crates/observability, which the no_bypass test refuses. Fixing it means new observability events or a test allowance. Also the replay-ordering threads. DB-backed tests did not run here; CI will.

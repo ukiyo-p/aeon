@@ -1,0 +1,219 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Rework - 2027-01-02",
+        "description": "Skill: pr-rework"
+      },
+      "children": [
+        "stack"
+      ]
+    },
+    "stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "summary",
+        "stats",
+        "badges",
+        "sep1",
+        "skipped_h",
+        "skipped_t",
+        "sep2",
+        "reworked_h",
+        "pr101",
+        "pr114",
+        "sep3",
+        "needs_h",
+        "alert_crit",
+        "replay_t",
+        "link114",
+        "alert_db"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Found 5 PRs needing rework (5 blocked by review, 0 labeled needs-rework).",
+        "variant": "lead"
+      },
+      "children": []
+    },
+    "stats": {
+      "type": "Grid",
+      "props": {
+        "columns": 3,
+        "gap": "md"
+      },
+      "children": [
+        "stat_found",
+        "stat_skipped",
+        "stat_reworked"
+      ]
+    },
+    "stat_found": {
+      "type": "Stat",
+      "props": {
+        "label": "Found needing rework",
+        "value": "5"
+      },
+      "children": []
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "4"
+      },
+      "children": []
+    },
+    "stat_reworked": {
+      "type": "Stat",
+      "props": {
+        "label": "Reworked",
+        "value": "2"
+      },
+      "children": []
+    },
+    "badges": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "badge_review",
+        "badge_label"
+      ]
+    },
+    "badge_review": {
+      "type": "Badge",
+      "props": {
+        "text": "5 blocked by review",
+        "variant": "secondary"
+      },
+      "children": []
+    },
+    "badge_label": {
+      "type": "Badge",
+      "props": {
+        "text": "0 labeled needs-rework",
+        "variant": "outline"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "skipped_h": {
+      "type": "Heading",
+      "props": {
+        "text": "Skipped (4)",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "skipped_t": {
+      "type": "Text",
+      "props": {
+        "text": "Approve-ready / architecture-gated / CodeQL test-key threads",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "reworked_h": {
+      "type": "Heading",
+      "props": {
+        "text": "Reworked (2)",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "pr101": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#101",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/101",
+        "source": "ukiyo-p/ukiyo",
+        "score": "0 critical, 1 issue"
+      },
+      "children": []
+    },
+    "pr114": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#114",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/114",
+        "source": "ukiyo-p/ukiyo",
+        "score": "0 critical, 2 issues"
+      },
+      "children": []
+    },
+    "sep3": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "needs_h": {
+      "type": "Heading",
+      "props": {
+        "text": "Needs you",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "alert_crit": {
+      "type": "Alert",
+      "props": {
+        "title": "ukiyo#114: CRITICAL",
+        "message": "catalog_migrate prints outside crates/observability, which the no_bypass test refuses. Fixing it means new observability events or a test allowance.",
+        "type": "warning"
+      },
+      "children": []
+    },
+    "replay_t": {
+      "type": "Text",
+      "props": {
+        "text": "Also: the replay-ordering threads.",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "link114": {
+      "type": "Link",
+      "props": {
+        "label": "Open ukiyo#114",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/114"
+      },
+      "children": []
+    },
+    "alert_db": {
+      "type": "Alert",
+      "props": {
+        "title": "DB-backed tests",
+        "message": "DB-backed tests did not run here; CI will.",
+        "type": "info"
+      },
+      "children": []
+    }
+  }
+}

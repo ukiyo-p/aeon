@@ -1,10 +1,10 @@
 {
   "skill": "pr-rework",
-  "last_analyzed": "2027-01-02T09:52:34Z",
+  "last_analyzed": "2027-01-02T14:19:02Z",
   "quality_score": 4,
-  "assessment": "Substantive, specific rework of ukiyo#114 with honest caveats that PostgreSQL tests were not run locally and CI must confirm; the header status field reads RUN_UNSET, a minor defect.",
+  "assessment": "Substantive, structured rework report with specific PR numbers, commit SHAs, test commands, and thread outcomes, and it clearly separates fixed, escalated, and skipped items; minor deduction for the unset RUN_UNSET status field, which conflicts with the reported PR_REWORK_PARTIAL log entry.",
   "flags": [],
-  "avg_score": 3.67,
+  "avg_score": 3.68,
   "history": [
     {
       "date": "2026-12-25",
@@ -113,6 +113,12 @@
       "date": "2027-01-02",
       "score": 4,
       "ts": "2027-01-02T09:52:34Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 4,
+      "ts": "2027-01-02T14:19:02Z",
       "harness": "claude"
     }
   ]

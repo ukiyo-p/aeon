@@ -1,47 +1,35 @@
 ### pr-rework
-- time: 2027-01-02T09:52:30Z
-- run: 53280512975
+- time: 2027-01-02T14:18:58Z
+- run: 53309109231
 - mode: write
 - status: RUN_UNSET
-I reworked one PR, ukiyo-p/ukiyo#114. It needs CI to confirm the fixes, because none of the PostgreSQL-backed tests ran here. Starting a local PostgreSQL server needed approval I didn't have, so those tests skipped. The code compiles and the tests that don't need a database pass. The new migration-script tests are among the ones that ran. The new database tests (column collation and the object insert race) and the existing database suites are the ones CI has to run.
+**PR Rework, 2027-01-02:** 5 open PRs were blocked by review. I pushed fixes to 2 of them (ukiyo#101 and ukiyo#114), and ukiyo#114 still has a CRITICAL for you to decide.
 
-## Result
+Tests:
+- **ukiyo#101:** `cargo test -p storage_export` passes, 27 tests.
+- **ukiyo#114:** `cargo test -p catalog_postgres` compiles and passes. Its PostgreSQL-backed tests all skipped because starting a local server needed approval. The two new tests I added for #114 have not run yet, so they depend on CI.
 
-The fleet scan covered 7 open PRs and found 4 needing rework. I reworked #114 and pushed bb3ab79 to its branch.
+## Reworked
+- **[ukiyo#101](https://github.com/ukiyo-p/ukiyo/pull/101)** (archive export), fixed at `2521316`:
+  - One ISSUE: a surviving replica with an unrecorded id was never checked against the blob's recorded size. A blob whose every re-inventoried copy had the wrong size read as compliant.
+  - It is now checked against the recorded size, with tests for new ids with the wrong size and with the right size.
+  - I replied on the thread.
+- **[ukiyo#114](https://github.com/ukiyo-p/ukiyo/pull/114)** (catalog migrations), fixed at `47c490e`:
+  - `apply` and `reverse` now refuse with `NameMismatch` when the ledger's stored name differs from the migration on disk. A test covers both.
+  - A new `BEFORE INSERT` trigger refuses an `object_metadata` row unless its object was written in the same transaction, so the metadata set can't be extended later. I edited the unreleased migration 0002 in place. A test covers a later insert.
+  - I replied on both threads.
 
-| PR | Gate result | Action |
-|---|---|---|
-| [ukiyo#114](https://github.com/ukiyo-p/ukiyo/pull/114) | `rework:blocked` | Reworked, 5 of 6 threads fixed |
-| ukiyo#137, aeon#180 | `skip:approve-ready` | Skipped |
-| ukiyo#126 | `skip:no-current-decision` | Skipped |
-| ukiyo#101 | `rework:blocked` | Skipped: both threads were already answered last run, so `pr-review` has to verify and close them |
-| ukiyo#111, ukiyo#112 | `rework:blocked` | Skipped: the open threads need human architecture calls (key export and identity pinning; janitor purge, lock and crash design) |
+## Left for a human on #114
+- **CRITICAL:** the `catalog_migrate` binary prints with `println!`/`eprintln!`, which the observability `no_bypass` test rejects, so CI's `test` job fails. Fixing it means adding observability event kinds or adding an allowance to that test. Both change a shared component or weaken a guard, so I did not do it without approval.
+- The membership replay-ordering threads need an append-sequence ordering key, which is also an architecture call.
 
-What changed in #114 (5 issues, 0 critical):
-- **Collation:** every identifier column in the first migration is now `COLLATE "C"`, so ordering and keyset paging match Rust. A schema test checks it.
-- **Insert race:** an object insert that loses a race with different content now returns `IdentityImmutable` instead of `AlreadyExists`. A two-writer test covers it.
-- **Migration scripts:** a reverse script whose name differs from its forward script's is refused, which also covers two reverse scripts for one version. Two tests cover it.
-- **Torn reads:** objects and their metadata are read in one SQL statement, so there is no second query to tear and the `expect()` panic is gone.
-- **Isolation level:** the membership append transaction sets `READ COMMITTED` explicitly.
-
-One thread is left for a human: the membership replay order. It sorts events by time, then event ID. A same-second grant and revoke can be refused, and a backdated change after a revocation can be accepted. A real fix needs an append-sequence ordering key, which changes the schema and the contract. That is an architecture call, so I did not guess at it.
-
-I also:
-- replied on the five fixed threads,
-- recorded the handover and cleared the label for #114,
-- appended the log entry (`PR_REWORK_PARTIAL`),
-- sent the notification.
+## Skipped
+- **ukiyo#111 and ukiyo#112:** the open threads need architecture approval.
+- **ukiyo#126:** already approved at its current head. Only CodeQL threads on hard-coded test keys are open, and none ask for a change to the code.
+- **aeon#180:** approve-ready.
 
 ## Summary
-- **Reworked:** [ukiyo-p/ukiyo#114](https://github.com/ukiyo-p/ukiyo/pull/114), bb3ab79.
-- **Files modified in the PR:**
-  - `migrations/0001_catalog_identities.up.sql`
-  - `crates/catalog/adapters/postgres/src/{lib,migrate,introspect}.rs`
-  - `crates/catalog/adapters/postgres/tests/{migrations,concurrency}.rs`
-- **Log:** `memory/logs/2027-01-02.md`.
-- **Follow-ups for the operator:**
-  - Confirm CI runs the PostgreSQL rules green on #114.
-  - Decide the membership replay ordering key for #114.
-  - Approve or redirect the architecture threads on ukiyo#111 and #112.
-  - `pr-review` still needs to re-review #101 and close its answered threads.
-- **Not committed:** `Cargo.lock` is untracked in the clone, so I left it out of the commit.
+- **Done:** scanned the 2 watched repos and ran the gate on all 6 open PRs. I pushed fixes to ukiyo#101 and ukiyo#114, recorded the handover on both and cleared their rework label, replied on the 3 fixed threads, and appended the run log as `PR_REWORK_PARTIAL`.
+- **Files changed:** in ukiyo#101, `crates/storage/storage-export/src/lib.rs`. In ukiyo#114, `migrate.rs`, `tests/migrations.rs`, and the 0002 up and down SQL. In this repo, `memory/logs/2027-01-02.md` via the log writer.
+- **Notification:** sent once.
+- **Follow-up:** decide the `println!`/observability approach on #114 (new events vs test allowance) and the replay-ordering key. Then check that CI runs the PostgreSQL tests for #114.
