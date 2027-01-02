@@ -1,0 +1,153 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "⚠️ PR Review"
+      },
+      "children": [
+        "heading",
+        "summary_text",
+        "stats",
+        "sep1",
+        "pr_block",
+        "sep2",
+        "pr_link"
+      ]
+    },
+    "heading": {
+      "type": "Heading",
+      "props": {
+        "text": "PR Review - 2027-01-02",
+        "level": "h2"
+      },
+      "children": []
+    },
+    "summary_text": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "stats": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "md"
+      },
+      "children": [
+        "stat_reviewed",
+        "stat_skipped"
+      ]
+    },
+    "stat_reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      },
+      "children": []
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr_block": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "pr_story",
+        "pr_status_row",
+        "critical_alert",
+        "issue_alert"
+      ]
+    },
+    "pr_story": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#178",
+        "href": "https://github.com/ukiyo-p/aeon/pull/178",
+        "source": "GitHub"
+      },
+      "children": []
+    },
+    "pr_status_row": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "pr_status_badge",
+        "pr_status_text"
+      ]
+    },
+    "pr_status_badge": {
+      "type": "Badge",
+      "props": {
+        "text": "blocked",
+        "variant": "destructive"
+      },
+      "children": []
+    },
+    "pr_status_text": {
+      "type": "Text",
+      "props": {
+        "text": "blocked - 1 critical, 1 issues",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "critical_alert": {
+      "type": "Alert",
+      "props": {
+        "title": "[CRITICAL] docs/CONFIGURATION.md:208",
+        "message": "with Contents: write and a main bypass, the reviewer App token can be minted by any skill run on main (#165 was closed without a fix), so a run can push straight to main.",
+        "type": "error"
+      },
+      "children": []
+    },
+    "issue_alert": {
+      "type": "Alert",
+      "props": {
+        "title": "[ISSUE] apps/dashboard/lib/secrets-catalog.ts:263",
+        "message": "the setup text names only the diel-cloud.yml federation policy, so certification gets a refused token.",
+        "type": "warning"
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr_link": {
+      "type": "Link",
+      "props": {
+        "label": "https://github.com/ukiyo-p/aeon/pull/178",
+        "href": "https://github.com/ukiyo-p/aeon/pull/178"
+      },
+      "children": []
+    }
+  }
+}
