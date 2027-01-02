@@ -1,17 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T06:35:55Z",
+  "last_analyzed": "2027-01-02T06:42:05Z",
   "quality_score": 4,
-  "assessment": "Substantive, severity-tagged per-PR review with a clear verdict, specific file and line references, test results, and an honest note about the unresolved thread. Internally consistent, though the header's status field reads RUN_UNSET and the specific IDs cannot be checked from here.",
+  "assessment": "Completes the per-PR review job with a clear approve-ready verdict, cited workflow line numbers, a commit SHA, and a review URL; the leftover 'status: RUN_UNSET' header field is a minor defect that does not affect the review.",
   "flags": [],
-  "avg_score": 3.63,
+  "avg_score": 3.67,
   "history": [
-    {
-      "date": "2027-01-01",
-      "score": 3,
-      "ts": "2027-01-01T13:31:58Z",
-      "harness": "claude"
-    },
     {
       "date": "2027-01-01",
       "score": 4,
@@ -184,6 +178,12 @@
       "date": "2027-01-02",
       "score": 4,
       "ts": "2027-01-02T06:35:55Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 4,
+      "ts": "2027-01-02T06:42:05Z",
       "harness": "claude"
     }
   ]
