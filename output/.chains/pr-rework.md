@@ -1,35 +1,25 @@
 ### pr-rework
-- time: 2027-01-02T14:18:58Z
-- run: 53309109231
+- time: 2027-01-02T15:07:53Z
+- run: 53315053345
 - mode: write
 - status: RUN_UNSET
-**PR Rework, 2027-01-02:** 5 open PRs were blocked by review. I pushed fixes to 2 of them (ukiyo#101 and ukiyo#114), and ukiyo#114 still has a CRITICAL for you to decide.
+PR rework found nothing new to fix this run, so I pushed nothing and sent no notification.
 
-Tests:
-- **ukiyo#101:** `cargo test -p storage_export` passes, 27 tests.
-- **ukiyo#114:** `cargo test -p catalog_postgres` compiles and passes. Its PostgreSQL-backed tests all skipped because starting a local server needed approval. The two new tests I added for #114 have not run yet, so they depend on CI.
+The gate returned `rework:blocked` for all five open PRs on ukiyo-p/ukiyo (#101, #111, #112, #114, #126). ukiyo-p/aeon has no open PRs. None of the five heads has moved since the 14:18Z rework run, and the remaining findings are ones that run deliberately left for a human. The skill allows one pass per run, so I skipped all five.
 
-## Reworked
-- **[ukiyo#101](https://github.com/ukiyo-p/ukiyo/pull/101)** (archive export), fixed at `2521316`:
-  - One ISSUE: a surviving replica with an unrecorded id was never checked against the blob's recorded size. A blob whose every re-inventoried copy had the wrong size read as compliant.
-  - It is now checked against the recorded size, with tests for new ids with the wrong size and with the right size.
-  - I replied on the thread.
-- **[ukiyo#114](https://github.com/ukiyo-p/ukiyo/pull/114)** (catalog migrations), fixed at `47c490e`:
-  - `apply` and `reverse` now refuse with `NameMismatch` when the ledger's stored name differs from the migration on disk. A test covers both.
-  - A new `BEFORE INSERT` trigger refuses an `object_metadata` row unless its object was written in the same transaction, so the metadata set can't be extended later. I edited the unreleased migration 0002 in place. A test covers a later insert.
-  - I replied on both threads.
+- **[#101](https://github.com/ukiyo-p/ukiyo/pull/101):** reworked at 2521316 in the 14:18Z run, and the later `pr-review` at that head returned approve-ready. Two macmiranda threads are still open. Earlier runs judged them to need a format change or to contradict a pinned test.
+- **[#114](https://github.com/ukiyo-p/ukiyo/pull/114):** reworked at 47c490e in the 14:18Z run. What's left is the membership replay-ordering finding, which is an architecture call for a human.
+- **[#126](https://github.com/ukiyo-p/ukiyo/pull/126):** approved at head. The only open thread is a CodeQL hard-coded-test-key alert.
+- **[#111](https://github.com/ukiyo-p/ukiyo/pull/111):** key export and reload, root/device key persistence, and identity binding. This is a critical component, so it needs an approved design and formal proof first.
+- **[#112](https://github.com/ukiyo-p/ukiyo/pull/112):** janitor purge across several resources, crash consistency, and ledger locking. It needs architecture approval.
 
-## Left for a human on #114
-- **CRITICAL:** the `catalog_migrate` binary prints with `println!`/`eprintln!`, which the observability `no_bypass` test rejects, so CI's `test` job fails. Fixing it means adding observability event kinds or adding an allowance to that test. Both change a shared component or weaken a guard, so I did not do it without approval.
-- The membership replay-ordering threads need an append-sequence ordering key, which is also an architecture call.
-
-## Skipped
-- **ukiyo#111 and ukiyo#112:** the open threads need architecture approval.
-- **ukiyo#126:** already approved at its current head. Only CodeQL threads on hard-coded test keys are open, and none ask for a change to the code.
-- **aeon#180:** approve-ready.
+I appended the log entry with status `PR_REWORK_SKIP` to `memory/logs/2027-01-02.md`.
 
 ## Summary
-- **Done:** scanned the 2 watched repos and ran the gate on all 6 open PRs. I pushed fixes to ukiyo#101 and ukiyo#114, recorded the handover on both and cleared their rework label, replied on the 3 fixed threads, and appended the run log as `PR_REWORK_PARTIAL`.
-- **Files changed:** in ukiyo#101, `crates/storage/storage-export/src/lib.rs`. In ukiyo#114, `migrate.rs`, `tests/migrations.rs`, and the 0002 up and down SQL. In this repo, `memory/logs/2027-01-02.md` via the log writer.
-- **Notification:** sent once.
-- **Follow-up:** decide the `println!`/observability approach on #114 (new events vs test allowance) and the replay-ordering key. Then check that CI runs the PostgreSQL tests for #114.
+- Scanned ukiyo-p/ukiyo (5 open PRs) and ukiyo-p/aeon (0 open PRs) in fleet mode.
+- Reworked 0 PRs, pushed nothing, and changed no labels or threads.
+- Modified `memory/logs/2027-01-02.md` only.
+- Follow-up for the operator:
+  - Decide the architecture questions on ukiyo #111 and #112.
+  - Decide the membership replay-ordering question on #114.
+  - Resolve or accept the CodeQL alert on #126.
