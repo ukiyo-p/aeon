@@ -1,0 +1,113 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "⚠️ PR Review"
+      },
+      "children": [
+        "heading-date",
+        "summary",
+        "sep-1",
+        "pr-heading",
+        "pr-link",
+        "status-row",
+        "status-text",
+        "detail-alert"
+      ]
+    },
+    "heading-date": {
+      "type": "Heading",
+      "props": {
+        "text": "PR Review - 2027-01-02",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "muted"
+      },
+      "children": []
+    },
+    "sep-1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr-heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Pull Requests",
+        "level": "h4"
+      },
+      "children": []
+    },
+    "pr-link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#175",
+        "href": "https://github.com/ukiyo-p/aeon/pull/175"
+      },
+      "children": []
+    },
+    "status-row": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "badge-blocked",
+        "badge-critical",
+        "badge-issues"
+      ]
+    },
+    "badge-blocked": {
+      "type": "Badge",
+      "props": {
+        "text": "blocked",
+        "variant": "destructive"
+      },
+      "children": []
+    },
+    "badge-critical": {
+      "type": "Badge",
+      "props": {
+        "text": "1 critical",
+        "variant": "default"
+      },
+      "children": []
+    },
+    "badge-issues": {
+      "type": "Badge",
+      "props": {
+        "text": "0 issues",
+        "variant": "outline"
+      },
+      "children": []
+    },
+    "status-text": {
+      "type": "Text",
+      "props": {
+        "text": "blocked - 1 critical, 0 issues",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "detail-alert": {
+      "type": "Alert",
+      "props": {
+        "message": "dev-loop `verify` in chain-runner has no reviewer token, so it looks for the run account's review and misses the one `ukiyo-reviewer[bot]` posted. The chain fails once `GH_REVIEWER_CLIENT_ID` is set.",
+        "type": "error"
+      },
+      "children": []
+    }
+  }
+}
