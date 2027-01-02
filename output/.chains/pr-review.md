@@ -1,27 +1,33 @@
 ### pr-review
-- time: 2027-01-02T04:38:23Z
-- run: 53249084173
+- time: 2027-01-02T04:41:33Z
+- run: 53249387721
 - mode: write
 - status: RUN_UNSET
-## ukiyo-p/aeon#161: refactor: stop reading old review receipts and model markers (#147)
+# PR review: ukiyo-p/aeon#161
 
-**Verdict**: discussion-needed
-reviewed: b3f7b2652566
+I approved PR #161. The one problem from my earlier review is fixed, and I found nothing new.
 
-The removal itself is correct. But the PR changes behaviour, and nothing tests the new behaviour.
+**ukiyo-p/aeon#161** "refactor: stop reading old review receipts and model markers (#147)". It was opened by macmiranda, a human, so the eligibility check returned `review:human`.
 
-**Findings** (also posted as inline comments):
-- [ISSUE] scripts/tests/test_handover.sh:214 - the PR deleted the tests for the old readers instead of rewriting them to check the opposite. Nothing now proves that an old `<!-- aeon-review: -->` receipt or `<!-- aeon-model: -->` body marker is ignored. If a later edit brought either reader back, an unreviewed head could count as `approved` and CI would still pass. Suggested fix: `state_is 'an old approve-ready receipt no longer counts' none ...` in `test_handover.sh`, and in `test_pr_review_skip.sh` a bot PR that has only a same-model body marker should still come out as `review:bot-unknown-model`.
+**Verdict**: approve-ready - no blockers.
+reviewed: 138dbee4544c
 
-**Other checks at this head:**
-- **Author and prior reviews:** the skip helper returned `review:human`, and the PR had no earlier reviews, so it was eligible.
-- **Tests:** I ran six suites against the PR head and all pass: handover, pr-review-skip, rewrite-model-labels (16/16), aeon-review-gate, dev-loop-review and pr-review-resolve. CI had `test`, `gate` and two smoke jobs still pending when I checked; everything that had finished passed.
-- **Leftover references:** a search for the old names found only `docs/decisions/ADR-0001` (the PR body says the accepted record was left alone on purpose) and `scripts/tests/lib/scenario.sh`. That file's receipt fixture belongs to the dev-loop-proof gate, which reads issue comments rather than `handover.sh`, so this change doesn't affect it.
-- **Left out as a nit:** the comment above the workflow step in `.github/workflows/diel-cloud.yml` still says the placeholder is stamped into "PR receipts".
+- **Earlier finding is fixed.** My last review, on head b3f7b265256, flagged one `[ISSUE]`: the PR deleted the tests for old receipts instead of rewriting them as tests that the old receipts no longer count. The new commit adds those tests:
+  - `scripts/tests/test_handover.sh:214-219`: an old `approve-ready` or `blocked` receipt now gives review state `none`.
+  - `scripts/tests/test_pr_review_skip.sh:133-139`: a bot PR that carries only a same-model body marker now stays `review:bot-unknown-model`.
+- **Nothing still reads the old annotations.** I searched the PR head for `legacy_receipt`, `aeon-review:`, `aeon-model:`, `AEON_MARKER_` and the old script and step names. The only hits left are:
+  - the new tests above;
+  - grep checks in other tests that make sure the skills don't mention the annotations;
+  - fixtures for the separate proof gate (`scripts/tests/lib/scenario.sh`), which reads issue comments and not `handover.sh`;
+  - ADR-0001, which still names the old step. The PR says this was left alone on purpose.
+- **The affected tests pass at the PR head:** `test_handover.sh` (66 ok), `test_pr_review_skip.sh` (19 ok) and `test_rewrite_model_labels.sh` (16 passed, 0 failed).
+- **Old comment thread closed.** `pr-review-resolve.sh` closed the open comment thread from my earlier review on `scripts/tests/test_handover.sh`, because the review at this head has no findings.
+
+I skipped no PRs. 1 PR reviewed: 0 critical, 0 issues.
 
 ## Summary
-- Reviewed 1, skipped 0 of 1 PRs: ukiyo-p/aeon#161 — https://github.com/ukiyo-p/aeon/pull/161, discussion-needed, 0 critical, 1 issue.
-- Posted the review with its inline comment through `scripts/dev-loop-review.sh submit`: https://github.com/ukiyo-p/aeon/pull/161#pullrequestreview-6588078952. The thread cleanup step closed 0 threads.
-- Sent one notification (queued 5a12efc2).
-- Wrote the log entry to `memory/logs/2027-01-02.md` with status `PR_REVIEW_OK`. Scratch files are in `/tmp`, and the temporary worktree is removed.
-- **Next step:** the author adds the negative tests and pushes; the next run reviews the new head.
+- Reviewed ukiyo-p/aeon#161 — https://github.com/ukiyo-p/aeon/pull/161. The approve-ready review is posted at head 138dbee4544c: https://github.com/ukiyo-p/aeon/pull/161#pullrequestreview-6588090750
+- Closed 1 fixed review thread.
+- Queued one combined notification with `./notify`.
+- Files modified: `memory/logs/2027-01-02.md`, which got the `### pr-review` entry with status `PR_REVIEW_OK` through `scripts/skill-log.sh`. I didn't change any repo code.
+- Follow-up: none needed from the review. The PR sets both edited docs (`docs/handover-labels.md`, `docs/harnesses.md`) back to `status: proposed` and `human_reviewed: false`, so they need your sign-off again after merge.

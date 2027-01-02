@@ -1,0 +1,158 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-02"
+      },
+      "children": [
+        "summary",
+        "stats",
+        "skip-table",
+        "sep1",
+        "pr-heading",
+        "pr-row"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "stats": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "stat-reviewed",
+        "stat-skipped"
+      ]
+    },
+    "stat-reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      },
+      "children": []
+    },
+    "stat-skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      },
+      "children": []
+    },
+    "skip-table": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Skip reason",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Same-model bots",
+            "0"
+          ],
+          [
+            "Duplicate SHA (dup-SHA)",
+            "0"
+          ],
+          [
+            "Bot-reviewed recently",
+            "0"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr-heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reviewed PRs",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "pr-row": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "pr-story",
+        "pr-status",
+        "pr-stats"
+      ]
+    },
+    "pr-story": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#161",
+        "href": "https://github.com/ukiyo-p/aeon/pull/161",
+        "source": "ukiyo-p/aeon"
+      },
+      "children": []
+    },
+    "pr-status": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "default"
+      },
+      "children": []
+    },
+    "pr-stats": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "pr-critical",
+        "pr-issues"
+      ]
+    },
+    "pr-critical": {
+      "type": "Stat",
+      "props": {
+        "label": "Critical",
+        "value": "0"
+      },
+      "children": []
+    },
+    "pr-issues": {
+      "type": "Stat",
+      "props": {
+        "label": "Issues",
+        "value": "0"
+      },
+      "children": []
+    }
+  }
+}
