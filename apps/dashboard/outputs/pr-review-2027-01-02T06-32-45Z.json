@@ -1,0 +1,139 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-02"
+      },
+      "children": [
+        "summary",
+        "stats",
+        "sep1",
+        "skipTable",
+        "sep2",
+        "prStory",
+        "prStats"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "stats": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "statReviewed",
+        "statSkipped"
+      ]
+    },
+    "statReviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      },
+      "children": []
+    },
+    "statSkipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "skipTable": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Skip reason",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Same-model (bots)",
+            "0"
+          ],
+          [
+            "Duplicate SHA (dup-SHA)",
+            "0"
+          ],
+          [
+            "Bot-reviewed recently",
+            "0"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "prStory": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#171",
+        "href": "https://github.com/ukiyo-p/aeon/pull/171",
+        "source": "discussion-needed",
+        "score": "0 critical, 1 issues"
+      },
+      "children": []
+    },
+    "prStats": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "statCritical",
+        "statIssues"
+      ]
+    },
+    "statCritical": {
+      "type": "Stat",
+      "props": {
+        "label": "Critical",
+        "value": "0"
+      },
+      "children": []
+    },
+    "statIssues": {
+      "type": "Stat",
+      "props": {
+        "label": "Issues",
+        "value": "1"
+      },
+      "children": []
+    }
+  }
+}
