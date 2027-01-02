@@ -1,0 +1,148 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "stats",
+        "skip_table",
+        "sep1",
+        "pr_heading",
+        "pr_link",
+        "pr_badge",
+        "pr_counts",
+        "issue_alert",
+        "verified"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "lead"
+      },
+      "children": []
+    },
+    "stats": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "md"
+      },
+      "children": [
+        "stat_reviewed",
+        "stat_skipped"
+      ]
+    },
+    "stat_reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      },
+      "children": []
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      },
+      "children": []
+    },
+    "skip_table": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Skip Reason",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Same-model bots",
+            "0"
+          ],
+          [
+            "Dup-SHA",
+            "0"
+          ],
+          [
+            "Bot-reviewed-recently",
+            "0"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "PR Findings",
+        "level": "h2"
+      },
+      "children": []
+    },
+    "pr_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#140",
+        "href": "https://github.com/ukiyo-p/aeon/pull/140",
+        "source": "GitHub"
+      },
+      "children": []
+    },
+    "pr_badge": {
+      "type": "Badge",
+      "props": {
+        "text": "discussion-needed",
+        "variant": "secondary"
+      },
+      "children": []
+    },
+    "pr_counts": {
+      "type": "Text",
+      "props": {
+        "text": "0 critical, 1 issues",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "issue_alert": {
+      "type": "Alert",
+      "props": {
+        "title": "[ISSUE] scripts/skill_frontmatter.py:141",
+        "message": "YAML implicit typing changes cache `salt` values. A date salt is rejected, and `1.10` becomes `1.1`, so the cache key can stay the same after a salt bump.",
+        "type": "warning"
+      },
+      "children": []
+    },
+    "verified": {
+      "type": "Text",
+      "props": {
+        "text": "Both claimed rework fixes were verified at e2d7f4f2.",
+        "variant": "caption"
+      },
+      "children": []
+    }
+  }
+}

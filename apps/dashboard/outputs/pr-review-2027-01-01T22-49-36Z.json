@@ -1,0 +1,147 @@
+{
+  "root": "card_root",
+  "state": {},
+  "elements": {
+    "card_root": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "skipped_table",
+        "sep_1",
+        "pr_heading",
+        "pr_group"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "skipped_table": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Category",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Reviewed",
+            "1"
+          ],
+          [
+            "Skipped",
+            "0"
+          ],
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Same-model bots",
+            "0"
+          ],
+          [
+            "Dup-SHA",
+            "0"
+          ],
+          [
+            "Bot-reviewed recently",
+            "0"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "sep_1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reviewed PRs",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "pr_group": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "pr_link",
+        "pr_text",
+        "pr_badges"
+      ]
+    },
+    "pr_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#140",
+        "href": "https://github.com/ukiyo-p/aeon/pull/140",
+        "source": "GitHub"
+      },
+      "children": []
+    },
+    "pr_text": {
+      "type": "Text",
+      "props": {
+        "text": "discussion-needed - 0 critical, 2 issues",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "pr_badges": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "sm"
+      },
+      "children": [
+        "pr_status",
+        "critical",
+        "issues"
+      ]
+    },
+    "pr_status": {
+      "type": "Badge",
+      "props": {
+        "text": "discussion-needed",
+        "variant": "secondary"
+      },
+      "children": []
+    },
+    "critical": {
+      "type": "Stat",
+      "props": {
+        "label": "Critical",
+        "value": "0"
+      },
+      "children": []
+    },
+    "issues": {
+      "type": "Stat",
+      "props": {
+        "label": "Issues",
+        "value": "2"
+      },
+      "children": []
+    }
+  }
+}

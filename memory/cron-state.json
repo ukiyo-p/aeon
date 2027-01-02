@@ -87,12 +87,12 @@
   },
   "pr-review": {
     "last_status": "success",
-    "last_success": "2027-01-01T22:22:15Z",
-    "total_runs": 52,
-    "total_successes": 50,
+    "last_success": "2027-01-01T23:40:52Z",
+    "total_runs": 62,
+    "total_successes": 60,
     "total_failures": 2,
     "consecutive_failures": 0,
-    "success_rate": 0.96,
+    "success_rate": 0.97,
     "last_error": null,
     "last_dispatch": "2027-01-01T19:30:27Z",
     "last_failed": "2026-12-31T15:10:36Z",
@@ -100,15 +100,15 @@
   },
   "pr-rework": {
     "last_status": "success",
-    "last_success": "2027-01-01T22:24:43Z",
-    "total_runs": 35,
-    "total_successes": 35,
+    "last_success": "2027-01-01T23:05:17Z",
+    "total_runs": 38,
+    "total_successes": 38,
     "total_failures": 0,
     "consecutive_failures": 0,
     "success_rate": 1,
     "last_error": null,
     "last_dispatch": "2027-01-01T20:15:19Z",
-    "last_quality_score": 4
+    "last_quality_score": 3
   },
   "auto-merge": {
     "last_status": "success",

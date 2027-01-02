@@ -1,73 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-01T22:22:02Z",
+  "last_analyzed": "2027-01-01T23:40:38Z",
   "quality_score": 4,
-  "assessment": "Substantive, file-and-line-grounded blocking review with a technically plausible, actionable critical finding (stdout-only tee vs. stderr skip line, no pipefail); minor defect in the header status leaking the unset placeholder RUN_UNSET.",
+  "assessment": "Substantive per-PR review with a clear verdict and file/line-level checks that are plausibly tool-sourced; a stray RUN_UNSET status field and the unconfirmed GitHub IDs keep it from a 5.",
   "flags": [],
-  "avg_score": 3.55,
+  "avg_score": 3.63,
   "history": [
-    {
-      "date": "2026-12-25",
-      "score": 4,
-      "ts": "2026-12-25T09:28:56Z",
-      "harness": "grok"
-    },
-    {
-      "date": "2026-12-28",
-      "score": 4,
-      "ts": "2026-12-28T08:13:28Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
-    {
-      "date": "2026-12-28",
-      "score": 3,
-      "ts": "2026-12-28T19:26:16Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
-    {
-      "date": "2026-12-28",
-      "score": 4,
-      "ts": "2026-12-28T20:00:19Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
-    {
-      "date": "2026-12-29",
-      "score": 2,
-      "ts": "2026-12-29T12:00:48Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
-    {
-      "date": "2026-12-29",
-      "score": 4,
-      "ts": "2026-12-29T13:19:15Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
-    {
-      "date": "2026-12-29",
-      "score": 4,
-      "ts": "2026-12-29T18:07:58Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
-    {
-      "date": "2026-12-29",
-      "score": 4,
-      "ts": "2026-12-29T18:15:31Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
-    {
-      "date": "2026-12-29",
-      "score": 4,
-      "ts": "2026-12-29T19:23:03Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
     {
       "date": "2026-12-29",
       "score": 3,
@@ -195,6 +133,66 @@
       "date": "2027-01-01",
       "score": 4,
       "ts": "2027-01-01T22:22:02Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T22:26:55Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T22:34:23Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T22:41:57Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T22:49:36Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T22:55:17Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T23:02:18Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 3,
+      "ts": "2027-01-01T23:08:28Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T23:17:15Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T23:28:43Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-01",
+      "score": 4,
+      "ts": "2027-01-01T23:40:38Z",
       "harness": "claude"
     }
   ]

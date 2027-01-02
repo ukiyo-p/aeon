@@ -1,0 +1,138 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "stats",
+        "sep1",
+        "pr_section",
+        "sep2",
+        "rereview"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      }
+    },
+    "stats": {
+      "type": "Grid",
+      "props": {
+        "columns": 4,
+        "gap": "md"
+      },
+      "children": [
+        "stat_reviewed",
+        "stat_skipped",
+        "stat_drafts",
+        "stat_bots",
+        "stat_same_model",
+        "stat_dup_sha",
+        "stat_bot_recently"
+      ]
+    },
+    "stat_reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      }
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      }
+    },
+    "stat_drafts": {
+      "type": "Stat",
+      "props": {
+        "label": "Drafts",
+        "value": "0"
+      }
+    },
+    "stat_bots": {
+      "type": "Stat",
+      "props": {
+        "label": "Bots",
+        "value": "0"
+      }
+    },
+    "stat_same_model": {
+      "type": "Stat",
+      "props": {
+        "label": "Same-model",
+        "value": "0"
+      }
+    },
+    "stat_dup_sha": {
+      "type": "Stat",
+      "props": {
+        "label": "Dup-SHA",
+        "value": "0"
+      }
+    },
+    "stat_bot_recently": {
+      "type": "Stat",
+      "props": {
+        "label": "Bot-reviewed recently",
+        "value": "0"
+      }
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "pr_section": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "sm"
+      },
+      "children": [
+        "pr_link",
+        "pr_badge"
+      ]
+    },
+    "pr_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#137",
+        "href": "https://github.com/ukiyo-p/aeon/pull/137",
+        "source": "GitHub",
+        "score": "approve-ready - 0 critical, 0 issues"
+      }
+    },
+    "pr_badge": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "default"
+      }
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "rereview": {
+      "type": "Text",
+      "props": {
+        "text": "Re-review at new head 4d942750. The three rework claims (PATH/ENV carried between hooks, Foundry rebuilt from a checksum-verified tarball, remotion restore prefix) were checked against the code and all hold. Foundry digests match the v1.11.0 release assets. Posted as COMMENT because GitHub refuses APPROVE from this account. Recorded approve-ready. 0 threads auto-resolved, so the 3 human threads stay open for the operator.",
+        "variant": "body"
+      }
+    }
+  }
+}

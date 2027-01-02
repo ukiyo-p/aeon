@@ -1,0 +1,114 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Rework - 2027-01-01"
+      },
+      "children": [
+        "summary",
+        "sep1",
+        "stats",
+        "sep2",
+        "reworkedHeading",
+        "reworkedItem"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Found 1 PRs needing rework (1 blocked by review, 0 labeled needs-rework).",
+        "variant": "lead"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "stats": {
+      "type": "Grid",
+      "props": {
+        "columns": 3,
+        "gap": "md"
+      },
+      "children": [
+        "statFound",
+        "statBlocked",
+        "statLabeled",
+        "statSkipped",
+        "statReworked"
+      ]
+    },
+    "statFound": {
+      "type": "Stat",
+      "props": {
+        "label": "Needing rework",
+        "value": "1"
+      },
+      "children": []
+    },
+    "statBlocked": {
+      "type": "Stat",
+      "props": {
+        "label": "Blocked by review",
+        "value": "1"
+      },
+      "children": []
+    },
+    "statLabeled": {
+      "type": "Stat",
+      "props": {
+        "label": "Labeled needs-rework",
+        "value": "0"
+      },
+      "children": []
+    },
+    "statSkipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      },
+      "children": []
+    },
+    "statReworked": {
+      "type": "Stat",
+      "props": {
+        "label": "Reworked",
+        "value": "1"
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "reworkedHeading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reworked 1",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "reworkedItem": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#140",
+        "href": "https://github.com/ukiyo-p/aeon/pull/140",
+        "source": "GitHub",
+        "score": "0 critical, 2 issues"
+      },
+      "children": []
+    }
+  }
+}
