@@ -1,28 +1,20 @@
 ### pr-review
-- time: 2027-01-02T15:31:39Z
-- run: 53317841749
+- time: 2027-01-02T15:37:29Z
+- run: 53318572078
 - mode: write
-- status: RUN_UNSET
-## PR Review - 2027-01-02
+- status: PR_REVIEW_OK
+## pr-review: ukiyo-p/ukiyo#126, skipped as already reviewed
 
-No new reviews this run. There were 5 open PRs across the 2 watched repos, and each one already has a review at its current head commit, so all 5 were skipped.
+I didn't post a new review for PR #126, "feat: wrap device keys with an HPKE ephemeral, not a static pair". Its current head was already reviewed.
 
-Reviewed 0, skipped 5 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 5, bot-reviewed-recently: 0) of 5 PRs.
+- **Skipped:** ukiyo-p/ukiyo#126 (`skip:duplicate-sha`). The skip-rule helper found a review with a `**Verdict**` line at head `71c29ceb8f81`: ukiyo-reviewer[bot] approved it at 2027-01-02T13:33:02Z with `**Verdict**: approve-ready - no blockers.`
+- **Thread cleanup:** I ran `pr-review-resolve.sh` anyway, because the skill runs it on duplicate-SHA skips too. It returned `resolved 0`, so no review threads are left for this run to close.
+- **Counts:** Reviewed 0, skipped 1 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 1, bot-reviewed-recently: 0) of 1 PRs. Total: 1 PRs, 0 issues.
+- **Notification:** none sent, since the skill sends nothing when every PR is skipped.
 
-**ukiyo-p/ukiyo** (all skipped as already reviewed at this head):
-- ukiyo-p/ukiyo#126 (head 2f150d8f1ecf): HPKE ephemeral device-key wrap
-- ukiyo-p/ukiyo#114 (head 061112260b23): archive catalog persistence boundary
-- ukiyo-p/ukiyo#112 (head 425a24513d7b): archive retention / journaled deletion (labelled `need:rework`)
-- ukiyo-p/ukiyo#111 (head 96aa63fdbf59): key hierarchy and album epochs as types (labelled `need:rework`)
-- ukiyo-p/ukiyo#101 (head 252131692955): export archive inventory
-
-**ukiyo-p/aeon**: no open PRs.
-
-I ran the thread cleanup on all 5 skipped PRs and it resolved nothing (`resolved 0` on each). No review threads needed closing.
-
-I sent no notification because every PR was skipped. Total: 5 PRs, 0 issues.
+PR_REVIEW_OK
 
 ## Summary
-- **What ran:** one review pass over the watched repos `ukiyo-p/ukiyo` and `ukiyo-p/aeon`. Nothing was posted to GitHub.
-- **Files:** one log entry added to `memory/logs/2027-01-02.md` with status `PR_REVIEW_OK` (run 53317841749), written through `scripts/skill-log.sh`.
-- **Follow-up:** the ukiyo queue only needs another review once one of these PRs gets a new commit. #111 and #112 are waiting on rework and on your architecture decisions (key-hierarchy proof, janitor design). #101, #114 and #126 are waiting on CODEOWNER review.
+- **What I did:** checked ukiyo-p/ukiyo#126 (https://github.com/ukiyo-p/ukiyo/pull/126) against the skip rules, skipped it as `duplicate-sha` and ran the thread cleanup, which resolved 0 threads.
+- **Files modified:** `memory/logs/2027-01-02.md`, through `scripts/skill-log.sh append` (run 53318572078, status `PR_REVIEW_OK`). Scratch file: `/tmp/pr-review-log-body.md`.
+- **Follow-up:** the PR is approved at its current head and now waits on CODEOWNER review and merge. It touches the crypto crate, so the project's formal-proof rule for critical components may apply before it ships.
