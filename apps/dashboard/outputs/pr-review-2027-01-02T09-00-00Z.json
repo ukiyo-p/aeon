@@ -1,28 +1,134 @@
 {
-  "root": "card",
-  "state": {},
   "elements": {
     "card": {
-      "type": "Card",
-      "props": {
-        "title": "PR Review - 2027-01-02"
-      },
       "children": [
         "summary",
         "stats",
         "sep1",
         "pr-link",
         "result-badge",
-        "result"
+        "result",
+        "summary-text",
+        "stats-row",
+        "sep-1",
+        "pr-stack"
+      ],
+      "props": {
+        "title": "PR Review - 2027-01-02"
+      },
+      "type": "Card"
+    },
+    "issue-alert": {
+      "type": "Alert",
+      "props": {
+        "title": "[ISSUE] .github/workflows/okf-review-metadata.yml:61",
+        "message": "the new push-to-PR certification lookup has no committed test",
+        "type": "warning"
+      },
+      "children": []
+    },
+    "pr-badge": {
+      "type": "Badge",
+      "props": {
+        "text": "discussion-needed",
+        "variant": "secondary"
+      },
+      "children": []
+    },
+    "pr-link": {
+      "children": [],
+      "props": {
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/136",
+        "source": "GitHub PR",
+        "title": "ukiyo-p/ukiyo#136"
+      },
+      "type": "StoryLink"
+    },
+    "pr-stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "pr-link",
+        "pr-status-row",
+        "issue-alert"
       ]
     },
-    "summary": {
+    "pr-status-row": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "md"
+      },
+      "children": [
+        "pr-badge",
+        "stat-critical",
+        "stat-issues"
+      ]
+    },
+    "result": {
       "type": "Text",
       "props": {
-        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "text": "approve-ready - 0 critical, 0 issues",
         "variant": "body"
       },
       "children": []
+    },
+    "result-badge": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "secondary"
+      },
+      "children": []
+    },
+    "sep-1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "stat-critical": {
+      "type": "Stat",
+      "props": {
+        "label": "Critical",
+        "value": "0"
+      },
+      "children": []
+    },
+    "stat-issues": {
+      "type": "Stat",
+      "props": {
+        "label": "Issues",
+        "value": "1"
+      },
+      "children": []
+    },
+    "stat-reviewed": {
+      "children": [],
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      },
+      "type": "Stat"
+    },
+    "stat-skipped": {
+      "children": [],
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      },
+      "type": "Stat"
     },
     "stats": {
       "type": "Stack",
@@ -35,53 +141,34 @@
         "stat-skipped"
       ]
     },
-    "stat-reviewed": {
-      "type": "Stat",
+    "stats-row": {
+      "type": "Stack",
       "props": {
-        "label": "Reviewed",
-        "value": "1"
+        "direction": "horizontal",
+        "gap": "md"
       },
-      "children": []
+      "children": [
+        "stat-reviewed",
+        "stat-skipped"
+      ]
     },
-    "stat-skipped": {
-      "type": "Stat",
-      "props": {
-        "label": "Skipped",
-        "value": "0"
-      },
-      "children": []
-    },
-    "sep1": {
-      "type": "Separator",
-      "props": {
-        "orientation": "horizontal"
-      },
-      "children": []
-    },
-    "pr-link": {
-      "type": "StoryLink",
-      "props": {
-        "title": "ukiyo-p/ukiyo#136",
-        "href": "https://github.com/ukiyo-p/ukiyo/pull/136",
-        "source": "GitHub PR"
-      },
-      "children": []
-    },
-    "result-badge": {
-      "type": "Badge",
-      "props": {
-        "text": "approve-ready",
-        "variant": "secondary"
-      },
-      "children": []
-    },
-    "result": {
+    "summary": {
       "type": "Text",
       "props": {
-        "text": "approve-ready - 0 critical, 0 issues",
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "summary-text": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
         "variant": "body"
       },
       "children": []
     }
-  }
+  },
+  "root": "card",
+  "state": {}
 }

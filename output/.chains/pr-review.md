@@ -1,27 +1,26 @@
 ### pr-review
-- time: 2027-01-02T08:59:54Z
-- run: 53275313920
+- time: 2027-01-02T08:59:55Z
+- run: 53275311130
 - mode: write
 - status: RUN_UNSET
-I reviewed ukiyo-p/ukiyo#136 and posted an approve-ready review on GitHub. It found no blockers.
+I reviewed ukiyo-p/aeon#179 ("fix: certify OKF documents on the push a merge produces") and posted a discussion-needed review with one inline issue.
 
-**Verdict**: approve-ready - no blockers.
-reviewed: e3a950438203
+**Verdict**: discussion-needed
+reviewed: 9ecb07fb1b61
 
-**What the PR does:** it changes one file, `.github/workflows/okf-review-metadata.yml` (34 lines added, 34 removed). Certification now runs on a push to `main` instead of `pull_request_target`. For each pushed commit, the workflow asks GitHub which PRs it belongs to. It keeps only a PR whose merge commit is that exact commit and whose base branch is `main`. It then takes that PR's changed `docs/**/*.md` files and uses the PR's merge date as the review date.
+- [ISSUE] .github/workflows/okf-review-metadata.yml:61 - The new way of finding the merged PR from a push has no committed test. It looks up the PR for each pushed commit, checks the commit is that PR's merge result, and checks who merged it. The only test, `scripts/tests/test_app_token_fallback.sh`, checks just the trigger shape. If this logic breaks, documents could be certified without the designated reviewer's merge, or nothing could be certified, and CI would still pass. The PR body says the script was run against stubbed API responses, but that run isn't committed.
 
-**What I checked:**
-- **Batched merges:** if one push brings in several merge commits, for example from a merge queue, each PR is still found.
-- **No loop:** the certification commit the workflow pushes itself belongs to no merged PR, so it re-triggers the workflow but certifies nothing.
-- **Unchanged parts:** the certification rules, the checkout step and the signer-app token step are the same as in #135, which was approved earlier today.
+I found no other blockers:
+- Only merges by `macmiranda` still certify documents.
+- When the workflow's own certify commit re-triggers it, that run finds no merged PR and exits without pushing, so it doesn't loop.
+- Squash and rebase merges both land on the merge commit check.
+- The dashboard text and `docs/CONFIGURATION.md` now both say the review-only app needs Contents: Read & write.
 
-**Before merging:** the PR's own checklist says the signing app's federation policy must allow the `push` event. If it doesn't, the token step will fail visibly rather than skip silently. The PR author also notes that the merge-commit matching can only be proven by a real merge that changes a document. The script was only run against stubbed API responses.
-
-No review threads needed resolving (0 resolved). Nothing was skipped.
+The PR's unchecked pre-merge box still needs the operator: the signing app's federation policy must allow the `push` event, or the first run after merge will be refused.
 
 ## Summary
-- Reviewed 1, skipped 0 of 1 PRs; 0 critical, 0 issues.
-- ukiyo-p/ukiyo#136 — https://github.com/ukiyo-p/ukiyo/pull/136 (review: https://github.com/ukiyo-p/ukiyo/pull/136#pullrequestreview-6589149718)
-- **Files:** added a `PR_REVIEW_OK` entry to `memory/logs/2027-01-02.md`; scratch files in `/tmp`.
-- **Notification:** sent the one-line summary through `./notify`.
-- **Your action:** update the signer app's federation policy to allow `push` for this workflow, then merge.
+- Reviewed ukiyo-p/aeon#179 — https://github.com/ukiyo-p/aeon/pull/179. The human-authored PR passed the skip check and had no earlier reviews or Rework threads.
+- The review was posted with the inline finding and recorded at head `9ecb07fb1b61` (review 6589149790). The thread cleanup step resolved 0 threads.
+- Reviewed 1, skipped 0 of 1 PRs; 0 critical, 1 issues.
+- Sent the summary notification and added the log entry to `memory/logs/2027-01-02.md` (status `PR_REVIEW_OK`). No repo files were changed.
+- Follow-up for the author: commit the stubbed-API test, covering squash, rebase, direct-push and non-reviewer merges.
