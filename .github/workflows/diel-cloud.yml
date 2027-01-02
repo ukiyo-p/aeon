@@ -912,7 +912,6 @@ jobs:
           GH_TOKEN: ${{ env.AEON_GH_TOKEN }}
           # pr-review only, read by scripts/dev-loop-review.sh. Empty otherwise.
           AEON_REVIEWER_TOKEN: ${{ steps.reviewer-token.outputs.token }}
-          AEON_REVIEWER_SLUG: ${{ steps.reviewer-token.outputs.app-slug }}
           # #912 Phase 2: the notify channel tokens (TELEGRAM_*/DISCORD_WEBHOOK_URL/
           # SLACK_WEBHOOK_URL/BUZZ_*/NOTIFY_EMAIL_TO) are NO LONGER bound in the skill
           # run env. ./notify is a queue-writer; the post-run "Send pending

@@ -104,16 +104,6 @@ parse_review() { # target sha body-file comments-file
 # failure is not guessed at: the caller cannot tell whose reviews to count.
 review_actor() {
   local login err
-  if [ -n "${AEON_REVIEWER_TOKEN:-}" ]; then
-    login="${AEON_REVIEWER_SLUG:-}[bot]"
-    valid_login "$login" || {
-      echo "dev-loop review: reviewer token without a usable AEON_REVIEWER_SLUG" >&2
-      return 1
-    }
-    echo "dev-loop review: counting reviews as $login" >&2
-    printf '%s\n' "$login"
-    return 0
-  fi
   err=$(mktemp)
   if login=$(gh api user --jq .login 2>"$err") && valid_login "$login"; then
     rm -f "$err"
@@ -137,7 +127,10 @@ fetch_reviews() {
 }
 
 # shellcheck disable=SC2016 # $actor and $sha are jq variables, bound with --arg
-REVIEWS_AT_HEAD='[.[] | select(.user.login == $actor and .commit_id == $sha)]'
+# The run account's reviews, and the review-only app's: pr-review posts with that
+# app, while chain-runner reads the review back without its token.
+REVIEWER_APP_LOGIN='ukiyo-reviewer[bot]'
+REVIEWS_AT_HEAD="[.[] | select((.user.login == \$actor or .user.login == \"$REVIEWER_APP_LOGIN\") and .commit_id == \$sha)]"
 
 # reviewed: has the current head already been decided, by anyone? Prints the
 # count of reviews this account posted at that head, for the log line.

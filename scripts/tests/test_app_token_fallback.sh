@@ -111,9 +111,8 @@ emit("reviewer mint can only write pull requests",
                            "permission-pull-requests": "write"})
 readers = [s.get("name") for s in steps if "steps.reviewer-token.outputs.token" in json.dumps(s)]
 emit(f"only the Run step reads the reviewer token: {readers}", readers == ["Run"])
-emit("Run env binds the reviewer token and slug",
-     step("Run")["env"].get("AEON_REVIEWER_TOKEN") == "${{ steps.reviewer-token.outputs.token }}"
-     and step("Run")["env"].get("AEON_REVIEWER_SLUG") == "${{ steps.reviewer-token.outputs.app-slug }}")
+emit("Run env binds the reviewer token",
+     step("Run")["env"].get("AEON_REVIEWER_TOKEN") == "${{ steps.reviewer-token.outputs.token }}")
 
 offenders = [
     f"{jid}#{s.get('name') or s.get('id') or i}"
