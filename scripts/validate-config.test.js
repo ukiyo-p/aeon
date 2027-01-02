@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const {
+const { skillConditionedSteps,
   analyzeCheckout, resolveWorkflowPath, collectReactiveRefs, validateWhen, validateChainWhen, validateSchedule, dowToNumbers, collectSchedules, collectSkillEntries, analyzeSkillKeys, suggestSkillKey, readSkillHooks, readSkillHooksBatch, analyzeSkillHooks, skillLockNames,
 } = require('./validate-config.js');
 
@@ -859,4 +859,15 @@ test('the shipped repo declares the #112 hooks and invariant 8 accepts every one
   assert.equal(r.declared, 8);
   assert.equal(r.checked, 12);
   assert.deepEqual(r.problems, []);
+});
+
+test('a step conditioned on a skill name is reported, != and other outputs are not', () => {
+  const wf = [
+    'jobs:', '  run:', '    steps:',
+    '      - name: Per skill', "        if: steps.work.outputs.mode != '' && steps.skill.outputs.name == 'x'",
+    '      - name: Legacy alias', "        if: 'y' == steps.skilldir.outputs.legacy",
+    '      - name: Excluded', "        if: steps.skill.outputs.name != 'create-prove'",
+    '      - name: Generic', "        if: steps.work.outputs.mode != ''",
+  ].join('\n');
+  assert.deepStrictEqual(skillConditionedSteps(wf).map((s) => s.name), ['Per skill', 'Legacy alias']);
 });

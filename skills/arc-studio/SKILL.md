@@ -17,17 +17,16 @@ metadata:
     - writes_external_host
     - onchain_writes
     - sends_notifications
-  # Hooks (ADR-0001, #109). Inert until #113 lands the generic steps; today these
-  # bodies run as steps 30 and 31. The salt carries the CLI pin and the Node major
-  # from Setup Node.js, and both move together; no restore-keys, because an older
-  # install is the wrong binary (ADR-0001 D2).
-  # arc-studio is mode: read-only, so this hook needs the human review ADR-0001 D6
-  # requires for a read-only skill declaring hooks.
+  # Hooks (ADR-0001). The salt carries the CLI pin and the Node major from Setup
+  # Node.js, and both move together; no restore-keys, because an older install is
+  # the wrong binary (ADR-0001 D2). arc-studio is mode: read-only, so this hook
+  # needs the human review ADR-0001 D6 requires for a read-only skill declaring
+  # hooks.
   pre:
     - scripts/stage-arc-studio.sh
   cache:
     paths: ~/arc-studio-cli
-    salt: node22-1.1.3
+    salt: node24-1.1.3
 ---
 
 Today is ${today}. One command runs the whole turn. It talks to Arc Studio, writes `memory/arc-studio.json`, and sends at most one notify. You do not call `arc-studio`, `./notify`, or the state script yourself. You do not write files. The runner filesystem is writable for `memory/` and for the home directory. A failed write is the script's problem to report, not a reason to improvise.

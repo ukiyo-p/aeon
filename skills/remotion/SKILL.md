@@ -12,10 +12,9 @@ metadata:
   capabilities:
     - external_api
     - sends_notifications
-  # Hooks (ADR-0001, #109). Inert until #113 lands the generic steps; today these
-  # bodies run as steps 32 and 33. key-file is the lockfile because hashFiles() is a
-  # workflow expression a shell cannot call, so the resolver digests the file instead.
-  # remotion is the only skill that opts into restore-keys, matching step 32.
+  # Hooks (ADR-0001). key-file is the lockfile because hashFiles() is a workflow
+  # expression a shell cannot call, so the resolver digests the file instead.
+  # remotion is the only skill that opts into restore-keys.
   pre:
     - scripts/stage-remotion.sh
   cache:

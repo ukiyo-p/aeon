@@ -83,15 +83,23 @@ cache_attr() {
 
 echo "== 1. parity with the 15 conditional steps =="
 
-# The step names still conditioned on a skill, counted live rather than trusted.
-# The `.*` before the key matters: step 42 leads with `always() &&`, so an anchored
-# alternation there would count 14 and quietly disagree with ADR-0001's 15.
-live_steps=$(grep -cE "^        if:.*steps\.skill(dir)?\.outputs\.(name|legacy) ==" "$WORKFLOW")
-if [ "$live_steps" -eq "${#PARITY[@]}" ]; then
-  pass "diel-cloud.yml has exactly $live_steps skill-conditioned steps, matching the table"
+# The steps are gone (#113): the table is what they did, and the hooks below are
+# now the only thing that does it. No step may be conditioned on a skill again,
+# and the generic steps must be there to run the declarations.
+live_steps=$(grep -cE "^        if:.*steps\.skill(dir)?\.outputs\.(name|legacy|dir) ==" "$WORKFLOW" || true)
+if [ "$live_steps" -eq 0 ]; then
+  pass "diel-cloud.yml has no skill-conditioned step"
 else
-  bad "diel-cloud.yml has $live_steps skill-conditioned steps, the table has ${#PARITY[@]} - a step was added or dropped without updating #112"
+  bad "diel-cloud.yml has $live_steps skill-conditioned steps; declare a hook instead"
 fi
+for want in 'skill-hooks.sh cache "$SKILL_DIR"' 'skill-hooks.sh pre "$SKILL_DIR"' 'skill-hooks.sh" post "$SKILL_DIR"'; do
+  grep -qF "$want" "$WORKFLOW" && pass "the workflow calls: $want" || bad "the workflow no longer calls: $want"
+done
+grep -qF 'git archive "$GITHUB_SHA"' "$WORKFLOW" \
+  && pass "post hooks come from the starting commit, not the tree Run could edit" \
+  || bad "post hooks must be read from GITHUB_SHA"
+grep -qF "steps.skill_pre.outputs.skip != 'true'" "$WORKFLOW" \
+  && pass "Run still honors a pre hook's skip" || bad "Run ignores skill_pre.outputs.skip"
 
 for row in "${PARITY[@]}"; do
   IFS='|' read -r step skill kind token <<<"$row"
