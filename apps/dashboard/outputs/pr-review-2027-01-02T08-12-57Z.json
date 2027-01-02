@@ -1,0 +1,177 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-02"
+      },
+      "children": [
+        "summary",
+        "sep1",
+        "stats_grid",
+        "sep2",
+        "prs_heading",
+        "pr_link",
+        "pr_badge",
+        "sep3",
+        "pr_stats_grid"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "stats_grid": {
+      "type": "Grid",
+      "props": {
+        "columns": 3,
+        "gap": "md"
+      },
+      "children": [
+        "stat_reviewed",
+        "stat_skipped",
+        "stat_drafts",
+        "stat_bots",
+        "stat_same_model",
+        "stat_dup_sha",
+        "stat_bot_recent"
+      ]
+    },
+    "stat_reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      },
+      "children": []
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      },
+      "children": []
+    },
+    "stat_drafts": {
+      "type": "Stat",
+      "props": {
+        "label": "Drafts",
+        "value": "0"
+      },
+      "children": []
+    },
+    "stat_bots": {
+      "type": "Stat",
+      "props": {
+        "label": "Bots",
+        "value": "0"
+      },
+      "children": []
+    },
+    "stat_same_model": {
+      "type": "Stat",
+      "props": {
+        "label": "Bots (same-model)",
+        "value": "0"
+      },
+      "children": []
+    },
+    "stat_dup_sha": {
+      "type": "Stat",
+      "props": {
+        "label": "Dup-SHA",
+        "value": "0"
+      },
+      "children": []
+    },
+    "stat_bot_recent": {
+      "type": "Stat",
+      "props": {
+        "label": "Bot-reviewed recently",
+        "value": "0"
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "prs_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Pull Requests",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "pr_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#135",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/135",
+        "source": "github",
+        "score": "approve-ready"
+      },
+      "children": []
+    },
+    "pr_badge": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "default"
+      },
+      "children": []
+    },
+    "sep3": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr_stats_grid": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "stat_critical",
+        "stat_issues"
+      ]
+    },
+    "stat_critical": {
+      "type": "Stat",
+      "props": {
+        "label": "Critical",
+        "value": "0"
+      },
+      "children": []
+    },
+    "stat_issues": {
+      "type": "Stat",
+      "props": {
+        "label": "Issues",
+        "value": "0"
+      },
+      "children": []
+    }
+  }
+}

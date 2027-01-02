@@ -1,20 +1,30 @@
 ### pr-review
-- time: 2027-01-02T08:12:41Z
-- run: 53270534656
+- time: 2027-01-02T08:12:51Z
+- run: 53270537415
 - mode: write
 - status: RUN_UNSET
-I reviewed ukiyo-p/aeon#178 and blocked it. The blocker is a security problem: the change would let any automated skill run on `main` push directly to `main`, past its protection rules.
+I reviewed PR #135 in ukiyo and approved it with no findings.
 
-**Verdict**: blocked: model skill runs can mint a reviewer token that bypasses the main ruleset
-reviewed: f207c7eb9939
+## ukiyo-p/ukiyo#135: ci: certify OKF documents with the reviewer app
 
-- [CRITICAL] docs/CONFIGURATION.md:208 - The PR gives the reviewer App write access to code (Contents: write), and its checklist adds the App to the bypass list of the `main` ruleset. The problem is elsewhere: `diel-cloud.yml` runs have `id-token: write`, the `Run` step still gets `ACTIONS_ID_TOKEN_REQUEST_URL`/`_TOKEN`, and the reviewer App trusts `diel-cloud.yml@main`. So any model-driven skill run on `main` can get this token and push straight to `main`. The PR body says this holds "until #165", but #165 was closed as a duplicate and nothing in the repo removes those two variables. This widens a token flow, which the strategy says cannot ship without a formal proof.
-- [ISSUE] apps/dashboard/lib/secrets-catalog.ts:263 - The dashboard setup text, and "add the same federation policy" in `docs/CONFIGURATION.md:208`, mention only the `diel-cloud.yml` policy. Certification also needs its own policy for `okf-review-metadata.yml`. An operator who follows these steps will have certification refused, and every document will stay `proposed`.
+**Verdict**: approve-ready - no blockers.
+reviewed: eacee99df759
 
-The PR was eligible for review: it was written by a person and had no earlier review. Moving the workflow to `pull_request_target` is safe, because it checks out only `main` and runs no code from the pull request. The new test checks exactly that.
+The PR changes one workflow file, `.github/workflows/okf-review-metadata.yml` (12 lines added, 8 removed). Instead of using the `ukiyo-bot` private key, it now gets a token from the `ukiyo-reviewer` app by logging in with GitHub's workflow identity (workload federation).
+
+- **Trigger change is safe:** the trigger moves from `pull_request` to `pull_request_target`. The job only runs when the PR was merged, checks out `main`, and never checks out or runs PR code. So running with secrets under `pull_request_target` doesn't expose them to PR authors.
+- **Failure mode is safe:** under `pull_request_target`, the run's ref is the PR's base branch. A PR merged into a branch other than `main` can't get a token, because the federation policy trusts `main` only. Certification is skipped rather than marking unreviewed documents as accepted.
+- **Pinned action checks out:** commit `acaece7d` matches tag v3.5.0 of `actions/create-github-app-token`. That version supports this login when `client-id` is given without `private-key`, and the job's `id-token: write` permission is set, which it needs.
+- **Token is narrow:** contents write and pull-requests read, on this repo only. The commit author is now `ukiyo-reviewer[bot]`, and the certification rules are unchanged.
+
+Before merging, you need to do two admin steps from the PR checklist, or certification will fail and documents will stay `proposed`:
+1. Add the `GH_REVIEWER_CLIENT_ID` secret to the repo.
+2. Add a federation policy on `ukiyo-reviewer` covering this workflow file and branch `main` (including `pull_request_target` if the policy filters by event). The action only supports this login for a private app owned by the same organization as the repo; I couldn't check from here whether `ukiyo-reviewer` is.
+
+Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0). Resolved threads: 0. Total: 1 PRs, 0 issues.
 
 ## Summary
-- Reviewed ukiyo-p/aeon#178 — https://github.com/ukiyo-p/aeon/pull/178: blocked, 1 critical, 1 issue. The review is posted as "request changes" with two inline comments at `f207c7eb9939`.
-- Reviewed 1, skipped 0. The thread cleanup step resolved 0 threads.
-- Sent one notification and added the `pr-review` entry to `memory/logs/2027-01-02.md` (status `PR_REVIEW_OK`).
-- **Next step:** there are two fixes: certify with a separate App, or keep the model step from requesting an OIDC token. Pick one before adding the ruleset bypass. Then name the `okf-review-metadata.yml` policy in both places that describe the reviewer App setup.
+- Reviewed ukiyo-p/ukiyo#135 — https://github.com/ukiyo-p/ukiyo/pull/135: approve-ready, 0 critical, 0 issues, recorded at `eacee99df759` (review https://github.com/ukiyo-p/ukiyo/pull/135#pullrequestreview-6588977221).
+- There were no review threads left to resolve.
+- Sent the PR Review notification and added a `PR_REVIEW_OK` entry to `memory/logs/2027-01-02.md`.
+- No repo files were changed apart from the log entry.
