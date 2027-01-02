@@ -1,31 +1,32 @@
 ### pr-review
-- time: 2027-01-02T05:24:15Z
-- run: 53253654980
+- time: 2027-01-02T06:08:18Z
+- run: 53257969740
 - mode: write
 - status: RUN_UNSET
-# PR Review: ukiyo-p/aeon#162
+**Verdict**: discussion-needed
+reviewed: 84169915366c
 
-I approved "feat: keep pr-review findings in inline comments only". This is a new head (a rebase onto #161); the earlier approval was for 978602c2e520.
+I reviewed ukiyo-p/aeon#170 and posted the result on GitHub as a comment review with one inline finding:
 
-**Verdict**: approve-ready - no blockers.
-reviewed: d520cabf60b2
+- [ISSUE] .github/workflows/diel-cloud.yml:276 - No test locks in the no-op guarantees of the two new token steps: they only run on main, failures are ignored (`continue-on-error`), and the only permission is `metadata: read`. If a later edit drops `continue-on-error`, every skill run on main fails whenever federation isn't set up. If it adds a permission, the live token gets more access than intended. CI would pass in both cases. `scripts/tests/test_app_token_fallback.sh` already checks every input of the existing mint step, and a few more assertions there would cover these two.
 
-- **Why it was reviewed:** the PR is by a human (`decide-pr` returned `review:human`). No bot reviewer posted in the last 30 minutes, and nobody had reviewed this head yet.
-- **What the change does:** findings now appear only as inline comments. The scripts rebuild them as `- [TAG] path:line - text` lines, and both readers, `dev-loop-review.sh` (`submit` / `verify` / `body`) and `pr-review-resolve.sh`, now read them from there. This works because:
-  - Replies to a comment are not counted as findings.
-  - Only comments from the review being checked are counted.
-  - If the comments can't be read, the review fails rather than passing.
-  - A verdict line that disagrees with the inline findings is still rejected.
-- **Own-PR approvals:** these depend only on the `**Verdict**` line, which `submit` forces to match the findings. So leaving findings out of the review text does not change them.
-- **Tests at this head:** `test_dev_loop_review` (34 ok), `test_pr_review_resolve` (12 ok) and `test_handover` all pass. The new tests cover inline-only findings, a verdict that contradicts an inline finding, rebuilding findings from comments, and failing when comments can't be read.
-- **Two small things, not posted under the severity rules:**
-  - CHANGELOG.md now has a second `### Changed` heading.
-  - Reviews posted before this change list findings both in the text and inline, so `verify` counts each one twice. The verdict is still correct.
-- **Threads:** none were open and none claimed a fix; the thread cleanup resolved 0.
+Checked and fine:
+- The job already has `id-token: write`.
+- The pinned `create-github-app-token` v3.5.0 (`acaece7d`) accepts just `client-id` and does the OIDC mint itself. It needs a private app owned by the organization, and `ukiyo-p` is an organization.
+- The new steps come after "Determine skill", so the step order the existing test checks is unchanged.
+- No step-level `if:` reads `secrets.*`.
+- The report step passes values through `env:`, so nothing is injected into the shell script.
+- The smoke checks pass. The `gate` and `test` checks were still pending when I reviewed.
+
+I didn't raise it as a finding, but it's worth knowing: as the PR body says (#165), once a federation policy exists, the model step can request app tokens on its own. This diff doesn't create that risk; it comes from the job-level `id-token: write`.
+
+The thread-resolve helper returned `skip:no-current-decision`. This PR had no earlier review threads, so nothing was left open.
 
 ## Summary
-- Reviewed ukiyo-p/aeon#162 — https://github.com/ukiyo-p/aeon/pull/162: approve-ready, 0 critical, 0 issues. Posted as APPROVE ([review](https://github.com/ukiyo-p/aeon/pull/162#pullrequestreview-6588286577)) and labelled `pr-review:model:claude-opus-5-5`.
-- Reviewed 1, skipped 0. Resolved threads: 0.
-- Files changed: `memory/logs/2027-01-02.md`, with the `### pr-review` entry added by `scripts/skill-log.sh` (status `PR_REVIEW_OK`). Scratch files are in `/tmp`.
-- Sent one summary notification. A local `pr-162` git branch is left over from the review.
-- Nothing needs doing next; the PR can be merged.
+- Reviewed 1, skipped 0 of 1 PRs. Result: 0 critical, 1 issues.
+  - ukiyo-p/aeon#170 — https://github.com/ukiyo-p/aeon/pull/170 : discussion-needed, recorded at head `84169915366c` (review 6588516363)
+- Resolved threads: 0
+- Notification sent with `./notify -f /tmp/pr170-review.md`.
+- Log entry added to `memory/logs/2027-01-02.md` through `scripts/skill-log.sh` (status `PR_REVIEW_OK`).
+- Scratch files: `/tmp/pr170-body.md`, `/tmp/pr170-comments.json`, `/tmp/pr170-review.md`, `/tmp/pr170-log.md`. No repo files changed except the log.
+- Next step: the PR author adds assertions for the two mint steps to `test_app_token_fallback.sh`. The new head will then be reviewed again.
