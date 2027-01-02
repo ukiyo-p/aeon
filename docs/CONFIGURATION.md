@@ -3,15 +3,15 @@ title: Configuration & advanced reference
 description: Runtime and configuration reference for Diel Cloud - scheduling, chaining, reactive triggers, capability modes, MCP, LLM gateways, strategy and soul, and the security/access controls. Moved out of the README to keep it readable.
 format: OKF-1
 id: configuration
-version: 1
-status: accepted
+version: 2
+status: proposed
 created: 2026-07-09T18:53:05Z
-updated: 2027-01-02T00:00:00Z
+updated: 2027-01-02T07:00:00Z
 author: Diel Cloud contributors
 generator: manual and AI-assisted edits
-human_reviewed: true
-reviewer: macmiranda
-review_date: 2027-01-02
+human_reviewed: false
+reviewer: null
+review_date: null
 ---
 
 # Configuration & advanced reference
@@ -192,24 +192,26 @@ Instances set up with [the hosted Diel Cloud dashboard](https://www.aeon.fun/con
 
 ## GitHub App mode (recommended)
 
-A long-lived classic PAT in every run's environment is the instance's biggest blast radius. **App mode** replaces the run job's ambient credential with a **1-hour GitHub App installation token** (`ghs_…`, scoped to this repo, auto-revoked when the job ends). It's fallback-gated: unset `GH_APP_ID` and every run behaves exactly as in classic mode.
+A long-lived classic PAT in every run's environment is the instance's biggest blast radius. **App mode** replaces the run job's ambient credential with a **1-hour GitHub App installation token** (`ghs_…`, auto-revoked when the job ends), minted by [workload federation](https://docs.github.com/en/enterprise-cloud@latest/apps/creating-github-apps/registering-a-github-app/creating-a-workload-federation-policy-for-a-github-app) (public preview), so no private key is stored. It's fallback-gated: unset `GH_RUNNER_CLIENT_ID` and every run behaves exactly as in classic mode.
+
+Federation needs a private App owned by the organization that owns the repository, so a personal-account fork stays in classic mode.
 
 To turn it on:
 
-1. Create a GitHub App (suggest name `aeon-runner`) under your account/org: github.com/settings/apps -> New GitHub App. Repository permissions: **Contents: Read & write**, **Pull requests: Read & write**, **Issues: Read & write**, **Metadata: Read-only**, **Workflows: Read & write** (skills push workflow edits; same scope need as the PAT's `workflow`).
-2. Install the App on **this repository only**.
-3. Generate a private key (.pem) on the App's settings page.
-4. Store both, stdin-only (never argv, never chat): `./aeon secrets set GH_APP_ID --stdin` (the App ID) and `./aeon secrets set GH_APP_PRIVATE_KEY --stdin` (the full PEM block including the BEGIN/END lines).
+1. Create the App in your organization (Settings → Developer settings → GitHub Apps → New GitHub App), installable only on that account. Repository permissions: **Contents: Read & write**, **Pull requests: Read & write**, **Issues: Read & write**, **Metadata: Read-only**, **Workflows: Read & write** (skills push workflow edits; same scope need as the PAT's `workflow`).
+2. Install the App on this repository.
+3. On the App's settings, open Credentials → Workload federation → New policy: this repository, workflow file `.github/workflows/diel-cloud.yml`, branch `main`.
+4. Store the App's client ID (not the App ID): `./diel-cloud secrets set GH_RUNNER_CLIENT_ID --stdin`, or use the dashboard's Keys.
 
-The run workflow then mints a token per run and routes checkout, git pushes, `gh` calls and the notification step through it. Scheduled and chained runs dispatch `.github/workflows/diel-cloud.yml`; a kept full `.github/workflows/aeon.yml` mints the same token. Keep `GH_GLOBAL` **set** during rollout and afterwards if you use the skills below - the Run step keeps a classic-PAT escape hatch: a skill that declares `requires: GH_GLOBAL` (advisories / PVR) gets the PAT back as its ambient `GITHUB_TOKEN`/`GH_TOKEN` for that run. A malformed PEM fails the job closed (no silent fallback to the PAT).
+The run workflow then mints a token per run and routes checkout, git pushes, `gh` calls and the notification step through it. Scheduled and chained runs dispatch `.github/workflows/diel-cloud.yml`. Runs on another branch, or started by a different workflow through `workflow_call`, are not covered by the policy and use `GH_GLOBAL` / `GITHUB_TOKEN`. Keep `GH_GLOBAL` **set** during rollout and afterwards if you use the skills below - the Run step keeps a classic-PAT escape hatch: a skill that declares `requires: GH_GLOBAL` (advisories / PVR) gets the PAT back as its ambient `GITHUB_TOKEN`/`GH_TOKEN` for that run. A refused token (missing or mismatched policy) fails the job closed, with no silent fallback to the PAT.
 
 Known constraints of app mode:
 
-1. **Single-repo scope.** Cross-repo skills (`github-monitor`, `pr-review`, `feature` external mode, `changelog` push-to, fleet private reads) degrade unless the App is installed on those repos too and the mint step gains a `repositories:` input - or the skill keeps `requires: GH_GLOBAL?` and runs in classic mode. `feature` declares no `GH_GLOBAL`, so in App mode it reaches only repos the App is installed on.
+1. **Installed repositories only.** The token covers the repositories of the repository owner where the App is installed. Cross-repo skills (`github-monitor`, `pr-review`, `feature` external mode, `changelog` push-to, fleet private reads) degrade for any other repository unless the skill keeps `requires: GH_GLOBAL?` and runs with the PAT. `feature` declares no `GH_GLOBAL`.
 2. **App tokens cannot write repository secrets.** The Grok / MCP-OAuth refresh writeback needs a secrets-write PAT: `GH_SECRETS_PAT` is **effectively required** if you ever remove `GH_GLOBAL` (it is tried before `GH_GLOBAL` already).
 3. **Advisories / PVR identity.** The disclosure skills' escape hatch works only while the `GH_GLOBAL` secret exists - and vuln-tracker needs the PAT's *reporter identity* for advisory attribution.
 4. **Branch protection.** The App bot gets no admin bypass. If `main` is protected, add the App to the bypass list (cron write-skills push directly to main) or expect PR-only pushes.
-5. **Rollback** is one command: `gh secret delete GH_APP_ID`.
+5. **Rollback** is one command: `gh secret delete GH_RUNNER_CLIENT_ID`.
 
 ## Durable state without the churn
 

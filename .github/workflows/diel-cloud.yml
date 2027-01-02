@@ -203,27 +203,34 @@ jobs:
     timeout-minutes: 75
 
     steps:
-      # GitHub App mode (fallback-gated): when GH_APP_ID + GH_APP_PRIVATE_KEY are
-      # set, mint a 1-hour installation token and every consumer below authenticates
-      # through AEON_GH_TOKEN. GH_APP_ID unset => the mint step skips, the chain
-      # degrades to GH_GLOBAL/GITHUB_TOKEN. The gate goes through "Check app mode"
-      # because the secrets context is unavailable in step-level if: expressions.
-      # No continue-on-error: a bad PEM fails the job closed. "Install harness CLI"
-      # stays on GH_GLOBAL - App tokens cannot write repo secrets.
+      # GitHub App mode (fallback-gated): when GH_RUNNER_CLIENT_ID is set, mint a
+      # 1-hour installation token through workload federation (no private key) and
+      # every consumer below authenticates through AEON_GH_TOKEN. Otherwise the
+      # mint step skips and the chain degrades to GH_GLOBAL/GITHUB_TOKEN. The
+      # app's federation policy trusts this file on main only, so other refs and
+      # workflow_call from another file skip too. The gate goes through "Check app
+      # mode" because the secrets context is unavailable in step-level if:
+      # expressions. No continue-on-error: a refused token fails the job closed.
+      # "Install harness CLI" stays on GH_GLOBAL - App tokens cannot write repo
+      # secrets.
       - name: Check app mode
         id: app-check
         env:
-          GH_APP_ID: ${{ secrets.GH_APP_ID }}
+          GH_RUNNER_CLIENT_ID: ${{ secrets.GH_RUNNER_CLIENT_ID }}
         run: |
-          if [ -n "$GH_APP_ID" ]; then echo "enabled=true"; else echo "enabled=false"; fi >> "$GITHUB_OUTPUT"
+          enabled=false
+          if [ -n "$GH_RUNNER_CLIENT_ID" ] && [ "$GITHUB_REF" = refs/heads/main ] \
+            && [[ "$GITHUB_WORKFLOW_REF" == */.github/workflows/diel-cloud.yml@* ]]; then
+            enabled=true
+          fi
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
 
       - name: Mint app token
         id: app-token
         if: steps.app-check.outputs.enabled == 'true'
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          app-id: ${{ secrets.GH_APP_ID }}
-          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          client-id: ${{ secrets.GH_RUNNER_CLIENT_ID }}
           owner: ${{ github.repository_owner }}
 
       - name: Resolve GitHub token
@@ -251,29 +258,16 @@ jobs:
             echo "name=feature" >> "$GITHUB_OUTPUT"
           fi
 
-      # No-op check for #148 / #163: mint a token for each of the two GitHub Apps
-      # through workload federation (no private key) and report which app
-      # answered. Nothing uses these tokens yet, so they are narrowed to
-      # metadata and every failure is ignored. A federation policy trusts this
-      # file on main only, so other refs skip.
-      - name: Check app federation secrets
+      # No-op check for #148 / #163: mint a token for the reviewer GitHub App
+      # through workload federation and report which app answered. Nothing uses
+      # the token yet, so it is narrowed to metadata and every failure is ignored.
+      - name: Check reviewer app secret
         id: app-federation
         if: github.ref == 'refs/heads/main'
         env:
-          RUNNER_ID: ${{ secrets.GH_RUNNER_CLIENT_ID }}
           REVIEWER_ID: ${{ secrets.GH_REVIEWER_CLIENT_ID }}
         run: |
-          if [ -n "$RUNNER_ID" ]; then echo "runner=true"; fi >> "$GITHUB_OUTPUT"
           if [ -n "$REVIEWER_ID" ]; then echo "reviewer=true"; fi >> "$GITHUB_OUTPUT"
-
-      - name: Mint runner app token (no-op)
-        id: app-runner
-        if: steps.app-federation.outputs.runner == 'true'
-        continue-on-error: true
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ secrets.GH_RUNNER_CLIENT_ID }}
-          permission-metadata: read
 
       - name: Mint reviewer app token (no-op)
         id: app-reviewer
@@ -287,10 +281,9 @@ jobs:
       - name: Report app federation
         if: steps.app-federation.outcome == 'success'
         env:
-          RUNNER: ${{ steps.app-runner.outcome }} ${{ steps.app-runner.outputs.app-slug }}
           REVIEWER: ${{ steps.app-reviewer.outcome }} ${{ steps.app-reviewer.outputs.app-slug }}
         run: |
-          echo "::notice title=App federation::runner: $RUNNER | reviewer: $REVIEWER"
+          echo "::notice title=App federation::reviewer: $REVIEWER"
 
       # Rename bridge: .github/workflows/aeon.yml is normally the dispatch-only
       # shim (marker line below; no issues trigger). A fork that edited its old
