@@ -26,6 +26,7 @@
 - Fresh clones need `gh auth setup-git`, a local user.name/email, and `GIT_TERMINAL_PROMPT=0` on push (documented in feature/pr-rework skills, aeon #116). [source: logs/2026-12-31#self-improve]
 - Runner has no cargo preinstalled but has rustup: install `stable --profile minimal --component rustfmt --component clippy` before Rust work. [source: logs/2026-12-31#feature]
 - Before ruling work out as "no service here": PostgreSQL 16 is at `/usr/lib/postgresql/16/bin` (initdb/pg_ctl); docker/podman exist. [source: logs/2026-12-30#feature]
+- `pr-review-resolve.sh` trusts `ukiyo-runner-bot[bot]`, but review-thread `author.login` is `ukiyo-runner`, so the bot's own threads don't auto-resolve (aeon #170). [source: logs/2027-01-02#pr-review]
 
 ## Next Priorities
 - Operator: ukiyo's open bot-PR queue awaits CODEOWNER review - review-bound, not planning-bound. [source: logs/2027-01-01#prd-issues]
