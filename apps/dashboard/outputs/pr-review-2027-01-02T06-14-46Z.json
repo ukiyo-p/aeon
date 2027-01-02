@@ -1,0 +1,155 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-02"
+      },
+      "children": [
+        "summary",
+        "sep_top",
+        "skip_grid",
+        "sep_mid",
+        "pr_stack"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      }
+    },
+    "sep_top": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "skip_grid": {
+      "type": "Grid",
+      "props": {
+        "columns": 4,
+        "gap": "md"
+      },
+      "children": [
+        "stat_reviewed",
+        "stat_skipped",
+        "stat_drafts",
+        "stat_bots",
+        "stat_same_model",
+        "stat_dup_sha",
+        "stat_bot_reviewed"
+      ]
+    },
+    "stat_reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Reviewed",
+        "value": "1"
+      }
+    },
+    "stat_skipped": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "0"
+      }
+    },
+    "stat_drafts": {
+      "type": "Stat",
+      "props": {
+        "label": "Drafts",
+        "value": "0"
+      }
+    },
+    "stat_bots": {
+      "type": "Stat",
+      "props": {
+        "label": "Bots",
+        "value": "0"
+      }
+    },
+    "stat_same_model": {
+      "type": "Stat",
+      "props": {
+        "label": "Same-model",
+        "value": "0"
+      }
+    },
+    "stat_dup_sha": {
+      "type": "Stat",
+      "props": {
+        "label": "Dup-SHA",
+        "value": "0"
+      }
+    },
+    "stat_bot_reviewed": {
+      "type": "Stat",
+      "props": {
+        "label": "Bot-reviewed recently",
+        "value": "0"
+      }
+    },
+    "sep_mid": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "pr_stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "vertical",
+        "gap": "md"
+      },
+      "children": [
+        "pr_link",
+        "pr_badge",
+        "pr_stats"
+      ]
+    },
+    "pr_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#170",
+        "href": "https://github.com/ukiyo-p/aeon/pull/170",
+        "source": "GitHub"
+      }
+    },
+    "pr_badge": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "default"
+      }
+    },
+    "pr_stats": {
+      "type": "Grid",
+      "props": {
+        "columns": 2,
+        "gap": "md"
+      },
+      "children": [
+        "stat_critical",
+        "stat_issues"
+      ]
+    },
+    "stat_critical": {
+      "type": "Stat",
+      "props": {
+        "label": "Critical",
+        "value": "0"
+      }
+    },
+    "stat_issues": {
+      "type": "Stat",
+      "props": {
+        "label": "Issues",
+        "value": "0"
+      }
+    }
+  }
+}

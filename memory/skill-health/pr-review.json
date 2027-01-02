@@ -1,18 +1,11 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T06:11:39Z",
+  "last_analyzed": "2027-01-02T06:14:46Z",
   "quality_score": 4,
-  "assessment": "Substantive, specific per-PR review with a concrete fix, verification notes, and honest reporting of an unresolved thread; minor header inconsistency (status RUN_UNSET vs. PR_REVIEW_OK) but specifics are plausibly obtained from a real review run.",
+  "assessment": "Substantive, specific review of PR #170 with verifiable details (commit SHAs, file and line references, login mismatch, clear follow-up), though it lacks a severity-tagged findings list and its header status (RUN_UNSET) conflicts with the logged PR_REVIEW_OK.",
   "flags": [],
   "avg_score": 3.57,
   "history": [
-    {
-      "date": "2027-01-01",
-      "score": 4,
-      "ts": "2027-01-01T13:14:37Z",
-      "harness": "cmd",
-      "model": "z-ai/glm-5.3-flash"
-    },
     {
       "date": "2027-01-01",
       "score": 3,
@@ -185,6 +178,12 @@
       "date": "2027-01-02",
       "score": 4,
       "ts": "2027-01-02T06:11:39Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 4,
+      "ts": "2027-01-02T06:14:46Z",
       "harness": "claude"
     }
   ]
