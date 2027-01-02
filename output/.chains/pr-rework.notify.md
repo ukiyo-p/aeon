@@ -1,9 +1,10 @@
 ### pr-rework
-- time: 2027-01-01T23:05:00Z
-- run: 53213478278
+- time: 2027-01-02T09:52:30Z
+- run: 53280512975
 - mode: write
 - status: RUN_UNSET
-**PR Rework - 2027-01-01**
-Found 1 PRs needing rework (1 blocked by review, 0 labeled needs-rework).
+**PR Rework - 2027-01-02**
+Found 4 PRs needing rework (4 blocked by review, 0 labeled-only).
+Skipped 6 (approve-ready / no current decision / already answered / needs architecture approval)
 Reworked 1:
-- [ukiyo-p/aeon#140](https://github.com/ukiyo-p/aeon/pull/140): 0 critical, 1 issues
+- [ukiyo-p/ukiyo#114](https://github.com/ukiyo-p/ukiyo/pull/114): 0 critical, 5 issues fixed at bb3ab79. One thread left for a human: membership replay ordering needs an append-sequence key (architecture call). PostgreSQL-backed tests could not run here; CI will.

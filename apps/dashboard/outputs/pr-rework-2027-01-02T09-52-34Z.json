@@ -1,0 +1,122 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Rework - 2027-01-02"
+      },
+      "children": [
+        "grid",
+        "found_text",
+        "skipped_text",
+        "sep1",
+        "reworked_heading",
+        "pr_link",
+        "pr_detail",
+        "sep2",
+        "alert_human",
+        "alert_tests"
+      ]
+    },
+    "grid": {
+      "type": "Grid",
+      "props": {
+        "columns": 3,
+        "gap": "md"
+      },
+      "children": [
+        "found_stat",
+        "skipped_stat",
+        "reworked_stat"
+      ]
+    },
+    "found_stat": {
+      "type": "Stat",
+      "props": {
+        "label": "PRs needing rework",
+        "value": "4",
+        "delta": "4 blocked by review, 0 labeled-only"
+      }
+    },
+    "skipped_stat": {
+      "type": "Stat",
+      "props": {
+        "label": "Skipped",
+        "value": "6"
+      }
+    },
+    "reworked_stat": {
+      "type": "Stat",
+      "props": {
+        "label": "Reworked",
+        "value": "1"
+      }
+    },
+    "found_text": {
+      "type": "Text",
+      "props": {
+        "text": "Found 4 PRs needing rework (4 blocked by review, 0 labeled-only).",
+        "variant": "body"
+      }
+    },
+    "skipped_text": {
+      "type": "Text",
+      "props": {
+        "text": "Skipped 6 (approve-ready / no current decision / already answered / needs architecture approval)",
+        "variant": "body"
+      }
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "reworked_heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reworked 1:",
+        "level": "h3"
+      }
+    },
+    "pr_link": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/ukiyo#114",
+        "href": "https://github.com/ukiyo-p/ukiyo/pull/114",
+        "source": "ukiyo-p/ukiyo"
+      }
+    },
+    "pr_detail": {
+      "type": "Text",
+      "props": {
+        "text": "0 critical, 5 issues fixed at bb3ab79.",
+        "variant": "body"
+      }
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      }
+    },
+    "alert_human": {
+      "type": "Alert",
+      "props": {
+        "title": "One thread left for a human",
+        "message": "Membership replay ordering needs an append-sequence key (architecture call).",
+        "type": "warning"
+      }
+    },
+    "alert_tests": {
+      "type": "Alert",
+      "props": {
+        "title": "Tests not run",
+        "message": "PostgreSQL-backed tests could not run here; CI will.",
+        "type": "info"
+      }
+    }
+  }
+}
