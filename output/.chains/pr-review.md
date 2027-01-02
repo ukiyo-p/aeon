@@ -1,20 +1,24 @@
 ### pr-review
-- time: 2027-01-02T15:37:29Z
-- run: 53318572078
+- time: 2027-01-02T15:37:59Z
+- run: 53318569034
 - mode: write
-- status: PR_REVIEW_OK
-## pr-review: ukiyo-p/ukiyo#126, skipped as already reviewed
+- status: RUN_UNSET
+# PR Review: ukiyo-p/ukiyo#111
 
-I didn't post a new review for PR #126, "feat: wrap device keys with an HPKE ephemeral, not a static pair". Its current head was already reviewed.
+I reviewed the PR's new head `8ee0debe2c3e` and posted the review as `REQUEST_CHANGES`. Nothing in the key-hierarchy crate has changed since the last review at `96aa63f`: the only new commits are a merge from main that adds CodeQL config (`.github/codeql/codeql-config.yml` and `.github/workflows/codeql.yml`). So the earlier findings still apply at the same lines. The pre-review check allowed this review because you named the PR (`review:explicit-request`), and no bot had reviewed it in the last 30 minutes.
 
-- **Skipped:** ukiyo-p/ukiyo#126 (`skip:duplicate-sha`). The skip-rule helper found a review with a `**Verdict**` line at head `71c29ceb8f81`: ukiyo-reviewer[bot] approved it at 2027-01-02T13:33:02Z with `**Verdict**: approve-ready - no blockers.`
-- **Thread cleanup:** I ran `pr-review-resolve.sh` anyway, because the skill runs it on duplicate-SHA skips too. It returned `resolved 0`, so no review threads are left for this run to close.
-- **Counts:** Reviewed 0, skipped 1 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 1, bot-reviewed-recently: 0) of 1 PRs. Total: 1 PRs, 0 issues.
-- **Notification:** none sent, since the skill sends nothing when every PR is skipped.
+**Verdict**: blocked: device envelopes do not bind the grantor, so a relaying server can inject keys
+reviewed: 8ee0debe2c3e
 
-PR_REVIEW_OK
+- [CRITICAL] crates/key-hierarchy/src/lib.rs:334 - `from_agreement` accepts any `DeviceIdentity` as the grantor. The grantor is not in the envelope, its associated data, or `ContextRef`, so a relaying server can swap in its own identity. It can then seal an envelope that opens cleanly and gives a member an epoch key the server knows. This breaks ADR-0004 decision 3 on the receiving side.
+- [ISSUE] crates/key-hierarchy/src/lib.rs:317 - the `version` argument is never checked against `authorized.identity.version`. After a device re-key, a grantor with an old `AuthorizedDevice` can produce an envelope that claims the new version but is sealed under the old key. The device then gets `AuthenticationFailed` instead of a version mismatch, and a re-wrap from the old device key looks like it succeeded.
+
+Three High threads from macmiranda are still open: an epoch key can't be shared with a member, keys can't be exported or reloaded, and `from_agreement` accepts any identity. They need a human decision on the architecture and the formal proof before the PR can be reworked, as STRATEGY.md requires for critical components. I did not add them as new findings because they are already open on the PR.
+
+The thread cleanup step closed 0 threads: this review still has findings, and none of the open threads are outdated.
 
 ## Summary
-- **What I did:** checked ukiyo-p/ukiyo#126 (https://github.com/ukiyo-p/ukiyo/pull/126) against the skip rules, skipped it as `duplicate-sha` and ran the thread cleanup, which resolved 0 threads.
-- **Files modified:** `memory/logs/2027-01-02.md`, through `scripts/skill-log.sh append` (run 53318572078, status `PR_REVIEW_OK`). Scratch file: `/tmp/pr-review-log-body.md`.
-- **Follow-up:** the PR is approved at its current head and now waits on CODEOWNER review and merge. It touches the crypto crate, so the project's formal-proof rule for critical components may apply before it ships.
+- Reviewed 1, skipped 0 of 1 PRs: 1 critical, 1 issues.
+- ukiyo-p/ukiyo#111 — https://github.com/ukiyo-p/ukiyo/pull/111 (review: https://github.com/ukiyo-p/ukiyo/pull/111#pullrequestreview-6590815627)
+- Log entry added to `memory/logs/2027-01-02.md` with status `PR_REVIEW_OK`, and a one-line summary sent through `./notify`.
+- **Your call:** approve or reject the key-hierarchy API, key persistence and identity-binding design, with a formal proof, before this PR is reworked. Until then every new head will keep getting this same blocked verdict.

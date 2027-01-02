@@ -1,17 +1,8 @@
 {
-  "skill": "pr-review",
-  "last_analyzed": "2027-01-02T15:37:34Z",
-  "quality_score": 3,
-  "assessment": "Correctly skipped PR #126 as a duplicate SHA with a cited prior approval, ran the thread cleanup, and reported counts consistently; a completed no-op with little substantive review content, though the cited facts are plausible from the skill's own process and the unsupported 'formal-proof rule' note is hedged.",
+  "assessment": "Substantive per-PR review with severity-tagged findings, file:line references, a clear verdict, and coherent handling of prior threads; code and URLs could not be independently checked, and the header's status field reads RUN_UNSET.",
+  "avg_score": 3.73,
   "flags": [],
-  "avg_score": 3.67,
   "history": [
-    {
-      "date": "2027-01-02",
-      "score": 2,
-      "ts": "2027-01-02T04:14:13Z",
-      "harness": "claude"
-    },
     {
       "date": "2027-01-02",
       "score": 3,
@@ -185,6 +176,15 @@
       "score": 3,
       "ts": "2027-01-02T15:37:34Z",
       "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 4,
+      "ts": "2027-01-02T15:38:04Z",
+      "harness": "claude"
     }
-  ]
+  ],
+  "last_analyzed": "2027-01-02T15:38:04Z",
+  "quality_score": 4,
+  "skill": "pr-review"
 }
