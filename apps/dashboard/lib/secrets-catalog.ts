@@ -254,19 +254,19 @@ export const BUILTIN_SECRETS: Omit<Secret, 'isSet'>[] = [
     name: 'GH_APP_ID',
     group: 'Skill Keys',
     description:
-      "GitHub App ID - optional. Switches the run job's auth from the ambient GH_GLOBAL PAT to a short-lived (1-hour) App installation token for checkout, git pushes, gh calls and notifications. Create an App (suggested name aeon-runner) with Contents / Pull requests / Issues: Read & write, Workflows: write, Metadata: read, Install it on THIS repo only, then paste its App ID here. Pair with GH_APP_PRIVATE_KEY; unset GH_APP_ID and runs fall back to today's PAT behaviour",
+      'Deprecated GitHub App ID. Skill runs use GH_RUNNER_CLIENT_ID now; only the OKF review metadata workflow still reads this, with GH_APP_PRIVATE_KEY',
   },
   {
     name: 'GH_APP_PRIVATE_KEY',
     group: 'Skill Keys',
     description:
-      "GitHub App private key - the .pem from the App's 'Private keys' settings: the FULL PEM block (BEGIN/END lines included), never just the body. Only the workflow's token-mint step reads it; it is never injected into a skill run and never leaves the runner. Set with ./aeon secrets set GH_APP_PRIVATE_KEY --stdin (stdin only, never argv or chat)",
+      'Deprecated: the private key paired with GH_APP_ID, the full PEM block. Only the OKF review metadata workflow still reads it',
   },
   {
     name: 'GH_RUNNER_CLIENT_ID',
     group: 'Skill Keys',
     description:
-      'Client ID (not the App ID) of the runner GitHub App. Runs on main currently only check that a token can be minted; nothing uses it yet. Create a private, organization-owned App with Contents / Pull requests / Issues: Read & write, Workflows: write, Metadata: read, and install it on this repo. In the organization: Settings > Developer settings > GitHub Apps > Edit > Credentials > Workload federation > New policy, then pick this repo, workflow file .github/workflows/diel-cloud.yml, branch main. No private key needed',
+      'Client ID (not the App ID) of the runner GitHub App. Optional. Switches runs on main from the ambient GH_GLOBAL PAT to a short-lived (1-hour) App installation token for checkout, git pushes, gh calls and notifications, minted by workload federation. Create a private, organization-owned App with Contents / Pull requests / Issues: Read & write, Workflows: write, Metadata: read, and install it on this repo. In the organization: Settings > Developer settings > GitHub Apps > Edit > Credentials > Workload federation > New policy, then pick this repo, workflow file .github/workflows/diel-cloud.yml, branch main. No private key needed',
   },
   {
     name: 'GH_REVIEWER_CLIENT_ID',
