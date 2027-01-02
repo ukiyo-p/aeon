@@ -1,0 +1,155 @@
+{
+  "root": "card",
+  "state": {},
+  "elements": {
+    "card": {
+      "type": "Card",
+      "props": {
+        "title": "PR Review - 2027-01-02"
+      },
+      "children": [
+        "summary",
+        "sep1",
+        "counts-heading",
+        "counts-table",
+        "sep2",
+        "pr-heading",
+        "pr-story",
+        "pr-stack"
+      ]
+    },
+    "summary": {
+      "type": "Text",
+      "props": {
+        "text": "Reviewed 1, skipped 0 (drafts: 0, bots: 0 [same-model 0], dup-SHA: 0, bot-reviewed-recently: 0).",
+        "variant": "body"
+      },
+      "children": []
+    },
+    "sep1": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "counts-heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Skip Breakdown",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "counts-table": {
+      "type": "Table",
+      "props": {
+        "columns": [
+          "Category",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Reviewed",
+            "1"
+          ],
+          [
+            "Skipped",
+            "0"
+          ],
+          [
+            "Drafts",
+            "0"
+          ],
+          [
+            "Bots",
+            "0"
+          ],
+          [
+            "Same-model bots",
+            "0"
+          ],
+          [
+            "Duplicate SHA",
+            "0"
+          ],
+          [
+            "Bot-reviewed recently",
+            "0"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "sep2": {
+      "type": "Separator",
+      "props": {
+        "orientation": "horizontal"
+      },
+      "children": []
+    },
+    "pr-heading": {
+      "type": "Heading",
+      "props": {
+        "text": "Reviewed Pull Requests",
+        "level": "h3"
+      },
+      "children": []
+    },
+    "pr-story": {
+      "type": "StoryLink",
+      "props": {
+        "title": "ukiyo-p/aeon#177",
+        "href": "https://github.com/ukiyo-p/aeon/pull/177",
+        "source": "GitHub",
+        "score": "approve-ready"
+      },
+      "children": []
+    },
+    "pr-stack": {
+      "type": "Stack",
+      "props": {
+        "direction": "horizontal",
+        "gap": "md"
+      },
+      "children": [
+        "pr-badge",
+        "pr-critical",
+        "pr-issues",
+        "pr-result"
+      ]
+    },
+    "pr-badge": {
+      "type": "Badge",
+      "props": {
+        "text": "approve-ready",
+        "variant": "default"
+      },
+      "children": []
+    },
+    "pr-critical": {
+      "type": "Stat",
+      "props": {
+        "label": "Critical",
+        "value": "0"
+      },
+      "children": []
+    },
+    "pr-issues": {
+      "type": "Stat",
+      "props": {
+        "label": "Issues",
+        "value": "0"
+      },
+      "children": []
+    },
+    "pr-result": {
+      "type": "Text",
+      "props": {
+        "text": "0 critical, 0 issues",
+        "variant": "caption"
+      },
+      "children": []
+    }
+  }
+}

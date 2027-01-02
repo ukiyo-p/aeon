@@ -1,17 +1,13 @@
 {
   "skill": "pr-review",
-  "last_analyzed": "2027-01-02T07:39:49Z",
-  "quality_score": 4,
-  "assessment": "Substantive, specific per-PR review with a file-and-line-cited finding, a clear verdict, and honest reporting of a failing pre-existing test; minor defect in a leftover 'status: RUN_UNSET' field, and the IDs and URLs are plausible but not independently checkable here.",
-  "flags": [],
-  "avg_score": 3.77,
+  "last_analyzed": "2027-01-02T07:48:28Z",
+  "quality_score": 3,
+  "assessment": "Completes a per-PR review with a verdict, specific commit and test references, and a posted-review trail, but reports zero findings without severity-tagged detail or inline comments, and its header status reads RUN_UNSET despite a successful run.",
+  "flags": [
+    "low_quality"
+  ],
+  "avg_score": 3.73,
   "history": [
-    {
-      "date": "2027-01-01",
-      "score": 4,
-      "ts": "2027-01-01T21:32:42Z",
-      "harness": "claude"
-    },
     {
       "date": "2027-01-01",
       "score": 4,
@@ -184,6 +180,12 @@
       "date": "2027-01-02",
       "score": 4,
       "ts": "2027-01-02T07:39:49Z",
+      "harness": "claude"
+    },
+    {
+      "date": "2027-01-02",
+      "score": 3,
+      "ts": "2027-01-02T07:48:28Z",
       "harness": "claude"
     }
   ]

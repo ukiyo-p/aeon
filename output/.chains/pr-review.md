@@ -1,27 +1,22 @@
 ### pr-review
-- time: 2027-01-02T07:39:43Z
-- run: 53267207892
+- time: 2027-01-02T07:48:20Z
+- run: 53268090197
 - mode: write
 - status: RUN_UNSET
-I posted a review on ukiyo-p/aeon#177 with the verdict **discussion-needed**. The PR removes the rule that let an agent's approve-ready comment count as approval on its own PR, but one script still treats it as approval.
+## PR review: ukiyo-p/aeon#177, "fix: stop counting an agent comment review as approval (#168)"
 
-**Verdict**: discussion-needed
-reviewed: 3e8a4ddb0231
-- [ISSUE] skills/pr-review/SKILL.md:172 - This line now says a `COMMENT` never counts as approval, but `scripts/pr-review-resolve.sh` still treats one that way. It picks any trusted review with a `**Verdict**` line, whatever its state (lines 59-72). Then, when pr-rework says it fixed a person's thread, it closes that thread (line 177). So on an agent's own PR, the agent's own comment can still close a person's open thread without anyone approving. The fix is to require `.state == "APPROVED"` on that path and add a test for it.
+**Verdict**: approve-ready - no blockers.
+reviewed: e312061e15b1
 
-The changes in `handover.sh`, the tests, the docs and the two skill files are consistent with each other. No other script reads the removed `pr-author` argument.
-
-**Tests I ran on the PR head:**
-- `test_handover.sh`: passed, including the four new "comment does not approve" cases.
-- `test_pr_review_resolve.sh`: passed.
-- `test_dev_loop_review.sh`: fails at `own-PR block` with `Can not approve your own pull request (HTTP 422)`. It fails the same way on `main` in this environment, so the PR didn't cause it. The PR description also mentions suites that already fail on `main`.
-
-No other reviews were on the PR, so nothing blocked this one. The thread-cleanup step closed 0 threads.
+- **Why it was eligible:** it's a human PR (`review:human`). Our last verdict (discussion-needed) was on an older commit, `3e8a4ddb0231`, so this head hadn't been reviewed yet. It's 39 lines added and 56 removed, across 8 files.
+- **Earlier finding is fixed:** the ISSUE from the last review was that `scripts/pr-review-resolve.sh` let an agent's approve-ready `COMMENT` close a person's thread. I checked the code rather than taking the reply's word for it. The rework path now requires `$state == "APPROVED"`, and a new test in `test_pr_review_resolve.sh` covers the comment case.
+- **Tests:** I ran `scripts/tests/test_handover.sh` and `scripts/tests/test_pr_review_resolve.sh` from the PR branch, and both pass.
+- **Rest of the change:** `review_state` in `handover.sh` no longer treats a comment review as approval. The docs (`handover-labels.md`, `auto-merge` and `pr-review` SKILL.md) and the CHANGELOG match that. I found no other code still relying on an approve-ready comment on an agent's own PR.
+- **Posted:** the review went up as a native `APPROVED` from `ukiyo-reviewer[bot]` at `e312061e15b1`. The thread cleanup then closed the old finding's thread (`resolved 1`).
 
 ## Summary
-- Reviewed 1, skipped 0 of 1 PRs (0 critical, 1 issues).
-- ukiyo-p/aeon#177 — https://github.com/ukiyo-p/aeon/pull/177 (review: https://github.com/ukiyo-p/aeon/pull/177#pullrequestreview-6588853973)
-- I posted one inline `[ISSUE]` comment and recorded the verdict through `dev-loop-review.sh`.
-- Files: appended the `### pr-review` entry to `memory/logs/2027-01-02.md` through `scripts/skill-log.sh`. Scratch files are in `/tmp`, and I removed the temporary worktree.
-- Sent the notification with `./notify`.
-- **Follow-up:** the PR author should fix the `reworked` path in `pr-review-resolve.sh`, or split it into its own issue. The next run will review the new head once it's pushed.
+- Reviewed 1, skipped 0 of 1 PRs. Findings: 0 critical, 0 issues.
+  - ukiyo-p/aeon#177 — https://github.com/ukiyo-p/aeon/pull/177 (approve-ready)
+- Wrote the `pr-review` entry (`PR_REVIEW_OK`, run 53268090197) to `memory/logs/2027-01-02.md` through `scripts/skill-log.sh`, and queued the summary with `./notify`.
+- No repo files changed. Scratch files are in `/tmp`, and I removed the temporary worktree.
+- Follow-up: none needed.
