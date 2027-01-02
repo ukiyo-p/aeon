@@ -4,14 +4,14 @@ description: Runtime and configuration reference for Diel Cloud - scheduling, ch
 format: OKF-1
 id: configuration
 version: 2
-status: proposed
+status: accepted
 created: 2026-07-09T18:53:05Z
 updated: 2027-01-02T07:00:00Z
 author: Diel Cloud contributors
 generator: manual and AI-assisted edits
-human_reviewed: false
-reviewer: null
-review_date: null
+human_reviewed: true
+reviewer: macmiranda
+review_date: 2027-01-02
 ---
 
 # Configuration & advanced reference
