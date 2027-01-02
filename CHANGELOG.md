@@ -15,6 +15,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
+- `pr-review` no longer repeats its findings in the review body: they are the inline comments only. The dev-loop gate, thread cleanup and `pr-rework` read them from there. A finding with no diff line to sit on is still listed in the body.
+
+### Changed
+
 - **Per-skill workflow steps are gone.** `diel-cloud.yml` now runs each skill's `metadata.pre` / `post` / `cache` declarations from generic steps (ADR-0001, #113). Post hooks are read from the run's starting commit. Each cached toolchain has one cold run after the change.
 
 ### Changed

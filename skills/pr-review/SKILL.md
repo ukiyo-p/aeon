@@ -133,16 +133,16 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    [{"path":"src/cache.ts","line":19,"side":"RIGHT","body":"[ISSUE] Stale entries survive invalidation, so callers read outdated data."}]
    ```
 
-   Write the consolidated Markdown to a separate temporary file. Include every
-   inline finding for downstream readers. Keep the `**Verdict**` line first.
+   Every finding is an inline comment whose body starts with its tag. Do not
+   repeat them in the review body. Write the body to a separate temporary file:
+   the `**Verdict**` line first, then the rationale, and nothing after it (no
+   findings list, no notes on what was checked).
    ```text
 **Verdict**: <verdict>
 <one-line rationale if blocked or discussion-needed; omit if approve-ready>
-
-**Findings** (mirrored as inline comments):
-- [CRITICAL] path/to/file:LINE - why it matters
-- [ISSUE] path/to/file:LINE - why it matters
    ```
+   Only a finding with no changed line to sit on goes in the body, after the
+   rationale, as `- [CRITICAL] path/to/file:LINE - why it matters` (or `[ISSUE]`).
 
    If there are no CRITICAL/ISSUE findings, skip inline comments and post the
    approve-ready line on its own:
@@ -151,10 +151,9 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    ```
 
    Use exactly one `**Verdict**` line in every completed review, including
-   trivial-PR early-exits. The counts the verdict implies are the `[CRITICAL]`
-   and `[ISSUE]` bullets in the consolidated body, and the helper derives the
-   verdict from them - a `**Verdict**` line that disagrees with the bullets is
-   rejected. `submit` posts the matching native review state. Do
+   trivial-PR early-exits. The helper derives the verdict from the `[CRITICAL]`
+   and `[ISSUE]` inline comments (and any such bullet in the body) - a
+   `**Verdict**` line that disagrees with them is rejected. `submit` posts the matching native review state. Do
    not emit a verdict line for a PR that was skipped (draft, bot, or already
    decided at this head), and keep the human-readable blocked reason in the body.
 
@@ -166,7 +165,7 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    ./scripts/dev-loop-review.sh submit "owner/repo#NUMBER" "$HEAD_SHA" "$BODY_FILE" "$COMMENTS_FILE"
    ```
    The helper derives the verdict from the findings, rechecks the head, posts one
-   review with the findings and inline comments, then records
+   review with the inline comments, then records
    `pr-review:model:<model>`. `approve-ready` is
    posted as `APPROVE`, `blocked` as `REQUEST_CHANGES`, `discussion-needed` as
    `COMMENT`. Where GitHub refuses (this account's own PR), it posts `COMMENT` and
@@ -175,8 +174,8 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    head). Log other failures and let the next run check GitHub again.
 
    **Fallback**: only if GitHub explicitly rejects inline locations, retry
-   through `submit` without the comments file. Keep all findings in the body
-   and remove the claim that they were mirrored inline.
+   through `submit` without the comments file, and list the findings in the
+   body as `- [TAG] path/to/file:LINE - why it matters` bullets.
 
 7. **Close inline findings that are no longer blocking.** An unresolved review
    thread still blocks merge when the base branch requires review-thread
@@ -215,8 +214,9 @@ the head it was recorded at:
 reviewed: <first-12-of-headRefOid>
 ```
 
-Use the discussion-needed / blocked form with its findings bullets when that is
-the posted verdict. A PR with no findings still needs its `**Verdict**:` line
+For a discussion-needed or blocked verdict, follow the two lines with one
+`- [TAG] path/to/file:LINE - why it matters` bullet per finding; this output is
+not the GitHub comment. A PR with no findings still needs its `**Verdict**:` line
 and its `reviewed:` line. Do not replace them with a generic "review posted" summary:
 the chain consumes the review state, and the notification gate uses the verdict
 lines. Skipped PRs get a one-line skip reason, not a verdict.

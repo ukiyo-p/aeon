@@ -135,6 +135,11 @@ case "$ep:$method" in
     printf '%s\n' "${TEST_REVIEWS:-[]}"
     exit 0
     ;;
+  'repos/acme/demo/pulls/42/comments:GET')
+    [ -n "${TEST_COMMENTS_FAIL:-}" ] && exit 1
+    printf '%s\n' "${TEST_COMMENTS:-[]}"
+    exit 0
+    ;;
   'repos/acme/demo/issues/42/labels?per_page=100:GET')
     [ -n "${TEST_LABELS_FAIL:-}" ] && exit 1
     cat "${TEST_LABELS:?no label state}"
@@ -305,6 +310,36 @@ out=$(TEST_REVIEWS="$DISCUSS_REVIEWS" run verify "$TARGET" "$SHA" 2>/dev/null) |
 jq -e '.verdict == "discussion-needed" and .issues == 1' <<<"$out" >/dev/null ||
   fail "verify from the posted body: $out"
 pass 'verify derives the verdict from the posted findings'
+
+# --- findings live in the inline comments, not the body ------------------------
+write_body '**Verdict**: discussion-needed' 'Stale reads are possible.'
+echo '[{"path":"src/cache.ts","line":19,"side":"RIGHT","body":"[ISSUE] stale entries survive invalidation."}]' > "$TMP/inline.json"
+set_labels bug
+rm -f "$TMP/inline-post.json"
+TEST_POST="$TMP/inline-post.json" run submit "$TARGET" "$SHA" "$TMP/body.md" "$TMP/inline.json" >/dev/null 2>"$TMP/inline.err" ||
+  fail "inline-only submit: $(cat "$TMP/inline.err")"
+jq -e --rawfile body "$TMP/body.md" '.event == "COMMENT" and .body == $body' "$TMP/inline-post.json" >/dev/null ||
+  fail "inline findings were copied into the body: $(cat "$TMP/inline-post.json")"
+pass 'the verdict comes from inline findings, which the body does not repeat'
+
+write_body '**Verdict**: approve-ready - no blockers.'
+TEST_POST="$TMP/clash.json" run submit "$TARGET" "$SHA" "$TMP/body.md" "$TMP/inline.json" >/dev/null 2>&1 &&
+  fail 'an approve-ready line was accepted over an inline issue'
+pass 'a verdict line cannot contradict the inline findings'
+
+INLINE_REVIEW='[{"id":7,"user":{"login":"aeonframework"},"state":"COMMENTED","commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: discussion-needed"}]'
+INLINE_COMMENTS='[{"pull_request_review_id":7,"path":"src/cache.ts","line":19,"body":"[ISSUE] stale entries survive invalidation."},{"pull_request_review_id":6,"path":"src/old.ts","line":1,"body":"[CRITICAL] from an earlier review"},{"pull_request_review_id":7,"in_reply_to_id":1,"path":"src/cache.ts","line":19,"body":"[CRITICAL] a reply"}]'
+out=$(TEST_REVIEWS="$INLINE_REVIEW" TEST_COMMENTS="$INLINE_COMMENTS" run body "$TARGET" "$SHA" 2>/dev/null) ||
+  fail 'body could not read the inline findings'
+[ "$(grep -c '^- \[' <<<"$out")" = 1 ] && grep -Fq -- '- [ISSUE] src/cache.ts:19 - stale entries survive invalidation.' <<<"$out" ||
+  fail "body did not rebuild exactly this review's findings: $out"
+out=$(TEST_REVIEWS="$INLINE_REVIEW" TEST_COMMENTS="$INLINE_COMMENTS" run verify "$TARGET" "$SHA" 2>/dev/null) ||
+  fail 'verify could not read the inline findings'
+jq -e '.verdict == "discussion-needed" and .issues == 1 and .critical == 0' <<<"$out" >/dev/null ||
+  fail "verify from inline findings: $out"
+TEST_REVIEWS="$INLINE_REVIEW" TEST_COMMENTS_FAIL=1 run verify "$TARGET" "$SHA" >/dev/null 2>&1 &&
+  fail 'verify passed without reading the comments'
+pass 'body and verify read the findings back from the review comments'
 
 # The actor behind the count. A PAT answers /user; the Actions token and an App
 # installation token do not, so the login comes from `gh auth status`.

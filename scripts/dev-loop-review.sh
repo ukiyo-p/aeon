@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Verify the review leg of dev-loop from GitHub state, not agent prose.
 #
-# The review carries human-readable `- [CRITICAL]` / `- [ISSUE]` lines and is
+# Findings are inline comments starting `[CRITICAL]` or `[ISSUE]`; one with no
+# diff line to sit on is a `- [TAG] ...` line in the body instead. The review is
 # posted with the native state that matches them: APPROVE, REQUEST_CHANGES or
 # COMMENT. GitHub refuses the first two on the account's own PR; the review is
 # then posted as COMMENT, and a blocked one also gets `need:rework`. The
@@ -71,6 +72,21 @@ parse_body() {
   jq -cn --arg target "$target" --arg sha "$sha" --arg verdict "$derived" \
     --argjson critical "$critical" --argjson issues "$issue" \
     '{target:$target,sha:$sha,verdict:$verdict,critical:$critical,issues:$issues,actionable:($critical > 0 or $issues > 0)}'
+}
+
+# The verdict counts the findings in the body and in the comments to be posted.
+parse_review() { # target sha body-file comments-file
+  local all rc=0
+  [ -f "$3" ] || { parse_body "$1" "$2" "$3"; return; }
+  all=$(mktemp)
+  { cat "$3"; echo; jq '. // []' "$4" | inline_findings; } > "$all" || {
+    echo "dev-loop review: could not read the inline comments: $4" >&2
+    rm -f "$all"
+    return 1
+  }
+  parse_body "$1" "$2" "$all" || rc=$?
+  rm -f "$all"
+  return "$rc"
 }
 
 # valid_login and auth_status_login are in scripts/lib/actor.sh.
@@ -145,7 +161,11 @@ post_review() { # endpoint sha body-file comments-file event
 submit_review() {
   local target="$1" sha="$2" body="$3" comments="${4:-/dev/null}"
   local endpoint="repos/${target%#*}/pulls/${target##*#}" head decision verdict event out rc
-  decision=$(parse_body "$target" "$sha" "$body") || return $?
+  [ -f "$body" ] || {
+    echo "dev-loop review: review body file is missing: $body" >&2
+    return 1
+  }
+  decision=$(parse_review "$target" "$sha" "$body" "$comments") || return $?
   head=$(gh api "$endpoint" --jq .head.sha) || {
     echo "dev-loop review: could not read head of $target" >&2
     return 2
@@ -218,7 +238,10 @@ fetch_verified_body() {
     echo "dev-loop review: expected exactly one review from $actor at $sha, found $count" >&2
     return 1
   }
-  jq -r --arg actor "$actor" --arg sha "$sha" "${REVIEWS_AT_HEAD}[0].body" "$reviews"
+  local id text
+  id=$(jq -r --arg actor "$actor" --arg sha "$sha" "${REVIEWS_AT_HEAD}[0].id // empty" "$reviews")
+  text=$(jq -r --arg actor "$actor" --arg sha "$sha" "${REVIEWS_AT_HEAD}[0].body // \"\"" "$reviews")
+  review_text "$repo" "$number" "$id" "$text"
 }
 
 # verify asserts the visible state matches the findings: a blocking verdict is
@@ -245,8 +268,8 @@ verify_handover() {
 
 case "${1:-}" in
   parse)
-    [ "$#" -eq 4 ] || usage
-    parse_body "$2" "$3" "$4"
+    [ "$#" -eq 4 ] || [ "$#" -eq 5 ] || usage
+    parse_review "$2" "$3" "$4" "${5:-/dev/null}"
     ;;
   submit)
     [ "$#" -eq 4 ] || [ "$#" -eq 5 ] || usage
