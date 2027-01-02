@@ -4,6 +4,7 @@
 
 | ID | Title | Severity | Category | Detected | Affected Skills |
 |----|-------|----------|----------|----------|-----------------|
+| ISS-002 | feature, pr-rework flapping on Three-record gate failures | high | config | 2027-01-02 | feature, pr-rework |
 
 ## Resolved
 

@@ -1,13 +1,16 @@
 {
-  "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "last_notified_at": "2026-12-30T10:17:46Z",
-  "last_run_at": "2026-12-31T10:17:23Z",
+  "hash": "3f39ac98f4e8d0865f25ea137a49eaec059f4d811fb397dbf241161b392f36be",
+  "last_notified_at": "2027-01-02T10:29:03Z",
+  "last_run_at": "2027-01-02T10:29:03Z",
   "classification": {
     "critical": [],
     "degraded": [],
-    "flapping": [],
+    "flapping": [
+      "feature",
+      "pr-rework"
+    ],
     "warning": [],
-    "healthy_count": 13,
+    "healthy_count": 11,
     "no_data": []
   }
 }
