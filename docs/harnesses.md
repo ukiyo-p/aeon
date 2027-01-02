@@ -3,15 +3,15 @@ format: OKF-1
 id: harnesses
 title: Harnesses - advanced behavior
 description: Deep reference for Diel Cloud's harness axis (the twelve agent CLIs behind one run-harness contract) - token accounting, capability-mode mapping, MCP, and per-surface harness selection.
-version: 2
+version: 3
 created: 2026-12-31T12:03:30Z
-updated: 2026-12-31T17:56:55Z
+updated: 2027-01-02T05:00:00Z
 author: AI-generated (AEON feature skill)
 generator: AEON feature skill (qwen/qwen3.8-flash)
-status: accepted
-human_reviewed: true
-reviewer: macmiranda
-review_date: 2027-01-01
+status: proposed
+human_reviewed: false
+reviewer: null
+review_date: null
 ---
 
 # Harnesses - advanced behavior
@@ -434,7 +434,7 @@ strings the CLI rejects as "unknown model id").
 With `model: "auto"`, grok runs without `--model`. The adapter reports the model
 that spent the most output tokens in the run's `end.modelUsage`, and
 `scripts/effective-model.sh` falls back to `grok-4.7` when none is reported. A
-post-run step (`scripts/rewrite-aeon-model-markers.sh`) then replaces the
+post-run step (`scripts/rewrite-model-labels.sh`) then replaces the
 `<skill>:model:auto` label with that effective model. See
 [the handover contract](handover-labels.md).
 

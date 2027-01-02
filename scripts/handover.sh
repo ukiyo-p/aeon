@@ -11,9 +11,6 @@
 # repo's label list does not grow with every push. Skip conditions are rules
 # computed from state. need:rework and need:discussion are participant-set stops.
 #
-# Interim, read only: the old <!-- aeon-review: --> receipts in review bodies and
-# <!-- aeon-model: --> markers in PR bodies still count. Nothing writes them.
-#
 # Exit codes are identical for every deciding subcommand: 0 = act, 1 = skip,
 # 2 = bad arguments or GitHub could not be read. A caller that cannot read the
 # state must not act on the PR.
@@ -368,29 +365,10 @@ fetch_pr_reviews() { # target
   gh_api --paginate "repos/$REPO/pulls/$NUMBER/reviews" | jq -s 'add // []'
 }
 
-# Interim: the verdict of the latest old-style receipt an agent identity left for
-# this target at this head, or nothing.
-legacy_receipt() { # target sha reviews-json
-  printf '%s' "$3" | jq -r --arg target "$1" --arg sha "$2" '
-    [ .[]
-      | select(.user.login | IN("ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework"))
-      | . as $review
-      | (.body // "") | split("\n")[] | rtrimstr("\r")
-      | select(test("^<!-- aeon-review:\\{.*\\} -->$"))
-      | sub("^<!-- aeon-review:"; "") | sub(" -->$"; "") | fromjson?
-      | select(.target == $target and .sha == $sha)
-      | {at: $review.submitted_at, verdict} ]
-    | sort_by(.at) | last | .verdict // empty
-  '
-}
-
 # Has this head been reviewed by pr-review? Its review carries a Verdict line
 # and comes from an agent identity or, when it runs on a personal token, an
-# account with write access. An old receipt counts too.
+# account with write access.
 head_reviewed() { # target sha reviews-json
-  local receipt
-  receipt=$(legacy_receipt "$1" "$2" "$3") || return 2
-  [ -n "$receipt" ] && { echo true; return 0; }
   printf '%s' "$3" | jq -r --arg sha "$2" '
     any(.[];
       .commit_id == $sha and .state != "DISMISSED"
@@ -408,10 +386,9 @@ head_reviewed() { # target sha reviews-json
 # GitHub will not let an agent approve its own PR. The ruleset does not require
 # that approval of it, so an agent's approve-ready review on its own PR counts.
 review_state() { # target sha [pr-author]
-  local reviews receipt
+  local reviews
   reviews=$(fetch_pr_reviews "$1") || return 2
-  receipt=$(legacy_receipt "$1" "$2" "$reviews") || return 2
-  printf '%s' "$reviews" | jq -r --arg sha "$2" --arg author "${3:-}" --arg receipt "$receipt" '
+  printf '%s' "$reviews" | jq -r --arg sha "$2" --arg author "${3:-}" '
     def agent: .user.login | IN("ukiyo-runner-bot[bot]", "github-actions[bot]", "aeonframework");
     def may_approve: (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) or agent;
     [ .[] | select(.commit_id == $sha) ] as $head
@@ -425,10 +402,9 @@ review_state() { # target sha [pr-author]
        # Only the first verdict line counts: a later one can be quoted text.
        | [ (.body // "") | match("(^|\n)\\*\\*Verdict\\*\\*:[ \t]*([^\r\n]*)").captures[1].string ][0]
        | . != null and test("^approve-ready($|[^A-Za-z-])")) as $own_clean
-    | if any($latest[]; .state == "CHANGES_REQUESTED")
-         or ($receipt | IN("blocked", "discussion-needed")) then "changes-requested"
+    | if any($latest[]; .state == "CHANGES_REQUESTED") then "changes-requested"
       elif any($latest[]; .state == "APPROVED" and may_approve)
-         or $receipt == "approve-ready" or $own_clean then "approved"
+         or $own_clean then "approved"
       else "none" end
   '
 }
@@ -481,7 +457,7 @@ pr_decide() { # target consumer [reviewer-model] [explicit]
   draft=$(printf '%s' "$pr" | jq -r '.draft // false')
   labels=$(printf '%s' "$pr" | jq -r '[.labels[]?.name] | join(",")')
   validate_sha "$sha" || return 2
-  local review unresolved reviews reviewed lc marker
+  local review unresolved reviews reviewed
   review=$(review_state "$target" "$sha" "$author") || {
     echo "handover: could not read reviews on $target" >&2
     return 2
@@ -492,16 +468,6 @@ pr_decide() { # target consumer [reviewer-model] [explicit]
   }
   reviews=$(fetch_pr_reviews "$target") || return 2
   reviewed=$(head_reviewed "$target" "$sha" "$reviews") || return 2
-  # Interim: an old body marker names the authoring model when no label does.
-  lc=",$(printf '%s' "$labels" | tr '[:upper:]' '[:lower:]'),"
-  if ! has_namespace_label "$lc" feature model && ! has_namespace_label "$lc" pr-rework model; then
-    marker=$(printf '%s' "$pr" | jq -r '
-      [(.body // "") | match("<!--\\s*aeon-model:([^>]*?)\\s*-->"; "g") | .captures[0].string | ltrimstr(" ")]
-      | last // empty') || return 2
-    if [ -n "$marker" ] && marker=$(model_label feature "$marker"); then
-      labels="$labels,$marker"
-    fi
-  fi
   decide "$consumer" "$target" "$reviewed" "$author" "$draft" "$labels" "$review" "$unresolved" "$reviewer" "$explicit"
 }
 

@@ -10,7 +10,7 @@
 # difference visible in the run log instead of in prose.
 #
 # Position (ADR-0001 D5): after `Run`, after `Lock git config` and `Rewrite
-# aeon-model markers`, before `Restore standing instructions` and before `Capture
+# placeholder model labels`, before `Restore standing instructions` and before `Capture
 # skill output`, under `if: !cancelled() && steps.work.outputs.mode != ''`. It sits
 # before the capture on purpose - a post hook must not be able to mutate the record
 # the scorer grades.

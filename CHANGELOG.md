@@ -9,6 +9,10 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ## [Unreleased]
 
+### Removed
+
+- The interim readers of `<!-- aeon-review: -->` receipts and `<!-- aeon-model: -->` markers. Only native reviews and `<skill>:model:` labels count now. `rewrite-aeon-model-markers.sh`, which rewrites placeholder labels, is renamed to `rewrite-model-labels.sh`. (#147)
+
 ### Changed
 
 - **Per-skill workflow steps are gone.** `diel-cloud.yml` now runs each skill's `metadata.pre` / `post` / `cache` declarations from generic steps (ADR-0001, #113). Post hooks are read from the run's starting commit. Each cached toolchain has one cold run after the change.

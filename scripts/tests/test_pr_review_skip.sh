@@ -134,9 +134,9 @@ TEST_PR_JSON=$(jq -cn --arg sha "$SHA" --arg body $'text\n\n<!-- aeon-model:'"$R
   '{draft:false,user:{login:"ukiyo-runner-bot[bot]"},head:{sha:$sha},labels:[],body:$body}')
 out=$(TEST_PR_JSON="$TEST_PR_JSON" PATH="$TMP/bin:$PATH" AEON_MODEL="$REVIEWER" \
   bash "$SKIP" decide-pr "$TARGET") && rc=0 || rc=$?
-[ "$out" = 'skip:bot-same-model' ] && [ "$rc" -eq 1 ] ||
+[ "$out" = 'review:bot-unknown-model' ] && [ "$rc" -eq 0 ] ||
   fail "old body marker: out='$out' rc=$rc"
-pass 'an old body marker still names the authoring model'
+pass 'an old body marker no longer names the authoring model'
 
 set +e
 out=$(TEST_PR_FAIL=1 PATH="$TMP/bin:$PATH" AEON_MODEL="$REVIEWER" \

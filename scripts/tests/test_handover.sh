@@ -211,16 +211,14 @@ state_is 'a push invalidates an approval' none "$(review a MEMBER APPROVED 1 "$N
 [ "$(REVIEWS='[]' gh_run state "$TARGET" "$SHA" | tail -1)" = 2 ] || fail 'unresolved threads across pages'
 pass 'unresolved threads are counted across pages'
 
-# --- interim: old receipts and markers ----------------------------------------
-receipt() { # login verdict [sha]
-  review "$1" NONE COMMENTED 1 | jq -c --arg b "**Verdict**: $2
-<!-- aeon-review:{\"schema\":1,\"target\":\"$TARGET\",\"sha\":\"${3:-$SHA}\",\"verdict\":\"$2\"} -->" '.body=$b'
+# --- hidden annotations are not review state ----------------------------------
+receipt() { # verdict
+  review "$BOT" NONE COMMENTED 1 | jq -c --arg b "<!-- aeon-review:{\"schema\":1,\"target\":\"$TARGET\",\"sha\":\"$SHA\",\"verdict\":\"$1\"} -->" '.body=$b'
 }
-state_is 'an old approve-ready receipt counts' approved "$(receipt "$BOT" approve-ready)"
-state_is 'an old blocked receipt blocks' changes-requested "$(receipt "$BOT" blocked)"
-state_is 'a stranger receipt is ignored' none "$(receipt mallory approve-ready)"
-state_is 'a receipt for another head is ignored' none "$(receipt "$BOT" approve-ready "$NEXT")"
+state_is 'an old approve-ready receipt no longer counts' none "$(receipt approve-ready)"
+state_is 'an old blocked receipt no longer blocks' none "$(receipt blocked)"
 
+# --- an agent's review on its own PR ------------------------------------------
 own() { review "$BOT" NONE COMMENTED 1 | jq -c --arg b "**Verdict**: $1" '.body=$b'; }
 own_is() { # label want author verdict
   out=$(REVIEWS="[$(own "$4")]" gh_run state "$TARGET" "$SHA" "$3")

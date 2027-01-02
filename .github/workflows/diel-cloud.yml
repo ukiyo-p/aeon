@@ -1297,7 +1297,7 @@ jobs:
 
       # A skill run on `auto`/`default` stamps that placeholder into its PR
       # receipts; replace it with the model the harness reported. Best-effort.
-      - name: Rewrite aeon-model markers
+      - name: Rewrite placeholder model labels
         if: steps.work.outputs.mode != '' && steps.run.outcome == 'success' && (steps.run.outputs.SKILL_MODEL_REQUESTED == 'auto' || steps.run.outputs.SKILL_MODEL_REQUESTED == 'default')
         continue-on-error: true
         env:
@@ -1306,7 +1306,7 @@ jobs:
           EFFECTIVE_MODEL: ${{ steps.run.outputs.SKILL_MODEL }}
           GH_TOKEN: ${{ env.AEON_GH_TOKEN }}
           RUN_READ_TOKEN: ${{ github.token }}
-        run: bash <(git show "$GITHUB_SHA:scripts/rewrite-aeon-model-markers.sh") "$REQUESTED_MODEL" "$EFFECTIVE_MODEL" || echo "::warning::aeon-model marker rewrite failed (ignored)"
+        run: bash <(git show "$GITHUB_SHA:scripts/rewrite-model-labels.sh") "$REQUESTED_MODEL" "$EFFECTIVE_MODEL" || echo "::warning::model label rewrite failed (ignored)"
 
       # Egress hardening P2: publish the warn-mode audit log. always() so it lands
       # even if the run failed; the host list is the allowlist oracle P3 builds from.

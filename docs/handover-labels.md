@@ -2,16 +2,16 @@
 format: OKF-1
 id: handover-labels
 title: PR handover contract
-description: The contract every PR skill shares - native review gates, one commit and model label per skill namespace, the precedence table, and the migration off hidden review annotations.
-version: 1
+description: The contract every PR skill shares - native review gates, one commit and model label per skill namespace, the precedence table.
+version: 2
 created: 2026-12-31T17:56:55Z
-updated: 2026-12-31T17:56:55Z
+updated: 2027-01-02T05:00:00Z
 author: AI-generated (AEON feature skill)
 generator: AEON feature skill (qwen/qwen3.8-flash)
-status: accepted
-human_reviewed: true
-reviewer: macmiranda
-review_date: 2027-01-01
+status: proposed
+human_reviewed: false
+reviewer: null
+review_date: null
 ---
 
 # PR handover contract
@@ -115,14 +115,3 @@ quoted text.
 ## Permissions
 
 Posting reviews needs `pull-requests: write`; labels need `issues: write`.
-
-## Interim: old receipts
-
-Until the migration is finished, old annotations are still **read**. Nothing
-writes them.
-
-- `<!-- aeon-review:{...} -->` in an agent identity's review, for this PR and head,
-  marks the head reviewed. `approve-ready` counts as approved; `blocked` and
-  `discussion-needed` count as changes requested.
-- `<!-- aeon-model:X -->` in a PR body names the authoring model when there is no
-  `feature:model` or `pr-rework:model` label.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rewrite-aeon-model-markers.sh <requested-model> <effective-model>
+# rewrite-model-labels.sh <requested-model> <effective-model>
 #
 # A run on `auto` or `default` does not yet know which model it used, so it
 # records that placeholder as <skill>:model:<auto|default>. After the run,
@@ -15,7 +15,7 @@
 # Always exits 0; problems are logged.
 set -uo pipefail
 
-log() { echo "::$1::aeon-model markers: $2"; }
+log() { echo "::$1::model labels: $2"; }
 
 REQUESTED="${1:-}"
 EFFECTIVE="${2:-}"
@@ -25,7 +25,7 @@ case "$REQUESTED" in
 esac
 case "$EFFECTIVE" in
   ""|auto|default|unknown|*-default)
-    log notice "no concrete effective model ('$EFFECTIVE'); leaving '$REQUESTED' markers"
+    log notice "no concrete effective model ('$EFFECTIVE'); leaving '$REQUESTED' labels"
     exit 0 ;;
 esac
 if ! [[ "$EFFECTIVE" =~ ^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,99}$ ]]; then
@@ -76,18 +76,18 @@ if ! valid_login "$actor"; then
 fi
 valid_login "$actor" || actor="github-actions[bot]"
 
-since="${AEON_MARKER_SINCE:-}"
+since="${MODEL_REWRITE_SINCE:-}"
 if [ -z "$since" ] && [ -n "${GITHUB_REPOSITORY:-}" ] && [ -n "${GITHUB_RUN_ID:-}" ]; then
   since=$(GH_TOKEN="${RUN_READ_TOKEN:-${GH_TOKEN:-}}" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
     --jq '.run_started_at // .created_at' 2>/dev/null) || since=""
 fi
 if ! [[ "$since" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]]; then
-  log warning "could not determine when this run started; leaving '$REQUESTED' markers"
+  log warning "could not determine when this run started; leaving '$REQUESTED' labels"
   exit 0
 fi
 
 PENDING="${DIELCLOUD_PENDING_DIR:-${AEON_PENDING_DIR:-${RUNNER_TEMP:-/tmp}/diel-cloud-pending}}"
-RESULT="${AEON_MARKER_RESULT:-/tmp/skill-result.txt}"
+RESULT="${MODEL_REWRITE_RESULT:-/tmp/skill-result.txt}"
 FROM_LABEL=$(model_label "$REQUESTED")
 TO_LABEL=$(model_label "$EFFECTIVE")
 

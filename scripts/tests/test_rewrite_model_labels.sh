@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Tests for scripts/rewrite-aeon-model-markers.sh.
-# Run: bash scripts/tests/test_rewrite_aeon_model_markers.sh
+# Tests for scripts/rewrite-model-labels.sh.
+# Run: bash scripts/tests/test_rewrite_model_labels.sh
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-SCRIPT="$ROOT/scripts/rewrite-aeon-model-markers.sh"
+SCRIPT="$ROOT/scripts/rewrite-model-labels.sh"
 pass=0; fail=0
 ok() { pass=$((pass+1)); echo "ok   - $1"; }
 bad() { fail=$((fail+1)); echo "FAIL - $1"; }
@@ -76,9 +76,9 @@ reset() {
   list ukiyo-p/aeon </dev/null
 }
 run() {
-  out=$(cd "$WS" && env -u GITHUB_SHA -u AEON_MARKER_SINCE PATH="$TMP/bin:$PATH" \
+  out=$(cd "$WS" && env -u GITHUB_SHA -u MODEL_REWRITE_SINCE PATH="$TMP/bin:$PATH" \
     GH_TOKEN=app RUN_READ_TOKEN=run-reader GITHUB_REPOSITORY=ukiyo-p/aeon GITHUB_RUN_ID=42 \
-    SKILL_NAME="${SKILL:-feature}" DIELCLOUD_PENDING_DIR="$TMP/pending" AEON_MARKER_RESULT="$TMP/result" \
+    SKILL_NAME="${SKILL:-feature}" DIELCLOUD_PENDING_DIR="$TMP/pending" MODEL_REWRITE_RESULT="$TMP/result" \
     bash "$SCRIPT" "$@" 2>&1)
   rc=$?
 }
@@ -137,7 +137,7 @@ run auto grok-4.7
 { [ "$rc" = 0 ] && grep -q "::warning::.*acme/missing" <<<"$out" && grep -q "::warning::.*could not read labels on ukiyo-p/aeon#25" <<<"$out"; }; check "API failures are warnings, not errors" $?
 
 reset
-out=$(cd "$WS" && env -u GITHUB_SHA -u AEON_MARKER_SINCE -u RUN_READ_TOKEN PATH="$TMP/bin:$PATH" GH_TOKEN=app \
+out=$(cd "$WS" && env -u GITHUB_SHA -u MODEL_REWRITE_SINCE -u RUN_READ_TOKEN PATH="$TMP/bin:$PATH" GH_TOKEN=app \
   GITHUB_REPOSITORY=ukiyo-p/aeon GITHUB_RUN_ID=42 SKILL_NAME=feature bash "$SCRIPT" auto grok-4.7 2>&1); rc=$?
 { [ "$rc" = 0 ] && grep -q "::warning::" <<<"$out" && ! grep -q pulls "$STUB/calls"; }; check "an unknown run start rewrites nothing" $?
 
@@ -151,18 +151,18 @@ for wf in diel-cloud.yml aeon.yml; do
 import sys, yaml
 steps = [s for j in yaml.safe_load(open(sys.argv[1]))["jobs"].values() for s in j.get("steps", [])]
 names = [s.get("name") for s in steps]
-s = steps[names.index("Rewrite aeon-model markers")]
-assert names.index("Rewrite aeon-model markers") > names.index("Lock git config")
+s = steps[names.index("Rewrite placeholder model labels")]
+assert names.index("Rewrite placeholder model labels") > names.index("Lock git config")
 assert "SKILL_MODEL_REQUESTED == 'auto'" in s["if"] and s["continue-on-error"] is True
 assert s["env"]["EFFECTIVE_MODEL"] == "${{ steps.run.outputs.SKILL_MODEL }}"
 assert s["env"]["REQUESTED_MODEL"] == "${{ steps.run.outputs.SKILL_MODEL_REQUESTED }}"
 assert s["env"]["GH_TOKEN"] == "${{ env.AEON_GH_TOKEN }}"
-assert 'git show "$GITHUB_SHA:scripts/rewrite-aeon-model-markers.sh"' in s["run"]
+assert 'git show "$GITHUB_SHA:scripts/rewrite-model-labels.sh"' in s["run"]
 print("wired")
 PY
   )
-  { [ "$out" = wired ]; }; check "$wf rewrites markers after the run" $?
+  { [ "$out" = wired ]; }; check "$wf rewrites model labels after the run" $?
 done
 
-echo "rewrite-aeon-model-markers: $pass passed, $fail failed"
+echo "rewrite-model-labels: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
