@@ -218,6 +218,8 @@ out=$(REVIEWS="[$own_app]" gh_run state "$TARGET" "$SHA" 'ukiyo-runner[bot]')
 [ "${out%%$'\n'*}" = approved ] || fail "the runner app's clean review on its own PR: $out"
 pass "the runner app's clean review on its own PR counts"
 
+state_is 'an approval from the reviewer app counts' approved "$(review 'ukiyo-reviewer[bot]' NONE APPROVED 1)"
+
 # --- hidden annotations are not review state ----------------------------------
 receipt() { # verdict
   review "$BOT" NONE COMMENTED 1 | jq -c --arg b "<!-- aeon-review:{\"schema\":1,\"target\":\"$TARGET\",\"sha\":\"$SHA\",\"verdict\":\"$1\"} -->" '.body=$b'

@@ -122,6 +122,11 @@ case "$ep:$method" in
     ;;
   'repos/acme/demo/pulls/42/reviews:POST')
     cat > "${TEST_POST:?no post target}"
+    printf 'post-token=%s\n' "${GH_TOKEN:-}" >> "${TEST_CALLS:-/dev/null}"
+    if [ -n "${TEST_REVIEWER_BLOCKED:-}" ] && [ "${GH_TOKEN:-}" = "$TEST_REVIEWER_BLOCKED" ]; then
+      echo 'gh: Resource not accessible by integration (HTTP 403)' >&2
+      exit 1
+    fi
     if [ -n "${TEST_OWN_PR:-}" ] && ! jq -e '.event == "COMMENT"' "$TEST_POST" >/dev/null; then
       echo 'gh: Can not approve your own pull request (HTTP 422)' >&2
       exit 1
@@ -273,6 +278,36 @@ TEST_POST_FAIL=1 submit_as '**Verdict**: approve-ready' || rc=$?
 [ "$rc" = 2 ] || fail "a failed post must exit 2, got $rc"
 has_label 'pr-review:model:grok-4.7' && fail 'a failed post recorded a model'
 pass 'another post failure is not downgraded or recorded'
+
+# --- the review-only app posts the review --------------------------------------
+posted_with() { grep '^post-token=' "$TMP/calls.txt" | cut -d= -f2 | tr '\n' ' '; }
+: > "$TMP/calls.txt"
+GH_TOKEN=runner-t AEON_REVIEWER_TOKEN=review-t AEON_REVIEWER_SLUG=ukiyo-reviewer \
+  submit_as '**Verdict**: approve-ready' || fail "reviewer submit: $(cat "$TMP/event.err")"
+[ "$(posted_with)" = 'review-t ' ] || fail "review not posted with the reviewer token: $(posted_with)"
+jq -e '.event == "APPROVE"' "$TMP/event.json" >/dev/null || fail 'reviewer app did not APPROVE'
+has_label 'pr-review:model:grok-4.7' || fail 'the model was not recorded for a reviewer post'
+pass 'the reviewer app posts a native approval'
+
+: > "$TMP/calls.txt"
+TEST_REVIEWER_BLOCKED=review-t GH_TOKEN=runner-t AEON_REVIEWER_TOKEN=review-t AEON_REVIEWER_SLUG=ukiyo-reviewer \
+  submit_as '**Verdict**: approve-ready' || fail "reviewer fallback: $(cat "$TMP/event.err")"
+[ "$(posted_with)" = 'review-t runner-t ' ] || fail "no fallback to the run's account: $(posted_with)"
+pass 'a repository the reviewer app cannot reach is reviewed by the run account'
+
+: > "$TMP/calls.txt"
+rc=0
+TEST_POST_FAIL=1 GH_TOKEN=runner-t AEON_REVIEWER_TOKEN=review-t AEON_REVIEWER_SLUG=ukiyo-reviewer \
+  submit_as '**Verdict**: approve-ready' || rc=$?
+[ "$rc" = 2 ] && [ "$(posted_with)" = 'review-t ' ] || fail "a server error was retried or swallowed: $rc $(posted_with)"
+pass 'another reviewer post failure does not fall back'
+
+mine=$(jq -cn --arg sha "$SHA" '[{id:1,user:{login:"ukiyo-reviewer[bot]"},author_association:"NONE",state:"APPROVED",commit_id:$sha,body:"**Verdict**: approve-ready - no blockers."}]')
+set_labels bug
+out=$(TEST_REVIEWS="$mine" AEON_REVIEWER_TOKEN=review-t AEON_REVIEWER_SLUG=ukiyo-reviewer \
+  run reviewed "$TARGET" "$SHA" 2>/dev/null) || fail 'the reviewer review does not count as reviewed'
+[ "$out" = 1 ] || fail "reviewer login not counted: $out"
+pass "reviewed counts the reviewer app's own review"
 
 # --- verify: GitHub state must match the findings ----------------------------
 APPROVE_REVIEWS='[{"user":{"login":"aeonframework"},"state":"APPROVED","commit_id":"0123456789abcdef0123456789abcdef01234567","body":"**Verdict**: approve-ready - no blockers."}]'

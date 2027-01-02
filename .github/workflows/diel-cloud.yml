@@ -258,32 +258,37 @@ jobs:
             echo "name=feature" >> "$GITHUB_OUTPUT"
           fi
 
-      # No-op check for #148 / #163: mint a token for the reviewer GitHub App
-      # through workload federation and report which app answered. Nothing uses
-      # the token yet, so it is narrowed to metadata and every failure is ignored.
-      - name: Check reviewer app secret
-        id: app-federation
-        if: github.ref == 'refs/heads/main'
+      # pr-review posts its review with a second, review-only GitHub App (#167), so
+      # an approval comes from an account other than the author. Only the review
+      # post uses this token; everything else in the run stays on AEON_GH_TOKEN.
+      # Same federation limits as "Check app mode". A refused token does not fail
+      # the run: the review is then posted by the run's own account, as before.
+      - name: Check reviewer app mode
+        id: reviewer-check
         env:
-          REVIEWER_ID: ${{ secrets.GH_REVIEWER_CLIENT_ID }}
+          GH_REVIEWER_CLIENT_ID: ${{ secrets.GH_REVIEWER_CLIENT_ID }}
+          SKILL: ${{ steps.skill.outputs.name }}
         run: |
-          if [ -n "$REVIEWER_ID" ]; then echo "reviewer=true"; fi >> "$GITHUB_OUTPUT"
+          enabled=false
+          if [ -n "$GH_REVIEWER_CLIENT_ID" ] && [ "$SKILL" = pr-review ] && [ "$GITHUB_REF" = refs/heads/main ] \
+            && [[ "$GITHUB_WORKFLOW_REF" == */.github/workflows/diel-cloud.yml@* ]]; then
+            enabled=true
+          fi
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
 
-      - name: Mint reviewer app token (no-op)
-        id: app-reviewer
-        if: steps.app-federation.outputs.reviewer == 'true'
+      - name: Mint reviewer app token
+        id: reviewer-token
+        if: steps.reviewer-check.outputs.enabled == 'true'
         continue-on-error: true
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ secrets.GH_REVIEWER_CLIENT_ID }}
-          permission-metadata: read
+          owner: ${{ github.repository_owner }}
+          permission-pull-requests: write
 
-      - name: Report app federation
-        if: steps.app-federation.outcome == 'success'
-        env:
-          REVIEWER: ${{ steps.app-reviewer.outcome }} ${{ steps.app-reviewer.outputs.app-slug }}
-        run: |
-          echo "::notice title=App federation::reviewer: $REVIEWER"
+      - name: Report refused reviewer token
+        if: steps.reviewer-token.outcome == 'failure'
+        run: echo "::warning title=Reviewer app::no token; this review is posted by the run's own account"
 
       # Rename bridge: .github/workflows/aeon.yml is normally the dispatch-only
       # shim (marker line below; no issues trigger). A fork that edited its old
@@ -905,6 +910,9 @@ jobs:
           OTEL_SERVICE_NAME: ${{ vars.OTEL_SERVICE_NAME }}
           GITHUB_TOKEN: ${{ env.AEON_GH_TOKEN }}
           GH_TOKEN: ${{ env.AEON_GH_TOKEN }}
+          # pr-review only, read by scripts/dev-loop-review.sh. Empty otherwise.
+          AEON_REVIEWER_TOKEN: ${{ steps.reviewer-token.outputs.token }}
+          AEON_REVIEWER_SLUG: ${{ steps.reviewer-token.outputs.app-slug }}
           # #912 Phase 2: the notify channel tokens (TELEGRAM_*/DISCORD_WEBHOOK_URL/
           # SLACK_WEBHOOK_URL/BUZZ_*/NOTIFY_EMAIL_TO) are NO LONGER bound in the skill
           # run env. ./notify is a queue-writer; the post-run "Send pending

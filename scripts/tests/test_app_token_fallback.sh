@@ -82,18 +82,38 @@ emit("mint takes the client id and repo owner, no private key",
 emit("mint has no continue-on-error", mint.get("continue-on-error") is not True)
 emit("job can request an OIDC token", (wf.get("permissions") or {}).get("id-token") == "write")
 
-# The #163 reviewer mint is a no-op check: nothing may depend on it or fail with it.
-probe = step("Mint reviewer app token (no-op)")
-emit("reviewer no-op mint cannot fail the run", probe.get("continue-on-error") is True)
-emit("reviewer no-op mint takes only a client id and metadata read",
-     probe.get("with") == {"client-id": "${{ secrets.GH_REVIEWER_CLIENT_ID }}",
-                           "permission-metadata": "read"})
-emit("reviewer no-op mint is gated on its secret check",
-     probe.get("if") == "steps.app-federation.outputs.reviewer == 'true'")
-emit("reviewer no-op token is never read",
-     "steps.app-reviewer.outputs.token" not in json.dumps(wf, default=str))
-emit("reviewer no-op mint runs on main only",
-     step("Check reviewer app secret").get("if") == "github.ref == 'refs/heads/main'")
+# The review-only app: pr-review on main only, never able to fail the run, and
+# its token reaches the Run step env and nothing else.
+rcheck = step("Check reviewer app mode")
+
+def reviewer(client_id="Iv23y", skill="pr-review", ref="refs/heads/main", file="diel-cloud.yml"):
+    out = f"{tmp}/reviewer-check.out"
+    open(out, "w").close()
+    subprocess.run(["bash", "-eo", "pipefail", "-c", rcheck["run"]], check=True, env={
+        "PATH": os.environ["PATH"], "GITHUB_OUTPUT": out, "GH_REVIEWER_CLIENT_ID": client_id,
+        "SKILL": skill, "GITHUB_REF": ref,
+        "GITHUB_WORKFLOW_REF": f"o/r/.github/workflows/{file}@{ref}"})
+    return open(out).read().strip()
+
+emit("reviewer app on for pr-review on main", reviewer() == "enabled=true")
+emit("reviewer app off for every other skill", reviewer(skill="feature") == "enabled=false")
+emit("reviewer app off without a client id", reviewer(client_id="") == "enabled=false")
+emit("reviewer app off on another branch", reviewer(ref="refs/heads/topic") == "enabled=false")
+emit("reviewer app off when another workflow calls this one", reviewer(file="aeon.yml") == "enabled=false")
+
+rmint = step("Mint reviewer app token")
+emit("reviewer mint is gated and cannot fail the run",
+     rmint.get("if") == "steps.reviewer-check.outputs.enabled == 'true'"
+     and rmint.get("continue-on-error") is True)
+emit("reviewer mint can only write pull requests",
+     rmint.get("with") == {"client-id": "${{ secrets.GH_REVIEWER_CLIENT_ID }}",
+                           "owner": "${{ github.repository_owner }}",
+                           "permission-pull-requests": "write"})
+readers = [s.get("name") for s in steps if "steps.reviewer-token.outputs.token" in json.dumps(s)]
+emit(f"only the Run step reads the reviewer token: {readers}", readers == ["Run"])
+emit("Run env binds the reviewer token and slug",
+     step("Run")["env"].get("AEON_REVIEWER_TOKEN") == "${{ steps.reviewer-token.outputs.token }}"
+     and step("Run")["env"].get("AEON_REVIEWER_SLUG") == "${{ steps.reviewer-token.outputs.app-slug }}")
 
 offenders = [
     f"{jid}#{s.get('name') or s.get('id') or i}"

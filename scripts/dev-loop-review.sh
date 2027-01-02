@@ -104,6 +104,16 @@ parse_review() { # target sha body-file comments-file
 # failure is not guessed at: the caller cannot tell whose reviews to count.
 review_actor() {
   local login err
+  if [ -n "${AEON_REVIEWER_TOKEN:-}" ]; then
+    login="${AEON_REVIEWER_SLUG:-}[bot]"
+    valid_login "$login" || {
+      echo "dev-loop review: reviewer token without a usable AEON_REVIEWER_SLUG" >&2
+      return 1
+    }
+    echo "dev-loop review: counting reviews as $login" >&2
+    printf '%s\n' "$login"
+    return 0
+  fi
   err=$(mktemp)
   if login=$(gh api user --jq .login 2>"$err") && valid_login "$login"; then
     rm -f "$err"
@@ -151,7 +161,12 @@ reviewed() {
   return 0
 }
 
+# With AEON_REVIEWER_TOKEN the review is posted by the review-only app.
 post_review() { # endpoint sha body-file comments-file event
+  GH_TOKEN="${AEON_REVIEWER_TOKEN:-${GH_TOKEN:-}}" post_review_as_current "$@"
+}
+
+post_review_as_current() {
   jq -n --arg sha "$2" --arg event "$5" --rawfile body "$3" --slurpfile inline "$4" '
     {commit_id: $sha, event: $event, body: $body, comments: ($inline[0] // [])}
   ' | gh api "$1/reviews" --method POST --input - --jq .html_url
@@ -188,6 +203,21 @@ submit_review() {
     *) event=COMMENT ;;
   esac
   out=$(mktemp)
+  # The reviewer app may not be installed on this repository. Only that refusal
+  # falls back to the run's own account.
+  if [ -n "${AEON_REVIEWER_TOKEN:-}" ]; then
+    if post_review "$endpoint" "$sha" "$body" "$comments" "$event" >"$out" 2>&1; then
+      finish_review "$target" "$sha" "$verdict" "$out"
+      return
+    fi
+    if ! grep -qE 'HTTP 40[34]' "$out"; then
+      cat "$out" >&2
+      rm -f "$out"
+      return 2
+    fi
+    echo "dev-loop review: the reviewer app cannot post on $target; using the run's account" >&2
+    unset AEON_REVIEWER_TOKEN
+  fi
   if ! post_review "$endpoint" "$sha" "$body" "$comments" "$event" >"$out" 2>&1; then
     # Only the self-review / Actions-token refusal is downgraded; any other
     # failure stays a failure.
@@ -208,6 +238,12 @@ submit_review() {
       }
     fi
   fi
+  finish_review "$target" "$sha" "$verdict" "$out"
+}
+
+# Print the posted review's URL and record the model that wrote it.
+finish_review() { # target sha verdict output-file
+  local target="$1" sha="$2" verdict="$3" out="$4"
   cat "$out"
   rm -f "$out"
   record "$target" pr-review "${AEON_MODEL:-}" >/dev/null || {
