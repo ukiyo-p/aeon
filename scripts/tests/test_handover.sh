@@ -213,11 +213,6 @@ pass 'unresolved threads are counted across pages'
 
 # --- the current runner app is an agent identity -------------------------------
 state_is 'an approval from the runner app counts' approved "$(review 'ukiyo-runner[bot]' NONE APPROVED 1)"
-own_app=$(review 'ukiyo-runner[bot]' NONE COMMENTED 1 | jq -c '.body="**Verdict**: approve-ready - no blockers."')
-out=$(REVIEWS="[$own_app]" gh_run state "$TARGET" "$SHA" 'ukiyo-runner[bot]')
-[ "${out%%$'\n'*}" = approved ] || fail "the runner app's clean review on its own PR: $out"
-pass "the runner app's clean review on its own PR counts"
-
 state_is 'an approval from the reviewer app counts' approved "$(review 'ukiyo-reviewer[bot]' NONE APPROVED 1)"
 
 # --- hidden annotations are not review state ----------------------------------
@@ -227,18 +222,10 @@ receipt() { # verdict
 state_is 'an old approve-ready receipt no longer counts' none "$(receipt approve-ready)"
 state_is 'an old blocked receipt no longer blocks' none "$(receipt blocked)"
 
-# --- an agent's review on its own PR ------------------------------------------
-own() { review "$BOT" NONE COMMENTED 1 | jq -c --arg b "**Verdict**: $1" '.body=$b'; }
-own_is() { # label want author verdict
-  out=$(REVIEWS="[$(own "$4")]" gh_run state "$TARGET" "$SHA" "$3")
-  [ "${out%%$'\n'*}" = "$2" ] || fail "$1: $out"
-  pass "$1"
-}
-own_is 'a clean review on its own PR counts' approved "$BOT" approve-ready
-own_is 'a discussion review on its own PR does not' none "$BOT" discussion-needed
-own_is 'a trailing note on the verdict line still counts' approved "$BOT" 'approve-ready - no blockers.'
-own_is 'a quoted approve-ready below a blocked verdict does not' none "$BOT" $'blocked\n**Verdict**: approve-ready'
-own_is 'a verdict that only starts like approve-ready does not' none "$BOT" approve-ready-after-fixes
-own_is 'a clean comment on another PR does not' none macmiranda approve-ready none macmiranda approve-ready
+# --- a comment never approves, on anyone's PR ----------------------------------
+own() { review "$1" NONE COMMENTED 1 | jq -c '.body="**Verdict**: approve-ready - no blockers."'; }
+for who in "$BOT" 'ukiyo-runner[bot]' 'ukiyo-reviewer[bot]' aeonframework; do
+  state_is "an approve-ready comment from $who does not approve" none "$(own "$who")"
+done
 
 echo 'handover tests passed'

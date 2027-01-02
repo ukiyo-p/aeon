@@ -23,6 +23,7 @@ from or pin to; the template keeps serving the latest `main` to new forks.
 
 ### Changed
 
+- A `COMMENT` review no longer counts as approval on an agent's own PR. Approval takes an `APPROVED` review from another account: a person, or the review-only App. An instance without that App now needs a person to approve agent PRs. (#168)
 - `pr-review` posts its review with the review-only GitHub App when `GH_REVIEWER_CLIENT_ID` is set, so an approval on an agent's PR is a native `APPROVED` review. `ukiyo-reviewer[bot]` counts as an agent identity. (#167)
 - GitHub App mode now uses `GH_RUNNER_CLIENT_ID` and workload federation instead of `GH_APP_ID` and a private key. A fork using App mode must add the client ID and a federation policy for `diel-cloud.yml` on `main`, or runs fall back to `GH_GLOBAL` / `GITHUB_TOKEN`. (#166)
 - `pr-review` no longer repeats its findings in the review body: they are the inline comments only. The dev-loop gate, thread cleanup and `pr-rework` read them from there. A finding with no diff line to sit on is still listed in the body.

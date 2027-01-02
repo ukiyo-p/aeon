@@ -3,15 +3,15 @@ format: OKF-1
 id: handover-labels
 title: PR handover contract
 description: The contract every PR skill shares - native review gates, one commit and model label per skill namespace, the precedence table.
-version: 2
+version: 3
 created: 2026-12-31T17:56:55Z
-updated: 2027-01-02T05:00:00Z
+updated: 2027-01-02T07:45:00Z
 author: AI-generated (AEON feature skill)
 generator: AEON feature skill (qwen/qwen3.8-flash)
-status: accepted
-human_reviewed: true
-reviewer: macmiranda
-review_date: 2027-01-02
+status: proposed
+human_reviewed: false
+reviewer: null
+review_date: null
 ---
 
 # PR handover contract
@@ -106,11 +106,10 @@ gets `2` must not act.
 
 GitHub does not let an account approve or request changes on its own PR, and can
 forbid the Actions token from approving. The review is then posted as `COMMENT`,
-and a blocked one also gets `need:rework`. The `main` ruleset does not require an
-approval from the agent, so its `approve-ready` comment review on its own PR, at
-the current head, counts as approved. On anyone else's PR a comment never does.
-Only the review's first `**Verdict**` line is read, since a later one can be
-quoted text.
+and a blocked one also gets `need:rework`. A comment never counts as approval,
+whatever its verdict says, so an agent's PR needs an `APPROVED` review from
+another account: a person, or the review-only App (`GH_REVIEWER_CLIENT_ID`, see
+[GitHub App mode](CONFIGURATION.md#github-app-mode-recommended)).
 
 ## Permissions
 

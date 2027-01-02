@@ -169,7 +169,7 @@ Skip a PR if any of the following hold (record the skip reason for the run summa
    `pr-review:model:<model>`. `approve-ready` is
    posted as `APPROVE`, `blocked` as `REQUEST_CHANGES`, `discussion-needed` as
    `COMMENT`. Where GitHub refuses (this account's own PR), it posts `COMMENT` and
-   adds `need:rework` to a blocked PR; an approve-ready own PR counts as approved.
+   adds `need:rework` to a blocked PR. A `COMMENT` never counts as approval.
    Only count success as reviewed. Exit 3 means skip (duplicate or changed
    head). Log other failures and let the next run check GitHub again.
 

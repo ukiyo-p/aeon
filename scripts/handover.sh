@@ -28,7 +28,7 @@ usage() {
   echo "       $0 pr <owner/repo#pr> <consumer> [reviewer-model] [explicit]" >&2
   echo "       $0 record <owner/repo#pr> <pr-review|pr-rework|feature> [model-id]" >&2
   echo "       $0 answered <owner/repo#pr>" >&2
-  echo "       $0 labels <owner/repo#pr> | state <owner/repo#pr> <40-char-head-sha> [pr-author]" >&2
+  echo "       $0 labels <owner/repo#pr> | state <owner/repo#pr> <40-char-head-sha>" >&2
   echo "       $0 model-label <namespace> <model-id> | is-external-bot <login>" >&2
   echo "consumers: pr-review, pr-rework, auto-merge, feature" >&2
   exit 64
@@ -400,29 +400,19 @@ head_reviewed() { # target sha reviews-json
 # latest non-comment review counts. Anyone can block; only someone with write
 # access or an agent identity can approve, so a passing stranger on a public
 # repo cannot make a PR mergeable.
-#
-# GitHub will not let an agent approve its own PR. The ruleset does not require
-# that approval of it, so an agent's approve-ready review on its own PR counts.
-review_state() { # target sha [pr-author]
+# A comment review never approves, whatever its verdict says and whoever wrote
+# it: an author cannot approve their own PR, so approval takes a second account.
+review_state() { # target sha
   local reviews
   reviews=$(fetch_pr_reviews "$1") || return 2
-  printf '%s' "$reviews" | jq -r --arg sha "$2" --arg author "${3:-}" '
+  printf '%s' "$reviews" | jq -r --arg sha "$2" '
     def agent: .user.login | IN("ukiyo-runner[bot]", "ukiyo-runner-bot[bot]", "ukiyo-reviewer[bot]", "github-actions[bot]", "aeonframework");
     def may_approve: (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) or agent;
-    [ .[] | select(.commit_id == $sha) ] as $head
-    | [ $head[] | select(.state | IN("APPROVED", "CHANGES_REQUESTED", "DISMISSED")) ]
+    [ .[] | select(.commit_id == $sha and (.state | IN("APPROVED", "CHANGES_REQUESTED", "DISMISSED"))) ]
     | group_by(.user.login)
     | map(sort_by(.submitted_at) | last) as $latest
-    | ([ $head[]
-         | select(agent and .user.login == $author and .state == "COMMENTED")
-         | select((.body // "") | test("(^|\n)\\*\\*Verdict\\*\\*:")) ]
-       | sort_by(.submitted_at) | last
-       # Only the first verdict line counts: a later one can be quoted text.
-       | [ (.body // "") | match("(^|\n)\\*\\*Verdict\\*\\*:[ \t]*([^\r\n]*)").captures[1].string ][0]
-       | . != null and test("^approve-ready($|[^A-Za-z-])")) as $own_clean
     | if any($latest[]; .state == "CHANGES_REQUESTED") then "changes-requested"
-      elif any($latest[]; .state == "APPROVED" and may_approve)
-         or $own_clean then "approved"
+      elif any($latest[]; .state == "APPROVED" and may_approve) then "approved"
       else "none" end
   '
 }
@@ -476,7 +466,7 @@ pr_decide() { # target consumer [reviewer-model] [explicit]
   labels=$(printf '%s' "$pr" | jq -r '[.labels[]?.name] | join(",")')
   validate_sha "$sha" || return 2
   local review unresolved reviews reviewed
-  review=$(review_state "$target" "$sha" "$author") || {
+  review=$(review_state "$target" "$sha") || {
     echo "handover: could not read reviews on $target" >&2
     return 2
   }
@@ -520,7 +510,7 @@ main() {
     state)
       [ "$#" -ge 3 ] && [ "$#" -le 4 ] || usage
       validate_target "$2" && validate_sha "$3" || return 2
-      review_state "$2" "$3" "${4:-}" && unresolved_threads "$2"
+      review_state "$2" "$3" && unresolved_threads "$2"
       ;;
     model-label)
       [ "$#" -eq 3 ] || usage
