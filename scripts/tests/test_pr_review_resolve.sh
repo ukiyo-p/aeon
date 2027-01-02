@@ -227,6 +227,13 @@ out=$(TEST_LABELS='' run_resolve) || fail "runner app resolve exited $?"
 [ "$(cat "$TMP/resolved")" = THREAD_APP ] || fail "the runner app's finding stayed open: $out"
 pass "the runner app's approval closes its own finding"
 
+jq -cn --arg sha "$SHA" '[{user:{login:"ukiyo-reviewer[bot]"},submitted_at:"2026-12-29T18:00:00Z",commit_id:$sha,body:"**Verdict**: approve-ready - no blockers."}]' > "$TMP/reviews.json"
+thread_page '[{"id":"THREAD_REVIEWER","isResolved":false,"isOutdated":true,"path":"src/lib.rs","comments":{"nodes":[{"author":{"login":"ukiyo-reviewer"},"body":"[ISSUE] old bug"}]}}]'
+: > "$TMP/resolved"
+out=$(TEST_LABELS='' run_resolve) || fail "reviewer app resolve exited $?"
+[ "$(cat "$TMP/resolved")" = THREAD_REVIEWER ] || fail "the reviewer app's finding stayed open: $out"
+pass "the reviewer app's approval closes its own finding"
+
 # --- the skill points at the label contract ----------------------------------
 grep -Fq './scripts/pr-review-resolve.sh' "$SKILL" ||
   fail 'pr-review skill does not call scripts/pr-review-resolve.sh'

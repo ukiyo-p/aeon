@@ -8,6 +8,7 @@
 # Agent identities this instance authors and reviews as:
 #   ukiyo-runner[bot]       REST / App bot login
 #   app/ukiyo-runner        gh pr list / GraphQL author.login
+#   ukiyo-reviewer[bot]     the review-only App; it posts pr-review's reviews
 #   ukiyo-runner-bot[bot]   the earlier App, still on open PRs
 #   app/ukiyo-runner-bot    gh pr list / GraphQL author.login
 #   github-actions[bot]     Actions GITHUB_TOKEN

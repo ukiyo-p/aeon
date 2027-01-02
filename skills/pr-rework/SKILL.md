@@ -80,7 +80,7 @@ To read those bullets:
 
 ```bash
 gh api repos/owner/repo/pulls/NUMBER/reviews \
-  --jq '.[] | select(.user.login == "ukiyo-runner[bot]" or .user.login == "ukiyo-runner-bot[bot]" or .user.login == "github-actions[bot]") | .body' \
+  --jq '.[] | select(.user.login == "ukiyo-reviewer[bot]" or .user.login == "ukiyo-runner[bot]" or .user.login == "ukiyo-runner-bot[bot]" or .user.login == "github-actions[bot]") | .body' \
   | grep -E "^\s*- \[(CRITICAL|ISSUE)\]"
 ```
 
