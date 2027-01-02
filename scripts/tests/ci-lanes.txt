@@ -84,6 +84,7 @@
 5 | notify step undelivered-payload warning test | bash scripts/tests/test_notify_step_undelivered.sh
 5 | workflow failure-card step tests | bash scripts/tests/test_notify_failure_step.sh
 5 | app-token fallback wiring tests | bash scripts/tests/test_app_token_fallback.sh
+5 | OKF certification merge lookup tests | bash scripts/tests/test_okf_certify.sh
 10 | circuit-breaker scheduler decision tests | bash scripts/tests/test_breaker.sh
 7 | reactive-trigger when-condition tests | bash scripts/tests/test_reactive_when.sh
 6 | chain when-routing tests | bash scripts/tests/test_chain_when.sh
